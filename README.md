@@ -1,0 +1,57 @@
+# MigraineTracker
+
+MigraineTracker is an iPhone app for people whose migraines follow changes in barometric
+pressure. It records the pressure where they are and keeps a long history of it, from the
+iPhone's own barometer and from national weather sources (the US for now). With one tap they can
+log when a migraine starts. An on-device model learns from that history and warns them when a
+migraine looks likely. The app is built to be easy to read, with big buttons and dark mode, and it
+shows the history as a histogram and the pressure around them on a map.
+
+## Running
+
+MigraineTracker is an iOS app in SwiftUI and requires Xcode with Swift 6.4 and an iOS 18 simulator.
+
+```sh
+just run          # the app, in the simulator .bazelrc names
+just test         # lint, then every test, the view and snapshot tests in the simulator
+just smoke        # the XCUITest smoke test against the built app
+just generate     # an Xcode project in xcode/, for the debugger and previews
+just phone-provision   # once per new iPhone: Xcode registers it and makes the signing profile
+just phone-install     # a debug build on the connected iPhone, waiting for it to be unlocked
+```
+
+Type a name and, once typing pauses, the screen greets it: "Good day, Ada!".
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `Greetings` | `Greeting`: a greeting composed from a name and modifiers |
+| `GreetingService` | The service the greeting screen asks, behind a protocol its tests mock |
+| `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
+| `GreetingFeature` | The greeting screen, `GreetingView` (iOS)
+
+## Development
+
+Bazel is the development build; SwiftPM is the published package. Both are generated from
+`scripts/modules.py`.
+
+| Command | Does |
+|---|---|
+| `just test` | Build and run every test |
+| `just verify` | The tests under Bazel and under SwiftPM |
+| `just modules` | Regenerate `Package.swift` and every `BUILD.bazel` |
+| `just docs` | The DocC site into `.build/docs` |
+| `just run` | The app in the simulator |
+| `just lint` | SwiftLint and a11y-check over every first-party target |
+| `just smoke` | The XCUITest smoke test against the built app |
+| `just phone-provision`, `just phone-install`, `just phone-install-release` | The connected iPhone, registered for signing; a debug or optimized build, installed on it once it is unlocked |
+| `just record-snapshots` | Every snapshot reference, re-recorded into the workspace |
+| `just generate` | An Xcode project from the Bazel graph, in `xcode/` |
+
+`AGENTS.md` describes the layout, the workflow and the house rules; `docs/agents/` holds its
+step-by-step how-tos.
+
+## License
+
+GPL-3.0. See `LICENSE`.

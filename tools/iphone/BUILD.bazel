@@ -1,0 +1,16 @@
+# Installing the app on an iPhone (`just phone-install`, `just phone-install-release`,
+# `just phone-provision`): the scripts the recipes run, tested against stand-in tools.
+
+load("//tools:python_test.bzl", "python_test")
+
+python_test(
+    name = "iphone_test",
+    size = "small",
+    src = "iphone_test.py",
+    data = [
+        "connected-iphone.sh",
+        "install-iphone-app.sh",
+        "provision-iphone.sh",
+        "signing-profile.sh",
+    ],
+)

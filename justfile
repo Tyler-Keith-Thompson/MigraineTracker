@@ -1,0 +1,206 @@
+PROJECT_ROOT := justfile_directory()
+BAZEL := "bazel"
+
+# Optimized builds use a separate output base: switching --compilation_mode changes the
+# configuration, and sharing a base with debug builds would discard the analysis cache on every
+# switch (which .bazelrc refuses). Each checkout gets its own, so two never wait on one server's
+# lock or overwrite each other's outputs. It sits in Bazel's output user root under a 32-digit hex
+# name like the debug base's, where tools/sweep-output-bases deletes it once its checkout is gone.
+BAZEL_RELEASE_OUTPUT_BASE := cache_directory() / "bazel" / ("_bazel_" + env("USER", "root")) / replace_regex(sha256(PROJECT_ROOT + ":release"), '^(.{32}).*$', '$1')
+BAZEL_RELEASE := "bazel --output_base=" + BAZEL_RELEASE_OUTPUT_BASE
+
+# SwiftPM runs through Xcode's default toolchain. A development snapshot selected through
+# TOOLCHAINS (or first on PATH via swiftly) can fail to read the SDK's Testing module.
+SWIFT := "env -u TOOLCHAINS xcrun --toolchain default swift"
+
+[doc('Build everything (default)')]
+all: build
+
+[doc('Build every target')]
+build:
+    {{BAZEL}} build //...
+
+[doc('SwiftLint and a11y-check over every first-party target (tools/lint.bzl)')]
+lint:
+    {{BAZEL}} build //... --config=lint
+
+[doc('Lint, then run every test: the simulator tests boot the simulator .bazelrc names')]
+test: lint
+    {{BAZEL}} test //...
+
+[doc('Launch the app in the simulator')]
+run:
+    {{BAZEL}} run //Apps/MigraineTracker
+
+[doc('The XCUITest smoke test: the built app, driven in the simulator (never cached)')]
+smoke:
+    {{BAZEL}} test //Apps/MigraineTrackerSmokeTests
+
+# Recording sets test environment variables, which changes the configuration, so this one command
+# lets Bazel discard its analysis cache.
+[doc('Re-record every snapshot reference into the workspace, after a change to how a screen looks')]
+record-snapshots:
+    {{BAZEL}} test //... --allow_analysis_cache_discard --nocache_test_results --test_env=SNAPSHOT_TESTING_RECORD=all --test_env=SNAPSHOT_REFERENCE_ROOT="$PWD"
+
+# The app's bundle identifier, which names its provisioning profile: bundle_id in
+# Apps/MigraineTracker/BUILD.bazel. com.example signs with the team's wildcard profile; an
+# app with a capability needs a prefix of your own (AGENTS.md, App).
+PHONE_BUNDLE_ID := "com.example.migrainetracker"
+
+[doc("Have Xcode's automatic signing register the connected iPhone (or the one with this UDID) and make the app's provisioning profile: once, and again for each new iPhone")]
+phone-provision udid="":
+    bash {{PROJECT_ROOT}}/scripts/generate-xcodeproj.sh --no-open
+    bash {{PROJECT_ROOT}}/tools/iphone/provision-iphone.sh {{PROJECT_ROOT}}/xcode/MigraineTracker.xcodeproj MigraineTracker {{PHONE_BUNDLE_ID}} "{{udid}}"
+
+# signing-profile.sh picks the profile that holds the iPhone, the bundle identifier's or the team's
+# wildcard one, and fails before building when neither does. The device build changes the
+# configuration; analysing the ordinary one again afterwards keeps the next build from refusing to
+# discard the analysis cache. The .ipa is copied out before any wait for an unlock, so restoring
+# first is safe.
+[doc('Install and launch a debug build, with its debug drawer, on the connected iPhone or the one with this UDID, waiting up to PHONE_UNLOCK_WAIT seconds (1800) for it to be unlocked; a newer install ends the wait')]
+phone-install udid="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    udid="{{udid}}"
+    [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
+    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid")
+    device=(--config=device --define=signing_profile="$profile")
+    restore() { {{BAZEL}} build --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
+    trap restore EXIT
+    {{BAZEL}} build "${device[@]}" //Apps/MigraineTracker
+    ipa="$({{BAZEL}} info "${device[@]}" execution_root 2>/dev/null)/$({{BAZEL}} cquery "${device[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"
+    restore
+    trap - EXIT
+    bash {{PROJECT_ROOT}}/tools/iphone/install-iphone-app.sh "$ipa" "$udid"
+
+[doc('Install and launch the optimized build, without the debug drawer, on the connected iPhone or the one with this UDID, waiting for it to be unlocked')]
+phone-install-release udid="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    udid="{{udid}}"
+    [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
+    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid")
+    device=(--config=device --define=signing_profile="$profile")
+    restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
+    trap restore EXIT
+    {{BAZEL_RELEASE}} build --config=release "${device[@]}" //Apps/MigraineTracker
+    ipa="$({{BAZEL_RELEASE}} info --config=release "${device[@]}" execution_root 2>/dev/null)/$({{BAZEL_RELEASE}} cquery --config=release "${device[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"
+    restore
+    trap - EXIT
+    bash {{PROJECT_ROOT}}/tools/iphone/install-iphone-app.sh "$ipa" "$udid"
+
+[doc('Run one test target, e.g. just test-one //Tests/<Module>Tests')]
+test-one target:
+    {{BAZEL}} test {{target}}
+
+[doc('Run tests matching a filter, e.g. just filter Greeting')]
+filter pattern:
+    {{BAZEL}} test //... --test_filter={{pattern}}
+
+# The live tests are `manual` (LIVE_TEST_TAGS), so `//...` never reaches them: they are named here.
+[doc('Run the live tests (LIVE_TESTS in scripts/modules.py) against their real services, with their credentials exported (TEST_ENVIRONMENT); `just test` never runs them')]
+live-test *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{PROJECT_ROOT}}
+    targets=$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import modules; print(" ".join("//Tests/" + name for name in modules.LIVE_TESTS))')
+    if [[ -z "$targets" ]]; then
+        echo "No live tests: LIVE_TESTS in scripts/modules.py is empty"
+        exit 0
+    fi
+    {{BAZEL}} test $targets --test_output=all {{args}}
+
+[doc('Run the speed-reliant tests (the PerformanceTests targets) optimized (-O); the rest run in debug only')]
+test-release:
+    {{BAZEL_RELEASE}} test --config=release //...
+
+[doc('Re-resolve SwiftPM dependencies for Bazel after editing PACKAGES in scripts/modules.py')]
+resolve:
+    cd {{PROJECT_ROOT}}/swift && {{SWIFT}} package resolve
+
+[doc('Build via SwiftPM too, to verify the published package')]
+spm:
+    {{SWIFT}} build
+
+[doc('Run the tests via SwiftPM')]
+spm-test *args="":
+    {{SWIFT}} test {{args}}
+
+[doc('Verify both build systems agree — run before pushing')]
+verify: test spm-test
+
+[doc('Regenerate Package.swift and every BUILD.bazel from scripts/modules.py')]
+modules:
+    python3 {{PROJECT_ROOT}}/scripts/modules.py
+
+[doc('Refresh the checked-in copies of generated sources (GENERATED_SOURCES in scripts/modules.py) that SwiftPM compiles')]
+sources:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{PROJECT_ROOT}}
+    targets=$({{BAZEL}} query 'attr(generator_function, generated_swift_source, kind(genrule, //Sources/... + //Tests/...))')
+    [ -n "$targets" ] || { echo "No generated sources (GENERATED_SOURCES in scripts/modules.py)."; exit 0; }
+    # An Apple-only generator (APPLE_ONLY_GENERATED_SOURCES) is incompatible off a Mac: skip it there.
+    {{BAZEL}} build --skip_incompatible_explicit_targets $targets
+    for target in $targets; do
+        package="${target#//}"; package="${package%%:*}"
+        for output in $({{BAZEL}} cquery "$target" --output=files 2>/dev/null); do
+            [ -f "$output" ] || continue
+            copy="$package/Generated/${output#*/bin/$package/}"
+            mkdir -p "$(dirname "$copy")"
+            install -m 644 "$output" "$copy"
+        done
+    done
+
+[doc('Build the combined DocC site for every library module into .build/docs')]
+docs:
+    {{BAZEL}} build //:docs
+    rm -rf {{PROJECT_ROOT}}/.build/docs && mkdir -p {{PROJECT_ROOT}}/.build
+    cp -RL {{PROJECT_ROOT}}/bazel-bin/docs {{PROJECT_ROOT}}/.build/docs && chmod -R u+w {{PROJECT_ROOT}}/.build/docs
+
+[doc('Mutation testing: plant the bugs in scripts/mutants/<Module>.py and check the tests catch each, e.g. just mutate <Module>, or just mutate <Module> --all')]
+mutate module *args="":
+    python3 {{PROJECT_ROOT}}/scripts/mutate.py {{module}} {{args}}
+
+[doc('Generate an Xcode project from the Bazel graph and open it')]
+generate *args="":
+    @bash scripts/generate-xcodeproj.sh {{args}}
+
+[doc('Build optimized: the library and the speed-reliant tests, not the debug-only test targets')]
+release:
+    {{BAZEL_RELEASE}} build --config=release //...
+
+[doc('Store the BuildBuddy API key in the login Keychain (asks for it), once per Mac: every project from the template then builds with the remote cache (tools/bazel)')]
+buildbuddy-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    read -r -s -p "BuildBuddy API key (hidden): " key
+    echo
+    if [ -z "$key" ]; then
+        echo "No key entered; nothing stored" >&2
+        exit 1
+    fi
+    # Through security's own command reader, so the key never appears in a process's arguments.
+    printf 'add-generic-password -U -s buildbuddy -a api-key -l "BuildBuddy API key" -w %s\n' "$key" | security -i >/dev/null
+    echo "Stored. Builds use BuildBuddy from the next Bazel command."
+
+# The checkout of ProjectTemplate this project came from; .template.json records the commit.
+PROJECT_TEMPLATE := env("PROJECT_TEMPLATE", home_directory() / "workspace" / "ProjectTemplate")
+
+[doc('Merge the project template’s changes since .template.json’s commit into this checkout (needs a clean worktree), e.g. just template-update, or just template-update --to <commit>')]
+template-update *args="":
+    python3 {{PROJECT_TEMPLATE}}/template.py update {{PROJECT_ROOT}} {{args}}
+
+[doc('Remove all build artifacts')]
+clean:
+    {{BAZEL}} clean
+    {{BAZEL_RELEASE}} clean || true
+    rm -rf {{PROJECT_ROOT}}/.build
+
+[doc('Print the dependency graph of a target')]
+deps target="//Sources/MigraineTracker":
+    {{BAZEL}} query 'deps({{target}})' --output=label_kind
+
+[doc('List every buildable target')]
+targets:
+    {{BAZEL}} query '//...' --output=label_kind

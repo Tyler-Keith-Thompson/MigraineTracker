@@ -1,0 +1,25 @@
+load("@rules_apple//apple:ios.bzl", "ios_ui_test")
+load("//tools:swift_rules.bzl", "swift_library")
+
+swift_library(
+    name = "MigraineTrackerSmokeTestsLibrary",
+    testonly = True,
+    srcs = glob(["**/*.swift"]),
+    module_name = "MigraineTrackerSmokeTests",
+    target_compatible_with = ["@platforms//os:ios"],
+)
+
+# The end-to-end check: the built app, driven through the simulator. `just smoke` runs it;
+# `manual` keeps it out of `bazel test //...`, and `external` keeps its result out of the cache.
+ios_ui_test(
+    name = "MigraineTrackerSmokeTests",
+    minimum_os_version = "18.0",
+    # Uninstalls the app first, so the test drives this build of it (tools/ui_test).
+    runner = "//tools/ui_test:runner",
+    tags = [
+        "external",
+        "manual",
+    ],
+    test_host = "//Apps/MigraineTracker",
+    deps = [":MigraineTrackerSmokeTestsLibrary"],
+)
