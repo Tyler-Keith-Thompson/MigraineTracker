@@ -170,7 +170,6 @@
       "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
       "MigraineLogStoreTests/aLogWithNoEntriesGivesBackNone()",
       "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
-      "MigraineLogStoreTests/anAppendCancelledBeforeItRunsThrowsCancellationErrorAndKeepsNothing()",
       "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
       "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
       "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",

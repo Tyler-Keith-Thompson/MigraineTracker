@@ -74,7 +74,10 @@ actor MigraineLogModelActorHandle {
             url.excludeStoreFilesFromBackup()
         }
         let context = ModelContext(container)
-        var descriptor = FetchDescriptor<SealedMigraineEntry>()
+        // The earliest hour, so the record this check reads is the same every time the store
+        // opens: with no sort, SQLite may return any row, and a check that reads a different
+        // record from one open to the next can't be tested (MT-42).
+        var descriptor = FetchDescriptor<SealedMigraineEntry>(sortBy: [SortDescriptor(\.hour)])
         descriptor.fetchLimit = 1
         let first: SealedMigraineEntry?
         do {
