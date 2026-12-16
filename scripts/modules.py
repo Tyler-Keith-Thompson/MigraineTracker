@@ -164,11 +164,12 @@ MOCKING = "mockable/Mockable"
 MODULES = [
     # Example
     ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("PressureUnits", "App", "The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and the one way every screen converts, rounds and writes a pressure.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("EnvelopeEncryption", "App", "The data key every health record is sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing (ML-KEM-768 + X25519) key.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("PressureHistory", "App", "Every pressure reading the app has taken, sealed and kept on the device, and queried by time range.", ["BarometerService", "EnvelopeEncryption", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
-    ("HomeFeature", "App", "The home screen: the air pressure now, in large type, with every reading recorded into the history, with roughly where it was taken, while it shows.", ["BarometerService", "PressureHistory", "LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
+    ("HomeFeature", "App", "The home screen: the air pressure now, in large type and the person's preferred unit, with every reading recorded into the history, with roughly where it was taken, while it shows.", ["BarometerService", "PressureHistory", "LocationService", "PressureUnits", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("RootFeature", "App", "The app's first view: the location permission screen while the person hasn't been asked, then the home screen.", ["HomeFeature", "LocationPermissionFeature", "LocationService", "dependencyinjection/DependencyInjection"]),
 ]
@@ -276,12 +277,13 @@ EXECUTABLES = [
 # Test targets. List a target only once its directory holds tests. (name, dependencies)
 TEST_TARGETS = [
     ("BarometerServiceTests", ["BarometerService", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("PressureUnitsTests", ["PressureUnits", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("EnvelopeEncryptionTests", ["EnvelopeEncryption", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureHistoryTests", ["PressureHistory", "BarometerService", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
-    ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "LocationService", "PressureUnits", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
-    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
+    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "LocationService", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

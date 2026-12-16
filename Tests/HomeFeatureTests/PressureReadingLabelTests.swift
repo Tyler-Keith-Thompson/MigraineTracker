@@ -2,13 +2,37 @@ import BarometerService
 import Foundation
 import Generators
 import MigraineTrackerTestSupport
+import PressureUnits
 import PropertyBased
 import Sampling
 import Testing
 @testable import HomeFeature
 
+// How a pressure converts and rounds is PressureUnits' to pin (PressureUnitsTests); these pin what
+// the home screen's label makes of it, in each unit, and the time beside it.
 @Suite(.timeLimit(.minutes(1)))
 struct PressureReadingLabelTests {
+    @Test func standardPressureReadsAs29Point92InchesOfMercury() throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.325, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+            source: .barometer
+        )
+        let expectedPressure = "29.92"
+        let expectedUnit = "inHg"
+
+        let actual = PressureReadingLabel(
+            reading,
+            in: .inchesOfMercury,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.pressure == expectedPressure)
+        #expect(actual.unit == expectedUnit)
+    }
+
     @Test func standardPressureReadsAs1013Hectopascals() throws {
         let reading = PressureReading(
             pressure: Measurement(value: 101.325, unit: .kilopascals),
@@ -20,6 +44,7 @@ struct PressureReadingLabelTests {
 
         let actual = PressureReadingLabel(
             reading,
+            in: .hectopascals,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
             timeZone: try #require(TimeZone(identifier: "UTC"))
@@ -40,6 +65,7 @@ struct PressureReadingLabelTests {
 
         let actual = PressureReadingLabel(
             reading,
+            in: .inchesOfMercury,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
             timeZone: try #require(TimeZone(identifier: "America/Denver"))
@@ -48,34 +74,41 @@ struct PressureReadingLabelTests {
         #expect(actual.updated == expected)
     }
 
-    @Test func theTimeIsWrittenForTheLocaleGiven() throws {
+    @Test func theNumbersAndTheTimeAreWrittenForTheLocaleGiven() throws {
         let reading = PressureReading(
             pressure: Measurement(value: 101.325, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1_797_349_320),
             source: .barometer
         )
-        let expected = "Updated 15:42"
+        let expectedPressure = "29,92"
+        let expectedTime = "Updated 15:42"
 
         let actual = PressureReadingLabel(
             reading,
-            locale: Locale(identifier: "en_GB"),
+            in: .inchesOfMercury,
+            locale: Locale(identifier: "de_DE"),
             calendar: Calendar(identifier: .gregorian),
             timeZone: try #require(TimeZone(identifier: "UTC"))
         )
 
-        #expect(actual.updated == expected)
+        #expect(actual.pressure == expectedPressure)
+        #expect(actual.updated == expectedTime)
     }
 
-    @Test func theAccessibilityLabelSaysThePressureInWordsAndTheTime() throws {
+    @Test(arguments: [
+        (PressureUnit.inchesOfMercury, "Air pressure 29.92 inches of mercury, updated 3:42\u{202F}PM"),
+        (.hectopascals, "Air pressure 1013 hectopascals, updated 3:42\u{202F}PM")
+    ])
+    func theAccessibilityLabelSaysThePressureInWordsAndTheTime(unit: PressureUnit, expected: String) throws {
         let reading = PressureReading(
             pressure: Measurement(value: 101.325, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1_797_349_320),
             source: .barometer
         )
-        let expected = "Air pressure 1013 hectopascals, updated 3:42\u{202F}PM"
 
         let actual = PressureReadingLabel(
             reading,
+            in: unit,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
             timeZone: try #require(TimeZone(identifier: "UTC"))
@@ -84,73 +117,18 @@ struct PressureReadingLabelTests {
         #expect(actual.accessibilityLabel == expected)
     }
 
-    @Test func aPressureOf1000HectopascalsOrMoreHasNoGroupingSeparator() throws {
-        let reading = PressureReading(
-            pressure: Measurement(value: 1_050, unit: .hectopascals),
-            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-            source: .barometer
-        )
-        let expectedPressure = "1050"
-        let expectedLabel = "Air pressure 1050 hectopascals, updated 3:42\u{202F}PM"
-
-        let actual = PressureReadingLabel(
-            reading,
-            locale: Locale(identifier: "en_US"),
-            calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
-        )
-
-        #expect(actual.pressure == expectedPressure)
-        #expect(actual.accessibilityLabel == expectedLabel)
-    }
-
-    @Test func halfAHectopascalRoundsUp() throws {
-        let reading = PressureReading(
-            pressure: Measurement(value: 1_012.5, unit: .hectopascals),
-            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-            source: .barometer
-        )
-        let expected = "1013"
-
-        let actual = PressureReadingLabel(
-            reading,
-            locale: Locale(identifier: "en_US"),
-            calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
-        )
-
-        #expect(actual.pressure == expected)
-    }
-
-    @Test func justUnderHalfAHectopascalRoundsDown() throws {
-        let reading = PressureReading(
-            pressure: Measurement(value: 1_012.49, unit: .hectopascals),
-            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-            source: .barometer
-        )
-        let expected = "1012"
-
-        let actual = PressureReadingLabel(
-            reading,
-            locale: Locale(identifier: "en_US"),
-            calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
-        )
-
-        #expect(actual.pressure == expected)
-    }
-
-    @Test func aPressureOfZeroReadsAsZero() throws {
+    @Test(arguments: [(PressureUnit.inchesOfMercury, "0.00"), (.hectopascals, "0")])
+    func aPressureOfZeroReadsAsZero(unit: PressureUnit, expectedPressure: String) throws {
         let reading = PressureReading(
             pressure: Measurement(value: 0, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 0),
             source: .barometer
         )
-        let expectedPressure = "0"
         let expectedTime = "Updated 12:00\u{202F}AM"
 
         let actual = PressureReadingLabel(
             reading,
+            in: unit,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
             timeZone: try #require(TimeZone(identifier: "UTC"))
@@ -160,52 +138,35 @@ struct PressureReadingLabelTests {
         #expect(actual.updated == expectedTime)
     }
 
-    @Test func aPressureInInchesOfMercuryIsShownInHectopascals() throws {
-        let reading = PressureReading(
-            pressure: Measurement(value: 29.92, unit: .inchesOfMercury),
-            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-            source: .barometer
-        )
-        // 29.92 inHg is 1013.21 hPa.
-        let expected = "1013"
-
-        let actual = PressureReadingLabel(
-            reading,
-            locale: Locale(identifier: "en_US"),
-            calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
-        )
-
-        #expect(actual.pressure == expected)
-    }
-
     // propertyCheck supplies only the seed; every value is drawn from a SwiftPRNG generator through
     // its platform-stable draws, so a failure replays from the seed in its message: swap `seeds`
     // for `Gen<UInt64>.always(<seed>)`. Draws are append-only: a new field draws last.
-    @Test("The pressure is the reading's hectopascals rounded half away from zero", .tags(.randomized))
-    func thePressureIsTheRoundedHectopascals() async throws {
+    @Test("The label shows and says the pressure as PressureUnits writes it", .tags(.randomized))
+    func theLabelIsThePressureAsWritten() async throws {
         let timeZone = try #require(TimeZone(identifier: "UTC"))
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 500, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
             let kilopascals = generator.uniform(in: 80 ..< 110)
+            let unit = generator.bernoulli(0.5) ? PressureUnit.inchesOfMercury : .hectopascals
             let reading = PressureReading(
                 pressure: Measurement(value: kilopascals, unit: .kilopascals),
                 timestamp: Date(timeIntervalSince1970: 1_797_349_320),
                 source: .barometer
             )
-            let hectopascals = Measurement(value: kilopascals, unit: UnitPressure.kilopascals).converted(to: .hectopascals).value
-            let expected = String(Int(hectopascals.rounded(.toNearestOrAwayFromZero)))
+            let expected = reading.pressure.formatted(.pressure(in: unit).locale(Locale(identifier: "en_US")))
 
             let actual = PressureReadingLabel(
                 reading,
+                in: unit,
                 locale: Locale(identifier: "en_US"),
                 calendar: Calendar(identifier: .gregorian),
                 timeZone: timeZone
             )
 
-            #expect(actual.pressure == expected, "seed \(seed)")
-            #expect(actual.accessibilityLabel.hasPrefix("Air pressure \(expected) hectopascals, "), "seed \(seed)")
+            #expect(actual.pressure == expected.digits, "seed \(seed)")
+            #expect(actual.unit == expected.symbol, "seed \(seed)")
+            #expect(actual.accessibilityLabel.hasPrefix("Air pressure \(expected.spoken), "), "seed \(seed)")
         }
     }
 }

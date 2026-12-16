@@ -22,7 +22,7 @@ just phone-install     # a debug build on the connected iPhone, waiting for it t
 
 The first time it opens, the app explains why it would like your location and asks only if you
 say yes. After that it opens on the air pressure where you are, in very large type, with the time
-it was read. While it's open it reads the iPhone's barometer and keeps every reading in the
+it was read. It shows inches of mercury; one tap switches to hectopascals, and the app remembers. While it's open it reads the iPhone's barometer and keeps every reading in the
 history, with the rough area you were in if you allowed it.
 
 ## Modules
@@ -30,11 +30,12 @@ history, with the rough area you were in if you allowed it.
 | Module | Holds |
 |---|---|
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
+| `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and how every screen writes a pressure |
 | `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
-| `HomeFeature` | The home screen, `HomeView`: the air pressure now, recorded into the history with roughly where it was read (iOS) |
+| `HomeFeature` | The home screen, `HomeView`: the air pressure now in the person's unit, recorded into the history with roughly where it was read (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
 | `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then the home screen (iOS) |
 

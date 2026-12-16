@@ -6,6 +6,7 @@ import Foundation
 import LocationService
 import Mockable
 import PressureHistory
+import PressureUnits
 import SwiftUI
 import Testing
 import ViewInspector
@@ -39,6 +40,9 @@ struct RootViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { locationService }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
                 let explanation = "Can the app use your location?"
                 let home = "Reading the air pressure"
                 var explanationBeforeNotNow: Bool?
@@ -82,6 +86,9 @@ struct RootViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { locationService }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
                 let explanation = "Can the app use your location?"
                 let home = "Reading the air pressure"
                 var explanationShown: Bool?

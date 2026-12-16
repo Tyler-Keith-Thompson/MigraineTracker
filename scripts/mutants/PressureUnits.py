@@ -1,0 +1,63 @@
+# Planted bugs for PressureUnits; run with `just mutate PressureUnits`. See scripts/mutate.py.
+#
+# Each mutant is Mutant(name, file, old, new), where `old` occurs once in Sources/PressureUnits/<file>
+# (or `nth=` picks one), and mode="stmt" replaces whole statements rather than an expression.
+# Every mutant must be caught; one that survives needs a test, or a note here saying why it is
+# equivalent to the original.
+#
+# Known equivalent mutants (they survive by design): none planted.
+#
+# Not planted: the `?? self` after reading the rounded decimal's digits back as a double in
+# PressureUnit.swift. The digits of a finite decimal always read as a double, so the fallback never
+# runs and any value there is equivalent. The `return self` for a pressure that isn't finite or is
+# beyond Decimal's range is planted (`nonfiniterounded`).
+#
+# PressureUnits.pins.json beside this file names the tests that caught each mutant; `just mutate`
+# writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
+# mutant before it counts as caught (120 by default).
+
+TESTS = ["PressureUnitsTests"]
+
+U = "PressureUnit.swift"
+F = "PressureFormatStyle.swift"
+P = "PressureUnitPreference.swift"
+
+# The number style and the spoken measurement, each a whole expression, so a mutant can drop the
+# locale from one.
+NUMBER = """FloatingPointFormatStyle<Double>.number
+            .grouping(.never)
+            .precision(.fractionLength(unit.fractionLength))
+            .locale(locale)"""
+SPOKEN = "rounded.formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: number).locale(locale))"
+
+MUTANTS = [
+    # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
+    # in the mutated text; the comment on each `nth` says which occurrence it picks.
+    # The dimension switch's values: the second `.inchesOfMercury` and `.hectopascals` in the file.
+    Mutant("inchesdimension", U, ".inchesOfMercury", ".millimetersOfMercury", nth=1),
+    Mutant("hectopascalsdimension", U, ".hectopascals", ".kilopascals", nth=1),
+    # The fraction lengths: the `2` and `0` after their cases, counted past the digits in the doc
+    # comments and in the switches written above.
+    Mutant("inchesfractionlength", U, "2", "1", nth=3),
+    Mutant("hectopascalsfractionlength", U, "0", "1", nth=3),
+    Mutant("notconverted", U, "pressure.converted(to: dimension)", "pressure"),
+    Mutant("notrounded", U, "converted.value.rounded(toPlaces: fractionLength)", "converted.value"),
+    Mutant("halftoeven", U, ".plain", ".bankers"),
+    Mutant("roundeddown", U, ".plain", ".down"),
+    Mutant("binaryvalue", U, "Decimal(string: description, locale: Locale(identifier: \"en_US_POSIX\"))", "Optional(Decimal(self))"),
+    Mutant("nonfiniterounded", U, "            return self\n", "            return 0\n", mode="stmt"),
+    Mutant("digitslocaleignored", F, NUMBER, NUMBER.replace("\n            .locale(locale)", "")),
+    # After the mutant above, the style's text is there twice; the second is the one that runs.
+    Mutant("grouped", F, ".never", ".automatic", nth=1),
+    Mutant("fractionfree", F, ".fractionLength(unit.fractionLength)", ".fractionLength(0 ... 2)", nth=1),
+    Mutant("wordslocaleignored", F, SPOKEN, SPOKEN.replace(".locale(locale))", ")")),
+    Mutant("wordsabbreviated", F, ".wide", ".abbreviated", nth=1),
+    Mutant("symbolasprovided", F, "rounded.unit.symbol", "value.unit.symbol"),
+    Mutant("localedropped", F, "PressureFormatStyle(unit: unit, locale: locale)", "self"),
+    Mutant("styleunitignored", F, "PressureFormatStyle(unit: unit)", "PressureFormatStyle(unit: .hectopascals)"),
+    Mutant("defaulthectopascals", P, ".inchesOfMercury", ".hectopascals"),
+    Mutant("pickignored", P, "        defaults.set(unit.rawValue, forKey: Self.key)", "", mode="stmt"),
+    Mutant("pickunread", P, "defaults.string(forKey: Self.key).flatMap(PressureUnit.init(rawValue:))", "PressureUnit?.none"),
+    Mutant("keyrenamed", P, "\"pressureUnit\"", "\"unit\""),
+    Mutant("notstandarddefaults", P, "Factory { UserDefaults.standard }", "Factory { UserDefaults(suiteName: \"PressureUnitsMutant\") ?? .standard }"),
+]

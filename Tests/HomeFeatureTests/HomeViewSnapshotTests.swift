@@ -6,6 +6,7 @@ import Foundation
 import LocationService
 import Mockable
 import PressureHistory
+import PressureUnits
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -31,6 +32,9 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
 
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut
@@ -87,6 +91,70 @@ struct HomeViewSnapshotTests {
             }
             Container.locationService.register { locationService }
 
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "29.92")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewShowingAReadingInHectopascals(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.hectopascals)
+            Container.pressureUnitPreference.register { unitPreference }
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut
@@ -133,6 +201,9 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
 
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut
@@ -178,6 +249,9 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
 
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut

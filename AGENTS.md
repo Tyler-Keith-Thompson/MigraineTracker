@@ -21,10 +21,11 @@ Sources/<Module>/                One directory per module, each with a generated
 Sources/MigraineTracker/             Umbrella module (@_exported imports) and the landing DocC catalog
 Tests/<Module>Tests/             One test target per module; Performance/ holds speed-reliant tests
 Sources/BarometerService/        The barometer: a @Mockable protocol, its _BarometerService, a Factory
+Sources/PressureUnits/           The unit pressure is shown in: a @Mockable preference over UserDefaults, and the format style every screen writes a pressure with
 Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
 Sources/LocationService/         Roughly where the person is: a @Mockable service over Core Location, a Factory
-Sources/HomeFeature/             The home screen, HomeView: the pressure now, recorded with its location while it shows (iOS)
+Sources/HomeFeature/             The home screen, HomeView: the pressure now in the person's unit, recorded with its location while it shows (iOS)
 Sources/LocationPermissionFeature/ The screen that explains why the app asks for the location, and asks (iOS)
 Sources/RootFeature/             RootView, the app's first view: the permission screen if not yet asked, then home (iOS)
 Apps/MigraineTracker/                The iOS app: the composition root, Info.plist, the ios_application, and the debug drawer's trigger

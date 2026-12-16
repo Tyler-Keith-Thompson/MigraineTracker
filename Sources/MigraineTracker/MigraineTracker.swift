@@ -3,6 +3,7 @@
 // Umbrella: `import MigraineTracker` imports every module.
 
 @_exported import BarometerService
+@_exported import PressureUnits
 @_exported import EnvelopeEncryption
 @_exported import PressureHistory
 @_exported import LocationService

@@ -5,10 +5,15 @@ import DesignSystem
 import LocationService
 import os
 import PressureHistory
+import PressureUnits
 import SwiftUI
 import UIKit
 
-/// The home screen: the air pressure now, in very large type, with the time it was read.
+/// The home screen: the air pressure now, in very large type and the person's unit, with the time
+/// it was read.
+///
+/// Under the reading, a button switches the unit between inches of mercury and hectopascals, and
+/// the person's pick is kept for later launches.
 ///
 /// While the screen shows, it reads the barometer and keeps every reading in the pressure history,
 /// with roughly where it was taken when the person has let the app use their location.
@@ -19,7 +24,10 @@ public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
+    @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @State private var state = ViewState.waiting
+    // An input to how a reading renders rather than a state of its own.
+    @State private var unit: PressureUnit
     // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -35,9 +43,13 @@ public struct HomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the barometer, the pressure history and the location service from the
-    /// current container.
-    public init() { }
+    /// The screen, resolving the barometer, the pressure history, the location service and the
+    /// pressure unit preference from the current container.
+    public init() {
+        // Through the macro's stored resolver, since `unitPreference` is a computed property of
+        // self, which can't be read until every stored property, `_unit` included, has a value.
+        _unit = State(initialValue: _unitPreference.wrappedValue.unit)
+    }
 
     public var body: some View {
         // Centered when it fits, and scrolling rather than truncating when the largest text sizes
@@ -62,7 +74,10 @@ public struct HomeView: View {
         case .waiting:
             message(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
         case .reading(let reading):
-            pressure(PressureReadingLabel(reading, locale: locale, calendar: calendar, timeZone: timeZone))
+            VStack(spacing: sectionSpacing) {
+                pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                unitSwitch
+            }
         case .unavailable:
             message(title: "No barometer", detail: "This device can't measure the air pressure.")
         case .notAuthorized:
@@ -94,13 +109,36 @@ public struct HomeView: View {
             Text(label.unit)
                 .font(.titleBold)
                 .foregroundStyle(Color.textSecondary)
+            // Wraps rather than truncates at the largest text sizes, where the stack around it
+            // would otherwise hold it to one line.
             Text(label.updated)
                 .font(.bodyRegular)
                 .foregroundStyle(Color.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label.accessibilityLabel)
         .accessibilityIdentifier("pressure")
+    }
+
+    // Full width and in the title font, so it is easy to find and hit; the screen's one action
+    // while it shows a reading, so it takes the action fill. Until the app has a Settings screen,
+    // this is where the unit is picked.
+    private var unitSwitch: some View {
+        Button {
+            switchUnit()
+        } label: {
+            Text("Show in \(unit.other.dimension.symbol)")
+                .font(.titleBold)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+        }
+        .accessibilityLabel("Show pressure in \(unit.other.name)")
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .tint(Color.actionPrimary)
     }
 
     private func figure(_ text: String) -> some View {
@@ -122,6 +160,11 @@ public struct HomeView: View {
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pressure")
+    }
+
+    private func switchUnit() {
+        unit = unit.other
+        unitPreference.setUnit(unit)
     }
 
     private func openSettings() {
@@ -194,6 +237,24 @@ extension HomeView {
             case .unavailable: self = .unavailable
             case .notAuthorized: self = .notAuthorized
             }
+        }
+    }
+}
+
+extension PressureUnit {
+    /// The unit the switch under the reading changes to.
+    fileprivate var other: PressureUnit {
+        switch self {
+        case .inchesOfMercury: .hectopascals
+        case .hectopascals: .inchesOfMercury
+        }
+    }
+
+    /// The unit's name, as VoiceOver says it.
+    fileprivate var name: String {
+        switch self {
+        case .inchesOfMercury: "inches of mercury"
+        case .hectopascals: "hectopascals"
         }
     }
 }
