@@ -24,8 +24,8 @@ import SwiftData
 // (cannotOpenStore, tried again on the next call) and nothing is moved or destroyed, rather than
 // being taken for one with no readings: before the first unlock, say, an unreadable store is still
 // the person's history. A copy is renamed rather than moved by Core Data's replace, which rewrites
-// the destination in place: the copy's write-ahead log is empty once its container has closed, so
-// the main file holds all of it.
+// the destination in place: the copy is written and closed through Core Data, which checkpoints
+// its write-ahead log, so the main file holds all of it before any rename.
 extension PressureHistoryModelActorHandle {
     private static let migrationLogger = Logger(subsystem: "PressureHistory", category: "PressureHistoryMigration")
 
@@ -132,18 +132,36 @@ extension URL {
         }
     }
 
-    /// Writes a new store in this file holding `readings`, sealed under `dataKey`.
+    // Through Core Data rather than a SwiftData container: `remove` closes the store's SQLite
+    // connection before it returns, and closing the last connection checkpoints the write-ahead log
+    // into the main file. A SwiftData container closes on a schedule of its own after it goes, so
+    // its readings could still be only in the log when the files are renamed, and a crash between
+    // those renames would leave that log where the next open throws it away (MT-44). SwiftData
+    // opens the store this writes as its own: the model is made from the same class.
+    /// Writes a new store in this file holding `readings`, sealed under `dataKey`, closed and with
+    /// every reading in its main file when this returns.
     fileprivate func write(_ readings: [PressureReading], sealedWith dataKey: DataKey) throws(PressureHistoryError) {
         let sealed = try readings.map { reading throws(PressureHistoryError) in
             try SealedPressureReading(reading, sealedWith: dataKey)
         }
         do {
-            let container = try ModelContainer.opened(for: SealedPressureReading.self, configuration: .file(self))
-            let context = ModelContext(container)
-            for reading in sealed {
-                context.insert(reading)
+            try ModelContainer.opening.withLock { _ in
+                // `makeManagedObjectModel` returns nil only for a class that isn't a SwiftData model,
+                // which SealedPressureReading is, by its @Model.
+                let model = NSManagedObjectModel.makeManagedObjectModel(for: [SealedPressureReading.self])!
+                try FileManager.default.createDirectory(at: deletingLastPathComponent(), withIntermediateDirectories: true)
+                let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+                let store = try coordinator.addPersistentStore(type: .sqlite, at: self)
+                let context = NSManagedObjectContext(.privateQueue)
+                context.persistentStoreCoordinator = coordinator
+                try context.performAndWait {
+                    for reading in sealed {
+                        reading.insert(into: context)
+                    }
+                    try context.save()
+                }
+                try coordinator.remove(store)
             }
-            try context.save()
         } catch {
             let error = error as NSError
             Self.logger.error("Writing a sealed store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
@@ -203,5 +221,16 @@ extension URL {
             throw .cannotOpenStore
         }
         try setAside.removeStore()
+    }
+}
+
+extension SealedPressureReading {
+    /// Inserts a record holding this reading's fields into `context`, a Core Data context over this
+    /// model's store.
+    fileprivate func insert(into context: NSManagedObjectContext) {
+        let record = NSEntityDescription.insertNewObject(forEntityName: String(describing: SealedPressureReading.self), into: context)
+        record.setValue(hour, forKey: "hour")
+        record.setValue(keyIdentifier, forKey: "keyIdentifier")
+        record.setValue(sealed, forKey: "sealed")
     }
 }

@@ -189,6 +189,12 @@ MUTANTS = [
     Mutant("migrationkeyforrecords", G, "dataKeys.dataKey(sealedReadingsExist: false)", "dataKeys.dataKey(sealedReadingsExist: true)"),
     Mutant("copynotwritten", G, "try unfinished.write(readings, sealedWith: dataKey)", "", mode="stmt"),
     Mutant("copynotfinished", G, "try unfinished.moveStore(to: copy)", "", mode="stmt"),
+    Mutant("copyunsaved", G, "try context.save()", "", mode="stmt"),
+    Mutant("copyfieldsdropped", G, "reading.insert(into: context)", "", mode="stmt"),
+    Mutant("copysealedcleared", G, 'record.setValue(sealed, forKey: "sealed")', "", mode="stmt"),
+    # Not planted: leaving out `try coordinator.remove(store)`. The coordinator is local, so the
+    # store still closes when the write returns; what `remove` adds is closing before then, in an
+    # order a test reaching the migration through the store can't observe (MT-44).
     # `try url.discardStore(through: setAside)` and `try copy.moveStore(to: url)` occur twice each:
     # after sealing, then for a copy left behind.
     Mutant("plaintextnotremoved", G, "try url.discardStore(through: setAside)", "", mode="stmt", nth=0),
@@ -200,7 +206,6 @@ MUTANTS = [
     Mutant("setsmainasideonly", G, "zip(storeFiles, setAside.storeFiles)", "zip(Array(storeFiles.prefix(1)), setAside.storeFiles)"),
     Mutant("setasidenotremoved", G, "try setAside.removeStore()", "", mode="stmt", nth=1),
     Mutant("walandshmforgotten", G, '["", "-wal", "-shm"]', '[""]'),
-    Mutant("copyinsertdropped", G, "context.insert(reading)", "", mode="stmt"),
     Mutant("copynotsaved", G, "try context.save()", "", mode="stmt"),
     Mutant("filesleftbehind", G, "try FileManager.default.removeItem(at: file)", "", mode="stmt"),
     Mutant("plaintextwrongunit", P, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),

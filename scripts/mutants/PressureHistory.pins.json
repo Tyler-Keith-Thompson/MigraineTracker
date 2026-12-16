@@ -54,7 +54,6 @@
       "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
       "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
       "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()",
       "PressureHistoryStoreTests/theDefaultStoreKeepsItsReadingsInMemoryAlone()"
     ]
@@ -845,6 +844,45 @@
       "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
     ]
   },
+  "copyunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationCheckpointTests/aCrashAfterTheCopysLogMovedButBeforeItsMainFileLosesNoReading()",
+      "PressureHistoryMigrationCheckpointTests/theSealedCopysMainFileAloneHoldsEveryReading()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "copyfieldsdropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationCheckpointTests/aCrashAfterTheCopysLogMovedButBeforeItsMainFileLosesNoReading()",
+      "PressureHistoryMigrationCheckpointTests/theSealedCopysMainFileAloneHoldsEveryReading()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "copysealedcleared": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationCheckpointTests/aCrashAfterTheCopysLogMovedButBeforeItsMainFileLosesNoReading()",
+      "PressureHistoryMigrationCheckpointTests/theSealedCopysMainFileAloneHoldsEveryReading()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
   "plaintextnotremoved": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
@@ -906,15 +944,6 @@
       "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
       "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
       "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()"
-    ]
-  },
-  "copyinsertdropped": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
-      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
-      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
-      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
-      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
     ]
   },
   "copynotsaved": {
