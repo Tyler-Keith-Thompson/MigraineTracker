@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Every migraine the person has logged, sealed and kept on the device, and read back by time range, and the wall clock a migraine's start is read from.
+# Every migraine the person has logged, sealed and kept on the device, read back by time range and removed when logged by mistake, and the wall clock a migraine's start is read from.
 swift_library(
     name = "MigraineLog",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

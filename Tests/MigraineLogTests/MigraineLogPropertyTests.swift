@@ -1,7 +1,7 @@
 // Property tests against a naive reference: whatever entries are appended, each is sealed and opened
 // back unchanged, and a range gives back exactly the reference's filter of them by
-// `DateInterval.contains` on their start, earliest first. Each test is self-contained; see
-// MigraineLogStoreTests.swift.
+// `DateInterval.contains` on their start, earliest first; appends and removals keep what an array
+// would. Each test is self-contained; see MigraineLogStoreTests.swift.
 
 import Afluent
 import DependencyInjection
@@ -109,6 +109,93 @@ struct MigraineLogPropertyTests {
                 // is pinned through the starts and the entries as a set.
                 #expect(actual.map(\.start) == expected.map(\.start).sorted(), "seed \(seed)")
                 #expect(Set(actual) == Set(expected), "seed \(seed)")
+            }
+        }
+    }
+
+    // Appends and removals in a random order, against an array kept by hand: an append adds the
+    // entry, a removal takes out every entry with its identifier or, when there is none, throws
+    // entryNotFound and changes nothing. A removal picks a kept entry most of the time, one already
+    // removed or never kept otherwise, and the starts crowd a few hours so most removals open an
+    // hour holding other entries. Same seeding as above.
+    @Test("Appends and removals keep what an array would", .tags(.randomized))
+    func appendsAndRemovalsKeepWhatAnArrayWould() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        enum Step {
+            case append(MigraineEntry)
+            case remove(MigraineEntry)
+        }
+        // Nested functions rather than inline, so each reads on its own: the steps a seed draws,
+        // and the naive reference they run against.
+        func steps(seed: UInt64) -> [Step] {
+            var generator = Xoshiro256StarStar(seed: seed)
+            let hour = 3_600.0
+            var made: [MigraineEntry] = []
+            var steps: [Step] = []
+            for _ in 0 ..< generator.integer(in: 0 ... 30) {
+                if made.isEmpty || generator.bernoulli(0.5) {
+                    let start = generator.bernoulli(0.25)
+                        ? Double(generator.integer(in: -1 ... 2)) * hour
+                        : generator.uniform(in: -hour ..< 2 * hour)
+                    let entry = MigraineEntry(start: Date(timeIntervalSince1970: start))
+                    made.append(entry)
+                    steps.append(.append(entry))
+                } else if generator.bernoulli(0.9) {
+                    steps.append(.remove(made[generator.integer(in: 0 ... made.count - 1)]))
+                } else {
+                    let start = generator.uniform(in: -hour ..< 2 * hour)
+                    steps.append(.remove(MigraineEntry(start: Date(timeIntervalSince1970: start))))
+                }
+            }
+            return steps
+        }
+        func naive(_ steps: [Step]) -> (entries: [MigraineEntry], errors: [MigraineLogError?]) {
+            var entries: [MigraineEntry] = []
+            var errors: [MigraineLogError?] = []
+            for step in steps {
+                switch step {
+                case .append(let entry):
+                    entries.append(entry)
+                case .remove(let entry):
+                    let found = entries.contains { $0.id == entry.id }
+                    entries.removeAll { $0.id == entry.id }
+                    errors.append(found ? nil : .entryNotFound)
+                }
+            }
+            return (entries, errors)
+        }
+        await propertyCheck(count: 100, input: seeds) { seed in
+            let steps = steps(seed: seed)
+            let (expectedEntries, expectedErrors) = naive(steps)
+
+            await withTestContainer {
+                Container.migraineLogStore.useProduction()
+
+                let sut = Container.migraineLogStore()
+                var actualEntries: [MigraineEntry] = []
+                var actualErrors: [MigraineLogError?] = []
+                do {
+                    for step in steps {
+                        switch step {
+                        case .append(let entry):
+                            try await sut.append(entry).execute()
+                        case .remove(let entry):
+                            do {
+                                try await sut.remove(entry).execute()
+                                actualErrors.append(nil)
+                            } catch let error as MigraineLogError {
+                                actualErrors.append(error)
+                            }
+                        }
+                    }
+                    actualEntries = try await sut.entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
+                } catch {
+                    Issue.record(error, "seed \(seed)")
+                }
+
+                #expect(actualErrors == expectedErrors, "seed \(seed)")
+                #expect(Set(actualEntries) == Set(expectedEntries), "seed \(seed)")
+                #expect(actualEntries.count == expectedEntries.count, "seed \(seed)")
             }
         }
     }

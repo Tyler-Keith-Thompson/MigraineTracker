@@ -1,40 +1,63 @@
+import Afluent
+import DependencyInjection
 import DesignSystem
+import MigraineLog
+import os
 import SwiftUI
 
-/// The history screen, where the pressure readings and the migraines the app has recorded will
-/// show.
+/// The history screen: every migraine the person has logged, newest first.
 ///
-/// For now it says so in large plain words; it holds no data yet.
+/// Each migraine shows the day and the time it started in large text, over a full-width "Delete"
+/// button. The button asks "Delete this migraine?" before it deletes anything; once the person
+/// confirms, the migraine is removed from the log and the list is read again. A deletion the person
+/// confirmed runs to the end even when they leave the screen meanwhile.
+///
+/// With nothing logged yet, the screen says how to log a migraine; when the log can't be read, or a
+/// migraine couldn't be deleted, it says so in plain words.
 public struct HistoryView: View {
-    // The gaps grow with the text; the side margin stays fixed, since a margin that grew would
-    // squeeze the largest text sizes into a narrow column.
+    nonisolated private static let logger = Logger(subsystem: "HistoryFeature", category: "HistoryView")
+    @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
+    @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @State private var state = ViewState.loading
+    // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
+    // both would need a case for every pair.
+    @State private var deletion = Deletion.idle
+    // Where VoiceOver goes when the dialog closes: back to the Delete button it came from after
+    // Cancel, and to the header after Delete, since that button goes with its row.
+    @AccessibilityFocusState private var focus: Focus?
+    // The gaps and the buttons' height grow with the text; the side margin and the rows' padding
+    // stay fixed, since padding that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
-    @ScaledMetric(relativeTo: .largeTitle) private var spacing: CGFloat = 24
+    private let rowPadding: CGFloat = 16
+    @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
+    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 16
+    @ScaledMetric(relativeTo: .title2) private var lineSpacing: CGFloat = 4
+    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    // Over the 44-point minimum target at every text size, and growing with the text.
+    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
+    @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
+    // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
+    let inspection = Inspection<Self>()
 
-    /// The screen.
+    /// The screen, resolving the migraine log and its clock from the current container.
     public init() { }
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: spacing) {
-                Image(systemName: "chart.bar.fill")
-                    .font(.largeTitleBold)
-                    .imageScale(.large)
-                    .foregroundStyle(Color.actionPrimary)
-                    .accessibilityHidden(true)
-
+            VStack(alignment: .leading, spacing: sectionSpacing) {
                 Text("History")
                     .font(.largeTitleBold)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-
-                Text("""
-                    Your pressure history and your migraines will show here, so you can see how the \
-                    pressure changed before each one.
-                    """)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityFocused($focus, equals: .header)
+                if deletion == .failed {
+                    sentence("That migraine wasn't deleted. Try again.")
+                }
+                content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(margin)
@@ -42,5 +65,242 @@ public struct HistoryView: View {
             // navigation container hosts it.
             .navigationTitle("History")
         }
+        .confirmationDialog(
+            "Delete this migraine?",
+            isPresented: isConfirming,
+            titleVisibility: .visible,
+            presenting: deletion.confirming
+        ) { entry in
+            Button("Delete", role: .destructive) {
+                deletion = .deleting(entry)
+                focus = .header
+            }
+            Button("Cancel", role: .cancel) {
+                deletion = .idle
+                focus = .deleteButton(entry.id)
+            }
+        }
+        .task {
+            await load()
+        }
+        // Started by the confirmation through the state, so a second tap while it runs finds the
+        // buttons off. The removal itself runs apart from this task (`remove`).
+        .task(id: deletion) {
+            await advance(from: deletion)
+        }
+        .onReceive(inspection.notice) { inspection.visit(self, $0) }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch state {
+        case .loading:
+            // The log is read in a moment; nothing to show meanwhile.
+            EmptyView()
+        case .empty:
+            sentence("No migraines logged yet. Tap \"I have a migraine\" on Home when one starts.")
+        case .entries(let entries):
+            VStack(alignment: .leading, spacing: rowSpacing) {
+                ForEach(entries) { entry in
+                    row(entry)
+                }
+            }
+        case .failed:
+            sentence("Your migraines can't be shown right now. Try again later.")
+        }
+    }
+
+    private func sentence(_ words: String) -> some View {
+        Text(words)
+            .font(.title2Regular)
+            .foregroundStyle(Color.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func row(_ entry: MigraineEntry) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return VStack(alignment: .leading, spacing: rowSpacing) {
+            VStack(alignment: .leading, spacing: lineSpacing) {
+                Text(entry.start.formatted(dynamicTypeSize.isAccessibilitySize ? shortDay : day))
+                    .font(.title2Bold)
+                    .foregroundStyle(Color.textPrimary)
+                Text(entry.start.formatted(timeOfDay))
+                    .font(.title2Regular)
+                    .foregroundStyle(Color.textPrimary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            deleteButton(entry)
+        }
+        .padding(rowPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay {
+            shape.strokeBorder(Color.textSecondary, lineWidth: 1)
+        }
+    }
+
+    // A button of its own on every row rather than a swipe, which a person who doesn't know the
+    // gesture would never find; outlined rather than filled, so a list of them doesn't shout.
+    private func deleteButton(_ entry: MigraineEntry) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return Button {
+            deletion = .confirming(entry)
+        } label: {
+            Text("Delete")
+                .font(.title2Bold)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: buttonHeight)
+                .foregroundStyle(Color.actionDestructive)
+                .overlay {
+                    shape.strokeBorder(Color.actionDestructive, lineWidth: 2)
+                }
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .disabled(deletion.isDeleting)
+        // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes.
+        .accessibilityLabel("Delete the migraine of \(entry.start.formatted(day)) at \(entry.start.formatted(timeOfDay))")
+        .accessibilityIdentifier("deleteMigraine")
+        .accessibilityFocused($focus, equals: .deleteButton(entry.id))
+    }
+
+    /// The dialog shows while a deletion is asked about; dismissing it, by Cancel or a tap outside,
+    /// asks no more. Delete has set the deletion running by then, which the dismissal leaves be.
+    private var isConfirming: Binding<Bool> {
+        Binding {
+            deletion.confirming != nil
+        } set: { isPresented in
+            if !isPresented, let entry = deletion.confirming {
+                deletion = .idle
+                focus = .deleteButton(entry.id)
+            }
+        }
+    }
+
+    /// The day a migraine started on, in the screen's locale, calendar and time zone.
+    private var day: Date.FormatStyle {
+        Date.FormatStyle(date: .complete, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    // At the accessibility sizes the day's full name and month's run past the width of the row and
+    // break inside a word; abbreviated, they wrap between words. VoiceOver reads the full ones.
+    /// The day a migraine started on, abbreviated, in the screen's locale, calendar and time zone.
+    private var shortDay: Date.FormatStyle {
+        Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
+            .weekday(.abbreviated)
+    }
+
+    /// The time of day a migraine started at, in the screen's locale, calendar and time zone.
+    private var timeOfDay: Date.FormatStyle {
+        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    // Up to now by the log's clock, which is never before the year 1, so the interval's end is never
+    // before its start.
+    private func load() async {
+        let interval = DateInterval(start: .distantPast, end: clock.now)
+        let newState: ViewState
+        do {
+            let entries = try await migraineLog.entries(in: interval).execute()
+            newState = entries.isEmpty ? .empty : .entries(entries.reversed())
+        } catch is CancellationError {
+            return
+        } catch let error as MigraineLogError {
+            // Payload-free, so it names the failure and carries nothing the person recorded.
+            Self.logger.error("Reading the migraines failed: \(String(describing: error), privacy: .public)")
+            newState = .failed
+        } catch {
+            // The store throws nothing else, but an error of unknown shape could carry a value.
+            Self.logger.error("Reading the migraines failed: \(String(describing: error), privacy: .private)")
+            newState = .failed
+        }
+        guard !Task.isCancelled else { return }
+        state = newState
+    }
+
+    // The list is read again before the deletion's state changes, which would cancel this task.
+    /// Runs the deletion the person confirmed, then reads the list again.
+    private func advance(from deletion: Deletion) async {
+        guard case .deleting(let entry) = deletion else { return }
+        // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
+        // for the removal to finish and then writes nothing.
+        let result = await Self.remove(entry, from: migraineLog).value
+        await load()
+        guard !Task.isCancelled else { return }
+        self.deletion = result
+    }
+
+    // The removal runs in a task of its own rather than in the screen's: going to another screen
+    // mid-removal cancels the screen's task, which would cancel the removal the person confirmed.
+    // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is
+    // what the person asked for, so it counts as deleted.
+    /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
+    /// in where the deletion stands after it.
+    nonisolated private static func remove(_ entry: MigraineEntry, from log: MigraineLogStore) -> Task<Deletion, Never> {
+        Task {
+            do {
+                try await log.remove(entry).execute()
+                return .idle
+            } catch MigraineLogError.entryNotFound {
+                logger.notice("The migraine to delete was no longer in the log")
+                return .idle
+            } catch let error as MigraineLogError {
+                // Payload-free, so it names the failure and carries nothing the person recorded.
+                logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")
+                return .failed
+            } catch {
+                // The store throws nothing else, but an error of unknown shape could carry a value.
+                logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .private)")
+                return .failed
+            }
+        }
+    }
+}
+
+extension HistoryView {
+    /// What the screen shows: a case for each state it can be in.
+    private enum ViewState: Equatable {
+        /// Nothing yet, while the log is read.
+        case loading
+        /// The log holds no migraine.
+        case empty
+        /// The migraines the log holds, newest first.
+        case entries([MigraineEntry])
+        /// The log couldn't be read.
+        case failed
+    }
+}
+
+extension HistoryView {
+    /// Where deleting a migraine stands.
+    private enum Deletion: Hashable {
+        /// Nothing being deleted; the Delete buttons are on.
+        case idle
+        /// The person tapped Delete on the entry and is being asked whether to delete it.
+        case confirming(MigraineEntry)
+        /// The entry is being removed; the Delete buttons are off.
+        case deleting(MigraineEntry)
+        /// The last entry the person confirmed couldn't be removed; the screen says so.
+        case failed
+
+        /// The entry the person is being asked about, or nil when nothing is asked.
+        var confirming: MigraineEntry? {
+            if case .confirming(let entry) = self { entry } else { nil }
+        }
+
+        /// Whether an entry is being removed.
+        var isDeleting: Bool {
+            if case .deleting = self { true } else { false }
+        }
+    }
+}
+
+extension HistoryView {
+    /// What VoiceOver's focus returns to when the dialog closes.
+    private enum Focus: Hashable {
+        /// The screen's header.
+        case header
+        /// The Delete button of the migraine with this identifier.
+        case deleteButton(MigraineEntry.ID)
     }
 }

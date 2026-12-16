@@ -1,6 +1,7 @@
 import Afluent
 import BarometerService
 import BazelSnapshotTesting
+import Clocks
 import DependencyInjection
 import LocationService
 import MigraineLog
@@ -17,8 +18,9 @@ import ViewInspector
 // The bar under each of its three screens, in light and dark, at the smallest text size and the
 // largest accessibility one. Each sets the color scheme and the text size, or the image takes the
 // simulator's own settings. The home screen is drawn waiting for its first reading, so no time
-// shows. A person who has answered the location question goes straight to it; the test then taps
-// the screen's button and waits until that screen shows.
+// shows, and the history screen while it reads the log. A person who has answered the location
+// question goes straight to the home screen; the test then taps the screen's button and waits until
+// that screen shows.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct RootViewSnapshotTests {
@@ -35,6 +37,7 @@ struct RootViewSnapshotTests {
             Container.locationService.register { locationService }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             Container.migraineLogClock.register { MockWallClock() }
+            Container.homeClock.register { AnyClock(TestClock()) }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -82,8 +85,23 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
-            Container.migraineLogStore.register { MockMigraineLogStore() }
-            Container.migraineLogClock.register { MockWallClock() }
+            // The history screen reads the log as it appears and is held there, so it is drawn the
+            // same every time: its own tests draw what it shows once the log is read.
+            let asked = SingleValueSubject<Void>()
+            let never = SingleValueSubject<Void>()
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in
+                DeferredTask {
+                    try? asked.send()
+                    try await never.execute()
+                    return [MigraineEntry]()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.migraineLogStore.register { migraineLog }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+            Container.migraineLogClock.register { clock }
+            Container.homeClock.register { AnyClock(TestClock()) }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -101,13 +119,7 @@ struct RootViewSnapshotTests {
             try await sut.inspection.inspect { view in
                 try view.find(button: "History").tap()
             }
-            let explanation = """
-                Your pressure history and your migraines will show here, so you can see how the \
-                pressure changed before each one.
-                """
-            try await sut.inspection.inspect { view in
-                _ = try view.find(text: explanation)
-            }
+            try await asked.execute()
 
             assertBazelSnapshot(
                 of: controller,
@@ -137,6 +149,7 @@ struct RootViewSnapshotTests {
             Container.locationService.register { locationService }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             Container.migraineLogClock.register { MockWallClock() }
+            Container.homeClock.register { AnyClock(TestClock()) }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

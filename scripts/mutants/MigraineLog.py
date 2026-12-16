@@ -61,6 +61,13 @@ MUTANTS = [
     # second occurrence.
     Mutant("appendskipped", S, "try await handle.modelActor().append(entry)", "_ = try await handle.modelActor()",
            mode="stmt", nth=1),
+    # As for the append: an eager removal, then one that never reaches the model actor.
+    Mutant("removeeager", S,
+           "return DeferredTask { try await handle.modelActor().remove(entry) }",
+           "let work = DeferredTask { try await handle.modelActor().remove(entry) }\nwork.run()\nreturn work",
+           mode="stmt"),
+    Mutant("removeskipped", S, "try await handle.modelActor().remove(entry)", "_ = try await handle.modelActor()",
+           mode="stmt", nth=1),
     Mutant("entriesempty", S,
            "return DeferredTask { try await handle.modelActor().entries(in: interval) }",
            "return DeferredTask { [MigraineEntry]() }",
@@ -167,8 +174,9 @@ MUTANTS = [
     Mutant("savedropped", A, "try modelContext.save()", "", mode="stmt"),
     Mutant("rollbackdropped", A, "modelContext.rollback()", "", mode="stmt"),
     Mutant("saveerrorasfetch", A, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
-    # The mutant before this one writes a `throw .cannotFetch` above the fetch's own.
-    Mutant("fetcherrorassave", A, "throw .cannotFetch", "throw .cannotSave", mode="stmt", nth=1),
+    # The fetch comes before the save in the file, so the `throw .cannotFetch` the mutant before this
+    # one writes is after the fetch's own.
+    Mutant("fetcherrorassave", A, "throw .cannotFetch", "throw .cannotSave", mode="stmt", nth=0),
     Mutant("firsthourlate", A, "SealedMigraineEntry.hour(of: start)", "SealedMigraineEntry.hour(of: start) + 1"),
     Mutant("lasthourearly", A, "SealedMigraineEntry.hour(of: end)", "SealedMigraineEntry.hour(of: end) - 1"),
     # The first of each pair keeps its `old` in the else branch, so the second finds it once.
@@ -177,6 +185,18 @@ MUTANTS = [
     Mutant("endexclusive", A, "$0.start <= end", "$0.start < end"),
     Mutant("endignored", A, "$0.start <= end", "true"),
     Mutant("unsorted", A, "$0.start < $1.start", "false"),
+    # Removing an entry.
+    Mutant("removewronghour", A, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) - 1"),
+    # Without its `try`, which a ternary can't hold to the right of its condition.
+    Mutant("removeidunchecked", A, "record.entry(openedWith: dataKey).id == entry.id", "true"),
+    Mutant("notfoundunthrown", A, "guard !matching.isEmpty else { throw .entryNotFound }", "", mode="stmt"),
+    Mutant("notfoundasfetch", A, "throw .entryNotFound", "throw .cannotFetch", mode="stmt"),
+    Mutant("deletedropped", A, "modelContext.delete(record)", "", mode="stmt"),
+    # Each match deleted as it is opened, so a record in the hour that won't open leaves the ones
+    # before it pending for the next save.
+    Mutant("deletedasopened", A, "matching.append(record)", "matching.append(record)\nmodelContext.delete(record)", mode="stmt"),
+    # `try save()` occurs first in the append.
+    Mutant("removalunsaved", A, "try save()", "", mode="stmt", nth=1),
 
     # The clock entries are dated by.
     Mutant("clockstopped", W, "Date()", "Date(timeIntervalSince1970: 0)"),

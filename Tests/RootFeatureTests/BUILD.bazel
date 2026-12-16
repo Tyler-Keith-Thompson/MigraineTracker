@@ -24,6 +24,7 @@ swift_library(
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_swift_clocks//:Clocks",
         "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",
         "@swiftpkg_viewinspector//:ViewInspector",
         "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",

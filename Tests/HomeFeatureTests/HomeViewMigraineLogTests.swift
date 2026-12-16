@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import BarometerService
+import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -38,6 +39,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -96,6 +98,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -155,6 +158,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -238,6 +242,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -284,6 +289,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -325,6 +331,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -356,6 +363,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -393,6 +401,7 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

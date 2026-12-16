@@ -112,7 +112,7 @@ extension MigraineLogError {
         case .missingDataKey: true
         case .wrongDataKey: true
         case .cannotUnwrapDataKey: true
-        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable, .damagedEntry: false
+        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable, .damagedEntry, .entryNotFound: false
         }
     }
 }

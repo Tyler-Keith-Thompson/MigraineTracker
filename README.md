@@ -26,7 +26,8 @@ it was read. It shows inches of mercury unless you pick hectopascals in Settings
 remembers your pick. While it's open it reads the iPhone's barometer and keeps every reading in the
 history, with the rough area you were in if you allowed it. A large "I have a migraine" button at
 the bottom of the screen logs a migraine that starts now, and the screen says what time it was
-logged.
+logged, with an Undo button for ten seconds in case you tapped by mistake. History lists every
+migraine you've logged, newest first, each with a Delete button.
 
 ## Modules
 
@@ -36,11 +37,11 @@ logged.
 | `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and how every screen writes a pressure |
 | `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range |
-| `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, and read back by time range |
+| `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
-| `HomeFeature` | The home screen, `HomeView`: the air pressure now in the person's unit, recorded into the history with roughly where it was read, and the button that logs a migraine (iOS) |
-| `HistoryFeature` | The history screen, `HistoryView`, where the pressure and migraines recorded will show (iOS) |
+| `HomeFeature` | The home screen, `HomeView`: the air pressure now in the person's unit, recorded into the history with roughly where it was read, and the button that logs a migraine, with Undo for ten seconds after (iOS) |
+| `HistoryFeature` | The history screen, `HistoryView`: every migraine logged, newest first, each with a button that deletes it (iOS) |
 | `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
 | `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then Home, History and Settings under a bar of three large buttons (iOS) |

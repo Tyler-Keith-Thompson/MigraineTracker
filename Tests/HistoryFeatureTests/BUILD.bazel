@@ -16,6 +16,12 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/HistoryFeature",
+        "//Sources/MigraineLog",
+        "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_afluent//:AfluentTesting",
+        "@swiftpkg_dependencyinjection//:DependencyInjection",
+        "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",
         "@swiftpkg_viewinspector//:ViewInspector",
         "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
         "@swiftpkg_xctest_dynamic_overlay//:IssueReportingTestSupport",

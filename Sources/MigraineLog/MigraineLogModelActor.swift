@@ -31,16 +31,36 @@ actor MigraineLogModelActor: ModelActor {
     ///   written; the entry is then dropped.
     func append(_ entry: MigraineEntry) throws(MigraineLogError) {
         modelContext.insert(try SealedMigraineEntry(entry, sealedWith: dataKey))
-        do {
-            try modelContext.save()
-        } catch {
-            // An unsaved insert would otherwise show up in later fetches and go out with the next
-            // save, so a failed append would keep its entry after all.
-            modelContext.rollback()
-            let error = error as NSError
-            Self.logger.error("Saving an entry failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
-            throw .cannotSave
+        try save()
+    }
+
+    // Found by opening the records filed in the hour the entry started in, since the identifier is
+    // sealed: one indexed fetch and a few decrypts, where a scan would open the whole log. Every
+    // record with the identifier goes, as an entry appended twice is one migraine kept twice.
+    // A record in that hour that won't open throws, as a read of the hour would, rather than be
+    // passed over: it may be the very entry asked for, and nothing is removed while that's unknown.
+    /// Removes every kept entry with the identifier of `entry`, looking among those filed in the hour
+    /// `entry` started in.
+    ///
+    /// - Parameter entry: The entry to remove, with the start it was kept with.
+    /// - Throws: ``MigraineLogError/entryNotFound`` when no entry filed in that hour has its
+    ///   identifier, ``MigraineLogError/cannotFetch`` when the store can't be read,
+    ///   ``MigraineLogError/wrongDataKey`` or ``MigraineLogError/damagedEntry`` when an entry in that
+    ///   hour won't open, or ``MigraineLogError/cannotSave`` when the store can't be written; nothing
+    ///   is removed then.
+    func remove(_ entry: MigraineEntry) throws(MigraineLogError) {
+        let hour = SealedMigraineEntry.hour(of: entry.start)
+        // Every record is opened before any is deleted, so one that won't open leaves no deletion
+        // pending for the next save to write.
+        var matching: [SealedMigraineEntry] = []
+        for record in try records(filedFrom: hour, through: hour) where try record.entry(openedWith: dataKey).id == entry.id {
+            matching.append(record)
         }
+        guard !matching.isEmpty else { throw .entryNotFound }
+        for record in matching {
+            modelContext.delete(record)
+        }
+        try save()
     }
 
     /// The kept entries that started within `interval`, its start and end included, earliest
@@ -54,19 +74,10 @@ actor MigraineLogModelActor: ModelActor {
     func entries(in interval: DateInterval) throws(MigraineLogError) -> [MigraineEntry] {
         let start = interval.start
         let end = interval.end
-        let firstHour = SealedMigraineEntry.hour(of: start)
-        let lastHour = SealedMigraineEntry.hour(of: end)
-        let descriptor = FetchDescriptor<SealedMigraineEntry>(
-            predicate: #Predicate { $0.hour >= firstHour && $0.hour <= lastHour }
+        let records = try records(
+            filedFrom: SealedMigraineEntry.hour(of: start),
+            through: SealedMigraineEntry.hour(of: end)
         )
-        let records: [SealedMigraineEntry]
-        do {
-            records = try modelContext.fetch(descriptor)
-        } catch {
-            let error = error as NSError
-            Self.logger.error("Fetching entries failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
-            throw .cannotFetch
-        }
         let dataKey = dataKey
         // The hours at the range's ends hold entries outside it too, so each is checked against
         // the exact start it opens with.
@@ -74,5 +85,38 @@ actor MigraineLogModelActor: ModelActor {
             .map { record throws(MigraineLogError) in try record.entry(openedWith: dataKey) }
             .filter { $0.start >= start && $0.start <= end }
             .sorted { $0.start < $1.start }
+    }
+
+    /// The records filed in the hours from `firstHour` through `lastHour`, in no set order.
+    ///
+    /// - Throws: ``MigraineLogError/cannotFetch`` when the store can't be read.
+    private func records(filedFrom firstHour: Int, through lastHour: Int) throws(MigraineLogError) -> [SealedMigraineEntry] {
+        let descriptor = FetchDescriptor<SealedMigraineEntry>(
+            predicate: #Predicate { $0.hour >= firstHour && $0.hour <= lastHour }
+        )
+        do {
+            return try modelContext.fetch(descriptor)
+        } catch {
+            let error = error as NSError
+            Self.logger.error("Fetching entries failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotFetch
+        }
+    }
+
+    /// Writes what was inserted and deleted since the last save.
+    ///
+    /// - Throws: ``MigraineLogError/cannotSave`` when the store can't be written; the changes are
+    ///   then rolled back.
+    private func save() throws(MigraineLogError) {
+        do {
+            try modelContext.save()
+        } catch {
+            // Unsaved changes would otherwise show up in later fetches and go out with the next save,
+            // so a failed append would keep its entry after all, and a failed removal lose its own.
+            modelContext.rollback()
+            let error = error as NSError
+            Self.logger.error("Saving failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotSave
+        }
     }
 }

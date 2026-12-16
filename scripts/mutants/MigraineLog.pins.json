@@ -69,6 +69,41 @@
       "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
     ]
   },
+  "removeeager": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+    ]
+  },
+  "removeskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aDamagedEntryInTheSameHourThrowsDamagedEntryAndNothingIsRemoved()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetchFromRemove()",
+      "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()",
+      "MigraineLogRemoveFileStoreTests/anEntrySealedUnderAnotherKeyInTheSameHourThrowsWrongDataKey()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/anEntryNeverKeptThrowsEntryNotFoundAndRemovesNothing()",
+      "MigraineLogRemoveTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingFromAnEmptyLogThrowsEntryNotFound()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+    ]
+  },
   "entriesempty": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
@@ -142,7 +177,6 @@
       "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
       "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
       "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
-      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
       "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
       "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
       "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
@@ -785,6 +819,64 @@
       "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
       "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
       "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()"
+    ]
+  },
+  "removeidunchecked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aDamagedEntryInTheSameHourThrowsDamagedEntryAndNothingIsRemoved()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveFileStoreTests/anEntrySealedUnderAnotherKeyInTheSameHourThrowsWrongDataKey()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryNeverKeptThrowsEntryNotFoundAndRemovesNothing()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+    ]
+  },
+  "notfoundunthrown": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryNeverKeptThrowsEntryNotFoundAndRemovesNothing()",
+      "MigraineLogRemoveTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingFromAnEmptyLogThrowsEntryNotFound()"
+    ]
+  },
+  "notfoundasfetch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryNeverKeptThrowsEntryNotFoundAndRemovesNothing()",
+      "MigraineLogRemoveTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingFromAnEmptyLogThrowsEntryNotFound()"
+    ]
+  },
+  "deletedropped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+    ]
+  },
+  "deletedasopened": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRemoveFileStoreTests/aDamagedEntryInTheSameHourThrowsDamagedEntryAndNothingIsRemoved()"
+    ]
+  },
+  "removalunsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()"
     ]
   },
   "clockstopped": {

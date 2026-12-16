@@ -1,0 +1,724 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import Clocks
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import LocationService
+import MigraineLog
+import Mockable
+import PressureHistory
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import HomeFeature
+@testable import PressureUnits
+
+// Undo, under the words after a migraine is logged. As in HomeViewMigraineLogTests.swift, the
+// barometer never yields a reading, the wall clock is a mock the test sets, and the words that
+// follow a save or a removal are written after it returns, so the test inspects until they show
+// (`wait(until:timeout:)`). Undo's time is kept by a TestClock the test advances, once the screen is
+// sleeping on it: `checkSuspension()` throws while something sleeps on the clock, and `wait` polls on
+// the real clock, never the test one. See HomeViewTests.swift for withMainSerialExecutor.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HomeViewUndoTests {
+    @Test func undoRemovesTheMigraineJustLoggedAndSaysSo() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let loggedWords = "Migraine logged at 3:42\u{202F}PM"
+                let expectedWords = "Migraine removed"
+                let expectedEntries: [MigraineEntry] = []
+                var actualUndoAfter: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: loggedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualUndoAfter = (try? view.find(button: "Undo")) != nil
+                    }
+                }
+                let actualEntries = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+
+                #expect(actualEntries == expectedEntries)
+                #expect(actualUndoAfter == false)
+            }
+        }
+    }
+
+    @Test func undoShowsForTenSecondsAfterAMigraineIsLoggedAndThenGoesWhileTheWordsStay() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                let undoClock = TestClock()
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(undoClock) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let words = "Migraine logged at 3:42\u{202F}PM"
+                let expectedEntries = 1
+                var actualUndoAtFirst: Bool?
+                var actualStillSleepingAtNineSeconds: Bool?
+                var actualUndoAtNineSeconds: Bool?
+                var actualWordsAfter: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualUndoAtFirst = (try? view.find(button: "Undo")) != nil
+                    }
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+
+                    await undoClock.advance(by: .seconds(9))
+                    // The advance resumes every sleep that is due before it returns, so a timer that
+                    // ran out early would no longer be on the clock.
+                    actualStillSleepingAtNineSeconds = (try? await undoClock.checkSuspension()) == nil
+                    try await sut.inspection.inspect { view in
+                        actualUndoAtNineSeconds = (try? view.find(button: "Undo")) != nil
+                    }
+                    await undoClock.advance(by: .seconds(1))
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) == nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualWordsAfter = (try? view.find(text: words)) != nil
+                    }
+                }
+                let actualEntries = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+                    .count
+
+                #expect(actualUndoAtFirst == true)
+                #expect(actualStillSleepingAtNineSeconds == true)
+                #expect(actualUndoAtNineSeconds == true)
+                #expect(actualWordsAfter == true)
+                #expect(actualEntries == expectedEntries)
+            }
+        }
+    }
+
+    @Test func undoRemovesTheEntryThatWasLogged() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_320)
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let appended = SingleValueSubject<MigraineEntry>()
+                let removed = SingleValueSubject<MigraineEntry>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .append(.any).willProduce { entry in
+                        DeferredTask { try? appended.send(entry) }.eraseToAnyUnitOfWork()
+                    }
+                    .remove(.any).willProduce { entry in
+                        DeferredTask { try? removed.send(entry) }.eraseToAnyUnitOfWork()
+                    }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let words = "Migraine removed"
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+                let expected = try await appended.execute()
+                let actual = try await removed.execute()
+
+                #expect(actual == expected)
+                verify(migraineLog).remove(.any).called(.once)
+            }
+        }
+    }
+
+    @Test(arguments: [MigraineLogError.cannotOpenStore, .cannotFetch, .cannotSave, .dataKeyUnavailable, .damagedEntry])
+    func aFailedUndoSaysSoInPlainWordsAndOffersUndoNoMore(_ failure: MigraineLogError) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in DeferredTask { throw failure }.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let expectedWords = "Your migraine wasn't removed. You can delete it in History."
+                var actualUndo: Bool?
+                var actualLogDisabled: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualUndo = (try? view.find(button: "Undo")) != nil
+                        actualLogDisabled = try view.find(button: "I have a migraine").isDisabled()
+                    }
+                }
+
+                #expect(actualUndo == false)
+                #expect(actualLogDisabled == false)
+            }
+        }
+    }
+
+    // The log no longer holding the entry is what Undo asked for.
+    @Test func anEntryTheLogNoLongerHoldsCountsAsRemoved() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in DeferredTask { throw MigraineLogError.entryNotFound }.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let expectedWords = "Migraine removed"
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test func bothButtonsAreOffWhileTheMigraineIsBeingRemoved() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let asked = SingleValueSubject<Void>()
+                let release = SingleValueSubject<Void>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in
+                        DeferredTask {
+                            try? asked.send()
+                            try await release.execute()
+                        }.eraseToAnyUnitOfWork()
+                    }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let words = "Migraine removed"
+                var actualUndoDisabled: Bool?
+                var actualLogDisabled: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await asked.execute()
+                    try await sut.inspection.inspect { view in
+                        actualUndoDisabled = try view.find(button: "Undo").isDisabled()
+                        actualLogDisabled = try view.find(button: "I have a migraine").isDisabled()
+                    }
+                    try release.send()
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+
+                #expect(actualUndoDisabled == true)
+                #expect(actualLogDisabled == true)
+                verify(migraineLog).remove(.any).called(.once)
+            }
+        }
+    }
+
+    // As for the save: the screen is hosted in a view that takes it away while the removal waits at
+    // its gate, and the removal the tap started still runs to the end.
+    @Test func aMigraineUndoneIsRemovedWhenTheScreenGoesAwayBeforeItIsRemoved() async throws {
+        final class Presence: ObservableObject {
+            @Published var isShown = true
+        }
+        struct Host: View {
+            let screen: HomeView
+            @ObservedObject var presence: Presence
+            let onDisappear: () -> Void
+
+            var body: some View {
+                if presence.isShown {
+                    screen.onDisappear(perform: onDisappear)
+                }
+            }
+        }
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let asked = SingleValueSubject<Void>()
+                let release = SingleValueSubject<Void>()
+                let done = SingleValueSubject<Void>()
+                let (disappearances, disappeared) = AsyncStream.makeStream(of: Void.self)
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in
+                        DeferredTask {
+                            try? asked.send()
+                            try await release.execute()
+                            try? done.send()
+                        }.eraseToAnyUnitOfWork()
+                    }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let presence = Presence()
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let host = Host(screen: sut, presence: presence) { disappeared.yield() }
+                try await ViewHosting.host(host) {
+                    var disappearancesIterator = disappearances.makeAsyncIterator()
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                    }
+                    try await asked.execute()
+                    presence.isShown = false
+                    try #require(await disappearancesIterator.next())
+                    try release.send()
+                }
+                try await wait(until: done.isCompleted, timeout: .seconds(5))
+                let actual = done.isCompleted
+
+                #expect(actual)
+                verify(migraineLog).remove(.any).called(.once)
+            }
+        }
+    }
+
+    @Test func undoSaysWhatItIsForToVoiceOver() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let expected = "Undo the migraine just logged"
+                var actual: String?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(viewWithAccessibilityIdentifier: "undoMigraine").accessibilityLabel().string()
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    // Undo tapped as its time runs out: the tap and the advance that ends Undo's time in one step,
+    // and the removal the tap asked for still runs. Here SwiftUI cancels the timer's task before the
+    // sleep's end gets back to the screen; MigraineLogStateTests pins the compare-exchange that keeps
+    // a sleep's end that does get back first from overwriting the tap.
+    @Test func undoTappedAsItsTimeRunsOutRemovesTheMigraineAndSaysSo() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                let undoClock = TestClock()
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(undoClock) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let loggedWords = "Migraine logged at 3:42\u{202F}PM"
+                let expectedWords = "Migraine removed"
+                let expectedEntries: [MigraineEntry] = []
+                var actualUndoAfter: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: loggedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Undo").tap()
+                        await undoClock.advance(by: MigraineLogState.undoTime)
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualUndoAfter = (try? view.find(button: "Undo")) != nil
+                    }
+                }
+                let actualEntries = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+
+                #expect(actualEntries == expectedEntries)
+                #expect(actualUndoAfter == false)
+            }
+        }
+    }
+
+    // Another migraine logged as Undo's time runs out: the tap and the advance that ends Undo's time
+    // in one step, and the second migraine is still saved and shown. As above, MigraineLogStateTests
+    // pins the compare-exchange behind it.
+    @Test func aMigraineLoggedAsUndosTimeRunsOutIsSavedAndShown() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let clock = MockWallClock()
+                given(clock)
+                    .now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                    .now.willReturn(Date(timeIntervalSince1970: 1_797_349_380))
+                let undoClock = TestClock()
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(undoClock) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let firstWords = "Migraine logged at 3:42\u{202F}PM"
+                let expectedWords = "Migraine logged at 3:43\u{202F}PM"
+                let expectedStarts = [Date(timeIntervalSince1970: 1_797_349_320), Date(timeIntervalSince1970: 1_797_349_380)]
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: firstWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+                    await undoClock.advance(by: .seconds(9))
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                        await undoClock.advance(by: .seconds(1))
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+                let actualStarts = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+                    .map(\.start)
+
+                #expect(actualStarts == expectedStarts)
+            }
+        }
+    }
+
+    @Test func aSecondMigraineLoggedStartsUndosTenSecondsAgain() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let clock = MockWallClock()
+                given(clock)
+                    .now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                    .now.willReturn(Date(timeIntervalSince1970: 1_797_349_380))
+                let undoClock = TestClock()
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(undoClock) }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let firstWords = "Migraine logged at 3:42\u{202F}PM"
+                let secondWords = "Migraine logged at 3:43\u{202F}PM"
+                var actualStillSleepingAtSixSeconds: Bool?
+                var actualUndoAtSixSeconds: Bool?
+                var actualWordsAfter: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: firstWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+                    await undoClock.advance(by: .seconds(6))
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: secondWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    // The first timer's sleep left the clock when the save cancelled it, so this one
+                    // is the second migraine's.
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+
+                    await undoClock.advance(by: .seconds(6))
+                    // The advance resumes every sleep that is due before it returns, so a timer that
+                    // ran from the first migraine would no longer be on the clock.
+                    actualStillSleepingAtSixSeconds = (try? await undoClock.checkSuspension()) == nil
+                    try await sut.inspection.inspect { view in
+                        actualUndoAtSixSeconds = (try? view.find(button: "Undo")) != nil
+                    }
+                    await undoClock.advance(by: .seconds(4))
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) == nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualWordsAfter = (try? view.find(text: secondWords)) != nil
+                    }
+                }
+
+                #expect(actualStillSleepingAtSixSeconds == true)
+                #expect(actualUndoAtSixSeconds == true)
+                #expect(actualWordsAfter == true)
+            }
+        }
+    }
+}

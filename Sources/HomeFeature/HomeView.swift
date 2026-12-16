@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import Clocks
 import DependencyInjection
 import DesignSystem
 import LocationService
@@ -26,6 +27,11 @@ import UIKit
 /// button is off while a migraine is being saved, so a double tap logs one; each tap after the
 /// confirmation logs another. A migraine tapped for is kept even when the person leaves the screen
 /// before it is saved.
+///
+/// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
+/// shows under the words. Tapping it removes that migraine from the log, and the words then say it
+/// was removed, or that it wasn't. Once the time is up the button goes and the words stay. Like the
+/// save, a removal tapped for runs to the end when the person leaves the screen meanwhile.
 public struct HomeView: View {
     nonisolated private static let logger = Logger(subsystem: "HomeFeature", category: "HomeView")
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
@@ -34,6 +40,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
@@ -59,7 +66,8 @@ public struct HomeView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the barometer, the pressure history, the location service, the
-    /// pressure unit preference, the migraine log and its clock from the current container.
+    /// pressure unit preference, the migraine log and its clock, and the home screen's clock from the
+    /// current container.
     public init() {
         // Through the macro's stored resolver, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -73,7 +81,7 @@ public struct HomeView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: sectionSpacing) {
-                        migraineLogWords
+                        migraineLogAnswer
                         content
                     }
                     .padding(margin)
@@ -81,9 +89,10 @@ public struct HomeView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // The words appear at the top of what scrolls; a person who had scrolled down to the
-                // time of the reading is brought back up to them.
+                // time of the reading is brought back up to them, and to Undo below them. Not when
+                // Undo's time runs out, which changes nothing the person reads.
                 .onChange(of: logState) {
-                    guard logWords(for: logState) != nil else { return }
+                    guard logState.answersATap else { return }
                     withAnimation(reduceMotion ? nil : .smooth) {
                         scroller.scrollTo(Self.migraineLogWordsID, anchor: .top)
                     }
@@ -93,7 +102,8 @@ public struct HomeView: View {
         // Pinned below what scrolls rather than in it, so the button is on screen at every text size
         // without scrolling. The words stay in what scrolls, at its top: at the largest text sizes
         // they run to more lines than a pinned bar could hold and leave room for the pressure, and
-        // at the end of what scrolls they would start below what shows.
+        // at the end of what scrolls they would start below what shows. Undo goes with the words it
+        // takes back, which leave room for it above the pinned button at every text size.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             migraineLogButton
                 .padding(.horizontal, margin)
@@ -107,9 +117,11 @@ public struct HomeView: View {
             await showAndRecordReadings()
         }
         // Started by the tap through the state, as LocationPermissionView asks for the location, so a
-        // tap while it runs finds the button off. The write itself runs apart from this task (`append`).
+        // tap while it runs finds the button off. The writes themselves run apart from this task
+        // (`append`, `remove`). A new state ends the last one's wait, so Undo's time stops when it is
+        // tapped.
         .task(id: logState) {
-            await save(logState)
+            await advance(from: logState)
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
@@ -188,15 +200,27 @@ public struct HomeView: View {
     /// The identifier the words after a tap scroll into sight by.
     private static let migraineLogWordsID = "migraineLog"
 
-    @ViewBuilder private var migraineLogWords: some View {
+    @ViewBuilder private var migraineLogAnswer: some View {
         if let words = logWords(for: logState) {
-            Text(words)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .id(Self.migraineLogWordsID)
-                .accessibilityIdentifier("migraineLog")
+            VStack(spacing: messageSpacing) {
+                Text(words)
+                    .font(.titleBold)
+                    .foregroundStyle(Color.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("migraineLog")
+                undoButton
+            }
+            .id(Self.migraineLogWordsID)
+        }
+    }
+
+    @ViewBuilder private var undoButton: some View {
+        if let entry = logState.undoable {
+            UndoButton {
+                logState = .removing(entry)
+            }
+            .disabled(logState.isBusy)
         }
     }
 
@@ -214,7 +238,7 @@ public struct HomeView: View {
         .buttonStyle(.borderedProminent)
         .tint(Color.actionPrimary)
         .controlSize(.extraLarge)
-        .disabled(logState.isSaving)
+        .disabled(logState.isBusy)
         .accessibilityLabel("I have a migraine")
         .accessibilityHint("Logs a migraine starting now.")
         .accessibilityIdentifier("logMigraine")
@@ -225,10 +249,14 @@ public struct HomeView: View {
         switch logState {
         case .ready, .saving:
             nil
-        case .logged(let entry):
+        case .logged(let entry), .kept(let entry), .removing(let entry):
             "Migraine logged at \(entry.start.formatted(timeOfDay))"
         case .failed:
             "Your migraine wasn't saved. Tap the button to try again."
+        case .removed:
+            "Migraine removed"
+        case .notRemoved:
+            "Your migraine wasn't removed. You can delete it in History."
         }
     }
 
@@ -269,40 +297,41 @@ public struct HomeView: View {
         state = newState
     }
 
-    private func save(_ logState: MigraineLogState) async {
-        guard case .saving(let entry) = logState else { return }
-        // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
-        // for the save to finish and then writes nothing.
-        let result = await Self.append(entry, to: migraineLog).value
-        guard !Task.isCancelled else { return }
-        self.logState = result
+    /// Does what `logState` waits on: the save or the removal a tap started, or Undo's time.
+    private func advance(from logState: MigraineLogState) async {
+        switch logState {
+        case .saving(let entry):
+            // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this
+            // waits for the save to finish and then writes nothing.
+            answer(await MigraineLogState.append(entry, to: migraineLog).value, to: logState)
+        case .logged(let entry):
+            do {
+                try await undoClock.sleep(for: MigraineLogState.undoTime)
+            } catch {
+                // Cancelled: Undo was tapped, the button logged another, or the screen went away.
+                return
+            }
+            // A tap can change the state after the sleep ends and before SwiftUI cancels this task,
+            // so the time running out ends only the state it was started for, never a newer one.
+            guard !Task.isCancelled else { return }
+            self.logState.compareExchange(expected: logState, desired: .kept(entry))
+        case .removing(let entry):
+            answer(await MigraineLogState.remove(entry, from: migraineLog).value, to: logState)
+        case .ready, .kept, .removed, .notRemoved, .failed:
+            return
+        }
+    }
+
+    /// Shows `result`, the end of a save or a removal started in `started`, unless the screen went
+    /// away or moved on to another state meanwhile.
+    private func answer(_ result: MigraineLogState, to started: MigraineLogState) {
+        // As for Undo's time: the state the work was started for may have changed before SwiftUI
+        // cancels this task, and the newer one is what the person asked for last.
+        guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else { return }
         // VoiceOver says the words that appear, which a person who can't see them would otherwise
         // have to go looking for after the tap.
         if let words = logWords(for: result) {
             AccessibilityNotification.Announcement(words).post()
-        }
-    }
-
-    // The write runs in a task of its own rather than in the screen's: going to History mid-save
-    // cancels the screen's task, which would cancel the write and drop the migraine the person tapped
-    // for without a word. Only the words that follow belong to the screen, so a screen that went away
-    // skips them. Rejected: Afluent's `run()`, which hands back no result to say whether it saved.
-    /// The work of keeping `entry` in `log`, started now and not cancelled with the screen, ending in
-    /// what the screen says after it.
-    nonisolated private static func append(_ entry: MigraineEntry, to log: MigraineLogStore) -> Task<MigraineLogState, Never> {
-        Task {
-            do {
-                try await log.append(entry).execute()
-                return .logged(entry)
-            } catch let error as MigraineLogError {
-                // Payload-free, so it names the failure and carries nothing the person recorded.
-                logger.error("Logging a migraine failed: \(String(describing: error), privacy: .public)")
-                return .failed
-            } catch {
-                // The store throws nothing else, but an error of unknown shape could carry a value.
-                logger.error("Logging a migraine failed: \(String(describing: error), privacy: .private)")
-                return .failed
-            }
         }
     }
 
@@ -345,42 +374,5 @@ extension HomeView {
             case .notAuthorized: self = .notAuthorized
             }
         }
-    }
-}
-
-extension HomeView {
-    /// Where logging a migraine stands: a case for each thing the button and the words below it
-    /// can show.
-    private enum MigraineLogState: Hashable {
-        /// Nothing logged since the screen appeared; the button is on.
-        case ready
-        /// The entry is being saved; the button is off, so a second tap logs nothing.
-        case saving(MigraineEntry)
-        /// The entry was saved; the screen says when the migraine started.
-        case logged(MigraineEntry)
-        /// The entry couldn't be saved; the screen says so, and the button is on to try again.
-        case failed
-
-        /// Whether an entry is being saved.
-        var isSaving: Bool {
-            if case .saving = self { true } else { false }
-        }
-    }
-}
-
-extension PressureReading {
-    /// The same reading, taken at `location`.
-    fileprivate func located(at location: BarometerService::Coordinate?) -> PressureReading {
-        PressureReading(pressure: pressure, timestamp: timestamp, source: source, location: location)
-    }
-}
-
-// The location service's coordinate and the barometer's are the same two numbers, each module
-// keeping its own rather than one service importing the other; this screen, which uses both, maps
-// one to the other.
-extension BarometerService::Coordinate {
-    /// The point `coordinate` holds.
-    fileprivate init(_ coordinate: LocationService::Coordinate) {
-        self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 }

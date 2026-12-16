@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -43,6 +44,7 @@ struct RootViewTests {
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -91,6 +93,7 @@ struct RootViewTests {
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -127,20 +130,30 @@ struct RootViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { locationService }
-                Container.migraineLogStore.register { MockMigraineLogStore() }
-                Container.migraineLogClock.register { MockWallClock() }
+                Container.migraineLogStore.useProduction()
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
                 let home = "Reading the air pressure"
-                let history = "Your pressure history and your migraines will show here, so you can see how the pressure changed before each one."
+                let history = "History"
                 let settings = "Pressure unit"
                 let expectedSelections = ["Home", "History", "Settings", "Home"]
                 var actualScreens = [String]()
                 var actualSelections = [String]()
 
+                // Each screen by a header only it shows: the bar's button says "History" too, but
+                // not as a header.
                 func visible<V>(in view: InspectableView<V>) -> String {
-                    [home, history, settings].filter { (try? view.find(text: $0)) != nil }.joined(separator: ", ")
+                    [home, history, settings].filter { words in
+                        let header = try? view.find(ViewType.Text.self) { text in
+                            try text.string() == words && text.accessibilityTraits().contains(.isHeader)
+                        }
+                        return header != nil
+                    }.joined(separator: ", ")
                 }
                 func selected<V>(in view: InspectableView<V>) -> String {
                     ["Home", "History", "Settings"].filter { title in

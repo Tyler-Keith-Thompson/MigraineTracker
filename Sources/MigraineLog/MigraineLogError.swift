@@ -20,4 +20,7 @@ public enum MigraineLogError: Error, Sendable, Hashable {
     case dataKeyUnavailable
     /// A kept entry failed its integrity check: it was changed after it was sealed.
     case damagedEntry
+    /// No kept entry has the identifier of the one to remove, among those that started in the same
+    /// hour as it: it was never kept, was removed already, or was passed with another start.
+    case entryNotFound
 }

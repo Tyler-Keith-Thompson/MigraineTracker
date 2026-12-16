@@ -1,35 +1,506 @@
+import Afluent
+import AfluentTesting
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import MigraineLog
+import Mockable
 import SwiftUI
 import Testing
 import ViewInspector
 @testable import HistoryFeature
 
-// The screen holds no state and resolves nothing, so it is inspected as built, with no container
-// and no host.
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
+//
+// The log is the real one, kept in memory, wherever the test can arrange what it holds by appending;
+// a mock where a read or a removal must fail. The wall clock is a mock the test sets, as the screen
+// reads up to its time. The list is read after the screen appears, and again after a deletion, so the
+// test inspects until what it waits for shows (`wait(until:timeout:)`, which fails after five
+// seconds rather than spinning until the suite's time limit). Each Delete button is found by its
+// VoiceOver label, which names its migraine.
 @MainActor
-@Suite
+@Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewTests {
-    @Test func theScreenIsTitledHistoryAsAHeader() throws {
-        let sut = HistoryView()
+    @Test func theMigrainesShowNewestFirst() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let starts: [TimeInterval] = [1_797_262_920, 1_797_349_320, 1_797_158_520]
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                for start in starts {
+                    try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: start))).execute()
+                }
+                let expected = [
+                    "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM",
+                    "Delete the migraine of Monday, December 14, 2026 at 3:42\u{202F}PM",
+                    "Delete the migraine of Sunday, December 13, 2026 at 10:42\u{202F}AM"
+                ]
+                var actual: [String] = []
 
-        let actual = try sut.inspect().find(text: "History").accessibilityTraits()
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.findAll(ViewType.Button.self).map { try $0.accessibilityLabel().string() }
+                    }
+                }
 
-        #expect(actual.contains(.isHeader))
+                #expect(actual == expected)
+            }
+        }
     }
 
-    @Test func theScreenSaysThePressureAndMigraineHistoryWillShowThere() throws {
-        let expected = "Your pressure history and your migraines will show here, so you can see how the pressure changed before each one."
-        let sut = HistoryView()
+    @Test func eachMigraineShowsItsDayAndTime() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
+                let expectedDay = "Tuesday, December 15, 2026"
+                let expectedTime = "3:42\u{202F}PM"
+                var actualDay: String?
+                var actualTime: String?
 
-        let actual = try sut.inspect().find(text: expected).string()
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedDay) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualDay = try view.find(text: expectedDay).string()
+                        actualTime = try view.find(text: expectedTime).string()
+                    }
+                }
 
-        #expect(actual == expected)
+                #expect(actualDay == expectedDay)
+                #expect(actualTime == expectedTime)
+            }
+        }
     }
 
-    @Test func theIconOnlyDecorates() throws {
-        let sut = HistoryView()
+    // A migraine dated after the clock's time, as one logged while the phone's clock was ahead
+    // would be, is left out of a list that reads up to now.
+    @Test func aMigraineAfterTheClocksTimeIsLeftOut() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_321))).execute()
+                let expected = 1
+                var actual: Int?
 
-        let actual = try sut.inspect().find(ViewType.Image.self).accessibilityHidden()
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = view.findAll(ViewType.Button.self).count
+                    }
+                }
 
-        #expect(actual)
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    @Test func anEmptyLogSaysHowToLogAMigraine() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
+                var actualButtons: Int?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualButtons = view.findAll(ViewType.Button.self).count
+                    }
+                }
+
+                #expect(actualButtons == 0)
+            }
+        }
+    }
+
+    @Test(arguments: [MigraineLogError.cannotOpenStore, .cannotFetch, .dataKeyUnavailable, .wrongDataKey, .damagedEntry])
+    func aLogThatCannotBeReadSaysSoInPlainWords(_ failure: MigraineLogError) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in
+                    DeferredTask<[MigraineEntry]> { throw failure }.eraseToAnyUnitOfWork()
+                }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                let expected = "Your migraines can't be shown right now. Try again later."
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+
+                verify(migraineLog).entries(in: .any).called(.once)
+            }
+        }
+    }
+
+    @Test func deletingAMigraineAsksFirstThenRemovesItAndShowsTheRest() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let kept = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+                let deleted = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.migraineLogStore().append(kept).execute()
+                try await Container.migraineLogStore().append(deleted).execute()
+                let deleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
+                let expectedTitle = "Delete this migraine?"
+                let expectedLabels = ["Delete the migraine of Monday, December 14, 2026 at 3:42\u{202F}PM"]
+                let expectedEntries = [kept]
+                var actualTitle: String?
+                var actualLabels: [String] = []
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: deleteLabel) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityLabel: deleteLabel).button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
+                        actualTitle = try dialog.title().string()
+                        try dialog.find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: deleteLabel) }) == nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabels = try view.findAll(ViewType.Button.self).map { try $0.accessibilityLabel().string() }
+                    }
+                }
+                let actualEntries = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+
+                #expect(actualTitle == expectedTitle)
+                #expect(actualLabels == expectedLabels)
+                #expect(actualEntries == expectedEntries)
+            }
+        }
+    }
+
+    @Test func deletingTheLastMigraineShowsTheEmptyLog() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.migraineLogStore().append(entry).execute()
+                let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test func cancellingKeepsTheMigraineAndAsksNoMore() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.migraineLogStore().append(entry).execute()
+                let expectedEntries = [entry]
+                var actualDialogAfter: Bool?
+                var actualButtonAfter: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Cancel").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualDialogAfter = (try? view.find(ViewType.ConfirmationDialog.self)) != nil
+                        actualButtonAfter = (try? view.find(viewWithAccessibilityIdentifier: "deleteMigraine")) != nil
+                    }
+                }
+                let actualEntries = try await Container.migraineLogStore()
+                    .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+
+                #expect(actualDialogAfter == false)
+                #expect(actualButtonAfter == true)
+                #expect(actualEntries == expectedEntries)
+            }
+        }
+    }
+
+    @Test(arguments: [MigraineLogError.cannotOpenStore, .cannotFetch, .cannotSave, .dataKeyUnavailable, .damagedEntry])
+    func aFailedDeletionSaysSoInPlainWordsAndKeepsTheMigraineListed(_ failure: MigraineLogError) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [entry] }.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in DeferredTask { throw failure }.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                let expected = "That migraine wasn't deleted. Try again."
+                var actualButton: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualButton = try !view.find(viewWithAccessibilityIdentifier: "deleteMigraine").isDisabled()
+                    }
+                }
+
+                #expect(actualButton == true)
+                verify(migraineLog).remove(.value(entry)).called(.once)
+            }
+        }
+    }
+
+    // The screen is hosted in a view that takes it away while the removal waits at its gate, and the
+    // deletion the person confirmed still runs to the end.
+    @Test func aConfirmedDeletionRunsToTheEndWhenTheScreenGoesAwayBeforeItIsDone() async throws {
+        final class Presence: ObservableObject {
+            @Published var isShown = true
+        }
+        struct Host: View {
+            let screen: HistoryView
+            @ObservedObject var presence: Presence
+            let onDisappear: () -> Void
+
+            var body: some View {
+                if presence.isShown {
+                    screen.onDisappear(perform: onDisappear)
+                }
+            }
+        }
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let asked = SingleValueSubject<Void>()
+                let release = SingleValueSubject<Void>()
+                let done = SingleValueSubject<Void>()
+                let (disappearances, disappeared) = AsyncStream.makeStream(of: Void.self)
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [entry] }.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in
+                        DeferredTask {
+                            try? asked.send()
+                            try await release.execute()
+                            try? done.send()
+                        }.eraseToAnyUnitOfWork()
+                    }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                let presence = Presence()
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let host = Host(screen: sut, presence: presence) { disappeared.yield() }
+                try await ViewHosting.host(host) {
+                    var disappearancesIterator = disappearances.makeAsyncIterator()
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await asked.execute()
+                    presence.isShown = false
+                    try #require(await disappearancesIterator.next())
+                    try release.send()
+                }
+                try await wait(until: done.isCompleted, timeout: .seconds(5))
+                let actual = done.isCompleted
+
+                #expect(actual)
+                verify(migraineLog).remove(.value(entry)).called(.once)
+            }
+        }
+    }
+
+    // The log no longer holding the migraine is what the person asked for.
+    @Test func aMigraineTheLogNoLongerHoldsCountsAsDeleted() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [entry] }.eraseToAnyUnitOfWork() }
+                    .entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in DeferredTask { throw MigraineLogError.entryNotFound }.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.register { migraineLog }
+                Container.migraineLogClock.register { clock }
+                let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
+                var actualFailure: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualFailure = (try? view.find(text: "That migraine wasn't deleted. Try again.")) != nil
+                    }
+                }
+
+                #expect(actualFailure == false)
+            }
+        }
+    }
+
+    @Test func theScreenIsTitledHistoryAsAHeader() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                var actual: AccessibilityTraits?
+
+                let sut = HistoryView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(text: "History").accessibilityTraits()
+                    }
+                }
+
+                #expect(actual?.contains(.isHeader) == true)
+            }
+        }
     }
 }

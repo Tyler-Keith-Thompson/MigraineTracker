@@ -40,3 +40,13 @@ extension Color {
     /// The fill behind the control that is chosen, so it stands out by more than its color.
     public static let selectedFill = Color(light: 0xE3ECF8, dark: 0x16294A)
 }
+
+extension Color {
+    // The selected content's shades, which pass WCAG AA as text on the screen's background, 6.8:1
+    // light and 8.7:1 dark, where the action fill's dark blue would not.
+    /// The text and outline of a lesser action beside a screen's main one, such as Undo.
+    public static let actionSecondary = Color(light: 0x0B57B8, dark: 0x6CA8FF)
+    // As text on the screen's background, 6.5:1 light and 9.2:1 dark.
+    /// The text and outline of an action that deletes something the person recorded.
+    public static let actionDestructive = Color(light: 0xB3261E, dark: 0xFF8A80)
+}
