@@ -65,27 +65,51 @@ and use: big buttons, large text, dark mode.
   supply the map. US first.
 - D2. Where the model runs → on the device, trained from the person's own data. Nothing leaves the
   phone for training.
+- D3. Weather source (MT-15) → Open-Meteo: free with no key or account, hourly surface and
+  sea-level pressure for current conditions, history (its archive) and forecast, worldwide, so
+  other countries come for free. Its free tier is for non-commercial use, which a free app is;
+  selling the app means revisiting this. Rejected: NOAA/NWS as the main source (US-only, pressure
+  only from station observations, none in its forecast), and Apple WeatherKit (quota, and it
+  needs the paid developer account). WeatherKit stays the fallback if Open-Meteo's terms or
+  uptime fail us.
+- D4. The model (MT-16) → logistic regression on pressure-change features (the 3-hour and
+  24-hour change, how fast it changes, the level), written in Swift and trained on the device
+  with a fixed seed. Until the person has logged 5 migraines, a general rule stands in (a drop of
+  6 hPa or more within 24 hours means high risk), and the app says so. Rejected: Core ML or Create
+  ML on-device training (updatable models are limited, hard to reproduce in a test and hard to
+  sync, see D8), and a fixed threshold alone (it never learns the person).
+- D5. How a prediction reaches the person (MT-17) → a risk level on the home screen always, and
+  a local notification when the risk for the next 24 hours turns high, at most once a day.
+  A widget follows the Watch complication (MT-28). Rejected: push notifications (they need a
+  server, N1).
+- D6. Recording while the app isn't open (MT-18) → the barometer records while the app is open.
+  Background app refresh fills the gaps from the weather source's hourly history (D3) at the last
+  known coarse location. Location stays when-in-use only. Rejected: background location updates
+  (Always permission, battery, App Review), and sampling the barometer from background refresh
+  (iOS schedules it too rarely to rely on).
+- D7. Whose data (MT-19) → each person uses their own iPhone with their own private history,
+  synced only to their own devices (D8). One person seeing another's data, through CloudKit
+  sharing, is opt-in and left for later.
+- D8. Sync (MT-20, the owner's decision) → the history, the migraine log and the model sync
+  through the CloudKit private database, tied to each person's Apple Account and counted against
+  their iCloud storage. The developer can't read it. Rejected: one device only, the public
+  database, and a server of our own (N1). The shared database is kept for D7's opt-in sharing.
+  Without iCloud the data stays on the device.
+- D9. A migraine entry (MT-21) → its start (one tap), an optional end ("it's over", one tap) and
+  an optional severity (mild, moderate, severe, three big buttons, matching HealthKit's headache
+  severity, MT-30). Rejected for now: notes, medication taken and other triggers (more to enter,
+  less used by the model, and N5).
+- D10. How long the history is kept (MT-22) → one reading a minute at most is stored, kept as
+  is for 90 days; older readings are downsampled to hourly means (with the hour's lowest and
+  highest) and kept forever. The model works from hourly values. Rejected: every reading forever
+  (about 86,000 a day of recording, too much to sync), and dropping old readings (the long history
+  is the point).
+- D11. The map (MT-23) → the pressure change around the person: a grid of points around their
+  coarse location from the weather source (D3), colored by the 3-hour change, so an incoming front
+  shows. Rejected: national isobar charts (static images, US-only, hard to read at a glance).
+- D12. Devices (MT-25, the owner's decision) → iPhone first; Apple Watch (MT-28); the iPad only
+  if it stays in sync with the phone, the trained model included (MT-29).
 
 ## Open questions
-- Which US weather source(s) to use for current and historical pressure and the map: NOAA/NWS
-  (api.weather.gov, free, no key), Apple WeatherKit (needs a paid developer account and has a
-  call quota), Open-Meteo (free, covers other countries), or a mix.
-- What kind of on-device model to start with: a simple threshold on pressure change rate, a
-  logistic regression updated on the device, or Core ML / Create ML on-device training; and how many
-  logged migraines it needs before it starts predicting.
-- How a prediction reaches the person: a local notification, a widget, an in-app risk level, or
-  all of these, and how far ahead it should warn.
-- How the app records pressure while it isn't open (background location updates, background app
-  refresh, or weather history filling the gaps), given iOS limits on background sensor access.
-- Whether the father and the wife each use their own iPhone with their own private history, or
-  whether one person (the owner) can see or help with another's data, for example through iCloud
-  sharing.
-- Whether the history should sync or back up through iCloud (CloudKit) or stay on one device only.
-- What a migraine entry holds beyond its start time: end time, severity, notes, medication taken,
-  other triggers.
-- How long "a long history" is: keep every reading forever, or downsample older readings.
-- What the pressure map shows: a national isobar or pressure-change map from a weather source, or
-  readings around the person's own location only.
 - How the app is distributed (TestFlight, the App Store, or installs from Xcode) and the bundle ID
   and developer team to use, since the App Store's terms and GPL-3.0 are a known conflict.
-- Whether to support Apple Watch or the iPad as well as the iPhone.
