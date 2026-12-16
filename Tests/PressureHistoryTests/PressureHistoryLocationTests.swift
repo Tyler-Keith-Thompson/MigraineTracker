@@ -1,7 +1,9 @@
 import Afluent
 import BarometerService
 import DependencyInjection
+import EnvelopeEncryption
 import Foundation
+import Mockable
 import PressureHistory
 import SwiftData
 import Testing
@@ -84,6 +86,8 @@ struct PressureHistoryLocationTests {
     }
 
     @Test func aReadingsLocationSurvivesReopeningTheFile() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let readings = [
@@ -106,11 +110,13 @@ struct PressureHistoryLocationTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append(readings).execute()
             }
 
             actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 let sut = Container.pressureHistoryFileStore(url)
                 return try await sut.readings(in: interval).execute()
             }
@@ -121,6 +127,8 @@ struct PressureHistoryLocationTests {
     }
 
     @Test func aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let added = PressureReading(
@@ -143,17 +151,18 @@ struct PressureHistoryLocationTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             // The store as the first version wrote it, with that version's model
-            // (StoredPressureReading.swift beside this file).
+            // (PlaintextStoreVersions.swift beside this file).
             do {
                 let configuration = ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
-                let container = try ModelContainer(for: StoredPressureReading.self, configurations: configuration)
+                let container = try ModelContainer(for: FirstVersion.StoredPressureReading.self, configurations: configuration)
                 let context = ModelContext(container)
-                context.insert(StoredPressureReading(kilopascals: 100.9, timestamp: Date(timeIntervalSince1970: 1), source: "barometer"))
+                context.insert(FirstVersion.StoredPressureReading(kilopascals: 100.9, timestamp: Date(timeIntervalSince1970: 1), source: "barometer"))
                 try context.save()
             }
 
             actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 let sut = Container.pressureHistoryFileStore(url)
                 try await sut.append([added]).execute()
                 return try await sut.readings(in: interval).execute()

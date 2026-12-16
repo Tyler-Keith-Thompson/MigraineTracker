@@ -1,7 +1,9 @@
 import Afluent
 import BarometerService
 import DependencyInjection
+import EnvelopeEncryption
 import Foundation
+import Mockable
 import PressureHistory
 import Testing
 
@@ -10,6 +12,8 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct PressureHistoryFileStoreTests {
     @Test func readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let readings = [
@@ -36,11 +40,13 @@ struct PressureHistoryFileStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append(readings).execute()
             }
 
             actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 let sut = Container.pressureHistoryFileStore(url)
                 return try await sut.readings(in: interval).execute()
             }
@@ -51,6 +57,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aReopenedStoreKeepsEveryAppendAndAddsToThem() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let first = PressureReading(
@@ -70,15 +78,18 @@ struct PressureHistoryFileStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append([first]).execute()
             }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append([second]).execute()
             }
 
             actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 let sut = Container.pressureHistoryFileStore(url)
                 return try await sut.readings(in: interval).execute()
             }
@@ -89,6 +100,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func storesInDifferentFilesKeepTheirOwnReadings() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let reading = PressureReading(
             pressure: Measurement(value: 101.0, unit: .kilopascals),
@@ -102,6 +115,7 @@ struct PressureHistoryFileStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(directory.appending(path: "One.store")).append([reading]).execute()
 
                 let sut = Container.pressureHistoryFileStore(directory.appending(path: "Two.store"))
@@ -114,6 +128,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aSecondResolutionForTheSameFileSeesTheReadingsAppended() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let reading = PressureReading(
@@ -128,6 +144,7 @@ struct PressureHistoryFileStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append([reading]).execute()
 
                 let sut = Container.pressureHistoryFileStore(url)
@@ -140,6 +157,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         // A store under a plain file, which can't hold a directory: SwiftData can't create it.
         let blocker = directory.appending(path: "NotADirectory")
@@ -157,6 +176,7 @@ struct PressureHistoryFileStoreTests {
             try Data("not a directory".utf8).write(to: blocker)
             await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
 
                 let sut = Container.pressureHistoryFileStore(url)
                 do {
@@ -172,6 +192,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromReadings() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         // A store under a plain file, which can't hold a directory: SwiftData can't create it.
         let blocker = directory.appending(path: "NotADirectory")
@@ -185,6 +207,7 @@ struct PressureHistoryFileStoreTests {
             try Data("not a directory".utf8).write(to: blocker)
             await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
 
                 let sut = Container.pressureHistoryFileStore(url)
                 do {
@@ -200,6 +223,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let kept = PressureReading(
@@ -225,6 +250,7 @@ struct PressureHistoryFileStoreTests {
             }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 try await Container.pressureHistoryFileStore(url).append([kept]).execute()
             }
             // Read-only files in a read-only directory: SwiftData reopens the store read-only.
@@ -234,6 +260,7 @@ struct PressureHistoryFileStoreTests {
             try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
 
                 let sut = Container.pressureHistoryFileStore(url)
                 do {
@@ -251,6 +278,8 @@ struct PressureHistoryFileStoreTests {
     }
 
     @Test func aStoreThatCannotBeReadThrowsCannotFetch() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let reading = PressureReading(
@@ -265,6 +294,7 @@ struct PressureHistoryFileStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
                 let sut = Container.pressureHistoryFileStore(url)
                 try await sut.append([reading]).execute()
                 // The open store's files overwritten with bytes that aren't SQLite: its next read

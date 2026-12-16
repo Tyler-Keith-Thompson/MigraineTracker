@@ -241,6 +241,86 @@ struct PressureHistoryStoreTests {
         }
     }
 
+    @Test func aReadingAtTheEndOfTimeComesBackFromARangeReachingIt() async throws {
+        try await withTestContainer {
+            Container.pressureHistoryStore.useProduction()
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 101.2, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: .infinity),
+                    source: .barometer
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 101.0, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 0),
+                    source: .barometer
+                )
+            ]
+            let interval = DateInterval(start: .distantPast, end: Date(timeIntervalSince1970: .infinity))
+            let expected = [readings[1], readings[0]]
+
+            let sut = Container.pressureHistoryStore()
+            try await sut.append(readings).execute()
+            let actual = try await sut.readings(in: interval).execute()
+
+            #expect(actual == expected)
+        }
+    }
+
+    // A range can't run from the start of time to anywhere later: DateInterval's end is its start
+    // plus its duration, and minus infinity plus infinity is NaN.
+    @Test func aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment() async throws {
+        try await withTestContainer {
+            Container.pressureHistoryStore.useProduction()
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 100.8, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: -.infinity),
+                    source: .barometer
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 101.0, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 0),
+                    source: .barometer
+                )
+            ]
+            let interval = DateInterval(start: Date(timeIntervalSince1970: -.infinity), duration: 0)
+            let expected = [readings[0]]
+
+            let sut = Container.pressureHistoryStore()
+            try await sut.append(readings).execute()
+            let actual = try await sut.readings(in: interval).execute()
+
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func aReadingWithNoValidTimeIsKeptAndFallsInNoRange() async throws {
+        try await withTestContainer {
+            Container.pressureHistoryStore.useProduction()
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 101.2, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: .nan),
+                    source: .barometer
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 101.0, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 0),
+                    source: .barometer
+                )
+            ]
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+            let expected = [readings[1]]
+
+            let sut = Container.pressureHistoryStore()
+            try await sut.append(readings).execute()
+            let actual = try await sut.readings(in: interval).execute()
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test func aReadingKeepsItsPressureTimestampAndSource() async throws {
         try await withTestContainer {
             Container.pressureHistoryStore.useProduction()

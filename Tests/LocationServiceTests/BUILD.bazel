@@ -45,7 +45,7 @@ macos_unit_test(
     bundle_name = "LocationServiceTests",
     runner = "//tools:macos_test_runner",
     size = "small",
-    minimum_os_version = "15.0",
+    minimum_os_version = "26.0",
     tags = ["manual", "no-sandbox"],
     # Visible so `//:xcodeproj` can name it as a top-level target.
     visibility = ["//visibility:public"],
@@ -83,7 +83,7 @@ ios_unit_test(
     name = "LocationServiceTestsSimulator",
     env = {"PRODUCT_MODULE_NAME": "LocationServiceTests"},
     size = "medium",
-    minimum_os_version = "18.0",
+    minimum_os_version = "26.0",
     runner = "//tools/test_host:runner",
     tags = [
         "debug-only",

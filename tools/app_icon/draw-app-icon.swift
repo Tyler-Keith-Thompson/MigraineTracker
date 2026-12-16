@@ -1,11 +1,11 @@
-// Draws the app icon's three appearances into the app's asset catalog: `just app-icon`.
+// Draws the app icon's three appearances into the app's Icon Composer bundle: `just app-icon`.
 //
 // The icon is a barometer dial with its needle swung toward falling pressure, the change the app
 // watches for. It is drawn here in code rather than kept as a one-off image, so changing the
 // icon means changing these numbers and running the recipe again. CoreGraphics and ImageIO come
 // with macOS, so the script needs nothing installed.
 //
-// Usage: swift tools/app_icon/draw-app-icon.swift <AppIcon.appiconset directory>
+// Usage: swift tools/app_icon/draw-app-icon.swift <AppIcon.icon/Assets directory>
 
 import CoreGraphics
 import Foundation
@@ -109,7 +109,7 @@ func draw(_ palette: Palette, in context: CGContext) {
 }
 
 guard CommandLine.arguments.count == 2 else {
-    FileHandle.standardError.write(Data("usage: draw-app-icon.swift <AppIcon.appiconset directory>\n".utf8))
+    FileHandle.standardError.write(Data("usage: draw-app-icon.swift <AppIcon.icon/Assets directory>\n".utf8))
     exit(64)
 }
 let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)

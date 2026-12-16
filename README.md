@@ -30,7 +30,8 @@ history, with the rough area you were in if you allowed it.
 | Module | Holds |
 |---|---|
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
-| `PressureHistory` | Every pressure reading the app has taken, kept on the device and read back by time range |
+| `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
+| `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the air pressure now, recorded into the history with roughly where it was read (iOS) |

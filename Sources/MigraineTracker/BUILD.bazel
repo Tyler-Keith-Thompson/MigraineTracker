@@ -10,6 +10,7 @@ swift_library(
     module_name = "MigraineTracker",
     deps = [
         "//Sources/BarometerService",
+        "//Sources/EnvelopeEncryption",
         "//Sources/PressureHistory",
         "//Sources/LocationService",
     ],
@@ -23,6 +24,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/BarometerService:BarometerServiceDocumentation",
+        "//Sources/EnvelopeEncryption:EnvelopeEncryptionDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/LocationService:LocationServiceDocumentation",
     ],

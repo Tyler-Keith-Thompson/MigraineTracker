@@ -170,8 +170,12 @@ public struct HomeView: View {
             try await historyStore.append([located]).execute()
         } catch is CancellationError {
             logger.debug("Saving a reading was cancelled")
-        } catch {
+        } catch let error as PressureHistoryError {
+            // Payload-free, so it names the failure and carries nothing the person recorded.
             logger.error("Saving a reading failed: \(String(describing: error), privacy: .public)")
+        } catch {
+            // The store throws nothing else, but an error of unknown shape could carry a value.
+            logger.error("Saving a reading failed: \(String(describing: error), privacy: .private)")
         }
     }
 }

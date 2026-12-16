@@ -4,42 +4,6 @@
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()"
     ]
   },
-  "defaultondisk": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
-      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
-      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendingNoReadingsKeepsNothing()",
-      "PressureHistoryStoreTests/appendsAccumulate()",
-      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
-      "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()",
-      "PressureHistoryStoreTests/theDefaultStoreKeepsItsReadingsInMemoryAlone()"
-    ]
-  },
-  "fileinmemory": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromReadings()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
-      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()"
-    ]
-  },
-  "openfailureasfetch": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromReadings()"
-    ]
-  },
   "appendeager": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
@@ -75,6 +39,625 @@
       "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
       "PressureHistoryStoreTests/appendsAccumulate()",
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "defaultondisk": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendingNoReadingsKeepsNothing()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
+      "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()",
+      "PressureHistoryStoreTests/theDefaultStoreKeepsItsReadingsInMemoryAlone()"
+    ]
+  },
+  "fileinmemory": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromReadings()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()"
+    ]
+  },
+  "modelactornotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "permanentfailureforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
+      "PressureHistorySealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromReadingsAndAppend()",
+      "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "missingkeyforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "wrongkeyforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromReadingsAndAppend()"
+    ]
+  },
+  "unwrapfailureforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "transientremembered": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "directorynotprotected": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock()"
+    ]
+  },
+  "migrationskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "openfailureasfetch": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromReadings()"
+    ]
+  },
+  "filesnotprotected": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()"
+    ]
+  },
+  "backupnotexcluded": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/theStoresFilesAreLeftOutOfBackups()"
+    ]
+  },
+  "recordsunnoticed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "keyidentifierunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromReadingsAndAppend()"
+    ]
+  },
+  "weakerprotection": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "PressureHistoryFileProtectionTests/theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock()"
+    ]
+  },
+  "backedup": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/theStoresFilesAreLeftOutOfBackups()"
+    ]
+  },
+  "makefailureasmissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)"
+    ]
+  },
+  "readfailureasmissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "unwrapasunavailable": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistorySealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "unavailableasunwrap": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "PressureHistorySealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "missingwithrecordsmakes": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "missingasunavailable": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "madekeynotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "hourroundedup": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "hournotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()"
+    ]
+  },
+  "keyidentifiernotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileThrowsDamagedReading()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
+      "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()"
+    ]
+  },
+  "readingkeyunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "damagedaswrongkey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileThrowsDamagedReading()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()"
+    ]
+  },
+  "hourunauthenticated": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()"
+    ]
+  },
+  "labellengthunprefixed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aReadingIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()"
+    ]
+  },
+  "sealedunconverted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()"
+    ]
+  },
+  "timestampnotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "sourcelost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "locationnotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()"
+    ]
+  },
+  "layoutwrong": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
+      "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()"
+    ]
+  },
+  "locationflagnotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()"
+    ]
+  },
+  "latitudenotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
+    ]
+  },
+  "longitudenotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
+    ]
+  },
+  "littleendian": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aReadingIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "sourcecodechanged": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "openedwrongunit": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "timestampopenedwrong": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "locationnotopened": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
+    ]
+  },
+  "latitudeopenedaslongitude": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
+    ]
+  },
+  "pressureopenedastime": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
       "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
     ]
@@ -121,6 +704,20 @@
       "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()"
     ]
   },
+  "firsthourlate": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
   "startexclusive": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
@@ -155,121 +752,190 @@
   },
   "unsorted": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()"
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()"
     ]
   },
-  "readwrongunit": {
+  "plaintextunnoticed": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
-      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
-      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
-      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
-      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
-      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendsAccumulate()",
-      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
-    ]
-  },
-  "timestamplost": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
-      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
-      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
-      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendsAccumulate()",
-      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()"
-    ]
-  },
-  "storedunconverted": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()"
-    ]
-  },
-  "timestampnotstored": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
-      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
-      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
-      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendsAccumulate()",
-      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
-    ]
-  },
-  "sourcelost": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
-      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
-      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
-      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
-      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
-      "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
-      "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
-      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendsAccumulate()",
-      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
-    ]
-  },
-  "latitudenotstored": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
-      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
       "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
-      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
     ]
   },
-  "longitudenotstored": {
+  "sealedunnoticed": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
-      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
-      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
-      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()"
     ]
   },
-  "locationnotread": {
+  "unreadableasmissing": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
-      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
-      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
-      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+      "PressureHistoryMigrationTests/aStoreWhoseModelCannotBeReadThrowsCannotOpenStoreAndNothingIsMovedOrDestroyed()"
     ]
   },
-  "latitudereadaslongitude": {
+  "copyunnoticed": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
-      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()"
+    ]
+  },
+  "unfinishedkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyWhereNoStoreIsIsNeverPutInItsPlace()"
+    ]
+  },
+  "setasidekept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()"
+    ]
+  },
+  "stalecopykept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()"
+    ]
+  },
+  "copyleftbehind": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()"
+    ]
+  },
+  "migrationkeyforrecords": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "copynotwritten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
-      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "copynotfinished": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "plaintextnotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "straysuncleared": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()"
+    ]
+  },
+  "copynotmovedin": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "partialcopynotmovedin": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()"
+    ]
+  },
+  "movesmainonly": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "setsmainasideonly": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "setasidenotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()"
+    ]
+  },
+  "walandshmforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()"
+    ]
+  },
+  "copyinsertdropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "copynotsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "filesleftbehind": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()"
+    ]
+  },
+  "plaintextwrongunit": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "plaintexttimestamplost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()"
+    ]
+  },
+  "plaintextlocationlost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
     ]
   }
 }

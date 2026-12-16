@@ -66,4 +66,54 @@ struct PressureHistoryPropertyTests {
             }
         }
     }
+
+    // Readings spread over a few hours, at fractional seconds, so ranges start and end inside
+    // hours, on their edges and across several: the store files readings by hour and checks each
+    // against the range's exact ends. Same seeding as above.
+    @Test("A range across hours gives back the readings inside it, oldest first", .tags(.randomized))
+    func aRangeAcrossHoursGivesBackTheReadingsInsideIt() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let hour = 3_600.0
+            let readings = (0 ..< generator.integer(in: 0 ... 20)).map { _ in
+                PressureReading(
+                    pressure: Measurement(value: generator.uniform(in: 80 ..< 110), unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: generator.bernoulli(0.25)
+                        ? Double(generator.integer(in: -2 ... 4)) * hour
+                        : generator.uniform(in: -2 * hour ..< 4 * hour)),
+                    source: .barometer
+                )
+            }
+            let start = generator.bernoulli(0.25)
+                ? Double(generator.integer(in: -2 ... 4)) * hour
+                : generator.uniform(in: -2 * hour ..< 4 * hour)
+            let interval = DateInterval(
+                start: Date(timeIntervalSince1970: start),
+                duration: generator.uniform(in: 0 ..< 3 * hour)
+            )
+            let expected = readings.filter { interval.contains($0.timestamp) }.sorted { $0.timestamp < $1.timestamp }
+
+            await withTestContainer {
+                Container.pressureHistoryStore.useProduction()
+
+                let sut = Container.pressureHistoryStore()
+                var actual: [PressureReading] = []
+                do {
+                    try await sut.append(readings).execute()
+                    actual = try await sut.readings(in: interval).execute()
+                } catch {
+                    Issue.record(error, "seed \(seed)")
+                }
+
+                // Timestamps drawn from a continuous range almost never repeat; where whole hours
+                // do, the order of equal moments is pinned through the multiset.
+                let byMomentThenPressure: (PressureReading, PressureReading) -> Bool = {
+                    ($0.timestamp, $0.pressure.value) < ($1.timestamp, $1.pressure.value)
+                }
+                #expect(actual.map(\.timestamp) == expected.map(\.timestamp), "seed \(seed)")
+                #expect(actual.sorted(by: byMomentThenPressure) == expected.sorted(by: byMomentThenPressure), "seed \(seed)")
+            }
+        }
+    }
 }

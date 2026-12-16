@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Every pressure reading the app has taken, kept on the device and queried by time range.
+# Every pressure reading the app has taken, sealed and kept on the device, and queried by time range.
 swift_library(
     name = "PressureHistory",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -12,6 +12,7 @@ swift_library(
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
         "//Sources/BarometerService",
+        "//Sources/EnvelopeEncryption",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -26,6 +27,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/BarometerService:BarometerServiceDocumentation",
+        "//Sources/EnvelopeEncryption:EnvelopeEncryptionDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

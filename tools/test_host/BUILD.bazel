@@ -30,7 +30,7 @@ ios_application(
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker.testhost",
     families = ["iphone"],
     infoplists = ["Info.plist"],
-    minimum_os_version = "18.0",
+    minimum_os_version = "26.0",
     # Built only as the simulator tests' host, which only a Mac runs: `bazel test //...` on Linux
     # (a project with SIMULATOR_TESTS in scripts/modules.py tests there too) would otherwise build it
     # and find no iOS toolchain. Not `target_compatible_with`: the rule builds itself for iOS, where

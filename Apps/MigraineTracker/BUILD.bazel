@@ -30,12 +30,14 @@ swift_library(
 # profile's name below.
 ios_application(
     name = "MigraineTracker",
-    # Light, dark and tinted, drawn by tools/app_icon/draw-app-icon.swift (`just app-icon`).
-    app_icons = glob(["Assets.xcassets/AppIcon.appiconset/**"]),
+    # Light, dark and tinted, drawn by tools/app_icon/draw-app-icon.swift (`just app-icon`): an Icon
+    # Composer bundle of three layers, each shown in its own appearance alone (`hidden-specializations`
+    # in its icon.json), as rules_apple refuses an .appiconset once the app's minimum is iOS 26.
+    app_icons = glob(["AppIcon.icon/**"]),
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
     families = ["iphone"],
     infoplists = ["Info.plist"],
-    minimum_os_version = "18.0",
+    minimum_os_version = "26.0",
     # The simulator runs apps unsigned.
     provisioning_profile = select({
         ":device_wildcard_profile": ":wildcard_provisioning_profile",

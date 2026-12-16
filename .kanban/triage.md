@@ -44,6 +44,11 @@ and use: big buttons, large text, dark mode.
 - Location and sensor use asks permission with a plain explanation, and the app still works
   (manual or weather-only data) when it is refused.
 - The prediction is reproducible in tests: a fixed history and seed gives a fixed answer.
+- Health data (pressure readings, their locations, migraines, the model) is sealed at rest with
+  AES-256-GCM under a data key, and that key is kept only wrapped by post-quantum hybrid
+  public-key crypto: HPKE with X-Wing (ML-KEM-768 + X25519). Network traffic requires TLS 1.3, whose
+  hybrid key exchange (X25519MLKEM768) iOS offers by default. No plaintext health data leaves the
+  device, and no log line carries a health value.
 
 ## Belongs elsewhere
 - A bug or gap in the project template's machinery (Bazel, the justfile, lint, the generator) →

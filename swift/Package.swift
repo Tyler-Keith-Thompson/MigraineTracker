@@ -6,7 +6,7 @@ import PackageDescription
 // After changing it, run `just resolve`.
 let package = Package(
     name: "MigraineTrackerDependencies",
-    platforms: [.macOS("15.0")],
+    platforms: [.macOS("26.0")],
     dependencies: [
         .package(url: "https://github.com/x-sheep/swift-property-based", from: "2.0.1"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", .upToNextMinor(from: "0.0.1")),

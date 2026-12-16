@@ -5,12 +5,14 @@ import BarometerService
 import DependencyInjection
 import Foundation
 import Mockable
-import os
-import SwiftData
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a PressureHistoryError or, once cancelled, CancellationError.
-/// Every pressure reading the app has taken, kept on the device and read back by time range.
+/// Every pressure reading the app has taken, sealed and kept on the device, and read back by time
+/// range.
+///
+/// Each reading is sealed with AES-256-GCM under the data key before it reaches the store; only
+/// the hour it was taken in is kept in the clear, for range queries.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
@@ -20,6 +22,9 @@ public protocol PressureHistoryStore: Sendable {
     /// - Parameter readings: The readings to keep, in any order; none is a no-op.
     /// - Returns: Work that keeps all the readings or none of them, and throws
     ///   ``PressureHistoryError/cannotOpenStore`` when the store couldn't be opened,
+    ///   ``PressureHistoryError/missingDataKey``, ``PressureHistoryError/wrongDataKey``,
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` or
+    ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had,
     ///   ``PressureHistoryError/cannotSave`` when it couldn't be written, or `CancellationError`
     ///   when it was cancelled. A `CancellationError` can arrive after the readings were kept, so
     ///   it doesn't mean they weren't.
@@ -31,78 +36,61 @@ public protocol PressureHistoryStore: Sendable {
     ///   is inside it.
     /// - Returns: Work that yields the readings oldest first, those taken at the same moment in
     ///   no set order, and throws ``PressureHistoryError/cannotOpenStore`` when the store couldn't
-    ///   be opened, ``PressureHistoryError/cannotFetch`` when it couldn't be read, or
-    ///   `CancellationError` when it was cancelled.
+    ///   be opened, ``PressureHistoryError/missingDataKey``,
+    ///   ``PressureHistoryError/wrongDataKey``, ``PressureHistoryError/cannotUnwrapDataKey`` or
+    ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had, ``PressureHistoryError/cannotFetch`` when it couldn't be
+    ///   read, ``PressureHistoryError/damagedReading`` when a reading in the range was changed
+    ///   after it was sealed, or `CancellationError` when it was cancelled.
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]>
 }
 
 // SwiftData rather than SQLite (GRDB, or SQLite by hand): the history will sync through the
 // CloudKit private database (MT-20), which SwiftData does with a ModelConfiguration and no sync
-// code of the app's own. GRDB would need a CloudKit sync layer written and tested here.
+// code of the app's own. GRDB would need a CloudKit sync layer written and tested here. Rejected
+// for sealing: SQLCipher over the whole file, which is third-party, doesn't fit SwiftData, and
+// would leave the synced records in the clear.
 struct _PressureHistoryStore: PressureHistoryStore {
-    private static let logger = Logger(subsystem: "PressureHistory", category: "_PressureHistoryStore")
+    private let handle: PressureHistoryModelActorHandle
 
-    // Opened once, when the factory makes the store; a store that couldn't be opened reports it
-    // from every call, since a factory that threw would leave every caller holding a Result. The
-    // factory keeps the store it made, so `.failure(.cannotOpenStore)` stays for the life of the
-    // process. The case that reaches it is a launch before the first unlock after a restart, while
-    // Application Support is still protected; retrying the open belongs with background recording
-    // (MT-18), which is what launches the app then.
-    private let handle: Result<PressureHistoryModelActorHandle, PressureHistoryError>
-
-    /// A store kept as `configuration` says: in memory, or in a file.
-    init(_ configuration: ModelConfiguration) {
-        do {
-            let container = try ModelContainer(for: StoredPressureReading.self, configurations: configuration)
-            handle = .success(PressureHistoryModelActorHandle(container))
-        } catch {
-            let error = error as NSError
-            Self.logger.error("Opening the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
-            handle = .failure(.cannotOpenStore)
-        }
+    /// A store kept in `storage`, its readings sealed under the key `dataKeys` gives; nothing is
+    /// opened until the first call.
+    init(_ storage: PressureHistoryStorage, dataKeys: some PressureHistoryDataKeySource) {
+        handle = PressureHistoryModelActorHandle(storage, dataKeys: dataKeys)
     }
 
     func append(_ readings: [PressureReading]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.get().modelActor().append(readings) }
+        return DeferredTask { try await handle.modelActor().append(readings) }
     }
 
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]> {
         let handle = handle
-        return DeferredTask { try await handle.get().modelActor().readings(in: interval) }
-    }
-}
-
-extension ModelConfiguration {
-    // Sync stays off until MT-20 turns on the CloudKit private database; `.automatic` would start
-    // it as soon as the app gained an iCloud entitlement.
-    /// The history kept in memory, gone when the store is.
-    fileprivate static var inMemory: ModelConfiguration {
-        ModelConfiguration("PressureHistory", isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-    }
-
-    /// The history kept in the file at `url`.
-    fileprivate static func file(_ url: URL) -> ModelConfiguration {
-        ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
+        return DeferredTask { try await handle.modelActor().readings(in: interval) }
     }
 }
 
 extension Container {
     // Cached: the store holds its ModelContainer, and a second one over the same readings would
     // be a second store that the first one's readings never reach.
-    /// The pressure history every screen resolves: kept in memory unless the app registers the
-    /// file store in its place.
+    /// The pressure history every screen resolves: kept in memory, under a key made with it, unless
+    /// the app registers the file store in its place.
     public static let pressureHistoryStore = Factory(scope: .cached) {
-        _PressureHistoryStore(.inMemory) as PressureHistoryStore
+        _PressureHistoryStore(.inMemory, dataKeys: EphemeralDataKey()) as PressureHistoryStore
     }
 
     // Cached for each URL: the store holds its ModelContainer, and one per URL is enough; a
     // second would open its own SQLite connection over the same file. The cache is keyed by the
     // URL value, so two spellings of one file's URL get a store each.
     /// The pressure history kept in the file at a URL, which the app registers as
-    /// ``pressureHistoryStore``; every resolution with the same URL gets the same store. SwiftData
-    /// creates the file, and the directories above it, when they don't exist.
+    /// ``pressureHistoryStore``; every resolution with the same URL gets the same store.
+    ///
+    /// Its readings are sealed under the data key ``/EnvelopeEncryption/DataKeyStore`` keeps
+    /// (`Container.dataKeyStore`), made the first time the store holds no sealed readings. A store
+    /// written before readings were sealed is rewritten sealed the first time it is opened. The
+    /// file, and the directories above it, are made when they don't exist, the store's directory
+    /// and files are protected until the device's first unlock, and the files are left out of
+    /// backups.
     public static let pressureHistoryFileStore = Factory(scope: .cached) { (url: URL) in
-        _PressureHistoryStore(.file(url)) as PressureHistoryStore
+        _PressureHistoryStore(.file(url), dataKeys: KeychainDataKey()) as PressureHistoryStore
     }
 }

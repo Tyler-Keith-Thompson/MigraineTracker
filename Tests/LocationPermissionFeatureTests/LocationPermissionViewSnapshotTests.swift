@@ -20,7 +20,10 @@ struct LocationPermissionViewSnapshotTests {
 
             let sut = LocationPermissionView {}
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
             window.rootViewController = controller
             window.isHidden = false
             try await sut.inspection.inspect { view in
@@ -54,7 +57,10 @@ struct LocationPermissionViewSnapshotTests {
 
             let sut = LocationPermissionView {}
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
             window.rootViewController = controller
             window.isHidden = false
             try await sut.inspection.inspect { view in
@@ -85,7 +91,10 @@ struct LocationPermissionViewSnapshotTests {
 
             let sut = LocationPermissionView {}
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
             window.rootViewController = controller
             window.isHidden = false
             try await sut.inspection.inspect { view in
@@ -122,7 +131,10 @@ struct LocationPermissionViewSnapshotTests {
 
             let sut = LocationPermissionView {}
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 3_400))
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 3_400)
             window.rootViewController = controller
             window.isHidden = false
             try await sut.inspection.inspect { view in

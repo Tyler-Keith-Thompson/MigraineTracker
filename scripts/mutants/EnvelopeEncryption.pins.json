@@ -1,0 +1,196 @@
+{
+  "keytooshort": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()"
+    ]
+  },
+  "identifierunkeyed": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyTests/twoNewKeysDifferAndHaveDifferentIdentifiers()"
+    ]
+  },
+  "identifiershort": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyTests/aKeysIdentifierIsSixteenBytesAndTheSameEachTime()"
+    ]
+  },
+  "sealunauthenticated": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyPropertyTests/whatIsSealedOpensToTheMessage()",
+      "DataKeyTests/aSealedMessageOpensWithTheSameKeyAndAuthenticatedData()"
+    ]
+  },
+  "openunauthenticated": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyPropertyTests/whatIsSealedOpensToTheMessage()",
+      "DataKeyTests/aSealedMessageOpensWithTheSameKeyAndAuthenticatedData()"
+    ]
+  },
+  "openerrorasseal": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyPropertyTests/aSealedMessageWithAnyBitFlippedDoesNotOpen()",
+      "DataKeyTests/aMessageOpenedWithOtherAuthenticatedDataThrowsCannotOpen()",
+      "DataKeyTests/aMessageSealedUnderAnotherKeyThrowsCannotOpen()",
+      "DataKeyTests/aSealedMessageWithABitFlippedThrowsCannotOpen()",
+      "DataKeyTests/bytesTooShortToBeASealedMessageThrowCannotOpen()"
+    ]
+  },
+  "noseedasmissing": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aWrappedKeyKeptWithoutTheDeviceKeyThrowsCannotUnwrap()"
+    ]
+  },
+  "missingascannotunwrap": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/noDataKeyKeptThrowsMissing()"
+    ]
+  },
+  "seedignored": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()"
+    ]
+  },
+  "unwrapinfochanged": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()"
+    ]
+  },
+  "infounversioned": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aWrappedKeyOpensOnlyUnderTheInfoBoundToItsVersion()"
+    ]
+  },
+  "versionreadwrong": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()",
+      "DataKeyStoreTests/aWrappedKeyOpensOnlyUnderTheInfoBoundToItsVersion()"
+    ]
+  },
+  "lengthunchecked": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aWrappedKeyThatIsNotTwoHundredFiftySixBitsThrowsCannotUnwrap()"
+    ]
+  },
+  "unwrapfailureasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDeviceKeySeedOfTheWrongLengthThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyCutShortAnywhereThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyOpenedWithAnotherDevicesKeyThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyThatIsNotTwoHundredFiftySixBitsThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyWithAnyByteChangedThrowsCannotUnwrap()"
+    ]
+  },
+  "badseedasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDeviceKeySeedOfTheWrongLengthThrowsCannotUnwrap()"
+    ]
+  },
+  "envelopenotkept": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aDeviceKeySeedOfTheWrongLengthThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()",
+      "DataKeyStoreTests/aWrappedKeyCutShortAnywhereThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyKeptWithoutTheDeviceKeyThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyOpenedWithAnotherDevicesKeyThrowsCannotUnwrap()",
+      "DataKeyStoreTests/aWrappedKeyTheKeychainWontTakeThrowsWhatItMeans(_:_:)",
+      "DataKeyStoreTests/aWrappedKeyWithAnyByteChangedThrowsCannotUnwrap()",
+      "DataKeyStoreTests/makingADataKeyKeepsTheDeviceKeysSeedAndTheWrappedKeyAndNothingElse()"
+    ]
+  },
+  "versionignored": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aWrappedKeyWithAnyByteChangedThrowsCannotUnwrap()"
+    ]
+  },
+  "encapsulatedkeyshifted": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()"
+    ]
+  },
+  "versionnotwritten": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aDataKeyMadeWhenTheDeviceKeyIsKeptAlreadyIsWrappedToThatOne()",
+      "DataKeyStoreTests/aMadeDataKeyIsTheOneReadBack()"
+    ]
+  },
+  "failureaslocked": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDeviceKeyTheKeychainWontTakeThrowsItsErrorAndKeepsNoWrappedKey()",
+      "DataKeyStoreTests/aKeychainThatFailsToReadThrowsFailureFromReadingAndMaking()",
+      "DataKeyStoreTests/aWrappedKeyTheKeychainWontTakeThrowsWhatItMeans(_:_:)"
+    ]
+  },
+  "duplicateasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aDataKeyMadeWhenOneIsKeptThrowsAlreadyExistsAndLeavesTheKeptOne()",
+      "DataKeyStoreTests/aWrappedKeyTheKeychainWontTakeThrowsWhatItMeans(_:_:)"
+    ]
+  },
+  "lockedasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "DataKeyStoreTests/aLockedKeychainThrowsLockedFromReadingAndMaking()",
+      "DataKeyStoreTests/aWrappedKeyTheKeychainWontTakeThrowsWhatItMeans(_:_:)"
+    ]
+  },
+  "duplicatestatusasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainErrorTests/aDuplicateItemStatusIsDuplicateItem()"
+    ]
+  },
+  "lockedstatusasfailure": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainErrorTests/anInteractionNotAllowedStatusIsInteractionNotAllowed()"
+    ]
+  },
+  "otherstatusasduplicate": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainErrorTests/anyOtherStatusIsFailure(_:)"
+    ]
+  },
+  "accessiblewithoutdeviceonly": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsAddedAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()"
+    ]
+  },
+  "synchronizable": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsAddedAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "filekeychain": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsAddedAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "nodatareturned": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "everymatch": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "otherservice": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsAddedAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  }
+}
