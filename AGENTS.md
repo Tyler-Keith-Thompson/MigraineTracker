@@ -199,13 +199,16 @@ have.
    - edge cases: empty input, one element, the boundaries of every range;
    - every error the code throws, each from the input that causes it;
    - a property test against a naive reference (`swift-property-based`).
-   - planted bugs in `scripts/mutants/<Module>.py` for the new code, then `just mutate <Module>`:
-     every mutant caught, or a note in the spec on why a survivor is equivalent. A new module
-     gets a spec of its own, copied from `BarometerService.py`. Each mutant is a Bazel test that runs
-     the spec's `TESTS`, simulator targets included, so a mutant in code under
-     `#if canImport(UIKit)` is caught there. Commit `scripts/mutants/<Module>.pins.json`, the
-     tests that caught each mutant: a later run reruns a mutant only when what its tests are
-     built from changed, and then only those tests.
+   - for a service or pure logic (not a screen module in `IOS_MODULES`): planted bugs in
+     `scripts/mutants/<Module>.py` for the new code, then `just mutate <Module>` once, when the
+     item is otherwise done rather than after each round of fixes: every mutant caught, or a note
+     in the spec on why a survivor is equivalent. A new module gets a spec of its own, copied from
+     `BarometerService.py`. Each mutant is a Bazel test that runs the spec's `TESTS`, simulator
+     targets included, so a mutant in code under `#if canImport(UIKit)` is caught there. Commit
+     `scripts/mutants/<Module>.pins.json`, the tests that caught each mutant: a later run reruns a
+     mutant only when what its tests are built from changed, and then only those tests.
+     Screen modules plant none: their view and snapshot tests pin them, and a simulator-only
+     target's mutants are never cached (PT-174), so every run would rebuild and rerun them all.
 3. **A README example**, if the feature changes how the package is introduced, copied verbatim
    into `Tests/MigraineTrackerTests`.
 
