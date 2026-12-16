@@ -11,9 +11,9 @@ import Testing
 import ViewInspector
 @testable import HomeFeature
 
-// withMainSerialExecutor swaps a process-wide hook, which races when `swift test` runs several
-// targets in one process. Only Bazel runs this target (Package.swift leaves it out), one process
-// per target, and the main actor rules out a per-test QueueExecutor, so it stays.
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
 //
 // Each test steers the readings through the continuation the mocked barometer hands it: the mock's
 // sequence sends its continuation through `started` when the screen starts reading, and the test

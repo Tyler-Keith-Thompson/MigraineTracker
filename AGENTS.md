@@ -8,8 +8,8 @@ The person logs a migraine with one tap, and a model trained on the device from 
 predicts when the next one is likely. It optimizes for being easy to read and use: big buttons,
 large text, dark mode. The history shows as a histogram and the pressure around them as a map.
 GPL-3.0 licensed. Swift 6.4 (minimum).
-Bazel is the development build; SwiftPM is the published package. `README.md` is the user-facing
-overview.
+Bazel is the only build: there is no root `Package.swift`, and SwiftPM only resolves the external
+packages Bazel uses (`swift/Package.swift`). `README.md` is the user-facing overview.
 
 This file came from a project template. Sections marked *default* describe how the owner likes
 every project built; delete a rule only when it cannot apply here, and say so in the commit.
@@ -19,7 +19,6 @@ every project built; delete a rule only when it cannot apply here, and say so in
 ```
 Sources/<Module>/                One directory per module, each with a generated BUILD.bazel
 Sources/MigraineTracker/             Umbrella module (@_exported imports) and the landing DocC catalog
-Plugins/<Plugin>/                SwiftPM command plugins (PLUGINS in scripts/modules.py); Bazel builds none
 Tests/<Module>Tests/             One test target per module; Performance/ holds speed-reliant tests
 Sources/BarometerService/        The barometer: a @Mockable protocol, its _BarometerService, a Factory
 Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk
@@ -47,9 +46,9 @@ docs/agents/                     How-tos for one kind of change each, linked fro
 ### Module graph
 
 `scripts/modules.py` is the source of truth for modules, their dependencies, test targets,
-external packages and platforms. `just modules` regenerates `Package.swift`, every `BUILD.bazel`,
-the umbrella module and `swift/Package.swift` from it. Never edit the generated files by hand;
-`//:package_swift_test` fails when `Package.swift` disagrees with the Bazel graph.
+external packages and platforms. `just modules` regenerates every `BUILD.bazel`, the umbrella
+module and `swift/Package.swift` (the packages Bazel resolves) from it. Never edit the generated
+files by hand.
 `just modules` refuses a table or function defined twice, as a template update can leave one:
 keep the definition holding the project's rows.
 
@@ -62,7 +61,6 @@ Before a change to the graph, read its how-to in `docs/agents/`:
 - `resources.md`: a module's resources, a test target's fixtures.
 - `generated-sources.md`: Swift sources generated at build time.
 - `macros.md`: macros and their compiler plugins, which a compile-failure fixture loads from its deps.
-- `plugins.md`: SwiftPM command plugins.
 - `swift-version.md`: raising the Swift floor.
 
 ## Commands
@@ -78,10 +76,9 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `<VARIABLE>=… just live-test [bazel flags]` | The live tests (`LIVE_TESTS`), which reach real services with a credential from the environment; `just test` never runs them |
 | `just mutate <Module> [--all]` | Mutation testing through Bazel: every planted bug in `scripts/mutants/<Module>.py` must be caught; caught ones stay cached, pinned to their tests in `<Module>.pins.json` |
 | `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets |
-| `just spm-test`, `just verify` | SwiftPM tests; both build systems |
 | `just modules` | Regenerate build files from `scripts/modules.py` |
-| `just sources` | Rewrite the checked-in copies of generated sources (`GENERATED_SOURCES`) that SwiftPM compiles |
-| `just resolve` | Re-resolve Bazel's SwiftPM dependencies after editing `PACKAGES` |
+| `just sources` | Rewrite the checked-in copies of generated sources (`GENERATED_SOURCES`) |
+| `just resolve` | Re-resolve the external packages (`swift/Package.resolved`) after editing `PACKAGES` |
 | `just docs` | Combined DocC site into `.build/docs` |
 | `just generate` | Xcode project from the Bazel graph, in `xcode/` |
 | `just buildbuddy-key` | Store the BuildBuddy key in the Keychain (once per Mac; builds then use the remote cache) |
@@ -102,7 +99,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
   or copies of the repo, and shut down any extra Bazel server you start.
 - `tools/load-gate` (a Claude Code hook) holds a command that builds or tests while the machine
   is busy, and says how long it waited. `LOAD_GATE=off` turns it off; its docstring has the rest.
-- Run suites through Bazel, not `swift test --filter`.
+- Run suites through Bazel. There is no SwiftPM package to `swift test`.
 - First-party warnings are errors (`tools/swift_rules.bzl`); dependencies build quietly. Fix the
   warning, never suppress it. DocC's are too: `just docs` fails on a link that doesn't resolve.
 - Exit tests (`#expect(processExitsWith:)`) go in files of their own, apart from the other tests.
@@ -117,12 +114,12 @@ modules, which build on services, which hold no UI (Seams and composition, below
   composition root's `init()` (a plugin's product in the app's `BUILD.bazel`, its `install…()` call
   under `#if DEBUG`), never a screen or gesture of their own. Release builds compile it to no-ops.
 - A module that imports SwiftUI or UIKit for its views goes in `IOS_MODULES` (`scripts/modules.py`)
-  as well as `MODULES`. Bazel builds it for the simulator only; Package.swift, the umbrella and the
-  docs leave it out, and anything that depends on it must be iOS too. A service stays out of
+  as well as `MODULES`. Bazel builds it for the simulator only; the umbrella and the docs leave it
+  out, and anything that depends on it must be iOS too. A service stays out of
   `IOS_MODULES`, so its tests run on the Mac, fast, as `swift_test`.
 - A test target that depends on an iOS module (or on a label such as
   `//tools/snapshots:BazelSnapshotTesting`) runs in the simulator as an `ios_unit_test` hosted by
-  `tools/test_host`, with `__Snapshots__` packaged into its bundle. Package.swift leaves it out.
+  `tools/test_host`, with `__Snapshots__` packaged into its bundle.
   A service whose module also holds UIKit code (`#if canImport(UIKit)`) keeps its tests on the Mac
   and runs them in the simulator too through `SIMULATOR_TESTS` (`docs/agents/module-graph.md`),
   rather than depending on a label to get there.
@@ -134,8 +131,8 @@ modules, which build on services, which hold no UI (Seams and composition, below
   `sut.inspection.inspect` (`setInput`, `tap`), advance the `TestClock`, then inspect what it shows.
   They run `@MainActor`, `.serialized`, under `withMainSerialExecutor`, each with its own
   `withTestContainer`. The main actor rules out a test's own serial executor (Tests), and
-  `withMainSerialExecutor`'s process-wide hook is safe here because Package.swift leaves these
-  targets out: only Bazel runs them, one process per target. The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
+  `withMainSerialExecutor`'s process-wide hook is safe here because Bazel runs each test target
+  in a process of its own. The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
   one hook production code carries for tests.
 - **Snapshot tests** pin how each state renders: light and dark, and Dynamic Type at `.xSmall` and
   `.accessibility5`, through `assertBazelSnapshot`. Each sets every trait it renders by, the color
@@ -227,7 +224,7 @@ Watch for these:
 | Change | Run |
 |---|---|
 | Any library code | `bazel test` for every target in `bazel query 'rdeps(//Tests/..., //Sources/X)'` but the live tests (`LIVE_TESTS`), then `just test-release`; `just live-test` when a live test's code changed |
-| `scripts/modules.py` | `just modules`, `just test` (which runs `//:package_swift_test`), `just spm` |
+| `scripts/modules.py` | `just modules`, `just test` |
 | A view, or anything a view draws with | `just test` (lint, view and snapshot tests); `just record-snapshots` if it should look different, then review the images |
 | `tools/iphone/`, signing, or the phone recipes | `bazel test //tools/iphone:iphone_test`, then `just phone-install` on a connected iPhone |
 | `Apps/`, or how screens connect | `just smoke`
@@ -337,9 +334,10 @@ library with none of that can skip this section.
   `Task(executorPreference: executor) { … }`. That holds the order only while the suite, the test
   and the reader closures are nonisolated (an actor, `@MainActor` included, beats the preference)
   and nothing suspends between a reader's gate and its read. `QueueExecutor` needs Dispatch, so
-  such tests sit under `#if canImport(Dispatch)`. Don't use swift-concurrency-extras'
-  `withMainSerialExecutor` in a target `swift test` runs: it swaps a process-wide hook, and since
-  `swift test` runs every target in one process, suites swap it under each other.
+  such tests sit under `#if canImport(Dispatch)`. swift-concurrency-extras'
+  `withMainSerialExecutor` swaps a process-wide hook, so it is safe only while each test target runs
+  in a process of its own, as Bazel runs them; suites sharing a process would swap it under each
+  other.
   A suite that awaits carries `.timeLimit(.minutes(1))`, so a hang fails rather than stalls.
 - **Unhappy paths.** Every failure a seam can produce (a timeout, no network, a malformed
   response, a missing resource) has a test of what the caller sees.

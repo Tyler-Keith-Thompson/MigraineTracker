@@ -1,5 +1,4 @@
-# Deployment targets. These match `platforms:` in Package.swift (PLATFORMS in scripts/modules.py);
-# keep the two in step.
+# Deployment targets. These match MACOS_MINIMUM in scripts/modules.py; keep the two in step.
 build --macos_minimum_os=15.0
 build --host_macos_minimum_os=15.0
 

@@ -26,22 +26,19 @@ _FIRST_PARTY_FEATURES = [
     "swift.treat_warnings_as_errors",
     # Hands swiftc an exact map of module name to path instead of a list of directories to
     # search. rules_swift otherwise passes one `-I` per Bazel package, so a module could import
-    # something it never declared a dependency on, and SwiftPM (which is strict about this)
-    # would then fail where Bazel passed.
+    # something it never declared a dependency on.
     "swift.use_explicit_swift_module_map",
     # Tracks each module's .swiftsourceinfo as an output, so //:docs can read source locations
     # from it (see docc.bzl). The file holds absolute paths; nothing but the docs reads it.
     "swift.emit_swiftsourceinfo",
 ]
 
-# Package.swift uses tools version 6.4, so SwiftPM compiles in the Swift 6 language mode.
-# rules_swift defaults to Swift 5, under which concurrency checking differs, so first-party
-# targets are pinned to match the published package.
+# First-party code compiles in the Swift 6 language mode. rules_swift defaults to Swift 5, under
+# which concurrency checking differs.
 _FIRST_PARTY_COPTS = ["-swift-version", "6"]
 
-# All first-party modules belong to one Swift package. SwiftPM knows this from the manifest;
-# Bazel has to be told, or `package` access level and retroactive-conformance checks disagree
-# between the two build systems.
+# All first-party modules belong to one Swift package. Bazel has to be told, or `package` access
+# level and retroactive-conformance checks fail across modules.
 _PACKAGE_NAME = "migrainetracker"
 
 def swift_library(name, features = [], copts = [], **kwargs):

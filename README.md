@@ -39,14 +39,12 @@ history, with the rough area you were in if you allowed it.
 
 ## Development
 
-Bazel is the development build; SwiftPM is the published package. Both are generated from
-`scripts/modules.py`.
+Bazel is the only build. Its `BUILD.bazel` files are generated from `scripts/modules.py`.
 
 | Command | Does |
 |---|---|
 | `just test` | Build and run every test |
-| `just verify` | The tests under Bazel and under SwiftPM |
-| `just modules` | Regenerate `Package.swift` and every `BUILD.bazel` |
+| `just modules` | Regenerate every `BUILD.bazel` from `scripts/modules.py` |
 | `just docs` | The DocC site into `.build/docs` |
 | `just run` | The app in the simulator |
 | `just lint` | SwiftLint and a11y-check over every first-party target |

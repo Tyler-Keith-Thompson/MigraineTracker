@@ -14,11 +14,11 @@ for arg in "$@"; do
     esac
 done
 
-# Out of the root, where xcodebuild without -project would pick it over Package.swift.
+# In xcode/, which .gitignore ignores, rather than the root.
 PROJECT="xcode/MigraineTracker.xcodeproj"
 
 if [ -e "MigraineTracker.xcodeproj" ]; then
-    echo "warning: MigraineTracker.xcodeproj at the root is stale (the project is now ${PROJECT}) and makes xcodebuild ignore Package.swift; delete it." >&2
+    echo "warning: MigraineTracker.xcodeproj at the root is stale (the project is now ${PROJECT}); delete it." >&2
 fi
 
 # rules_xcodeproj's installer fails when the install directory is missing.

@@ -11,9 +11,9 @@ import Testing
 import ViewInspector
 @testable import RootFeature
 
-// withMainSerialExecutor swaps a process-wide hook, which races when `swift test` runs several
-// targets in one process. Only Bazel runs this target (Package.swift leaves it out), one process
-// per target, and the main actor rules out a per-test QueueExecutor, so it stays.
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
 //
 // The home screen starts reading the barometer as soon as it shows, so the mocked barometer's
 // `started` gate opens once the view has moved to it. The permission screen asks nothing as it

@@ -24,9 +24,8 @@ bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "rules_xcodeproj", version = "4.1.0")
 
 # ── Swift Package Manager dependencies ───────────────────────────────
-# Declared in //swift:Package.swift, a manifest that exists only to feed Bazel. The root
-# Package.swift stays the published package definition; scripts/modules.py writes both from one
-# table (PACKAGES), so they name the same packages. Run `just resolve` after changing them.
+# Declared in //swift:Package.swift, a manifest that exists only to feed Bazel, which
+# scripts/modules.py writes from PACKAGES. Run `just resolve` after changing them.
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 
 swift_deps = use_extension(

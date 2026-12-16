@@ -9,8 +9,8 @@ BAZEL := "bazel"
 BAZEL_RELEASE_OUTPUT_BASE := cache_directory() / "bazel" / ("_bazel_" + env("USER", "root")) / replace_regex(sha256(PROJECT_ROOT + ":release"), '^(.{32}).*$', '$1')
 BAZEL_RELEASE := "bazel --output_base=" + BAZEL_RELEASE_OUTPUT_BASE
 
-# SwiftPM runs through Xcode's default toolchain. A development snapshot selected through
-# TOOLCHAINS (or first on PATH via swiftly) can fail to read the SDK's Testing module.
+# `just resolve` runs SwiftPM through Xcode's default toolchain. A development snapshot selected
+# through TOOLCHAINS (or first on PATH via swiftly) can fail to read the SDK.
 SWIFT := "env -u TOOLCHAINS xcrun --toolchain default swift"
 
 [doc('Build everything (default)')]
@@ -123,22 +123,11 @@ test-release:
 resolve:
     cd {{PROJECT_ROOT}}/swift && {{SWIFT}} package resolve
 
-[doc('Build via SwiftPM too, to verify the published package')]
-spm:
-    {{SWIFT}} build
-
-[doc('Run the tests via SwiftPM')]
-spm-test *args="":
-    {{SWIFT}} test {{args}}
-
-[doc('Verify both build systems agree — run before pushing')]
-verify: test spm-test
-
-[doc('Regenerate Package.swift and every BUILD.bazel from scripts/modules.py')]
+[doc('Regenerate every BUILD.bazel, the umbrella module and swift/Package.swift from scripts/modules.py')]
 modules:
     python3 {{PROJECT_ROOT}}/scripts/modules.py
 
-[doc('Refresh the checked-in copies of generated sources (GENERATED_SOURCES in scripts/modules.py) that SwiftPM compiles')]
+[doc('Refresh the checked-in copies of generated sources (GENERATED_SOURCES in scripts/modules.py)')]
 sources:
     #!/usr/bin/env bash
     set -euo pipefail

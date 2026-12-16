@@ -23,7 +23,7 @@ under the settings of the target it stands for (`["-default-isolation", "MainAct
 needs `expected_errors`.
 
 Fixtures and their tests live in `Tests/CompileFailures` (hand-written BUILD.bazel), which the root
-BUILD.bazel leaves out of the test bundles by name and no Package.swift target holds:
+BUILD.bazel leaves out of the test bundles by name:
 
     swift_compile_failure_test(
         name = "NonCodableProperty",

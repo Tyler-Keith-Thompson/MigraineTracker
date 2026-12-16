@@ -16,8 +16,6 @@ swift_library(
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "LocationServiceTests",
     tags = ["debug-only"],
-    # Read by //:package_swift_test, which checks Package.swift against the Bazel graph.
-    visibility = ["//:__pkg__"],
     deps = [
         "//Sources/LocationService",
         "//Tests/MigraineTrackerTestSupport",

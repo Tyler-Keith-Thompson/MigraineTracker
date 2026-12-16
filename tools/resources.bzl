@@ -25,14 +25,14 @@ nested bundle.
 load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
 
 ModuleResourcesInfo = provider(
-    doc = "A module's resources: their source files, for tools that stage the SwiftPM package (tools/benchmarks.bzl), and their entries, for the manifest check (tools/swiftpm.bzl).",
+    doc = "A module's resources: their source files, for tools that stage the SwiftPM package (tools/benchmarks.bzl), and their entries.",
     fields = {
         "files": "depset of the resources' source files",
-        "entries": "list of (rule, path) pairs, as `module_resources` was given them and Package.swift's `resources:` spells them",
+        "entries": "list of (rule, path) pairs, as `module_resources` was given them",
     },
 )
 
-# The Apple operating systems, as Package.swift's applePlatforms: only their bundles nest resources.
+# The Apple operating systems: only their bundles nest resources.
 _APPLE_OSES = ["macos", "ios", "tvos", "watchos", "visionos"]
 
 # The `//` comments keep the accessor out of the docs' symbol graph checks, which want a source
@@ -127,8 +127,7 @@ _module_resources = rule(
             allow_files = True,
             doc = "The files of the `.copy` entries, each keyed to the directory holding its entry, which the copy leaves out of its path.",
         ),
-        # The entries themselves, before globbing: `process` and `copy` hold a directory's files,
-        # and the manifest check compares entries with Package.swift's.
+        # The entries themselves, before globbing: `process` and `copy` hold a directory's files.
         "process_entries": attr.string_list(doc = "The `.process` entries as written."),
         "copy_entries": attr.string_list(doc = "The `.copy` entries as written."),
     },
@@ -157,7 +156,7 @@ def module_resources(name, bundle_name, bundle_id, process = [], copy = [], dire
         copy: The `.copy` entries, files or directories, relative to the package.
         directory: Where the entries sit inside the package, when the SwiftPM target's path is a
             directory of it (a speed-reliant test target's `Performance`); the entries are written
-            relative to it, as Package.swift writes them.
+            relative to it.
         **kwargs: Attributes common to all of them (`tags`, `visibility`).
     """
     processed = [file for entry in process for file in _entry_files(_under(directory, entry))]
