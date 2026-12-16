@@ -1,0 +1,180 @@
+{
+  "nolocationasfilled": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/withNoLocationKnownNothingIsAskedOrKept()"
+    ]
+  },
+  "coordinateswapped": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
+      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+    ]
+  },
+  "savecancellable": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFillCancelledWhileItStoresFinishesStoringAndTellsTheFeed()"
+    ]
+  },
+  "notappended": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/aFillAskedForWhileAnotherRunsSharesItsWorkAndItsResult()",
+      "WeatherFillTests/aFillThatCannotWriteTheHistoryThrowsWhyAndTellsTheFeedNothing()",
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
+      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+    ]
+  },
+  "feednotsent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/theReadingsKeptGoToTheFeedOfStoredWeatherReadings()"
+    ]
+  },
+  "countsfetched": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillHeldHoursTests/hoursTheHistoryAlreadyHoldsAreNotKeptAgainNorCounted()"
+    ]
+  },
+  "notshared": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFillAskedForWhileAnotherRunsSharesItsWorkAndItsResult()"
+    ]
+  },
+  "runnotended": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleSharedFillTests/aBackgroundRefreshWhoseTimeRunsOutWhileTheOpenAppSharesItsFillLeavesTheAppFilling()",
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/aFillExecutedAfterItsRunEndedLeavesTheRunInFlightToBeShared()"
+    ]
+  },
+  "newerrunended": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFillExecutedAfterItsRunEndedLeavesTheRunInFlightToBeShared()"
+    ]
+  },
+  "firstspanshort": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()",
+      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+    ]
+  },
+  "newestignored": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/afterATimeAwayTheFillGoesBackToTheNewestWeatherReading()"
+    ]
+  },
+  "newestnotheld": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/afterATimeAwayTheFillGoesBackToTheNewestWeatherReading()"
+    ]
+  },
+  "barometercounted": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()"
+    ]
+  },
+  "activeintervalshort": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()",
+      "WeatherFillScheduleActiveTests/theOpenAppFillsAtOnceAndAgainFifteenMinutesLater()"
+    ]
+  },
+  "nolocationintervallong": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/aFillThatKnewNoLocationIsTriedAgainAfterAMinute()"
+    ]
+  },
+  "backgroundintervalshort": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshAsksForTheNextFillsAndTellsTheSystemItSucceeded()",
+      "WeatherFillScheduleBackgroundTests/goingToTheBackgroundAsksForARefreshAnHourOn()",
+      "WeatherFillScheduleBackgroundTests/registeringAsksForTheFirstBackgroundRefreshAnHourOnForTheIdentifierGiven()"
+    ]
+  },
+  "nolocationwaitslong": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/aFillThatKnewNoLocationIsTriedAgainAfterAMinute()"
+    ]
+  },
+  "filledwaitsaminute": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/theOpenAppFillsAtOnceAndAgainFifteenMinutesLater()"
+    ]
+  },
+  "failurewaitsaminute": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()"
+    ]
+  },
+  "failureends": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()",
+      "WeatherFillScheduleSharedFillTests/aBackgroundRefreshWhoseTimeRunsOutWhileTheOpenAppSharesItsFillLeavesTheAppFilling()"
+    ]
+  },
+  "completedalwayssucceeds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshWhoseFillFailsTellsTheSystemItDidNotSucceed()",
+      "WeatherFillScheduleBackgroundTests/whenARefreshsTimeRunsOutTheFillIsCancelledAndTheSystemToldItDidNotSucceed()"
+    ]
+  },
+  "expirationignored": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/whenARefreshsTimeRunsOutTheFillIsCancelledAndTheSystemToldItDidNotSucceed()"
+    ]
+  },
+  "handlernotresubmitting": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshAsksForTheNextFillsAndTellsTheSystemItSucceeded()"
+    ]
+  },
+  "registrationnotsubmitting": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshAsksForTheNextFillsAndTellsTheSystemItSucceeded()",
+      "WeatherFillScheduleBackgroundTests/registeringAsksForTheFirstBackgroundRefreshAnHourOnForTheIdentifierGiven()"
+    ]
+  },
+  "schedulenotsubmitting": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aRefreshTheSystemWontScheduleIsLeftAtThat()",
+      "WeatherFillScheduleBackgroundTests/goingToTheBackgroundAsksForARefreshAnHourOn()"
+    ]
+  },
+  "submitdelaywrong": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshAsksForTheNextFillsAndTellsTheSystemItSucceeded()",
+      "WeatherFillScheduleBackgroundTests/goingToTheBackgroundAsksForARefreshAnHourOn()",
+      "WeatherFillScheduleBackgroundTests/registeringAsksForTheFirstBackgroundRefreshAnHourOnForTheIdentifierGiven()"
+    ]
+  },
+  "refusedsubmitsilent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTestsSimulator": [
+      "BackgroundTaskSchedulerTests/aRefreshTheSystemRefusesThrowsNotScheduled()"
+    ]
+  },
+  "standinsubmitsilent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "BackgroundTaskSchedulerTests/aRefreshTheSystemRefusesThrowsNotScheduled()"
+    ]
+  },
+  "standinregisters": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "BackgroundTaskSchedulerTests/withoutBackgroundRefreshNothingRegisters()"
+    ]
+  },
+  "emptysent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "StoredWeatherReadingsTests/aFillThatStoredNothingSendsNothing()"
+    ]
+  },
+  "notsent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "StoredWeatherReadingsTests/aFillThatStoredNothingSendsNothing()",
+      "StoredWeatherReadingsTests/aSubscriberGetsEachFillsReadingsInTheOrderSent()",
+      "StoredWeatherReadingsTests/aSubscriberMissesWhatWasSentBeforeItSubscribed()",
+      "StoredWeatherReadingsTests/everyResolutionOfTheFeedIsTheSameFeed()",
+      "WeatherFillTests/aFillThatCannotWriteTheHistoryThrowsWhyAndTellsTheFeedNothing()",
+      "WeatherFillTests/theReadingsKeptGoToTheFeedOfStoredWeatherReadings()"
+    ]
+  }
+}

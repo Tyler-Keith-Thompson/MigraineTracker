@@ -4,6 +4,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import Mockable
@@ -45,6 +46,7 @@ struct RootViewTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -94,6 +96,7 @@ struct RootViewTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -135,6 +138,7 @@ struct RootViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

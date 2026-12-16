@@ -3,4 +3,5 @@
 # The test packages that reach a live service: the root BUILD.bazel leaves them out of the
 # Xcode project's "All tests" scheme.
 LIVE_TEST_PACKAGES = [
+    "Tests/WeatherHistoryLiveTests",
 ]

@@ -36,6 +36,13 @@ struct _LocationManager: LocationManager {
             return locations
         }
     }
+
+    var lastLocation: Coordinate? {
+        get async {
+            // Any manager gives the app's last location; on the main actor like every manager here.
+            await MainActor.run { CLLocationManager().location.map { Coordinate($0.coordinate) } }
+        }
+    }
 }
 
 // Core Location calls a manager's delegate on the run loop of the thread that made the manager, so
@@ -168,6 +175,10 @@ struct _LocationManager: LocationManager {
             continuation.yield(.failure(.notAuthorized))
             continuation.finish()
         }
+    }
+
+    var lastLocation: Coordinate? {
+        get async { nil }
     }
 }
 #endif

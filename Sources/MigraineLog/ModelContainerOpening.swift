@@ -1,0 +1,20 @@
+import SwiftData
+import Synchronization
+
+extension ModelContainer {
+    // SwiftData can crash (`_generateTriggerSQL` writing an unguarded dictionary) when two
+    // containers for the same model open at once, as parallel tests do. The app opens one
+    // container per store, so a process-wide lock costs it nothing. A Mutex rather than an actor:
+    // opening is synchronous and callers aren't async.
+    private static let opening = Mutex(())
+
+    /// Opens a container for one model, one container at a time in this process.
+    ///
+    /// - Throws: Whatever `ModelContainer(for:configurations:)` throws.
+    static func opened(
+        for model: any PersistentModel.Type,
+        configuration: ModelConfiguration
+    ) throws -> ModelContainer {
+        try opening.withLock { _ in try ModelContainer(for: model, configurations: configuration) }
+    }
+}

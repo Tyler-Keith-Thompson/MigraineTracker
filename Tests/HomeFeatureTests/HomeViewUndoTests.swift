@@ -5,6 +5,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import Mockable
@@ -38,6 +39,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -98,6 +100,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -184,6 +187,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -237,6 +241,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -294,6 +299,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -348,6 +354,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -433,6 +440,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -485,6 +493,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -532,6 +541,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -599,6 +609,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -660,6 +671,7 @@ struct HomeViewUndoTests {
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
+                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

@@ -51,6 +51,17 @@
       "LocationServiceLocationTests/withoutPermissionTheLocationThrowsNotAuthorizedWithoutAsking(status:)"
     ]
   },
+  "lastknownpermissionignored": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLastKnownLocationTests/withoutPermissionThereIsNoLastLocationAndCoreLocationIsNotAsked(status:)"
+    ]
+  },
+  "lastknownnotcoarse": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLastKnownLocationTests/anAllowedPersonsLastLocationComesBackRoundedToTwoDecimalPlaces()",
+      "LocationServiceLastKnownLocationTests/eachDegreeOfTheLastLocationIsRoundedOnItsOwnAwayFromZero()"
+    ]
+  },
   "notauthorizedasunavailable": {
     "//Tests/LocationServiceTests:LocationServiceTests": [
       "LocationManagerTests/theProductionServiceThrowsNotAuthorizedWhereTheTestsRun()",
@@ -113,6 +124,47 @@
   "standinlocationunavailable": {
     "//Tests/LocationServiceTests:LocationServiceTests": [
       "LocationManagerTests/theStandInManagerFindsNoLocation()"
+    ]
+  },
+  "undecidedasrestricted": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagerReportsTheTestHostUndecided()",
+      "LocationManagerTests/theProductionManagersRequestReportsTheUndecidedStatusFirst()"
+    ]
+  },
+  "authorizationdelegateunset": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagersRequestReportsTheUndecidedStatusFirst()"
+    ]
+  },
+  "statusnotyielded": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagersRequestReportsTheUndecidedStatusFirst()"
+    ]
+  },
+  "locationdelegateunset": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagerAskedForALocationWithoutPermissionReportsNotAuthorized()",
+      "LocationManagerTests/theProductionManagerHasNoLastLocationInATestHostNeverLocated()",
+      "LocationManagerTests/theProductionManagerReportsTheTestHostUndecided()",
+      "LocationManagerTests/theProductionManagersRequestReportsTheUndecidedStatusFirst()",
+      "LocationManagerTests/theProductionServiceThrowsNotAuthorizedWhereTheTestsRun()",
+      "LocationServicePropertyTests/locationsRoundToTheNearestHundredth()"
+    ]
+  },
+  "locationnotrequested": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagerAskedForALocationWithoutPermissionReportsNotAuthorized()"
+    ]
+  },
+  "failurenotyielded": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagerAskedForALocationWithoutPermissionReportsNotAuthorized()"
+    ]
+  },
+  "deniedasunavailable": {
+    "//Tests/LocationServiceTests:LocationServiceTestsSimulator": [
+      "LocationManagerTests/theProductionManagerAskedForALocationWithoutPermissionReportsNotAuthorized()"
     ]
   }
 }

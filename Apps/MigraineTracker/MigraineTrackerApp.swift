@@ -5,6 +5,7 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import MigraineLog
 import PressureHistory
 import RootFeature
@@ -14,6 +15,15 @@ import SwiftUI
 /// default (`Container.x.register { … }` in `init()`, before the first view resolves it).
 @main
 struct MigraineTrackerApp: App {
+    // In step with BGTaskSchedulerPermittedIdentifiers in Info.plist (info_plist_test pins it): the
+    // bundle identifier and ".weatherfill".
+    private static let weatherFillTask = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
+    @Environment(\.scenePhase) private var scenePhase
+    // Lazy rather than @ConstructorInjected: the schedule resolves the fill, which resolves the
+    // stores, so it must not resolve before init() registers the stores on disk. Its first read is
+    // in init(), after them.
+    @LazyInjected(Container.weatherFillSchedule) private var weatherFillSchedule: WeatherFillSchedule
+
     init() {
         // The history and the migraine log outlive the app: kept in Application Support, which the
         // system never clears, unlike Caches. Each store leaves its own files out of backups.
@@ -26,6 +36,10 @@ struct MigraineTrackerApp: App {
         Container.migraineLogStore.register {
             Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
         }
+
+        // The system calls a background task's handler only when it was registered before the app
+        // finished launching.
+        weatherFillSchedule.registerBackgroundFill(identifier: Self.weatherFillTask)
 
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API
         // compiles to no-ops there.
@@ -42,6 +56,19 @@ struct MigraineTrackerApp: App {
             RootView()
                 .debugDrawer()
                 .debugDrawerTrigger()
+                // While the app is in front, the history fills from the weather source at once and
+                // every 15 minutes (the first time, 90 days back); leaving it cancels the fills and
+                // asks for a background refresh instead.
+                .task(id: scenePhase) {
+                    switch scenePhase {
+                    case .active:
+                        await weatherFillSchedule.fillWhileActive()
+                    case .background:
+                        weatherFillSchedule.scheduleBackgroundFill(identifier: Self.weatherFillTask)
+                    default:
+                        return
+                    }
+                }
         }
     }
 }

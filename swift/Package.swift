@@ -14,12 +14,14 @@ let package = Package(
         .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.26"),
         .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
         .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
-        .package(url: "https://github.com/pointfreeco/swift-clocks", exact: "1.1.0"),
+        .package(url: "https://github.com/pointfreeco/swift-clocks", exact: "1.1.1"),
         .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.4.3"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.3")),
         .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
         .package(url: "https://github.com/pointfreeco/swift-custom-dump", exact: "1.7.0"),
         .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.141")),
+        .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
     ]
 )

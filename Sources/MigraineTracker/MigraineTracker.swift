@@ -9,3 +9,5 @@
 @_exported import PressureTrend
 @_exported import MigraineLog
 @_exported import LocationService
+@_exported import WeatherHistory
+@_exported import HistoryBackfill

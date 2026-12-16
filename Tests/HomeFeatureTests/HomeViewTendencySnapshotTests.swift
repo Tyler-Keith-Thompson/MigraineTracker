@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import Mockable
@@ -58,6 +59,7 @@ struct HomeViewTendencySnapshotTests {
             Container.migraineLogStore.register { MockMigraineLogStore() }
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

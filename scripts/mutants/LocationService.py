@@ -38,7 +38,11 @@ MUTANTS = [
     Mutant("askedaftercancel", S, "try Task.checkCancellation()", "", mode="stmt", nth=0),
     Mutant("bufferedfailurebeatscancel", S, "try Task.checkCancellation()", "", mode="stmt", nth=1),
     Mutant("lookingcancelledunavailable", S, "try Task.checkCancellation()", "", mode="stmt", nth=2),
-    Mutant("permissionignored", S, "await manager.authorizationStatus == .authorizedWhenInUse", "true"),
+    # The permission check in order: the current location's, then the last known location's.
+    Mutant("permissionignored", S, "await manager.authorizationStatus == .authorizedWhenInUse", "true", nth=0),
+    # The mutant before this one writes a second check, inside the current location's.
+    Mutant("lastknownpermissionignored", S, "await manager.authorizationStatus == .authorizedWhenInUse", "true", nth=1),
+    Mutant("lastknownnotcoarse", S, "manager.lastLocation?.coarse", "manager.lastLocation"),
     Mutant("notauthorizedasunavailable", S, "throw LocationError.notAuthorized", "throw LocationError.unavailable", mode="stmt"),
     # The mutant before this one writes a `throw LocationError.unavailable` into the guard above the
     # end's own.

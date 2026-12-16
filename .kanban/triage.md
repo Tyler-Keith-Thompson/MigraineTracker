@@ -65,13 +65,15 @@ and use: big buttons, large text, dark mode.
   can show.
 
 ## Decisions
-- D1. Where data comes from (revised by the owner, 2026-12-16) → the weather source's hourly
-  sea-level pressure at the person's coarse location is the main series: the trend, the history,
-  the model and the map read it. In the US it comes from NOAA's models (D3). The iPhone barometer
-  is kept as a secondary series, marked by source. It measures station pressure, which moves
-  about 1 hPa per 8 m of height (stairs, elevators, driving), so it shows changes right where the
-  person is but not weather fronts. Rejected: the barometer as the main series (altitude drowns
-  out fronts, and it records only while the app is open).
+- D1. Where data comes from (revised by the owner, 2026-12-16) → two series, both kept, each marked
+  by its source, each with its own chart and each feeding the model. (1) The weather source's
+  hourly sea-level pressure at the person's coarse location (NOAA's models in the US, D3): weather
+  fronts, comparable across elevations, every hour even while the app is closed; the trend and
+  Home's main figure read it. (2) The iPhone barometer's station pressure: what the person's body
+  is exposed to right where they are, including altitude changes (about 1 hPa per 8 m: stairs,
+  elevators, driving, trips into the mountains), recorded while the app is open. Whether
+  migraines follow fronts, local or altitude changes, or both is for the person's own data to
+  show. Rejected: either series alone.
 - D2. Where the model runs → on the device, trained from the person's own data. Nothing leaves the
   phone for training.
 - D3. Weather source (MT-15) → Open-Meteo: free with no key or account, hourly surface and

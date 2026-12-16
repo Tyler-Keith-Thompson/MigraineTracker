@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import Mockable
@@ -55,6 +56,7 @@ struct HomeViewMigraineLogSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -133,6 +135,7 @@ struct HomeViewMigraineLogSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -216,6 +219,7 @@ struct HomeViewMigraineLogSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

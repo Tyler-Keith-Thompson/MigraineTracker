@@ -52,7 +52,8 @@ PACKAGES = [
     # `debounce` for the search field.
     ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),
     # Clocks a test advances by hand (`TestClock`); pinned, as later releases resolve differently.
-    ("swift-clocks", "https://github.com/pointfreeco/swift-clocks", "exact:1.1.0"),
+    # 1.1.1 at least: RESTService's SSEService requires it.
+    ("swift-clocks", "https://github.com/pointfreeco/swift-clocks", "exact:1.1.1"),
     # The simulator tests only: main-actor work on one serial executor.
     ("swift-concurrency-extras", "https://github.com/pointfreeco/swift-concurrency-extras", "1.4.3"),
     # The debug drawer the app opens in debug builds; release builds get its no-op stand-ins.
@@ -64,6 +65,11 @@ PACKAGES = [
     ("swift-snapshot-testing", "https://github.com/pointfreeco/swift-snapshot-testing", "1.19.7"),
     ("swift-custom-dump", "https://github.com/pointfreeco/swift-custom-dump", "exact:1.7.0"),
     ("xctest-dynamic-overlay", "https://github.com/pointfreeco/xctest-dynamic-overlay", "1.9.0"),
+    # The weather source's HTTP client: requests as lazy units of work over a mocked transport, and
+    # `#URL` literals. Patch releases only: its 0.0.x releases may change the API.
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.141"),
+    # Tests only: the logger RESTService's client writes to, silenced in tests.
+    ("swift-log", "https://github.com/apple/swift-log", "1.17.2"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
@@ -84,7 +90,7 @@ APPLE_ONLY_TESTS = []
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests"]
+SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),
@@ -134,7 +140,7 @@ TEST_ENVIRONMENT = {}
 # Each needs a test that runs without the credential, as rules_swift's runner fails a target whose
 # tests were all skipped.
 # ["GreetingsLiveTests"]
-LIVE_TESTS = []
+LIVE_TESTS = ["WeatherHistoryLiveTests"]
 
 # A live test's swift_test tags: `manual` leaves it out of `//...`; `requires-network` lets the
 # sandbox reach the network; `external` keeps its result out of every cache, since it depends on a
@@ -170,8 +176,10 @@ MODULES = [
     ("PressureTrend", "App", "Whether the air pressure is rising, steady or falling, worked out from the readings of the last three and twenty-four hours.", ["BarometerService"]),
     ("MigraineLog", "App", "Every migraine the person has logged, sealed and kept on the device, read back by time range and removed when logged by mistake, and the wall clock a migraine's start is read from.", ["EnvelopeEncryption", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("WeatherHistory", "App", "The weather source's hourly sea-level pressure at a coarse location, from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.", ["BarometerService", "restservice/RESTServiceURLSession", "restservice/RESTServiceContent", "restservice/URLMacro", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("HistoryBackfill", "App", "Fills the pressure history with the weather source's hourly readings at the last known coarse location: on foreground, every fifteen minutes while the app is open, in background refresh, and ninety days back on the first run.", ["BarometerService", "PressureHistory", "LocationService", "WeatherHistory", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
-    ("HomeFeature", "App", "The home screen: the air pressure now, in large type and the person's preferred unit, whether it is rising, steady or falling, with every reading recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.", ["BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "LocationService", "PressureUnits", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
+    ("HomeFeature", "App", "The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with every barometer reading recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.", ["BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "LocationService", "PressureUnits", "HistoryBackfill", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("HistoryFeature", "App", "The history screen: every migraine logged, newest first, each with a large button that deletes it.", ["MigraineLog", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("SettingsFeature", "App", "The settings screen: the unit every pressure shows in, picked from two large rows.", ["PressureUnits", "DesignSystem", "dependencyinjection/DependencyInjection"]),
@@ -229,7 +237,7 @@ TESTING_MODULES = []
 # Foundation and no bundles.
 # {"Greetings": [("process", "Data/greetings.json"), ("copy", "PrivacyInfo.xcprivacy")],
 #  "GreetingsTests": [("copy", "Fixtures")], "GreetingsPerformanceTests": [("copy", "Fixtures")]}
-RESOURCES = {}
+RESOURCES = {"WeatherHistoryTests": [("copy", "Fixtures")]}
 
 # Swift sources a generator writes at build time: {module, test target or TEST_SUPPORT: [(name,
 # generator label, input labels, output names)]}. Bazel compiles the generator's output, so it never
@@ -286,12 +294,15 @@ TEST_TARGETS = [
     ("PressureHistoryTests", ["PressureHistory", "BarometerService", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureTrendTests", ["PressureTrend", "BarometerService", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("MigraineLogTests", ["MigraineLog", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
-    ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "LocationService", "PressureUnits", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "LocationService", "PressureUnits", "HistoryBackfill", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("HistoryFeatureTests", ["HistoryFeature", "MigraineLog", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("SettingsFeatureTests", ["SettingsFeature", "PressureUnits", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
-    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "MigraineLog", "LocationService", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("WeatherHistoryTests", ["WeatherHistory", "BarometerService", TEST_SUPPORT, "restservice/RESTServiceURLSession", "restservice/URLMacro", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("WeatherHistoryLiveTests", ["WeatherHistory", "BarometerService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-log/Logging"]),
+    ("HistoryBackfillTests", ["HistoryBackfill", "BarometerService", "PressureHistory", "LocationService", "WeatherHistory", TEST_SUPPORT, "restservice/RESTServiceURLSession", "restservice/URLMacro", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "MigraineLog", "LocationService", "PressureUnits", "HistoryBackfill", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

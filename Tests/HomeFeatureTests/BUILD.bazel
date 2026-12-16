@@ -22,6 +22,7 @@ swift_library(
         "//Sources/MigraineLog",
         "//Sources/LocationService",
         "//Sources/PressureUnits",
+        "//Sources/HistoryBackfill",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",

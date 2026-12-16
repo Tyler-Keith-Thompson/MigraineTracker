@@ -27,7 +27,9 @@ Sources/PressureHistory/         The readings kept on the device: a @Mockable st
 Sources/MigraineLog/             The migraines logged on the device: a @Mockable store, in memory or on disk, that keeps, reads and removes them, and the clock it dates them by
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
 Sources/LocationService/         Roughly where the person is: a @Mockable service over Core Location, a Factory
-Sources/HomeFeature/             The home screen, HomeView: the pressure now in the person's unit, recorded with its location while it shows, its trend from the weather source's readings alone, and the button that logs a migraine, with Undo for ten seconds after (iOS)
+Sources/WeatherHistory/          The weather source's hourly sea-level pressure (Open-Meteo, over RESTService): a @Mockable service, and the pure WeatherGaps and BackfillPlan that say which hours to ask for
+Sources/HistoryBackfill/         WeatherFill, which fills the history's missing hours from WeatherHistory at the last known location, and WeatherFillSchedule, its triggers (foreground, every 15 minutes, background refresh)
+Sources/HomeFeature/             The home screen, HomeView: the weather's sea-level pressure now in the person's unit with the barometer's under it (the barometer's alone until a weather reading exists), each barometer reading recorded with its location while it shows, the trend from the weather source's readings alone, updated as the fill stores them, and the button that logs a migraine, with Undo for ten seconds after (iOS)
 Sources/HistoryFeature/          The history screen, HistoryView: every migraine logged, newest first, each with a button that deletes it (iOS)
 Sources/SettingsFeature/         The settings screen, SettingsView: the unit every pressure shows in (iOS)
 Sources/LocationPermissionFeature/ The screen that explains why the app asks for the location, and asks (iOS)

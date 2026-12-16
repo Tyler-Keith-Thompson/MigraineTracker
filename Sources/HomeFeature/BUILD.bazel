@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The home screen: the air pressure now, in large type and the person's preferred unit, whether it is rising, steady or falling, with every reading recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.
+# The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with every barometer reading recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -16,6 +16,7 @@ swift_library(
         "//Sources/MigraineLog",
         "//Sources/LocationService",
         "//Sources/PressureUnits",
+        "//Sources/HistoryBackfill",
         "//Sources/DesignSystem",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

@@ -70,7 +70,7 @@ actor PressureHistoryModelActorHandle {
         }
         let container: ModelContainer
         do {
-            container = try ModelContainer(for: SealedPressureReading.self, configurations: storage.configuration)
+            container = try ModelContainer.opened(for: SealedPressureReading.self, configuration: storage.configuration)
         } catch {
             let error = error as NSError
             Self.logger.error("Opening the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")

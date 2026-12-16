@@ -1,0 +1,87 @@
+# Planted bugs for HistoryBackfill; run with `just mutate HistoryBackfill`. See scripts/mutate.py.
+#
+# Each mutant is Mutant(name, file, old, new), where `old` occurs once in Sources/HistoryBackfill/<file>
+# (or `nth=` picks one), and mode="stmt" replaces whole statements rather than an expression.
+# Every mutant must be caught; one that survives needs a test, or a note here saying why it is
+# equivalent to the original.
+#
+# Known equivalent mutants (they survive by design): none.
+#
+# Not planted: fillWhileActive's `while !Task.isCancelled` and its `catch where Task.isCancelled`
+# return. Each is a shortcut: without it a cancelled loop still ends, at the clock's sleep, which
+# throws once the task is cancelled, so no test can tell them apart. Its opposite, a loop that
+# returns on any error, is planted (failureends).
+#
+# Not planted: the fill's `try Task.checkCancellation()` before it stores. The weather source's last
+# answer is executed just before, and Afluent's own check after every execution throws first when
+# the fill was cancelled, so no test can reach it.
+#
+# Not planted: the BGTaskScheduler adapter's registration and its task wrapper (the iOS branch of
+# _BackgroundTaskScheduler.swift). Registering an identifier the test host doesn't permit stops the
+# process, and only the system hands out a BGTask. Its submit, which the simulator refuses, is
+# planted.
+#
+# HistoryBackfill.pins.json beside this file names the tests that caught each mutant; `just mutate`
+# writes it, and it is committed.
+
+TESTS = ["HistoryBackfillTests"]
+
+F = "WeatherFill.swift"
+W = "WeatherFillSchedule.swift"
+B = "_BackgroundTaskScheduler.swift"
+R = "StoredWeatherReadings.swift"
+S = "InFlightFill.swift"
+
+MUTANTS = [
+    Mutant("nolocationasfilled", F, "WeatherFillResult.noLocation", "WeatherFillResult.filled(hours: 0)"),
+    Mutant("coordinateswapped", F, "coordinate.latitude", "coordinate.longitude"),
+    Mutant("gapsunfiltered", F, "gaps.contains($0.timestamp)", "true"),
+    Mutant("emptyappended", F, "!readings.isEmpty", "true"),
+    Mutant(
+        "savecancellable", F,
+        "try await Task { try await historyStore.append(readings).execute() }.value",
+        "try await historyStore.append(readings).execute()",
+        mode="stmt",
+    ),
+    # The mutant before this one writes a second append, before the one in a task of its own.
+    Mutant("notappended", F, "try await historyStore.append(readings).execute()", "", mode="stmt", nth=1),
+    Mutant("feednotsent", F, "storedReadings.send(readings)", "", mode="stmt"),
+    Mutant("countsfetched", F, "readings.count", "fetched.count"),
+    Mutant("notshared", S, "if let current { return current }", "", mode="stmt"),
+    Mutant("runnotended", F, "inFlight.end(run)", "", mode="stmt"),
+    Mutant("newerrunended", S, "current?.id == run.id", "true"),
+    Mutant("recentspanlong", F, "2 * 24 * 3_600", "3 * 24 * 3_600"),
+    Mutant("firstspanshort", F, "90 * 24 * 3_600", "89 * 24 * 3_600"),
+    Mutant("recentwindowskipped", F, "recentWeather.isEmpty", "true"),
+    Mutant("newestignored", F, "newest ?? earlier.start", "earlier.start"),
+    Mutant("newestnotheld", F, "newest.map { [$0] } ?? []", "[]"),
+    Mutant("barometercounted", F, "$0.source == .weather", "true"),
+    Mutant("activeintervalshort", W, "Duration.seconds(15 * 60)", "Duration.seconds(14 * 60)"),
+    Mutant("nolocationintervallong", W, "Duration.seconds(60)", "Duration.seconds(120)"),
+    Mutant("backgroundintervalshort", W, "Duration.seconds(60 * 60)", "Duration.seconds(30 * 60)"),
+    Mutant("nolocationwaitslong", W, "Self.noLocationInterval", "Self.activeInterval"),
+    # `Self.activeInterval` in order: the filled case's, the one the mutant before this one wrote
+    # into the no-location case, then the failure's.
+    Mutant("filledwaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=0),
+    # The mutant before this one wraps the filled case's in another `Self.activeInterval`.
+    Mutant("failurewaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=2),
+    # `Task.isCancelled` in order: the loop's condition, then the catch's.
+    Mutant("failureends", W, "Task.isCancelled", "true", nth=1),
+    Mutant("completedalwayssucceeds", W, "result != nil", "true"),
+    Mutant("expirationignored", W, "task.setExpirationHandler { fill.cancel() }", "", mode="stmt"),
+    # `Self.submit(identifier, to: scheduler)` in order: the handler's, the registration's, then
+    # scheduleBackgroundFill's.
+    Mutant("handlernotresubmitting", W, "Self.submit(identifier, to: scheduler)", "", mode="stmt", nth=0),
+    Mutant("registrationnotsubmitting", W, "Self.submit(identifier, to: scheduler)", "", mode="stmt", nth=1),
+    Mutant("schedulenotsubmitting", W, "Self.submit(identifier, to: scheduler)", "", mode="stmt", nth=2),
+    # `registered` in order: its declaration, the guard, then the log message.
+    Mutant("refusalignored", W, "registered", "true", nth=1),
+    # `backgroundInterval` in order: its declaration, then the submit's.
+    Mutant("submitdelaywrong", W, "backgroundInterval", "activeInterval", nth=1),
+    # `throw .notScheduled` in order: the iOS adapter's, then the stand-in's.
+    Mutant("refusedsubmitsilent", B, "throw .notScheduled", "", mode="stmt", nth=0),
+    Mutant("standinsubmitsilent", B, "throw .notScheduled", "", mode="stmt", nth=1),
+    Mutant("standinregisters", B, "false", "true"),
+    Mutant("emptysent", R, "!readings.isEmpty", "true"),
+    Mutant("notsent", R, "subject.send(readings)", "", mode="stmt"),
+]

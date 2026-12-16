@@ -1,5 +1,5 @@
-"""The app's Info.plist: the name on the home screen, what Core Location needs before it asks, and
-the TLS the app's network traffic must use.
+"""The app's Info.plist: the name on the home screen, what Core Location needs before it asks, the
+TLS the app's network traffic must use, and the background refresh the weather fill runs from.
 
 Without NSLocationWhenInUseUsageDescription, Core Location never shows the prompt, and the app
 quietly goes without a location. Nothing else fails, so this test does.
@@ -9,8 +9,8 @@ is TLS 1.2, and only an exception domain can ask for more. So every host the app
 exception domain that asks for TLS 1.3 (Open-Meteo, D3, and its subdomains: api., archive-api.,
 ...), arbitrary loads stay off for everything else, and these tests pin both. TLS 1.3 is what
 carries the hybrid key exchange: on iOS 26 URLSession offers X25519MLKEM768 (ML-KEM-768 with
-X25519) in every TLS 1.3 handshake by default, so no code asks for it, and no network client
-exists yet to hold any. The server picks the group, though, and ATS can't require one: checked on
+X25519) in every TLS 1.3 handshake by default, so no code asks for it; the weather history's
+URLSession also sets TLS 1.3 as its own minimum. The server picks the group, though, and ATS can't require one: checked on
 2026-12-16 with OpenSSL 4.1.1, api.open-meteo.com negotiates TLS 1.3 with X25519 alone and refuses
 a handshake that offers only X25519MLKEM768, so its traffic is classical until it adds the hybrid.
 A new host gets an entry here before the app reaches it.
@@ -19,10 +19,21 @@ A new host gets an entry here before the app reaches it.
 # The hosts the app reaches, each with its subdomains.
 HOSTS = ["open-meteo.com"]
 
+# The hosts the weather history asks (Sources/WeatherHistory/WeatherHistoryEndpoint.swift): each must
+# fall under one of HOSTS.
+ENDPOINT_HOSTS = ["api.open-meteo.com", "archive-api.open-meteo.com"]
+
+# The background refresh task the weather fill registers: the app's bundle identifier and
+# ".weatherfill". BGTaskScheduler refuses to register one not listed, so the app's constant is read
+# from its source too and must match.
+WEATHER_FILL_TASK = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
+
 import plistlib
+import re
 import unittest
 
 INFO_PLIST = "Apps/MigraineTracker/Info.plist"
+APP_SOURCE = "Apps/MigraineTracker/MigraineTrackerApp.swift"
 
 
 class InfoPlistTest(unittest.TestCase):
@@ -105,6 +116,39 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertEqual(actual, sorted(HOSTS))
 
+
+    def test_every_host_the_weather_history_asks_is_under_an_exception_domain_with_its_subdomains(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+        domains = info.get("NSAppTransportSecurity", {}).get("NSExceptionDomains", {})
+
+        def covered(host):
+            return any(
+                host == domain or (host.endswith("." + domain) and settings.get("NSIncludesSubdomains") is True)
+                for domain, settings in domains.items()
+            )
+
+        actual = {host: covered(host) for host in ENDPOINT_HOSTS}
+
+        self.assertEqual(actual, {host: True for host in ENDPOINT_HOSTS})
+
+    def test_the_weather_fill_may_run_as_a_background_refresh(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = (info.get("UIBackgroundModes"), info.get("BGTaskSchedulerPermittedIdentifiers"))
+
+        self.assertEqual(actual, (["fetch"], [WEATHER_FILL_TASK]))
+
+    def test_the_app_registers_the_background_refresh_the_info_plist_permits(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+        with open(APP_SOURCE) as file:
+            source = file.read()
+
+        actual = re.findall(r'static let weatherFillTask = "([^"]*)"', source)
+
+        self.assertEqual(actual, info.get("BGTaskSchedulerPermittedIdentifiers"))
 
 if __name__ == "__main__":
     unittest.main()

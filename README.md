@@ -21,13 +21,21 @@ just phone-install     # a debug build on the connected iPhone, waiting for it t
 ```
 
 The first time it opens, the app explains why it would like your location and asks only if you
-say yes. After that it opens on the air pressure where you are, in very large type, with the time
-it was read. It shows inches of mercury unless you pick hectopascals in Settings, and the app
+say yes. After that it opens on the sea-level air pressure for your area, in very large type, with
+the time it was read, and under it the pressure right where your iPhone is, by its barometer.
+Until the weather data arrives, the barometer's reading is the large figure. It shows inches of
+mercury unless you pick hectopascals in Settings, and the app
 remembers your pick. While it's open it reads the iPhone's barometer and keeps every reading in the
 history, with the rough area you were in if you allowed it. A large "I have a migraine" button at
 the bottom of the screen logs a migraine that starts now, and the screen says what time it was
 logged, with an Undo button for ten seconds in case you tapped by mistake. History lists every
 migraine you've logged, newest first, each with a Delete button.
+
+The history also keeps the weather's hourly sea-level pressure for your area, from
+[Open-Meteo](https://open-meteo.com). The first time the app has your location it fetches the last
+90 days. After that it fills in missing hours when it opens, every 15 minutes while it's open, and
+in background refresh. The only things sent to Open-Meteo are your location rounded to about a
+kilometer (two decimal places) and the dates wanted, over TLS 1.3. Nothing else about you is sent.
 
 ## Modules
 
@@ -40,8 +48,10 @@ migraine you've logged, newest first, each with a Delete button.
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
+| `WeatherHistory` | The weather's hourly sea-level pressure at a rough location, from Open-Meteo's forecast and historical archive, and which hours to ask it for (`WeatherGaps`, `BackfillPlan`) |
+| `HistoryBackfill` | Fills the history's missing hours from the weather source: 90 days back the first time, then when the app opens, every 15 minutes while it's open, and in background refresh |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
-| `HomeFeature` | The home screen, `HomeView`: the air pressure now in the person's unit, recorded into the history with roughly where it was read, whether it is rising, steady or falling by the weather source's readings, and the button that logs a migraine, with Undo for ten seconds after (iOS) |
+| `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), each barometer reading recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, and the button that logs a migraine, with Undo for ten seconds after (iOS) |
 | `HistoryFeature` | The history screen, `HistoryView`: every migraine logged, newest first, each with a button that deletes it (iOS) |
 | `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |

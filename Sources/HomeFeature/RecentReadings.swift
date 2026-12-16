@@ -5,12 +5,14 @@ import os
 import PressureHistory
 import PressureTrend
 
-// Only the weather source's readings count: they are sea-level pressure, which changes only with
-// the weather. The phone's barometer reads the pressure at the phone's height, which changes by
-// about a hectopascal for every 8 meters climbed, so stairs, lifts and driving would drown a front
-// in it. Its readings still set the time the trend is for, as they arrive while the screen shows.
-/// The readings the home screen works the trend out from: the newest reading, and the weather
-/// source's from the span before it, those the screen read live and those read from the history.
+// Only the weather source's readings count toward the trend: they are sea-level pressure, which
+// changes only with the weather. The phone's barometer reads the pressure at the phone's height,
+// which changes by about a hectopascal for every 8 meters climbed, so stairs, lifts and driving
+// would drown a front in it. Its readings still set the time the trend is for, as they arrive while
+// the screen shows, and the newest is shown as the pressure where the person is.
+/// The readings the home screen shows and works the trend out from: the newest reading, the
+/// barometer's newest, and the weather source's from the span before the newest, those the weather
+/// fill stored while the screen showed and those read from the history.
 struct RecentReadings: Sendable {
     private static let logger = Logger(subsystem: "HomeFeature", category: "RecentReadings")
     // PressureTendency measures from the newest weather reading, which may be up to half an hour
@@ -24,10 +26,21 @@ struct RecentReadings: Sendable {
 
     /// The newest reading, of any source: its time is the time the trend is for.
     let newest: PressureReading
+    /// The barometer's newest reading, if it has given one.
+    let barometer: PressureReading?
     /// The weather source's readings from the span before ``newest``, in no set order.
     let weather: [PressureReading]
     /// How far reading the history has got.
     let history: HistoryRead
+
+    /// What the screen shows: the weather source's newest reading, with the barometer's when there
+    /// is one, or, until the weather source has given one, the barometer's.
+    var shown: ShownPressure {
+        // `newest` is never dropped from the span, so with no weather reading in it, it is the
+        // barometer's.
+        guard let latest = weather.max(by: { $0.timestamp < $1.timestamp }) else { return .barometer(newest) }
+        return .weather(latest, barometer: barometer)
+    }
 
     /// The trend at ``newest``'s time, from the weather source's readings.
     var tendency: PressureTendency {
@@ -50,12 +63,33 @@ struct RecentReadings: Sendable {
     /// The first reading the screen shows, before the history is read; a read failed then may be
     /// tried once more.
     init(_ first: PressureReading) {
-        self.init(newest: first, readings: [first], history: .unread(attemptsLeft: 2))
+        self.init(
+            newest: first,
+            barometer: first.source == .barometer ? first : nil,
+            readings: [first],
+            history: .unread(attemptsLeft: 2)
+        )
     }
 
-    private init(newest: PressureReading, readings: some Sequence<PressureReading>, history: HistoryRead) {
+    /// The weather readings a read of the history returned when the barometer gave no reading, its
+    /// newest the newest reading; `nil` when there are none.
+    init?(read: [PressureReading]) {
+        let weather = read.filter { $0.source == .weather }
+        guard let latest = weather.max(by: { $0.timestamp < $1.timestamp }) else { return nil }
+        self.init(newest: latest, barometer: nil, readings: weather, history: .read)
+    }
+
+    /// The first readings the weather fill stored while the screen showed, before the barometer's
+    /// first reading and the history; `nil` when there are none.
+    init?(stored: [PressureReading]) {
+        guard let latest = stored.max(by: { $0.timestamp < $1.timestamp }) else { return nil }
+        self.init(newest: latest, barometer: nil, readings: stored, history: .unread(attemptsLeft: 2))
+    }
+
+    private init(newest: PressureReading, barometer: PressureReading?, readings: some Sequence<PressureReading>, history: HistoryRead) {
         let start = newest.timestamp.addingTimeInterval(-Self.span)
         self.newest = newest
+        self.barometer = barometer
         weather = readings.filter { $0.source == .weather && $0.timestamp >= start }
         self.history = history
     }
@@ -65,13 +99,28 @@ struct RecentReadings: Sendable {
     // per reading from growing while the screen stays open.
     /// These readings with `reading` as the newest, less those taken further before it than the span.
     func adding(_ reading: PressureReading) -> RecentReadings {
-        RecentReadings(newest: reading, readings: weather + [reading], history: history)
+        RecentReadings(
+            newest: reading,
+            barometer: reading.source == .barometer ? reading : barometer,
+            readings: weather + [reading],
+            history: history
+        )
+    }
+
+    // The fill stores whole hours, up to the current one, so its readings are usually older than
+    // the barometer's newest; the newest stays the later of the two.
+    /// These readings with the weather readings the fill stored, the newest of them the newest
+    /// reading when it is later than ``newest``.
+    func adding(stored: [PressureReading]) -> RecentReadings {
+        let latest = stored.max(by: { $0.timestamp < $1.timestamp })
+        let newest = latest.map { $0.timestamp > self.newest.timestamp ? $0 : self.newest } ?? self.newest
+        return RecentReadings(newest: newest, barometer: barometer, readings: weather + stored, history: history)
     }
 
     /// These readings with a read of the history started, which spends one attempt.
     func readingHistory() -> RecentReadings {
         guard case .unread(let attemptsLeft) = history else { return self }
-        return RecentReadings(newest: newest, readings: weather, history: .reading(attemptsLeft: attemptsLeft - 1))
+        return RecentReadings(newest: newest, barometer: barometer, readings: weather, history: .reading(attemptsLeft: attemptsLeft - 1))
     }
 
     /// These readings with what a read of the history returned: its readings from the span, or, when
@@ -79,16 +128,16 @@ struct RecentReadings: Sendable {
     func merging(_ earlier: [PressureReading]?) -> RecentReadings {
         guard case .reading(let attemptsLeft) = history else { return self }
         guard let earlier else {
-            return RecentReadings(newest: newest, readings: weather, history: .unread(attemptsLeft: attemptsLeft))
+            return RecentReadings(newest: newest, barometer: barometer, readings: weather, history: .unread(attemptsLeft: attemptsLeft))
         }
         // A reading the screen saved before the read began comes back in it too; PressureTendency
         // counts readings taken at the same moment as one.
-        return RecentReadings(newest: newest, readings: weather + earlier, history: .read)
+        return RecentReadings(newest: newest, barometer: barometer, readings: weather + earlier, history: .read)
     }
 
-    /// The span of the history a read started at `reading` asks for: the span before it.
-    static func historySpan(before reading: PressureReading) -> DateInterval {
-        DateInterval(start: reading.timestamp.addingTimeInterval(-span), end: reading.timestamp)
+    /// The span of the history a read started at `time` asks for: the span before it.
+    static func historySpan(before time: Date) -> DateInterval {
+        DateInterval(start: time.addingTimeInterval(-span), end: time)
     }
 
     // A history that can't be read is logged and counts as none: the screen still shows the

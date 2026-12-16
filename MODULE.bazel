@@ -54,6 +54,8 @@ use_repo(
     "swiftpkg_swift_snapshot_testing",
     "swiftpkg_viewinspector",
     "swiftpkg_xctest_dynamic_overlay",
+    "swiftpkg_restservice",
+    "swiftpkg_swift_log",
 )
 
 # ── Lint ─────────────────────────────────────────────────────────────

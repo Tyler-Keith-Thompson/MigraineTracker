@@ -121,7 +121,7 @@ extension URL {
     /// The readings the store in this file keeps in the clear.
     fileprivate func plaintextReadings() throws(PressureHistoryError) -> [PressureReading] {
         do {
-            let container = try ModelContainer(for: PlaintextPressureHistory.StoredPressureReading.self, configurations: .file(self))
+            let container = try ModelContainer.opened(for: PlaintextPressureHistory.StoredPressureReading.self, configuration: .file(self))
             return try ModelContext(container)
                 .fetch(FetchDescriptor<PlaintextPressureHistory.StoredPressureReading>())
                 .compactMap(PressureReading.init)
@@ -138,7 +138,7 @@ extension URL {
             try SealedPressureReading(reading, sealedWith: dataKey)
         }
         do {
-            let container = try ModelContainer(for: SealedPressureReading.self, configurations: .file(self))
+            let container = try ModelContainer.opened(for: SealedPressureReading.self, configuration: .file(self))
             let context = ModelContext(container)
             for reading in sealed {
                 context.insert(reading)

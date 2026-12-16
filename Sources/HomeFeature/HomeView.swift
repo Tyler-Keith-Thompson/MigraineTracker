@@ -3,6 +3,7 @@ import BarometerService
 import Clocks
 import DependencyInjection
 import DesignSystem
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import PressureHistory
@@ -14,6 +15,12 @@ import UIKit
 /// The home screen: the air pressure now, in very large type and the person's unit, with the time
 /// it was read, and under it whether the pressure is rising, steady or falling.
 ///
+/// The large figure is the weather source's newest sea-level pressure for where the person is, and
+/// under it, in smaller type, the phone barometer's newest reading of the pressure right where the
+/// phone is. Until the history holds a weather reading, the barometer's reading is the large figure,
+/// labelled as the phone barometer's. Weather readings the weather fill stores while the screen
+/// shows replace the figure and the trend as they arrive.
+///
 /// The trend is the change over the last three hours, with an arrow and in words, and over the last
 /// twenty-four, from the weather source's sea-level readings in the history alone, never from the
 /// barometer, which moves with the person's altitude. Until the history holds weather readings from
@@ -23,8 +30,10 @@ import UIKit
 ///
 /// While the screen shows, it reads the barometer and keeps every reading in the pressure history,
 /// with roughly where it was taken when the person has let the app use their location.
-/// It says so when the device has no barometer, and when the person has turned motion access off
-/// it offers a button that opens the app's page in Settings.
+/// When the device has no barometer, or the person has turned motion access off, the weather
+/// source's pressure still shows, with a line under it saying why the barometer's doesn't. With no
+/// weather reading either, the screen says so instead, and when motion access is off it offers a
+/// button that opens the app's page in Settings.
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// "I have a migraine" button logs a migraine starting now, by the migraine log's clock. Above the
@@ -41,6 +50,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
+    @ConstructorInjected(Container.storedWeatherReadings) private var storedReadings: StoredWeatherReadings
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
@@ -69,8 +79,8 @@ public struct HomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the barometer, the pressure history, the location service, the
-    /// pressure unit preference, the migraine log and its clock, and the home screen's clock from the
+    /// The screen, resolving the barometer, the pressure history, the location service, the feed of
+    /// stored weather readings, the pressure unit preference, the migraine log and its clock, and the home screen's clock from the
     /// current container.
     public init() {
         // Through the macro's stored resolver, since `unitPreference` is a computed property of
@@ -134,9 +144,9 @@ public struct HomeView: View {
         switch state {
         case .waiting:
             message(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
-        case .reading(let reading, let tendency):
+        case .reading(let shown, let tendency):
             VStack(spacing: sectionSpacing) {
-                pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                pressure(shown)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
             }
         case .unavailable:
@@ -158,6 +168,25 @@ public struct HomeView: View {
         }
     }
 
+    @ViewBuilder private func pressure(_ shown: ShownPressure) -> some View {
+        switch shown {
+        case .weather(let weather, barometer: nil):
+            pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+        case .weather(let weather, barometer: let barometer?):
+            VStack(spacing: messageSpacing) {
+                pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                LocalPressureView(label: LocalPressureLabel(barometer, in: unit, locale: locale))
+            }
+        case .weatherWithoutBarometer(let weather, let error):
+            VStack(spacing: messageSpacing) {
+                pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                LocalPressureView(label: LocalPressureLabel(error))
+            }
+        case .barometer(let barometer):
+            pressure(PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+        }
+    }
+
     private func pressure(_ label: PressureReadingLabel) -> some View {
         VStack(spacing: lineSpacing) {
             // At the largest text sizes the figure is wider than the screen: it takes the largest
@@ -170,6 +199,13 @@ public struct HomeView: View {
             Text(label.unit)
                 .font(.titleBold)
                 .foregroundStyle(Color.textSecondary)
+            if let source = label.source {
+                Text(source)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // Wraps rather than truncates at the largest text sizes, where the stack around it
             // would otherwise hold it to one line.
             Text(label.updated)
@@ -251,39 +287,14 @@ public struct HomeView: View {
         .accessibilityIdentifier("logMigraine")
     }
 
-    /// What the screen says above the button in `logState`, or nil when it says nothing.
-    private func logWords(for logState: MigraineLogState) -> String? {
-        switch logState {
-        case .ready, .saving:
-            nil
-        case .logged(let entry), .kept(let entry), .removing(let entry):
-            "Migraine logged at \(entry.start.formatted(timeOfDay))"
-        case .failed:
-            "Your migraine wasn't saved. Tap the button to try again."
-        case .removed:
-            "Migraine removed"
-        case .notRemoved:
-            "Your migraine wasn't removed. You can delete it in History."
-        }
-    }
-
-    /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.
-    private var timeOfDay: Date.FormatStyle {
-        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
-    }
-
-    private func openSettings() {
-        if let settings = URL(string: UIApplication.openSettingsURLString) {
-            openURL(settings)
-        }
-    }
-
     // LiveReadings reads the history and keeps each reading in it; the screen shows what it says.
     private func showAndRecordReadings() async {
         let readings = LiveReadings(
             readings: barometerService.readings(),
             historyStore: historyStore,
-            locationService: locationService
+            locationService: locationService,
+            storedReadings: storedReadings,
+            clock: clock
         )
         await readings.run { update in
             show(ViewState(update))
@@ -335,17 +346,46 @@ public struct HomeView: View {
 }
 
 extension HomeView {
+    /// What the screen says above the button in `logState`, or nil when it says nothing.
+    private func logWords(for logState: MigraineLogState) -> String? {
+        switch logState {
+        case .ready, .saving:
+            nil
+        case .logged(let entry), .kept(let entry), .removing(let entry):
+            "Migraine logged at \(entry.start.formatted(timeOfDay))"
+        case .failed:
+            "Your migraine wasn't saved. Tap the button to try again."
+        case .removed:
+            "Migraine removed"
+        case .notRemoved:
+            "Your migraine wasn't removed. You can delete it in History."
+        }
+    }
+
+    /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.
+    private var timeOfDay: Date.FormatStyle {
+        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    private func openSettings() {
+        if let settings = URL(string: UIApplication.openSettingsURLString) {
+            openURL(settings)
+        }
+    }
+}
+
+extension HomeView {
     /// What the screen shows: a case for each state it can be in.
     private enum ViewState: Equatable {
         case waiting
-        case reading(PressureReading, PressureTendency)
+        case reading(ShownPressure, PressureTendency)
         case unavailable
         case notAuthorized
 
         /// The state `update` puts the screen in.
         init(_ update: LiveReadings.Update) {
             switch update {
-            case .reading(let reading, let tendency): self = .reading(reading, tendency)
+            case .reading(let shown, let tendency): self = .reading(shown, tendency)
             case .ended(.unavailable): self = .unavailable
             case .ended(.notAuthorized): self = .notAuthorized
             }

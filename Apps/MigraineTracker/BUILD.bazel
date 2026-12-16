@@ -16,6 +16,8 @@ swift_library(
         "//Sources/PressureHistory",
         # The migraine log's file store, registered in MigraineTrackerApp.swift.
         "//Sources/MigraineLog",
+        # The weather fill's triggers: background refresh, and every 15 minutes in front.
+        "//Sources/HistoryBackfill",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.
@@ -87,5 +89,8 @@ python_test(
     name = "info_plist_test",
     size = "small",
     src = "info_plist_test.py",
-    data = ["Info.plist"],
+    data = [
+        "Info.plist",
+        "MigraineTrackerApp.swift",
+    ],
 )

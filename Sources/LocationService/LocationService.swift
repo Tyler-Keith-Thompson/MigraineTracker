@@ -32,6 +32,21 @@ public protocol LocationService: Sendable {
     ///   the person hasn't allowed the app to use their location, ``LocationError/unavailable``
     ///   when the device couldn't tell where it is, or `CancellationError` when it was cancelled.
     func currentLocation() -> any AsynchronousUnitOfWork<Coordinate>
+
+    // Core Location keeps the last location it found for the app, which it gives without starting
+    // location services: so a background refresh, where an app allowed only while in use can't
+    // start them, still knows roughly where the person last was.
+    /// Where the device was the last time Core Location found it, roughly, as work that runs when it
+    /// is executed.
+    ///
+    /// The location is coarse as ``currentLocation()``'s is, rounded to two decimal places of a
+    /// degree. It never asks the person for access and never starts location services, so it works
+    /// in the background.
+    ///
+    /// - Returns: Work that yields the location, or `nil` when the person hasn't allowed the app to
+    ///   use their location or Core Location hasn't found one yet, and throws `CancellationError`
+    ///   when it was cancelled.
+    func lastKnownLocation() -> any AsynchronousUnitOfWork<Coordinate?>
 }
 
 struct _LocationService: LocationService {
@@ -74,6 +89,14 @@ struct _LocationService: LocationService {
             }
             try Task.checkCancellation()
             throw LocationError.unavailable
+        }
+    }
+
+    func lastKnownLocation() -> any AsynchronousUnitOfWork<Coordinate?> {
+        let manager = manager
+        return DeferredTask {
+            guard await manager.authorizationStatus == .authorizedWhenInUse else { return nil }
+            return await manager.lastLocation?.coarse
         }
     }
 }

@@ -155,7 +155,7 @@ struct RecentReadingsTests {
         let reading = PressureReading(pressure: Measurement(value: 1_013.0, unit: .hectopascals), timestamp: now, source: .barometer)
         let expected = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
 
-        let actual = RecentReadings.historySpan(before: reading)
+        let actual = RecentReadings.historySpan(before: reading.timestamp)
 
         #expect(actual == expected)
     }

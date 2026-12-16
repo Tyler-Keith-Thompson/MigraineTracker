@@ -5,6 +5,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HistoryBackfill
 import LocationService
 import MigraineLog
 import Mockable
@@ -53,6 +54,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
                 let expectedChange = "-1.5 hPa in 3 hours"
                 let expectedSymbol = "arrow.down"
@@ -121,6 +123,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expected = "Pressure falling fast, -2.5 hectopascals in 3 hours, -6.5 hectopascals in 24 hours"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -179,6 +182,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 // 1.5 hPa is 0.044 inHg.
                 let expected = "-0.04 inHg in 3 hours"
 
@@ -230,6 +234,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTitle = "No trend yet"
                 let expectedDetail = "It shows once weather data for the last 3 hours is in."
 
@@ -283,6 +288,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedPressure = "1014"
                 let expectedTrend = "No trend yet"
 
@@ -343,6 +349,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedFirst = "Falling"
                 let expectedSecond = "No trend yet"
 
@@ -405,6 +412,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expected = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
 
                 let unitPreference = MockPressureUnitPreference()
@@ -461,6 +469,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "No trend yet"
                 let expectedDetail = "It shows once weather data for the last 3 hours is in."
 
@@ -529,6 +538,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
                 let expectedDetail = "-1.5 hPa in 3 hours"
 
@@ -558,7 +568,7 @@ struct HomeViewTendencyTests {
     }
 
     // The history's read waits on a gate the test opens, so the readings arrive while it is pending.
-    @Test func theReadingsShowWhileTheHistoryIsReadAndTheTrendOnceItIs() async throws {
+    @Test func theReadingsShowWhileTheHistoryIsReadAndTheWeatherFigureAndTrendOnceItIs() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_200)
@@ -603,8 +613,12 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedFirstPressure = "1014"
                 let expectedSecondPressure = "1010"
+                // Once the history is read, its newest weather reading is the figure, and the
+                // barometer's newest the line under it.
+                let expectedLocalPressure = "Here, by your phone's barometer: 1010 hPa"
                 let expectedPendingTrend = "No trend yet"
                 let expectedTrend = "Falling"
 
@@ -636,7 +650,8 @@ struct HomeViewTendencyTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: expectedSecondPressure)
+                        _ = try view.find(text: expectedFirstPressure)
+                        _ = try view.find(text: expectedLocalPressure)
                     }
                 }
 
@@ -691,6 +706,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -752,6 +768,7 @@ struct HomeViewTendencyTests {
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "No trend yet"
 
                 let unitPreference = MockPressureUnitPreference()

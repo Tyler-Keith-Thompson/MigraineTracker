@@ -23,6 +23,10 @@ package protocol LocationManager: Sendable {
     /// - Returns: One location, or the error that kept Core Location from finding one, then the
     ///   end; Core Location stops looking when the iteration ends or is cancelled.
     func requestLocation() async -> AsyncStream<Result<Coordinate, LocationError>>
+
+    /// The last location Core Location found for the app, as it gave it, or `nil` when it hasn't
+    /// found one; read without starting location services.
+    var lastLocation: Coordinate? { get async }
 }
 
 extension Container {

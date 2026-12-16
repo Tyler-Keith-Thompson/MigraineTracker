@@ -48,7 +48,29 @@ struct LocationManagerTests {
             #expect(actual == expected)
         }
     }
+
+    @Test func theProductionManagerHasNoLastLocationInATestHostNeverLocated() async {
+        await withTestContainer {
+            Container.locationServiceManager.useProduction()
+
+            let sut = Container.locationServiceManager()
+            let actual = await sut.lastLocation
+
+            #expect(actual == nil)
+        }
+    }
     #else
+    @Test func theStandInManagerHasNoLastLocation() async {
+        await withTestContainer {
+            Container.locationServiceManager.useProduction()
+
+            let sut = Container.locationServiceManager()
+            let actual = await sut.lastLocation
+
+            #expect(actual == nil)
+        }
+    }
+
     @Test func theStandInManagerReportsRestricted() async {
         await withTestContainer {
             Container.locationServiceManager.useProduction()

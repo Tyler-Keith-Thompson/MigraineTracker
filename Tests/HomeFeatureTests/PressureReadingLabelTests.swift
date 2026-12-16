@@ -103,6 +103,28 @@ struct PressureReadingLabelTests {
         let reading = PressureReading(
             pressure: Measurement(value: 101.325, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+            source: .weather
+        )
+
+        let actual = PressureReadingLabel(
+            reading,
+            in: unit,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.accessibilityLabel == expected)
+    }
+
+    @Test(arguments: [
+        (PressureUnit.inchesOfMercury, "Air pressure 29.92 inches of mercury, from your phone's barometer, updated 3:42\u{202F}PM"),
+        (.hectopascals, "Air pressure 1013 hectopascals, from your phone's barometer, updated 3:42\u{202F}PM")
+    ])
+    func theAccessibilityLabelOfABarometerReadingSaysWhereItCameFrom(unit: PressureUnit, expected: String) throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.325, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
             source: .barometer
         )
 
@@ -115,6 +137,43 @@ struct PressureReadingLabelTests {
         )
 
         #expect(actual.accessibilityLabel == expected)
+    }
+
+    @Test func aBarometerReadingSaysItIsFromThePhonesBarometer() throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.325, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+            source: .barometer
+        )
+        let expected = "From your phone's barometer"
+
+        let actual = PressureReadingLabel(
+            reading,
+            in: .inchesOfMercury,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.source == expected)
+    }
+
+    @Test func aWeatherReadingNamesNoSource() throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.325, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+            source: .weather
+        )
+
+        let actual = PressureReadingLabel(
+            reading,
+            in: .inchesOfMercury,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.source == nil)
     }
 
     @Test(arguments: [(PressureUnit.inchesOfMercury, "0.00"), (.hectopascals, "0")])

@@ -63,7 +63,7 @@ actor MigraineLogModelActorHandle {
         }
         let container: ModelContainer
         do {
-            container = try ModelContainer(for: SealedMigraineEntry.self, configurations: storage.configuration)
+            container = try ModelContainer.opened(for: SealedMigraineEntry.self, configuration: storage.configuration)
         } catch {
             let error = error as NSError
             Self.logger.error("Opening the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")

@@ -16,6 +16,8 @@ swift_library(
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
         "//Sources/LocationService",
+        "//Sources/WeatherHistory",
+        "//Sources/HistoryBackfill",
     ],
     visibility = ["//visibility:public"],
 )
@@ -33,6 +35,8 @@ docc_archive(
         "//Sources/PressureTrend:PressureTrendDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/LocationService:LocationServiceDocumentation",
+        "//Sources/WeatherHistory:WeatherHistoryDocumentation",
+        "//Sources/HistoryBackfill:HistoryBackfillDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],
