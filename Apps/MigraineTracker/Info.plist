@@ -8,6 +8,8 @@
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSMotionUsageDescription</key>
+	<string>MigraineTracker reads the air pressure from your iPhone's barometer to track the changes that can trigger migraines.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

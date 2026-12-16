@@ -172,19 +172,17 @@ MOCKING = "mockable/Mockable"
 # (name, group, description, dependencies)
 MODULES = [
     # Example
-    ("Greetings", "Example", "Greeting: a greeting composed from a name and modifiers. Replace with the first real module.", []),
-    ("GreetingService", "App", "The service the greeting screen asks: a mocked seam in its tests.", ["Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("PressureHistory", "App", "Every pressure reading the app has taken, kept on the device and queried by time range.", ["BarometerService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
-    ("GreetingFeature", "App", "The greeting screen: a name field, debounced, and the greeting it asks the service for.", ["GreetingService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks"]),
+    ("HomeFeature", "App", "The home screen: the air pressure now, in large type, with every reading recorded into the history while it shows.", ["BarometerService", "PressureHistory", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
 # simulator; Package.swift, the umbrella and the docs leave them out, and a module that depends on
 # one must be one too. A test target that depends on one, or on a Bazel label (`//tools/...`), runs
 # in the simulator as an ios_unit_test, and Package.swift leaves it out as well.
-IOS_MODULES = ["DesignSystem", "GreetingFeature"]
+IOS_MODULES = ["DesignSystem", "HomeFeature"]
 IOS_MINIMUM = "18.0"
 # The watchOS, tvOS and visionOS simulator tests' deployment targets (WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS, VISIONOS_SIMULATOR_TESTS): PLATFORMS' .watchOS, .tvOS and .visionOS.
@@ -286,11 +284,9 @@ EXECUTABLES = [
 # Test targets. SwiftPM rejects a target with no sources, so list a target only once its directory
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
-    ("GreetingsTests", ["Greetings", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
-    ("GreetingServiceTests", ["GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("BarometerServiceTests", ["BarometerService", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureHistoryTests", ["PressureHistory", "BarometerService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
-    ("GreetingFeatureTests", ["GreetingFeature", "GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

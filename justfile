@@ -98,7 +98,7 @@ phone-install-release udid="":
 test-one target:
     {{BAZEL}} test {{target}}
 
-[doc('Run tests matching a filter, e.g. just filter Greeting')]
+[doc('Run tests matching a filter, e.g. just filter HomeView')]
 filter pattern:
     {{BAZEL}} test //... --test_filter={{pattern}}
 

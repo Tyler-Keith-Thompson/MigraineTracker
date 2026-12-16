@@ -1,4 +1,4 @@
 import ViewInspector
-@testable import GreetingFeature
+@testable import HomeFeature
 
 extension Inspection: InspectionEmissary { }

@@ -1,0 +1,194 @@
+import Afluent
+import BarometerService
+import BazelSnapshotTesting
+import DependencyInjection
+import Foundation
+import Mockable
+import PressureHistory
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import ViewInspector
+@testable import HomeFeature
+
+// Every state in light and dark, at the smallest text size and the largest accessibility one. Each
+// sets the color scheme and the text size, or the image takes the simulator's own settings, and the
+// locale and time zone, or the time takes the Mac's. See HomeViewTests.swift for the gates, which
+// order the work here on their own: the screen sets its state on the main actor before the gate the
+// test awaits opens, so these need no serial executor.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HomeViewSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewBeforeTheFirstReading(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            _ = try await started.execute()
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "Reading the air pressure")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewShowingAReading(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "1013")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewWithNoBarometer(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.finish(throwing: .unavailable)
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "No barometer")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewWithMotionAccessOff(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.finish(throwing: .notAuthorized)
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "Motion access is off")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

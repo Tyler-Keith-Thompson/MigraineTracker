@@ -7,22 +7,25 @@ load("//tools:swift_rules.bzl", "swift_library")
 # The tests, run in the iOS simulator: the target depends on an iOS module (IOS_MODULES in
 # scripts/modules.py). Tagged `debug-only`, like every target but the speed-reliant ones.
 swift_library(
-    name = "GreetingFeatureTestsLibrary",
+    name = "HomeFeatureTestsLibrary",
     testonly = True,
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     data = [":Snapshots"],
-    module_name = "GreetingFeatureTests",
+    module_name = "HomeFeatureTests",
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
-        "//Sources/GreetingFeature",
-        "//Sources/GreetingService",
-        "//Sources/Greetings",
+        "//Sources/HomeFeature",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
+        "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
-        "@swiftpkg_swift_clocks//:Clocks",
         "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",
+        "@swiftpkg_swift_property_based//:PropertyBased",
+        "@swiftpkg_swiftprng//:Generators",
+        "@swiftpkg_swiftprng//:Sampling",
         "@swiftpkg_viewinspector//:ViewInspector",
         "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
         "@swiftpkg_xctest_dynamic_overlay//:IssueReportingTestSupport",
@@ -44,7 +47,7 @@ apple_resource_bundle(
 # filters Swift Testing's tests too.
 # `resources:simulator:1` runs one simulator test at a time (.bazelrc).
 ios_unit_test(
-    name = "GreetingFeatureTests",
+    name = "HomeFeatureTests",
     size = "medium",
     minimum_os_version = "18.0",
     runner = "//tools/test_host:runner",
@@ -59,5 +62,5 @@ ios_unit_test(
     }),
     test_host = "//tools/test_host",
     visibility = ["//visibility:public"],
-    deps = [":GreetingFeatureTestsLibrary"],
+    deps = [":HomeFeatureTestsLibrary"],
 )

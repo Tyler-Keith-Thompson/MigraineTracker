@@ -2,20 +2,19 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The greeting screen: a name field, debounced, and the greeting it asks the service for.
+# The home screen: the air pressure now, in large type, with every reading recorded into the history while it shows.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
-    name = "GreetingFeature",
+    name = "HomeFeature",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
-    module_name = "GreetingFeature",
+    module_name = "HomeFeature",
     deps = [
-        "//Sources/GreetingService",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
         "//Sources/DesignSystem",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
-        "@swiftpkg_swift_async_algorithms//:AsyncAlgorithms",
-        "@swiftpkg_swift_clocks//:Clocks",
     ],
     target_compatible_with = ["@platforms//os:ios"],
     visibility = ["//visibility:public"],

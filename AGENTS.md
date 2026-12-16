@@ -21,9 +21,10 @@ Sources/<Module>/                One directory per module, each with a generated
 Sources/MigraineTracker/             Umbrella module (@_exported imports) and the landing DocC catalog
 Plugins/<Plugin>/                SwiftPM command plugins (PLUGINS in scripts/modules.py); Bazel builds none
 Tests/<Module>Tests/             One test target per module; Performance/ holds speed-reliant tests
-Sources/GreetingService/         The service the screen asks: a @Mockable protocol, its _GreetingService, a Factory
+Sources/BarometerService/        The barometer: a @Mockable protocol, its _BarometerService, a Factory
+Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
-Sources/GreetingFeature/         The greeting screen, GreetingView (iOS)
+Sources/HomeFeature/             The home screen, HomeView: the pressure now, recorded while it shows (iOS)
 Apps/MigraineTracker/                The iOS app: the composition root, Info.plist, the ios_application, and the debug drawer's trigger
 Apps/MigraineTrackerSmokeTests/      The one XCUITest, against the built app (`just smoke`)
 tools/snapshots/                 assertBazelSnapshot: snapshot references read from the test bundle under Bazel
@@ -200,7 +201,7 @@ have.
    - a property test against a naive reference (`swift-property-based`).
    - planted bugs in `scripts/mutants/<Module>.py` for the new code, then `just mutate <Module>`:
      every mutant caught, or a note in the spec on why a survivor is equivalent. A new module
-     gets a spec of its own, copied from `Greetings.py`. Each mutant is a Bazel test that runs
+     gets a spec of its own, copied from `BarometerService.py`. Each mutant is a Bazel test that runs
      the spec's `TESTS`, simulator targets included, so a mutant in code under
      `#if canImport(UIKit)` is caught there. Commit `scripts/mutants/<Module>.pins.json`, the
      tests that caught each mutant: a later run reruns a mutant only when what its tests are

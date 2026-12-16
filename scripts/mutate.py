@@ -36,10 +36,10 @@ are built from changes (the tests, the code under test, the schemata, its pins),
 pinned tests. A survivor's target fails, so it runs every time until it is caught. The remote cache
 .bazelrc names shares the results between machines. `--all` runs every chosen mutant again.
 
-    just mutate Greetings                  # mutants whose inputs changed
-    just mutate Greetings casualsalutation # the named ones
-    just mutate Greetings --all            # every mutant, ignoring cached results
-    just mutate Greetings --jobs 4         # how many mutants' tests run at once
+    just mutate HomeFeature                # mutants whose inputs changed
+    just mutate HomeFeature savesnothing   # the named ones
+    just mutate HomeFeature --all          # every mutant, ignoring cached results
+    just mutate HomeFeature --jobs 4       # how many mutants' tests run at once
 
 Speed-reliant tests. A spec's bundle in PERFORMANCE_TESTS (scripts/modules.py) has a second
 bundle, its Performance/ tests, which bound wall-clock time (`.timeLimit` on large inputs). Under

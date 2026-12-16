@@ -5,7 +5,7 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
 import Foundation
-import GreetingFeature
+import HomeFeature
 import PressureHistory
 import SwiftUI
 
@@ -33,7 +33,7 @@ struct MigraineTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            GreetingView()
+            HomeView()
                 .debugDrawer()
                 .debugDrawerTrigger()
         }

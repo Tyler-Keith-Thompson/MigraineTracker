@@ -10,17 +10,21 @@
 imported on its own.
 
 ```swift
+import Afluent
+import DependencyInjection
 import MigraineTracker
 
-let greeting = try Greeting(name: "Ada").formal().punctuated(with: "!")
-print(greeting.text)  // Good day, Ada!
+let reading = PressureReading(
+    pressure: Measurement(value: 101.325, unit: .kilopascals),
+    timestamp: .now,
+    source: .barometer
+)
+try await Container.pressureHistoryStore().append([reading]).execute()
 ```
 
 ## Topics
 
 ### Modules
 
-- ``/Greetings``
-- ``/GreetingService``
 - ``/BarometerService``
 - ``/PressureHistory``

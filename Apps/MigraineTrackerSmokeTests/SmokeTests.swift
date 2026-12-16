@@ -6,16 +6,15 @@ final class SmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // The simulator has no barometer, so the home screen says so; the pressure element is there in
+    // every state the screen can be in.
     @MainActor
-    func testTypingANameShowsItsGreeting() {
+    func testTheHomeScreenShowsThePressure() {
         let app = XCUIApplication()
         app.launch()
 
-        let nameField = app.textFields["Name to greet"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 30))
-        nameField.tap()
-        nameField.typeText("Ada")
-
-        XCTAssertTrue(app.staticTexts["Good day, Ada!"].waitForExistence(timeout: 30))
+        let pressure = app.descendants(matching: .any)["pressure"]
+        XCTAssertTrue(pressure.waitForExistence(timeout: 30))
+        XCTAssertEqual(app.state, .runningForeground)
     }
 }

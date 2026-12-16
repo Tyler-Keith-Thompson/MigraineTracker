@@ -3,11 +3,11 @@
 # The source packages only iOS builds, which the docs and //:package_swift_test leave out.
 IOS_PACKAGES = [
     "Sources/DesignSystem",
-    "Sources/GreetingFeature",
+    "Sources/HomeFeature",
 ]
 
 # The test packages run in the simulator: each holds one ios_unit_test, named after the package,
 # which Xcode runs too, and Package.swift leaves out.
 SIMULATOR_TEST_PACKAGES = [
-    "Tests/GreetingFeatureTests",
+    "Tests/HomeFeatureTests",
 ]

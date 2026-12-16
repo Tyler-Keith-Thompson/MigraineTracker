@@ -9,7 +9,7 @@ swift_library(
     module_name = "MigraineTrackerApp",
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
-        "//Sources/GreetingFeature",
+        "//Sources/HomeFeature",
         # The pressure history's file store, registered in MigraineTrackerApp.swift.
         "//Sources/PressureHistory",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
