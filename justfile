@@ -32,6 +32,11 @@ test: lint
 run:
     {{BAZEL}} run //Apps/MigraineTracker
 
+# Xcode's swift, not whichever toolchain is first on PATH: the script needs only macOS's frameworks.
+[doc("Redraw the app icon's light, dark and tinted PNGs from tools/app_icon/draw-app-icon.swift")]
+app-icon:
+    xcrun swift tools/app_icon/draw-app-icon.swift Apps/MigraineTracker/Assets.xcassets/AppIcon.appiconset
+
 [doc('The XCUITest smoke test: the built app, driven in the simulator (never cached)')]
 smoke:
     {{BAZEL}} test //Apps/MigraineTrackerSmokeTests

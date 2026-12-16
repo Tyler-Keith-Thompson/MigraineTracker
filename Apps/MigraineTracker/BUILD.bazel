@@ -25,6 +25,8 @@ swift_library(
 # profile's name below.
 ios_application(
     name = "MigraineTracker",
+    # Light, dark and tinted, drawn by tools/app_icon/draw-app-icon.swift (`just app-icon`).
+    app_icons = glob(["Assets.xcassets/AppIcon.appiconset/**"]),
     bundle_id = "com.example.migrainetracker",
     families = ["iphone"],
     infoplists = ["Info.plist"],

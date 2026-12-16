@@ -30,6 +30,7 @@ tools/snapshots/                 assertBazelSnapshot: snapshot references read f
 tools/test_host/                 The empty app every simulator test runs inside, so windows get a scene, and their runner
 tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes, or its pre-action for one's own: it uninstalls the app first
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
+tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's asset catalog
 tools/lint.bzl                   `just lint`: SwiftLint (.swiftlint.yml) and a11y-check over first-party targets
 Tests/MigraineTrackerTestSupport/    Shared test fixtures (data only)
 scripts/modules.py               The module graph
