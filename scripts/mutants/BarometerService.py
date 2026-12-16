@@ -1,0 +1,62 @@
+# Planted bugs for BarometerService; run with `just mutate BarometerService`. See scripts/mutate.py.
+#
+# Each mutant is Mutant(name, file, old, new), where `old` occurs once in Sources/BarometerService/<file>
+# (or `nth=` picks one), and mode="stmt" replaces whole statements rather than an expression.
+# Every mutant must be caught; one that survives needs a test, or a note here saying why it is
+# equivalent to the original.
+#
+# Known equivalent mutants (they survive by design): none.
+#
+# Not planted: PressureReadings.Iterator's `finished` flag. It only matters when another thread
+# yields between Continuation.finish's two steps, which no test can order deterministically.
+#
+# Not planted: the Core Motion translations in _Altimeter.swift's iOS branch (a sample's pressure
+# and its timestamp moved from seconds since boot to a date, and which CMError means notAuthorized).
+# Only a device with a barometer reaches them, and no test runs on one. The one iOS mutant below,
+# `devicebarometer`, is caught in the simulator, which has no barometer.
+#
+# BarometerService.pins.json beside this file names the tests that caught each mutant; `just mutate`
+# writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
+# mutant before it counts as caught (120 by default).
+
+TESTS = ["BarometerServiceTests"]
+
+S = "BarometerService.swift"
+R = "PressureReadings.swift"
+C = "SingleAssignmentCancellable.swift"
+A = "_Altimeter.swift"
+
+MUTANTS = [
+    # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
+    # in the mutated text: after the first, `true` is the authorized case's second; after the first
+    # two, the restricted case's `false` is the third and the denied case's the fourth.
+    Mutant("notdeterminedrefused", S, "true", "false", nth=0),
+    Mutant("authorizedrefused", S, "true", "false", nth=1),
+    Mutant("restrictedallowed", S, "false", "true", nth=2),
+    Mutant("deniedallowed", S, "false", "true", nth=3),
+    Mutant("cancelledstarts", S, "!Task.isCancelled", "true"),
+    Mutant("availabilityignored", S, "altimeter.isRelativeAltitudeAvailable", "true"),
+    Mutant("authorizationignored", S, "altimeter.authorizationStatus.allowsUpdates", "true"),
+    Mutant("unavailableasnotauthorized", S, "continuation.finish(throwing: .unavailable)", "continuation.finish(throwing: .notAuthorized)", mode="stmt"),
+    # The mutant before this one writes a second `finish(throwing: .notAuthorized)`; the authorization guard's comes after it.
+    Mutant("notauthorizedasunavailable", S, "continuation.finish(throwing: .notAuthorized)", "continuation.finish(throwing: .unavailable)", mode="stmt", nth=1),
+    Mutant("failurefinishesquietly", S, "continuation.finish(throwing: error)", "continuation.finish()", mode="stmt"),
+    Mutant("sampledropped", S, "continuation.yield(PressureReading(sample))", "", mode="stmt"),
+    Mutant("terminationkeepsupdates", S, "continuation.onTermination { updates.cancel() }", "", mode="stmt"),
+    Mutant("wrongunit", S, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
+    Mutant("timestampdropped", S, "sample.timestamp", "Date(timeIntervalSince1970: 0)"),
+    Mutant("pressuredropped", S, "sample.pressure", "0"),
+    Mutant("failurenotyielded", R, "base.yield(.failure(error))", "", mode="stmt"),
+    Mutant("neverfinished", R, "base.finish()", "", mode="stmt"),
+    Mutant("readingnotyielded", R, "base.yield(.success(reading))", "", mode="stmt"),
+    Mutant("terminationignored", R, "base.onTermination = { _ in action() }", "", mode="stmt"),
+    Mutant("buildskipped", R, "build(Continuation(base: continuation))", "", mode="stmt"),
+    Mutant("cancelledfirstnotstopped", C, "updates.stop()", "", mode="stmt"),
+    Mutant("cancelnotstopping", C, "updates?.stop()", "", mode="stmt"),
+    Mutant("cancelnotrecorded", C, "state = .cancelled", "state = .waiting", mode="stmt"),
+    Mutant("cancelledfirstignored", C, "return true", "return false", mode="stmt"),
+    Mutant("assignnotrecorded", C, "state = .assigned(updates)", "", mode="stmt"),
+    Mutant("standinavailable", A, "false", "true"),
+    Mutant("standinsilent", A, "handler(.failure(.unavailable))", "", mode="stmt"),
+    Mutant("devicebarometer", A, "CMAltimeter.isRelativeAltitudeAvailable()", "true"),
+]

@@ -1,0 +1,216 @@
+{
+  "notdeterminedrefused": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
+    ]
+  },
+  "authorizedrefused": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/eachIterationStartsUpdatesOfItsOwn()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()"
+    ]
+  },
+  "restrictedallowed": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/restrictedMotionAccessEndsTheReadingsWithNotAuthorized()"
+    ]
+  },
+  "deniedallowed": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()"
+    ]
+  },
+  "cancelledstarts": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anIterationCancelledBeforeItStartsNeverStartsTheAltimeter()"
+    ]
+  },
+  "availabilityignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/aDeviceWithNoBarometerEndsTheReadingsWithUnavailable()",
+      "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()"
+    ]
+  },
+  "authorizationignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "BarometerServiceTests/restrictedMotionAccessEndsTheReadingsWithNotAuthorized()"
+    ]
+  },
+  "unavailableasnotauthorized": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionServiceEndsWithUnavailableWhereTheTestsRun()",
+      "BarometerServiceTests/aDeviceWithNoBarometerEndsTheReadingsWithUnavailable()",
+      "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()"
+    ]
+  },
+  "notauthorizedasunavailable": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "BarometerServiceTests/restrictedMotionAccessEndsTheReadingsWithNotAuthorized()"
+    ]
+  },
+  "failurefinishesquietly": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "sampledropped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/eachIterationStartsUpdatesOfItsOwn()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
+    ]
+  },
+  "terminationkeepsupdates": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "wrongunit": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
+    ]
+  },
+  "timestampdropped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
+    ]
+  },
+  "pressuredropped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
+    ]
+  },
+  "failurenotyielded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionServiceEndsWithUnavailableWhereTheTestsRun()",
+      "BarometerServiceTests/aDeviceWithNoBarometerEndsTheReadingsWithUnavailable()",
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()",
+      "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/restrictedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "PressureReadingsTests/finishingWithAnErrorThrowsItAfterTheReadingsThenEnds()"
+    ]
+  },
+  "neverfinished": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingsTests/iteratingAgainRunsTheBuildClosureAgain()",
+      "PressureReadingsTests/noReadingsBeforeFinishingEndsTheIterationAtOnce()",
+      "PressureReadingsTests/readingsComeOutInTheOrderTheyAreYieldedAndFinishingEndsThemWithNoError()",
+      "PressureReadingsTests/readingsYieldedAfterFinishingAreDropped()"
+    ]
+  },
+  "readingnotyielded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/eachIterationStartsUpdatesOfItsOwn()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()",
+      "PressureReadingsTests/finishingWithAnErrorThrowsItAfterTheReadingsThenEnds()",
+      "PressureReadingsTests/iteratingAgainRunsTheBuildClosureAgain()",
+      "PressureReadingsTests/readingsComeOutInTheOrderTheyAreYieldedAndFinishingEndsThemWithNoError()"
+    ]
+  },
+  "terminationignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "buildskipped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionServiceEndsWithUnavailableWhereTheTestsRun()",
+      "BarometerServicePropertyTests/samplesBecomeReadings()",
+      "BarometerServiceTests/aDeviceWithNoBarometerEndsTheReadingsWithUnavailable()",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/eachIterationStartsUpdatesOfItsOwn()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()",
+      "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()",
+      "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/restrictedMotionAccessEndsTheReadingsWithNotAuthorized()",
+      "BarometerServiceTests/samplesAfterTheReadingsEndAreDropped()",
+      "BarometerServiceTests/samplesComeThroughInTheOrderTheyArrive()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()",
+      "PressureReadingsTests/finishingWithAnErrorThrowsItAfterTheReadingsThenEnds()",
+      "PressureReadingsTests/iteratingAgainRunsTheBuildClosureAgain()",
+      "PressureReadingsTests/noReadingsBeforeFinishingEndsTheIterationAtOnce()",
+      "PressureReadingsTests/readingsComeOutInTheOrderTheyAreYieldedAndFinishingEndsThemWithNoError()",
+      "PressureReadingsTests/readingsYieldedAfterFinishingAreDropped()"
+    ]
+  },
+  "cancelledfirstnotstopped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "cancelnotstopping": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()"
+    ]
+  },
+  "cancelnotrecorded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "cancelledfirstignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/anAltimeterFailureDuringTheReadingsEndsThemWithUnavailable()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()"
+    ]
+  },
+  "assignnotrecorded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/cancellingTheReadingsBeforeAnySampleEndsThemWithNoneAndStopsTheUpdates()",
+      "BarometerServiceTests/leavingTheLoopEarlyStopsTheUpdates()"
+    ]
+  },
+  "standinavailable": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionAltimeterReportsNoBarometerWhereTheTestsRun()"
+    ]
+  },
+  "standinsilent": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionAltimeterStartedWithoutABarometerReportsUnavailable()"
+    ]
+  }
+}

@@ -88,7 +88,7 @@ APPLE_ONLY_TESTS = []
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = []
+SIMULATOR_TESTS = ["BarometerServiceTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),
@@ -174,6 +174,7 @@ MODULES = [
     # Example
     ("Greetings", "Example", "Greeting: a greeting composed from a name and modifiers. Replace with the first real module.", []),
     ("GreetingService", "App", "The service the greeting screen asks: a mocked seam in its tests.", ["Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("GreetingFeature", "App", "The greeting screen: a name field, debounced, and the greeting it asks the service for.", ["GreetingService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks"]),
 ]
@@ -286,6 +287,7 @@ EXECUTABLES = [
 TEST_TARGETS = [
     ("GreetingsTests", ["Greetings", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("GreetingServiceTests", ["GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
+    ("BarometerServiceTests", ["BarometerService", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("GreetingFeatureTests", ["GreetingFeature", "GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 

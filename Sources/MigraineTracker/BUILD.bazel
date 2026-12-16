@@ -11,6 +11,7 @@ swift_library(
     deps = [
         "//Sources/Greetings",
         "//Sources/GreetingService",
+        "//Sources/BarometerService",
     ],
     visibility = ["//visibility:public"],
 )
@@ -23,6 +24,7 @@ docc_archive(
     deps = [
         "//Sources/Greetings:GreetingsDocumentation",
         "//Sources/GreetingService:GreetingServiceDocumentation",
+        "//Sources/BarometerService:BarometerServiceDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

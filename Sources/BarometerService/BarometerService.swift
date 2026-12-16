@@ -1,0 +1,79 @@
+import DependencyInjection
+import Foundation
+import Mockable
+
+/// Reads the air pressure where the person is, from the device's barometer.
+@Mockable
+public protocol BarometerService: Sendable {
+    /// The barometer's readings, as they arrive, from the moment an iteration starts.
+    ///
+    /// Each iteration starts the barometer, asking the person for motion access if they haven't
+    /// been asked, and stops it when the iteration ends, is cancelled, or is dropped.
+    ///
+    /// - Returns: Readings that end by throwing ``BarometerError/unavailable`` when the device
+    ///   has no barometer, or ``BarometerError/notAuthorized`` when the person refuses motion
+    ///   access, or a restriction forbids it, before or during the readings.
+    func readings() -> PressureReadings
+}
+
+struct _BarometerService: BarometerService {
+    @ConstructorInjected(Container.barometerAltimeter) var altimeter: Altimeter
+
+    func readings() -> PressureReadings {
+        let altimeter = altimeter
+        return PressureReadings { continuation in
+            // An iteration already cancelled starts nothing, so it never shows the motion prompt.
+            guard !Task.isCancelled else {
+                continuation.finish()
+                return
+            }
+            guard altimeter.isRelativeAltitudeAvailable else {
+                continuation.finish(throwing: .unavailable)
+                return
+            }
+            guard altimeter.authorizationStatus.allowsUpdates else {
+                continuation.finish(throwing: .notAuthorized)
+                return
+            }
+            let updates = SingleAssignmentCancellable()
+            continuation.onTermination { updates.cancel() }
+            updates.assign(altimeter.startRelativeAltitudeUpdates { update in
+                switch update {
+                case .success(let sample): continuation.yield(PressureReading(sample))
+                case .failure(let error): continuation.finish(throwing: error)
+                }
+            })
+        }
+    }
+}
+
+extension MotionAuthorizationStatus {
+    /// Whether starting updates can give readings: yes once allowed, and while undecided, since
+    /// starting them asks the person.
+    fileprivate var allowsUpdates: Bool {
+        switch self {
+        case .notDetermined: true
+        case .authorized: true
+        case .restricted: false
+        case .denied: false
+        }
+    }
+}
+
+extension PressureReading {
+    /// The reading the barometer's `sample` holds.
+    fileprivate init(_ sample: AltimeterSample) {
+        self.init(
+            pressure: Measurement(value: sample.pressure, unit: UnitPressure.kilopascals),
+            timestamp: sample.timestamp,
+            source: .barometer
+        )
+    }
+}
+
+extension Container {
+    // Unique: the service holds nothing but its altimeter, and each iteration of its readings
+    // starts updates of its own, so there is nothing to share between callers.
+    /// The barometer service every screen resolves.
+    public static let barometerService = Factory { _BarometerService() as BarometerService }
+}

@@ -15,6 +15,7 @@ let products: [Product] = [
     .library(name: "MigraineTracker", targets: ["MigraineTracker"]),
     .library(name: "Greetings", targets: ["Greetings"]),
     .library(name: "GreetingService", targets: ["GreetingService"]),
+    .library(name: "BarometerService", targets: ["BarometerService"]),
 ]
 
 let dependencies: [Package.Dependency] = [
@@ -30,15 +31,17 @@ let targets: [Target] = [
     .target(name: "Greetings", exclude: bazelFiles),
     // App
     .target(name: "GreetingService", dependencies: ["Greetings", .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
+    .target(name: "BarometerService", dependencies: [.product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
 
     // Umbrella: `import MigraineTracker` imports every module.
-    .target(name: "MigraineTracker", dependencies: ["Greetings", "GreetingService"], exclude: bazelFiles),
+    .target(name: "MigraineTracker", dependencies: ["Greetings", "GreetingService", "BarometerService"], exclude: bazelFiles),
 
     // Shared fixtures (data only) for every test target.
     .target(name: "MigraineTrackerTestSupport", path: "Tests/MigraineTrackerTestSupport", exclude: bazelFiles),
 
     .testTarget(name: "GreetingsTests", dependencies: ["Greetings", "MigraineTrackerTestSupport", .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "Generators", package: "swiftprng"), .product(name: "Sampling", package: "swiftprng")], exclude: bazelFiles),
     .testTarget(name: "GreetingServiceTests", dependencies: ["GreetingService", "Greetings", .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection")], exclude: bazelFiles),
+    .testTarget(name: "BarometerServiceTests", dependencies: ["BarometerService", "MigraineTrackerTestSupport", .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "Generators", package: "swiftprng"), .product(name: "Sampling", package: "swiftprng")], exclude: bazelFiles),
 ]
 
 let package = Package(

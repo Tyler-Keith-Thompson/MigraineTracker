@@ -4,3 +4,4 @@
 
 @_exported import Greetings
 @_exported import GreetingService
+@_exported import BarometerService

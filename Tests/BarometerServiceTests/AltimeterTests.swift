@@ -1,0 +1,62 @@
+import BarometerService
+import DependencyInjection
+import Testing
+
+// The tests run on a Mac, on Linux and in the iOS simulator, none of which has a barometer, so the
+// production altimeter reports none there. A device would have one.
+#if !os(iOS) || targetEnvironment(simulator)
+@Suite(.timeLimit(.minutes(1)))
+struct AltimeterTests {
+    @Test func theProductionAltimeterReportsNoBarometerWhereTheTestsRun() {
+        withTestContainer {
+            Container.barometerAltimeter.useProduction()
+            let expected = false
+
+            let sut = Container.barometerAltimeter()
+            let actual = sut.isRelativeAltitudeAvailable
+
+            #expect(actual == expected)
+        }
+    }
+
+    // The simulator's CMAltimeter may never call its handler when started, so this runs where the
+    // stand-in conformer is the production one.
+    #if !os(iOS)
+    @Test func theProductionAltimeterStartedWithoutABarometerReportsUnavailable() async {
+        await withTestContainer {
+            Container.barometerAltimeter.useProduction()
+            let (updatesReceived, received) = AsyncStream.makeStream(of: Result<AltimeterSample, BarometerError>.self)
+            let expected = Result<AltimeterSample, BarometerError>.failure(.unavailable)
+
+            let sut = Container.barometerAltimeter()
+            let updates = sut.startRelativeAltitudeUpdates { update in
+                received.yield(update)
+            }
+            var iterator = updatesReceived.makeAsyncIterator()
+            let actual = await iterator.next()
+            updates.stop()
+
+            #expect(actual == expected)
+        }
+    }
+    #endif
+
+    @Test func theProductionServiceEndsWithUnavailableWhereTheTestsRun() async {
+        await withTestContainer {
+            Container.barometerService.useProduction()
+            Container.barometerAltimeter.useProduction()
+            let expected = BarometerError.unavailable
+
+            let sut = Container.barometerService()
+            var actual: BarometerError?
+            do throws(BarometerError) {
+                for try await _ in sut.readings() {}
+            } catch {
+                actual = error
+            }
+
+            #expect(actual == expected)
+        }
+    }
+}
+#endif
