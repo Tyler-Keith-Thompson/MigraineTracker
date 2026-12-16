@@ -10,6 +10,9 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/GreetingFeature",
+        # The pressure history's file store, registered in MigraineTrackerApp.swift.
+        "//Sources/PressureHistory",
+        "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.
         "@swiftpkg_debugdrawer//:DebugDrawer",

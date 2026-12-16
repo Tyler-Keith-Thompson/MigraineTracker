@@ -175,6 +175,7 @@ MODULES = [
     ("Greetings", "Example", "Greeting: a greeting composed from a name and modifiers. Replace with the first real module.", []),
     ("GreetingService", "App", "The service the greeting screen asks: a mocked seam in its tests.", ["Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("PressureHistory", "App", "Every pressure reading the app has taken, kept on the device and queried by time range.", ["BarometerService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("GreetingFeature", "App", "The greeting screen: a name field, debounced, and the greeting it asks the service for.", ["GreetingService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks"]),
 ]
@@ -288,6 +289,7 @@ TEST_TARGETS = [
     ("GreetingsTests", ["Greetings", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("GreetingServiceTests", ["GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("BarometerServiceTests", ["BarometerService", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("PressureHistoryTests", ["PressureHistory", "BarometerService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("GreetingFeatureTests", ["GreetingFeature", "GreetingService", "Greetings", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 

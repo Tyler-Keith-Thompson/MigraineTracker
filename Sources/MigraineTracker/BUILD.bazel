@@ -12,6 +12,7 @@ swift_library(
         "//Sources/Greetings",
         "//Sources/GreetingService",
         "//Sources/BarometerService",
+        "//Sources/PressureHistory",
     ],
     visibility = ["//visibility:public"],
 )
@@ -25,6 +26,7 @@ docc_archive(
         "//Sources/Greetings:GreetingsDocumentation",
         "//Sources/GreetingService:GreetingServiceDocumentation",
         "//Sources/BarometerService:BarometerServiceDocumentation",
+        "//Sources/PressureHistory:PressureHistoryDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

@@ -29,6 +29,7 @@ Type a name and, once typing pauses, the screen greets it: "Good day, Ada!".
 | `Greetings` | `Greeting`: a greeting composed from a name and modifiers |
 | `GreetingService` | The service the greeting screen asks, behind a protocol its tests mock |
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
+| `PressureHistory` | Every pressure reading the app has taken, kept on the device and read back by time range |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `GreetingFeature` | The greeting screen, `GreetingView` (iOS)
 
