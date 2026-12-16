@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import CoreData
 import DependencyInjection
 import EnvelopeEncryption
 import Foundation
@@ -530,6 +531,9 @@ struct PressureHistoryMigrationTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let copy = directory.appending(path: "PressureHistory.store-sealing")
+        let sealer = FileManager.default.temporaryDirectory
+            .appending(path: "PressureHistoryTests-\(UUID().uuidString)")
+            .appending(path: "Sealer.store")
         let reading = PressureReading(
             pressure: Measurement(value: 100.9, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1),
@@ -543,10 +547,40 @@ struct PressureHistoryMigrationTests {
         var actualFiles: [String] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
+            defer { try? FileManager.default.removeItem(at: sealer.deletingLastPathComponent()) }
+            // The reading is sealed by the store in a file of its own, then written into the copy
+            // through Core Data with this version's model (PlaintextStoreVersions.swift), whose
+            // `remove` closes the copy and checkpoints its write-ahead log before the files move.
+            // A SwiftData container closes on a schedule of its own after it goes, so a copy
+            // written through one can still hold its reading only in the log when the files move,
+            // and the log at the store's place is thrown away (MT-43; the migration's own write
+            // is MT-44).
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
-                try await Container.pressureHistoryFileStore(copy).append([reading]).execute()
+                try await Container.pressureHistoryFileStore(sealer).append([reading]).execute()
+            }
+            do {
+                let sealed = try ModelContext(ModelContainer(
+                    for: SealedVersion.SealedPressureReading.self,
+                    configurations: ModelConfiguration("PressureHistory", url: sealer, cloudKitDatabase: .none)
+                )).fetch(FetchDescriptor<SealedVersion.SealedPressureReading>())
+                let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: [SealedVersion.SealedPressureReading.self]))
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+                let store = try coordinator.addPersistentStore(type: .sqlite, at: copy)
+                let context = NSManagedObjectContext(.privateQueue)
+                context.persistentStoreCoordinator = coordinator
+                try context.performAndWait {
+                    for record in sealed {
+                        let object = NSEntityDescription.insertNewObject(forEntityName: "SealedPressureReading", into: context)
+                        object.setValue(record.hour, forKey: "hour")
+                        object.setValue(record.keyIdentifier, forKey: "keyIdentifier")
+                        object.setValue(record.sealed, forKey: "sealed")
+                    }
+                    try context.save()
+                }
+                try coordinator.remove(store)
             }
             // The copy's write-ahead log and shared memory moved into the store's place, its main
             // file not yet.
