@@ -98,6 +98,12 @@ struct RootViewSnapshotTests {
                     return [PressureReading]()
                 }.eraseToAnyUnitOfWork()
             }
+            given(historyStore).entries(in: .any).willProduce { _ in
+                DeferredTask {
+                    try await never.execute()
+                    return [PressureHistoryEntry]()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.pressureHistoryStore.register { historyStore }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in

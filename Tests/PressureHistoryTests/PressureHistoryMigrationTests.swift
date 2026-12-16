@@ -561,10 +561,16 @@ struct PressureHistoryMigrationTests {
                 try await Container.pressureHistoryFileStore(sealer).append([reading]).execute()
             }
             do {
+                // Plain values rather than the model objects, which aren't Sendable, to cross into
+                // Core Data's queue.
                 let sealed = try ModelContext(ModelContainer(
-                    for: SealedVersion.SealedPressureReading.self,
+                    for: SealedVersion.schema,
                     configurations: ModelConfiguration("PressureHistory", url: sealer, cloudKitDatabase: .none)
-                )).fetch(FetchDescriptor<SealedVersion.SealedPressureReading>())
+                ))
+                .fetch(FetchDescriptor<SealedVersion.SealedPressureReading>())
+                .map { (hour: $0.hour, keyIdentifier: $0.keyIdentifier, sealed: $0.sealed) }
+                // The readings' model alone, as copies were written before hourly summaries: the
+                // store then opens it by lightweight migration, which adds the summaries' table.
                 let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: [SealedVersion.SealedPressureReading.self]))
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)

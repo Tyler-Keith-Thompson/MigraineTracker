@@ -16,7 +16,8 @@ import SwiftUI
 /// history, a week to start with. Under them, two histograms, each with its own title and axes and
 /// never sharing one: the weather source's sea-level pressure, counted in hours, and the phone
 /// barometer's pressure where the phone was, counted in minutes, from the readings it took while
-/// the app was open. Pressures are in the person's unit, read again each time the screen appears.
+/// the app was open; an hour the history has summed up, once 90 days old, counts as the minutes it
+/// held a reading in, at the hour's mean. Pressures are in the person's unit, read again each time the screen appears.
 /// A chart with no readings in the period says so instead; when the history can't be read, one
 /// sentence says so in place of both. Each chart is one element to VoiceOver, which reads its name,
 /// its period, its range of pressures and the one it stood at most often.
@@ -273,8 +274,8 @@ public struct HistoryView: View {
         let interval = period.interval(endingAt: clock.now, in: calendar)
         let newState: PressureState
         do {
-            let readings = try await historyStore.readings(in: interval).execute()
-            newState = .loaded(await Self.histograms(of: readings, over: period, in: unit))
+            let entries = try await historyStore.entries(in: interval).execute()
+            newState = .loaded(await Self.histograms(of: entries, over: period, in: unit))
         } catch is CancellationError {
             return
         } catch let error as PressureHistoryError {
@@ -290,16 +291,17 @@ public struct HistoryView: View {
         pressure = newState
     }
 
-    // Off the main actor: a month of the barometer's readings, many a minute while the app was
-    // open, is too many to count between frames.
-    /// The weather's and the barometer's histograms of `readings`, in `unit`.
+    // Off the main actor: a month of the barometer's readings, one a minute while the app was open,
+    // is too many to count between frames.
+    /// The weather's and the barometer's histograms of `entries`, in `unit`.
     @concurrent
     nonisolated private static func histograms(
-        of readings: [PressureReading],
+        of entries: [PressureHistoryEntry],
         over period: HistoryPeriod,
         in unit: PressureUnit
     ) async -> PressureHistograms {
-        PressureHistograms(
+        let readings = entries.flatMap(\.countedReadings)
+        return PressureHistograms(
             period: period,
             weather: PressureHistogram(readings: readings, source: .weather, unit: unit),
             barometer: PressureHistogram(readings: readings, source: .barometer, unit: unit)

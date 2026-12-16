@@ -316,4 +316,63 @@ struct PressureHistoryFileStoreTests {
         #expect(actual == expected)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
+
+    @Test func aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings() async throws {
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "PressureHistory.store")
+        let now = Date(timeIntervalSince1970: 1_797_349_920)
+        // Two in one minute, so compacting would remove the second.
+        let readings = [
+            PressureReading(
+                pressure: Measurement(value: 100.9, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_340_000),
+                source: .barometer
+            ),
+            PressureReading(
+                pressure: Measurement(value: 101.1, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_340_001),
+                source: .barometer
+            )
+        ]
+        let interval = DateInterval(start: .distantPast, end: .distantFuture)
+        let expectedError = PressureHistoryError.cannotSave
+        let expectedReadings = readings
+        var actualError: PressureHistoryError?
+        var actualReadings: [PressureReading] = []
+        do {
+            defer {
+                // Writable again, or the directory's files couldn't be removed.
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+                try? FileManager.default.removeItem(at: directory)
+            }
+            try await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                try await Container.pressureHistoryFileStore(url).append(readings).execute()
+            }
+            // Read-only files in a read-only directory: SwiftData reopens the store read-only.
+            for name in try FileManager.default.contentsOfDirectory(atPath: directory.path) {
+                try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: directory.appending(path: name).path)
+            }
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+            try await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+
+                let sut = Container.pressureHistoryFileStore(url)
+                do {
+                    _ = try await sut.compact(now: now).execute()
+                } catch {
+                    actualError = error as? PressureHistoryError
+                }
+                actualReadings = try await sut.readings(in: interval).execute()
+            }
+        }
+
+        #expect(actualError == expectedError)
+        #expect(actualReadings == expectedReadings)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
 }

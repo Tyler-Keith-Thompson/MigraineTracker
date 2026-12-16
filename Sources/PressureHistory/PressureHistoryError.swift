@@ -18,6 +18,4 @@ public enum PressureHistoryError: Error, Sendable, Hashable {
     /// The data key couldn't be read or made for now: the Keychain is locked until the device's
     /// first unlock, or failed. The next call tries again.
     case dataKeyUnavailable
-    /// A kept reading failed its integrity check: it was changed after it was sealed.
-    case damagedReading
 }

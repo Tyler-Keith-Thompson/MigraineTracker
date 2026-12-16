@@ -1,0 +1,233 @@
+import BarometerService
+import Foundation
+import os
+import SwiftData
+
+// Charter D10: at most one reading a minute, readings kept as taken for 90 days, and the
+// barometer's older ones kept for good as hourly summaries. The pass is idempotent: it removes and
+// writes only what breaks those rules, so a second run, with nothing left to break them, writes
+// nothing at all.
+// The earliest reading of each source's minute is kept, as the recorder keeps (OncePerMinute) and
+// the histogram counts. An hour is summed up once all of it is older than 90 days, so the hour the
+// 90 days end in stays as taken until the next run after it ends; its readings are thinned to one a
+// minute first, so a summary's count is the minutes that held a reading, whatever the recorder did
+// before it kept one a minute. The weather source's readings are hourly already and stay as taken.
+// A summary already kept for an hour that gains barometer readings (a clock set back, or a later
+// sync) is merged with them, weighted by its count, rather than replaced.
+// Each page is saved on its own, so a run cut short keeps what its finished pages did and the next
+// run takes up the rest. Damaged records are left where they are, as reads leave them out, and so
+// are readings and summaries whose pressures aren't finite (NaN or infinite): they take no minute
+// from a finite reading and stay out of every summary's mean, lowest, highest and count, so no
+// summary is ever written with a pressure that isn't a number. Reads give those back as they are.
+extension PressureHistoryModelActor {
+    private static let compactionLogger = Logger(subsystem: "PressureHistory", category: "PressureHistoryCompaction")
+
+    /// How long readings are kept as taken: 90 days.
+    static let keptAsTaken: TimeInterval = 90 * 24 * 3_600
+
+    /// Thins every hour's readings to the earliest of each source's minute, and sums up the
+    /// barometer's readings in hours that ended 90 days or more before `now`, a day of hours at a
+    /// time.
+    ///
+    /// - Parameter now: The time the 90 days are counted back from.
+    /// - Returns: What the run changed.
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read,
+    ///   ``PressureHistoryError/wrongDataKey`` when a record was sealed under another key,
+    ///   ``PressureHistoryError/cannotSave`` when a page's changes can't be written (the pages
+    ///   before it keep theirs), or `CancellationError` when the task is cancelled between pages.
+    nonisolated func compact(now: Date) async throws -> PressureHistoryCompaction {
+        let summedUpBefore = SealedPressureReading.hour(of: now.addingTimeInterval(-Self.keptAsTaken))
+        return try await DayPages.visit(
+            .min ... .max,
+            firstFiledHour: { try await self.firstFiledHour(in: $0) },
+            page: { try await self.compact(filedIn: $0, summingUpBefore: summedUpBefore) }
+        )
+        .reduce(.unchanged) { $0.adding($1) }
+    }
+
+    /// Compacts the records filed in `hours`, summing up the barometer's readings in the hours
+    /// before `summedUpBefore`, and saves the changes, if any.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch``, ``PressureHistoryError/wrongDataKey`` or
+    ///   ``PressureHistoryError/cannotSave``.
+    func compact(filedIn hours: ClosedRange<Int>, summingUpBefore summedUpBefore: Int) throws(PressureHistoryError) -> PressureHistoryCompaction {
+        let filed = try records(filedIn: hours)
+        let dataKey = dataKey
+        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in try record.reading(openedWith: dataKey) }
+        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in try record.hourly(openedWith: dataKey) }
+        let readingsByHour = Dictionary(grouping: readings.filter(\.value.hasFinitePressure), by: \.record.hour)
+        let summariesByHour = Dictionary(
+            grouping: summaries.filter { $0.value.source == .barometer && $0.value.hasFiniteFigures },
+            by: \.record.hour
+        )
+        let change: PressureHistoryCompaction
+        do throws(PressureHistoryError) {
+            change = try stage(readingsByHour, summariesByHour, summingUpBefore: summedUpBefore)
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+        guard change != .unchanged else { return .unchanged }
+        do {
+            try modelContext.save()
+        } catch {
+            // As for a failed append: unsaved changes would otherwise go out with the next save.
+            modelContext.rollback()
+            let error = error as NSError
+            Self.compactionLogger.error("Saving a compaction failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotSave
+        }
+        return change
+    }
+
+    /// Stages the deletions and summaries that compact these records in the model context, unsaved.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotSave`` when a summary can't be sealed.
+    private func stage(
+        _ readingsByHour: [Int: [OpenedRecord<SealedPressureReading, PressureReading>]],
+        _ summariesByHour: [Int: [OpenedRecord<SealedHourlyPressure, HourlyPressure>]],
+        summingUpBefore summedUpBefore: Int
+    ) throws(PressureHistoryError) -> PressureHistoryCompaction {
+        var change = PressureHistoryCompaction.unchanged
+        for hour in Set(readingsByHour.keys).union(summariesByHour.keys).sorted() {
+            let thinning = readingsByHour[hour, default: []].thinnedToEachSourcesMinute
+            thinning.removed.forEach { modelContext.delete($0.record) }
+            change = change.adding(PressureHistoryCompaction(thinnedReadings: thinning.removed.count, summarizedReadings: 0, summarizedHours: 0))
+            guard hour < summedUpBefore else { continue }
+            let barometer = thinning.kept.filter { $0.value.source == .barometer }
+            let earlier = summariesByHour[hour, default: []]
+            guard !barometer.isEmpty || earlier.count > 1,
+                  let summary = HourlyPressure(
+                      startingAt: hour,
+                      summing: barometer.map(\.value),
+                      with: earlier.map(\.value)
+                  )
+            else { continue }
+            modelContext.insert(try SealedHourlyPressure(summary, filedIn: hour, sealedWith: dataKey))
+            barometer.forEach { modelContext.delete($0.record) }
+            earlier.forEach { modelContext.delete($0.record) }
+            change = change.adding(PressureHistoryCompaction(thinnedReadings: 0, summarizedReadings: barometer.count, summarizedHours: 1))
+        }
+        return change
+    }
+}
+
+/// An hour's readings split into those thinning keeps and those it removes.
+private struct Thinning {
+    /// The earliest reading of each source's minute.
+    let kept: [OpenedRecord<SealedPressureReading, PressureReading>]
+    /// Every later one.
+    let removed: [OpenedRecord<SealedPressureReading, PressureReading>]
+}
+
+extension [OpenedRecord<SealedPressureReading, PressureReading>] {
+    // Of readings taken at the same moment, the lower pressure is kept, as the histogram counts
+    // it; of those with the same pressure too, one with a location, then the lower latitude, then
+    // the lower longitude. So which one stays never hangs on the order the store returned them in.
+    /// These readings split into the earliest of each source's minute, kept, and the rest.
+    fileprivate var thinnedToEachSourcesMinute: Thinning {
+        let ordered = sorted { $0.thinningOrder.precedes($1.thinningOrder) }
+        var seen = Set<SourceMinute>()
+        var kept: Self = []
+        var removed: Self = []
+        for reading in ordered {
+            if seen.insert(SourceMinute(reading.value)).inserted {
+                kept.append(reading)
+            } else {
+                removed.append(reading)
+            }
+        }
+        return Thinning(kept: kept, removed: removed)
+    }
+}
+
+extension OpenedRecord<SealedPressureReading, PressureReading> {
+    /// Where the reading falls among its minute's: by time, then pressure, then location.
+    fileprivate var thinningOrder: ThinningOrder {
+        ThinningOrder(
+            timestamp: value.timestamp.timeIntervalSinceReferenceDate,
+            kilopascals: value.pressure.converted(to: .kilopascals).value,
+            location: value.location
+        )
+    }
+}
+
+// Not Comparable: its order is total over every bit pattern of the doubles, as IEEE's `<` isn't,
+// so `==` would have to differ from the doubles' own.
+/// A reading's time, then its pressure, then whether it has a location and where: the order
+/// thinning keeps the first of.
+private struct ThinningOrder {
+    /// Seconds since 2001, as `Date` keeps them.
+    let timestamp: Double
+    let kilopascals: Double
+    let location: Coordinate?
+
+    /// Whether this reading comes before `other`: the earlier time, then the lower pressure, then
+    /// one with a location, then the lower latitude, then the lower longitude.
+    func precedes(_ other: Self) -> Bool {
+        keys.lexicographicallyPrecedes(other.keys) { $0.totallyPrecedes($1) }
+    }
+
+    /// The fields in the order they decide, a location's absence after any location.
+    private var keys: [Double] {
+        [timestamp, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0, location?.longitude ?? 0]
+    }
+}
+
+extension Double {
+    // IEEE's total order, so readings whose fields aren't numbers still sort the same way every time.
+    /// Whether this value comes strictly before `other` in IEEE 754's total order.
+    fileprivate func totallyPrecedes(_ other: Double) -> Bool {
+        isTotallyOrdered(belowOrEqualTo: other) && !other.isTotallyOrdered(belowOrEqualTo: self)
+    }
+}
+
+extension PressureReading {
+    /// Whether the pressure is a number and not infinite.
+    fileprivate var hasFinitePressure: Bool {
+        pressure.converted(to: .kilopascals).value.isFinite
+    }
+}
+
+extension HourlyPressure {
+    /// Whether the mean, lowest and highest are all numbers and not infinite.
+    fileprivate var hasFiniteFigures: Bool {
+        [mean, minimum, maximum].allSatisfy { $0.converted(to: .kilopascals).value.isFinite }
+    }
+}
+
+/// A source and a minute since 1970: what at most one kept reading may share.
+private struct SourceMinute: Hashable {
+    let source: PressureSource
+    let minute: Int
+
+    init(_ reading: PressureReading) {
+        source = reading.source
+        minute = OncePerMinute.minute(of: reading.timestamp)
+    }
+}
+
+extension HourlyPressure {
+    // The mean is weighted by count, so an earlier summary of 30 readings counts as those 30. The
+    // location is the earlier summary's, else the earliest reading's that has one.
+    /// The barometer's summary of the hour `hour`, from `readings` taken in it and the hour's
+    /// `earlier` summaries, or nil when there is nothing to sum up.
+    fileprivate init?(startingAt hour: Int, summing readings: [PressureReading], with earlier: [HourlyPressure]) {
+        let count = readings.count + earlier.reduce(0) { $0 + $1.count }
+        let pressures = readings.map { $0.pressure.converted(to: .kilopascals).value }
+        let lowest = pressures + earlier.map { $0.minimum.converted(to: .kilopascals).value }
+        let highest = pressures + earlier.map { $0.maximum.converted(to: .kilopascals).value }
+        guard count > 0, let minimum = lowest.min(), let maximum = highest.max() else { return nil }
+        let total = pressures.reduce(0, +) + earlier.reduce(0) { $0 + $1.mean.converted(to: .kilopascals).value * Double($1.count) }
+        self.init(
+            start: Date(timeIntervalSince1970: Double(hour) * 3_600),
+            mean: Measurement(value: total / Double(count), unit: .kilopascals),
+            minimum: Measurement(value: minimum, unit: .kilopascals),
+            maximum: Measurement(value: maximum, unit: .kilopascals),
+            count: count,
+            source: .barometer,
+            location: earlier.lazy.compactMap(\.location).first
+                ?? readings.sorted { $0.timestamp < $1.timestamp }.lazy.compactMap(\.location).first
+        )
+    }
+}

@@ -60,8 +60,11 @@ struct HistoryViewSnapshotTests {
                 )
             }
             let historyStore = MockPressureHistoryStore()
-            given(historyStore).readings(in: .any).willProduce { interval in
-                DeferredTask { (weather + barometer).filter { interval.contains($0.timestamp) } }.eraseToAnyUnitOfWork()
+            given(historyStore).entries(in: .any).willProduce { interval in
+                DeferredTask {
+                    (weather + barometer).filter { interval.contains($0.timestamp) }.map(PressureHistoryEntry.reading)
+                }
+                .eraseToAnyUnitOfWork()
             }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

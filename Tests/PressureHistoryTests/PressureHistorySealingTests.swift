@@ -438,49 +438,52 @@ struct PressureHistorySealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    @Test func aSealedReadingChangedInTheFileThrowsDamagedReading() async throws {
+    @Test func aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
-        let reading = PressureReading(
+        let damaged = PressureReading(
             pressure: Measurement(value: 101.0, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1),
             source: .barometer
         )
+        let intact = PressureReading(
+            pressure: Measurement(value: 101.1, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 18_001),
+            source: .barometer
+        )
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        let expected = PressureHistoryError.damagedReading
-        var actual: PressureHistoryError?
+        let expected = [intact]
+        var actual: [PressureReading] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
-                try await Container.pressureHistoryFileStore(url).append([reading]).execute()
+                try await Container.pressureHistoryFileStore(url).append([damaged, intact]).execute()
             }
-            // One bit of the ciphertext flipped, with this version's model (PlaintextStoreVersions.swift).
+            // One bit of the first reading's ciphertext flipped, with this version's model
+            // (PlaintextStoreVersions.swift).
             do {
                 let container = try ModelContainer(
-                    for: SealedVersion.SealedPressureReading.self,
+                    for: SealedVersion.schema,
                     configurations: ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
                 )
                 let context = ModelContext(container)
-                let stored = try #require(try context.fetch(FetchDescriptor<SealedVersion.SealedPressureReading>()).first)
+                let descriptor = FetchDescriptor<SealedVersion.SealedPressureReading>(predicate: #Predicate { $0.hour == 0 })
+                let stored = try #require(try context.fetch(descriptor).first)
                 var sealed = stored.sealed
                 sealed[sealed.startIndex + 20] ^= 0x01
                 stored.sealed = sealed
                 try context.save()
             }
 
-            await withTestContainer {
+            actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
-                do {
-                    _ = try await Container.pressureHistoryFileStore(url)
-                        .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
-                        .execute()
-                } catch {
-                    actual = error as? PressureHistoryError
-                }
+                return try await Container.pressureHistoryFileStore(url)
+                    .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
             }
         }
 
@@ -488,47 +491,50 @@ struct PressureHistorySealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    @Test func aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading() async throws {
+    @Test func aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
-        let reading = PressureReading(
+        let moved = PressureReading(
             pressure: Measurement(value: 101.0, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1),
             source: .barometer
         )
+        let intact = PressureReading(
+            pressure: Measurement(value: 101.1, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 18_001),
+            source: .barometer
+        )
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        let expected = PressureHistoryError.damagedReading
-        var actual: PressureHistoryError?
+        let expected = [intact]
+        var actual: [PressureReading] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
-                try await Container.pressureHistoryFileStore(url).append([reading]).execute()
+                try await Container.pressureHistoryFileStore(url).append([moved, intact]).execute()
             }
-            // Filed an hour later, with this version's model (PlaintextStoreVersions.swift).
+            // The first reading filed an hour later, with this version's model
+            // (PlaintextStoreVersions.swift).
             do {
                 let container = try ModelContainer(
-                    for: SealedVersion.SealedPressureReading.self,
+                    for: SealedVersion.schema,
                     configurations: ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
                 )
                 let context = ModelContext(container)
-                let stored = try #require(try context.fetch(FetchDescriptor<SealedVersion.SealedPressureReading>()).first)
+                let descriptor = FetchDescriptor<SealedVersion.SealedPressureReading>(predicate: #Predicate { $0.hour == 0 })
+                let stored = try #require(try context.fetch(descriptor).first)
                 stored.hour += 1
                 try context.save()
             }
 
-            await withTestContainer {
+            actual = try await withTestContainer {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
-                do {
-                    _ = try await Container.pressureHistoryFileStore(url)
-                        .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
-                        .execute()
-                } catch {
-                    actual = error as? PressureHistoryError
-                }
+                return try await Container.pressureHistoryFileStore(url)
+                    .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
             }
         }
 
@@ -563,7 +569,7 @@ struct PressureHistorySealingTests {
             // reading kept, and the query reads both.
             do {
                 let container = try ModelContainer(
-                    for: SealedVersion.SealedPressureReading.self,
+                    for: SealedVersion.schema,
                     configurations: ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
                 )
                 let context = ModelContext(container)
@@ -616,7 +622,7 @@ struct PressureHistorySealingTests {
             }
             // Read with this version's model (PlaintextStoreVersions.swift).
             let container = try ModelContainer(
-                for: SealedVersion.SealedPressureReading.self,
+                for: SealedVersion.schema,
                 configurations: ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
             )
             actual = try ModelContext(container).fetch(FetchDescriptor<SealedVersion.SealedPressureReading>()).map(\.sealed.count)
@@ -652,7 +658,7 @@ struct PressureHistorySealingTests {
             }
             // Read with this version's model (PlaintextStoreVersions.swift).
             let container = try ModelContainer(
-                for: SealedVersion.SealedPressureReading.self,
+                for: SealedVersion.schema,
                 configurations: ModelConfiguration("PressureHistory", url: url, cloudKitDatabase: .none)
             )
             let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<SealedVersion.SealedPressureReading>()).first)

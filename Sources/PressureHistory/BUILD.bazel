@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Every pressure reading the app has taken, sealed and kept on the device, and queried by time range.
+# Every pressure reading the app has taken, sealed and kept on the device, and queried by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old.
 swift_library(
     name = "PressureHistory",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

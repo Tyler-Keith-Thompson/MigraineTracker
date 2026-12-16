@@ -19,6 +19,16 @@ enum PressureHistoryStorage: Sendable {
     }
 }
 
+extension PressureHistoryStorage {
+    // One schema for both: a summary and the readings it came from are written in one save, which
+    // only one store can make atomic. A store written before summaries existed opens with it by
+    // lightweight migration, which adds the summaries' table.
+    /// The models a sealed store keeps: readings, and hourly summaries of old ones.
+    static var sealedModels: [any PersistentModel.Type] {
+        [SealedPressureReading.self, SealedHourlyPressure.self]
+    }
+}
+
 extension ModelConfiguration {
     /// The history kept in the file at `url`.
     static func file(_ url: URL) -> ModelConfiguration {

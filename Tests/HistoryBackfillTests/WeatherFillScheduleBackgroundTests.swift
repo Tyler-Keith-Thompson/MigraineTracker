@@ -19,6 +19,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.backgroundTaskScheduler.register { scheduler }
             Container.weatherFill.register { MockWeatherFill() }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 
@@ -36,6 +37,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.backgroundTaskScheduler.register { scheduler }
             Container.weatherFill.register { MockWeatherFill() }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 
@@ -61,6 +63,7 @@ struct WeatherFillScheduleBackgroundTests {
             given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.filled(hours: 3) }.eraseToAnyUnitOfWork() }
             Container.weatherFill.register { weatherFill }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let task = MockBackgroundRefreshTask()
             given(task).setExpirationHandler(.any).willReturn()
@@ -95,6 +98,7 @@ struct WeatherFillScheduleBackgroundTests {
             }
             Container.weatherFill.register { weatherFill }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let task = MockBackgroundRefreshTask()
             given(task).setExpirationHandler(.any).willReturn()
@@ -135,6 +139,7 @@ struct WeatherFillScheduleBackgroundTests {
             }
             Container.weatherFill.register { weatherFill }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let task = MockBackgroundRefreshTask()
             given(task).setExpirationHandler(.any).willProduce { handler in try? expiring.send(handler) }
@@ -162,6 +167,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.backgroundTaskScheduler.register { scheduler }
             Container.weatherFill.register { MockWeatherFill() }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 
@@ -178,6 +184,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.backgroundTaskScheduler.register { scheduler }
             Container.weatherFill.register { MockWeatherFill() }
             Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 

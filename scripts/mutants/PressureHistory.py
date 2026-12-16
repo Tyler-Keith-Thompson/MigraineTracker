@@ -43,6 +43,15 @@
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
 #
+# Not planted: the `.cannotFetch` thrown when a page's records can't be fetched once the next filed
+# hour was found in the same store, which needs SQLite to fail between two calls; the rollback after
+# a summary that can't be sealed (as for `.cannotSave` when sealing a reading, above); the sealed
+# summary's length, layout-byte and flag guards (as for readings); the summaries' own label, as a
+# summary's bytes put in a reading's place, or a reading's in a summary's, already fail their
+# length checks; that the sealing migration writes its copy with both models, as a copy of the
+# readings' model alone opens by lightweight migration all the same; and the early return when a
+# compaction page changes nothing, which only skips a save of no changes.
+#
 # PressureHistory.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -58,6 +67,12 @@ K = "PressureHistoryDataKeySource.swift"
 G = "PressureHistoryMigration.swift"
 P = "PlaintextPressureReading.swift"
 F = "FileProtection.swift"
+O = "OncePerMinute.swift"
+D = "DayPages.swift"
+E = "PressureHistoryEntry.swift"
+Y = "HourlyPressure.swift"
+Q = "SealedHourlyPressure.swift"
+C = "PressureHistoryModelActor+Compaction.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -95,8 +110,11 @@ MUTANTS = [
     Mutant("openfailureasfetch", H, "throw .cannotOpenStore", "throw .cannotFetch", mode="stmt", nth=0),
     Mutant("filesnotprotected", H, "url.protectStoreFiles()", "", mode="stmt"),
     Mutant("backupnotexcluded", H, "url.excludeStoreFilesFromBackup()", "", mode="stmt"),
-    Mutant("recordsunnoticed", H, "first != nil", "false"),
-    Mutant("keyidentifierunchecked", H, "first.keyIdentifier != dataKey.identifier", "false"),
+    Mutant("recordsunnoticed", H, "!keyIdentifiers.isEmpty", "false"),
+    Mutant("keyidentifierunchecked", H, "keyIdentifiers.contains(where: { $0 != dataKey.identifier })", "false"),
+    Mutant("summarykeyunchecked", H, "context.fetch(readings).map(\\.keyIdentifier) + context.fetch(summaries).map(\\.keyIdentifier)",
+           "context.fetch(readings).map(\\.keyIdentifier)"),
+    Mutant("summariesnotinschema", T, "[SealedPressureReading.self, SealedHourlyPressure.self]", "[SealedPressureReading.self]"),
     # Not `.none`: macOS keeps a file asked for `.none` at completeUntilFirstUserAuthentication, so
     # the tests, which run on the Mac, couldn't tell.
     Mutant("weakerprotection", F, "FileProtectionType.completeUntilFirstUserAuthentication", "FileProtectionType.completeUnlessOpen"),
@@ -131,8 +149,8 @@ MUTANTS = [
     Mutant("hournotkept", R, "self.hour = hour", "", mode="stmt"),
     Mutant("keyidentifiernotkept", R, "keyIdentifier = dataKey.identifier", "", mode="stmt"),
     Mutant("readingkeyunchecked", R, "keyIdentifier == dataKey.identifier", "true"),
-    # `throw .damagedReading` occurs first where a sealed reading fails to open.
-    Mutant("damagedaswrongkey", R, "throw .damagedReading", "throw .wrongDataKey", mode="stmt", nth=0),
+    # `throw .damaged` occurs first where a sealed reading fails to open.
+    Mutant("damagedaswrongkey", R, "throw .damaged", "throw .wrongDataKey", mode="stmt", nth=0),
     Mutant("hourunauthenticated", R,
            "Data([UInt8(Data.authenticationLabel.count)]) + Data.authenticationLabel + Int64(hour).bigEndianBytes",
            "Data([UInt8(Data.authenticationLabel.count)]) + Data.authenticationLabel"),
@@ -165,14 +183,98 @@ MUTANTS = [
     Mutant("saveerrorasfetch", A, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
     # The mutant before this one writes a `throw .cannotFetch` above the fetch's own.
     Mutant("fetcherrorassave", A, "throw .cannotFetch", "throw .cannotSave", mode="stmt", nth=1),
-    Mutant("firsthourlate", A, "SealedPressureReading.hour(of: start)", "SealedPressureReading.hour(of: start) + 1"),
-    Mutant("lasthourearly", A, "SealedPressureReading.hour(of: end)", "SealedPressureReading.hour(of: end) - 1"),
+    # `throw .cannotFetch` occurs first in the append mutant above, then where the next filed hour
+    # is looked up, which a store that can't be read fails first.
+    Mutant("nexthourerrorassave", A, "throw .cannotFetch", "throw .cannotSave", mode="stmt", nth=1),
+    Mutant("firsthourlate", A, "SealedPressureReading.hour(of: interval.start)", "SealedPressureReading.hour(of: interval.start) + 1"),
+    Mutant("lasthourearly", A, "SealedPressureReading.hour(of: interval.end)", "SealedPressureReading.hour(of: interval.end) - 1"),
     # The first of each pair keeps its `old` in the else branch, so the second finds it once.
-    Mutant("startexclusive", A, "$0.timestamp >= start", "$0.timestamp > start"),
-    Mutant("startignored", A, "$0.timestamp >= start", "true"),
-    Mutant("endexclusive", A, "$0.timestamp <= end", "$0.timestamp < end"),
-    Mutant("endignored", A, "$0.timestamp <= end", "true"),
+    Mutant("startexclusive", A, "$0.timestamp >= interval.start", "$0.timestamp > interval.start"),
+    Mutant("startignored", A, "$0.timestamp >= interval.start", "true"),
+    Mutant("endexclusive", A, "$0.timestamp <= interval.end", "$0.timestamp < interval.end"),
+    Mutant("endignored", A, "$0.timestamp <= interval.end", "true"),
     Mutant("unsorted", A, "$0.timestamp < $1.timestamp", "false"),
+    Mutant("summariesunread", A, "summaries.map { PressureHistoryEntry.hourly($0.value) }", "[PressureHistoryEntry]()"),
+    Mutant("summaryhoursunfound", A, "modelContext.fetch(readings).map(\\.hour) + modelContext.fetch(summaries).map(\\.hour)",
+           "modelContext.fetch(readings).map(\\.hour)"),
+    Mutant("latestfiledhourfirst", A, "hours.min()", "hours.max()"),
+    Mutant("damagedfailsrange", A, 'logger.notice("A damaged record was skipped")', "throw .cannotFetch", mode="stmt"),
+    Mutant("wrongkeyskipped", A, "throw .wrongDataKey", "continue", mode="stmt"),
+    Mutant("compactskipped", S, "try await handle.modelActor().compact(now: now)", "PressureHistoryCompaction.unchanged", mode="stmt"),
+
+    # Paging the hour index.
+    Mutant("pagesuncancellable", D, "try Task.checkCancellation()", "", mode="stmt"),
+    Mutant("pagesshort", D, "DayPages.hoursPerPage - 1", "DayPages.hoursPerPage - 2"),
+    Mutant("overflowignored", D, "!overflow && span < DayPages.hoursPerPage", "span < DayPages.hoursPerPage"),
+    # The mutant before this one writes a `span < DayPages.hoursPerPage` ahead of the original's.
+    Mutant("pagesoverrun", D, "span < DayPages.hoursPerPage", "span < 0", nth=1),
+    Mutant("pagesoverlap", D, "end + 1 ... hours.upperBound", "end ... hours.upperBound"),
+    Mutant("pagesstopearly", D, "end < hours.upperBound", "false"),
+
+    # The recorder's cap.
+    Mutant("minuteforgotten", O, "lastMinute = minute", "", mode="stmt"),
+    Mutant("admitsall", O, "minute != lastMinute", "true"),
+    Mutant("minuteasseconds", O, "(date.timeIntervalSince1970 / 60).rounded(.down)", "date.timeIntervalSince1970.rounded(.down)"),
+    Mutant("minuteroundedup", O, "(date.timeIntervalSince1970 / 60).rounded(.down)", "(date.timeIntervalSince1970 / 60).rounded(.up)"),
+    Mutant("minutenanunclamped", O, "if minutes.isNaN { return 0 }", "", mode="stmt"),
+    Mutant("minuteinfinityunclamped", O, "if minutes >= Double(Int.max) { return .max }", "", mode="stmt"),
+    Mutant("minuteminusinfinityunclamped", O, "if minutes <= Double(Int.min) { return .min }", "", mode="stmt"),
+
+    # Entries and summaries as values.
+    Mutant("entrytimeshifted", E, "hourly.start", "hourly.start.addingTimeInterval(1)"),
+    Mutant("meanreadinglate", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location)",
+           "PressureReading(pressure: mean, timestamp: start.addingTimeInterval(1), source: source, location: location)"),
+    Mutant("meanreadingminimum", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location)",
+           "PressureReading(pressure: minimum, timestamp: start, source: source, location: location)"),
+
+    # Sealing and opening a summary.
+    Mutant("summaryhournotkept", Q, "self.hour = hour", "", mode="stmt"),
+    Mutant("summarykeyidentifiernotkept", Q, "keyIdentifier = dataKey.identifier", "", mode="stmt"),
+    Mutant("summaryreadkeyunchecked", Q, "keyIdentifier == dataKey.identifier", "true"),
+    Mutant("summarydamagedaswrongkey", Q, "throw .damaged", "throw .wrongDataKey", mode="stmt", nth=0),
+    Mutant("summaryhourunauthenticated", Q,
+           "Data([UInt8(Data.hourlyAuthenticationLabel.count)]) + Data.hourlyAuthenticationLabel + Int64(hour).bigEndianBytes",
+           "Data([UInt8(Data.hourlyAuthenticationLabel.count)]) + Data.hourlyAuthenticationLabel"),
+    Mutant("summarymeanlost", Q, "mean = hourly.mean.converted(to: .kilopascals).value", "mean = 0", mode="stmt"),
+    Mutant("summarymaximumasminimum", Q, "maximum = hourly.maximum.converted(to: .kilopascals).value",
+           "maximum = hourly.minimum.converted(to: .kilopascals).value", mode="stmt"),
+    Mutant("summaryminimumopenedasmaximum", Q, "minimum = Double(bigEndian: bytes[9 ..< 17])", "minimum = Double(bigEndian: bytes[17 ..< 25])", mode="stmt"),
+    Mutant("summarycountlost", Q, "count = UInt64(clamping: hourly.count)", "count = 0", mode="stmt"),
+    Mutant("summarysourcelost", Q, "source = hourly.source.code", "source = 0", mode="stmt"),
+    Mutant("summarylocationnotsealed", Q, "location = hourly.location", "location = nil", mode="stmt"),
+    Mutant("summarylocationnotopened", Q, "bytes[34] == 1", "false"),
+    Mutant("summarystartwrong", Q, "Date(timeIntervalSince1970: Double(hour) * 3_600)", "Date(timeIntervalSince1970: Double(hour) * 3_600 + 1)"),
+
+    # Compaction.
+    Mutant("keptlonger", C, "90 * 24 * 3_600", "91 * 24 * 3_600"),
+    Mutant("boundaryhoursummedup", C, "hour < summedUpBefore", "hour <= summedUpBefore"),
+    Mutant("thinnednotremoved", C, "thinning.removed.forEach { modelContext.delete($0.record) }", "", mode="stmt"),
+    Mutant("thinnednotcounted", C, "thinning.removed.count", "0"),
+    Mutant("weathersummedup", C, "thinning.kept.filter { $0.value.source == .barometer }", "thinning.kept"),
+    Mutant("summedupnotremoved", C, "barometer.forEach { modelContext.delete($0.record) }", "", mode="stmt"),
+    Mutant("earliersummarieskept", C, "earlier.forEach { modelContext.delete($0.record) }", "", mode="stmt"),
+    Mutant("summarynotinserted", C, "modelContext.insert(try SealedHourlyPressure(summary, filedIn: hour, sealedWith: dataKey))", "", mode="stmt"),
+    Mutant("duplicatesummariesunmerged", C, "!barometer.isEmpty || earlier.count > 1", "!barometer.isEmpty"),
+    Mutant("everyhourrewritten", C, "!barometer.isEmpty || earlier.count > 1", "true"),
+    Mutant("compactionunsaved", C, "try modelContext.save()", "", mode="stmt"),
+    Mutant("compactionrollbackdropped", C, "modelContext.rollback()", "", mode="stmt", nth=1),
+    Mutant("compactionsaveerrorasfetch", C, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
+    Mutant("latestkept", C, "$0.thinningOrder.precedes($1.thinningOrder)", "$1.thinningOrder.precedes($0.thinningOrder)"),
+    Mutant("unlocatedkeptfirst", C, "location == nil ? 1 : 0", "location == nil ? 0 : 1"),
+    Mutant("latitudetieignored", C, "location?.latitude ?? 0", "0"),
+    Mutant("longitudetieignored", C, "location?.longitude ?? 0", "0"),
+    Mutant("tiebreaknotstrict", C, "!other.isTotallyOrdered(belowOrEqualTo: self)", "true"),
+    Mutant("nonfinitereadingscompacted", C, "readings.filter(\\.value.hasFinitePressure)", "readings"),
+    Mutant("nonfinitesummariesmerged", C, "$0.value.source == .barometer && $0.value.hasFiniteFigures", "$0.value.source == .barometer"),
+    Mutant("nonfinitemeanunchecked", C, "[mean, minimum, maximum]", "[minimum, maximum]"),
+    Mutant("minuteignored", C, "minute = OncePerMinute.minute(of: reading.timestamp)", "minute = 0", mode="stmt"),
+    Mutant("sourceignored", C, "source = reading.source", "source = .barometer", mode="stmt"),
+    Mutant("meanunweighted", C, "$1.mean.converted(to: .kilopascals).value * Double($1.count)", "$1.mean.converted(to: .kilopascals).value"),
+    Mutant("countwithoutearlier", C, "readings.count + earlier.reduce(0) { $0 + $1.count }", "readings.count"),
+    Mutant("minimumwithoutearlier", C, "pressures + earlier.map { $0.minimum.converted(to: .kilopascals).value }", "pressures"),
+    Mutant("maximumwithoutearlier", C, "pressures + earlier.map { $0.maximum.converted(to: .kilopascals).value }", "pressures"),
+    Mutant("earlierlocationignored", C, "earlier.lazy.compactMap(\\.location).first", "Coordinate?.none"),
+    Mutant("latestlocation", C, "readings.sorted { $0.timestamp < $1.timestamp }", "readings.sorted { $0.timestamp > $1.timestamp }"),
 
     # Sealing a store written in the clear.
     Mutant("plaintextunnoticed", G, 'if entities["StoredPressureReading"] != nil { return .plaintext }', "", mode="stmt"),

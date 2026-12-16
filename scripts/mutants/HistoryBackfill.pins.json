@@ -112,10 +112,37 @@
       "WeatherFillScheduleSharedFillTests/aBackgroundRefreshWhoseTimeRunsOutWhileTheOpenAppSharesItsFillLeavesTheAppFilling()"
     ]
   },
+  "expiredrefreshcompacts": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aRefreshWhoseTimeRanOutDoesNotCompact()"
+    ]
+  },
+  "expiredcompactionsucceeds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aRefreshWhoseTimeRanOutWhileCompactingReportsFailure()"
+    ]
+  },
+  "refreshnotcompacting": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aBackgroundRefreshCompactsTheHistoryAfterItsFill()"
+    ]
+  },
+  "activenotcompacting": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aCompactionThatFailsLeavesTheFillsGoing()",
+      "WeatherFillScheduleCompactionTests/theOpenAppCompactsAfterAFirstFillThatFailed()",
+      "WeatherFillScheduleCompactionTests/theOpenAppCompactsTheHistoryOnceAfterItsFirstFill()"
+    ]
+  },
+  "compactseachfill": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aCompactionThatFailsLeavesTheFillsGoing()",
+      "WeatherFillScheduleCompactionTests/theOpenAppCompactsTheHistoryOnceAfterItsFirstFill()"
+    ]
+  },
   "completedalwayssucceeds": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
-      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshWhoseFillFailsTellsTheSystemItDidNotSucceed()",
-      "WeatherFillScheduleBackgroundTests/whenARefreshsTimeRunsOutTheFillIsCancelledAndTheSystemToldItDidNotSucceed()"
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshWhoseFillFailsTellsTheSystemItDidNotSucceed()"
     ]
   },
   "expirationignored": {
@@ -160,6 +187,22 @@
   "standinregisters": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "BackgroundTaskSchedulerTests/withoutBackgroundRefreshNothingRegisters()"
+    ]
+  },
+  "refreshfillsforever": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aBackgroundRefreshFillsAndCompactsUpToTheTimeItRuns()"
+    ]
+  },
+  "activefillsforever": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/theOpenAppFillsAndCompactsUpToTheTimeItRuns()"
+    ]
+  },
+  "compactsforever": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleCompactionTests/aBackgroundRefreshFillsAndCompactsUpToTheTimeItRuns()",
+      "WeatherFillScheduleCompactionTests/theOpenAppFillsAndCompactsUpToTheTimeItRuns()"
     ]
   },
   "emptysent": {

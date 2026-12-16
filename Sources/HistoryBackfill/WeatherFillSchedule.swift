@@ -4,17 +4,21 @@ import DependencyInjection
 import Foundation
 import Mockable
 import os
+import PressureHistory
 
 /// When the weather fill runs: while the app is open, at once and then every fifteen minutes, and
-/// in the background through background app refresh, about every hour at most.
+/// in the background through background app refresh, about every hour at most; and the history's
+/// compaction after it, once each time the app comes to the front and in each background refresh.
 @Mockable
 public protocol WeatherFillSchedule: Sendable {
     /// Has the system run the fill in each background refresh for `identifier`, and asks for the
     /// first.
     ///
-    /// Each refresh asks for the next before it fills, no sooner than an hour on, and tells the
-    /// system whether the fill succeeded. When its time runs out the fill is cancelled, the history
-    /// keeps what it held, and the next refresh asks for the same hours again.
+    /// Each refresh asks for the next before it fills, no sooner than an hour on, then compacts the
+    /// history (``/PressureHistory/PressureHistoryStore/compact(now:)``), and tells the system
+    /// whether the fill succeeded. When its time runs out the fill or the compaction is cancelled,
+    /// the system is told the refresh failed, the history keeps what it held, and the next refresh
+    /// asks for the same hours again.
     ///
     /// Call it once, before the app finishes launching, as the system requires.
     ///
@@ -29,8 +33,11 @@ public protocol WeatherFillSchedule: Sendable {
     func scheduleBackgroundFill(identifier: String)
 
     /// Fills at once, then again every fifteen minutes, until the task is cancelled; for while the
-    /// app is open.
+    /// app is open, from its launch on.
     ///
+    /// After the first fill, whatever it did, the history is compacted once
+    /// (``/PressureHistory/PressureHistoryStore/compact(now:)``); a compaction that fails is logged
+    /// and tried again the next time the app comes to the front.
     /// A fill that knew no location is tried again after a minute rather than fifteen, which is
     /// how soon one comes after the person first allows it. A fill that fails is tried again at
     /// the next turn, as is one cancelled by a background refresh it shared, whose time ran out.
@@ -43,6 +50,7 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
     @ConstructorInjected(Container.weatherFill) private var weatherFill: WeatherFill
     @ConstructorInjected(Container.backgroundTaskScheduler) private var scheduler: BackgroundTaskScheduler
     @ConstructorInjected(Container.historyBackfillClock) private var clock: AnyClock<Duration>
+    @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
 
     /// How long the open app waits between fills: the weather source's hourly readings land on the
     /// hour, so a fill each quarter hour shows the new one well within the hour.
@@ -55,6 +63,7 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
     func registerBackgroundFill(identifier: String) {
         let weatherFill = weatherFill
         let scheduler = scheduler
+        let historyStore = historyStore
         let registered = scheduler.register(identifier) { task in
             // The next refresh first, as Apple advises, so one that runs out of time still has one.
             Self.submit(identifier, to: scheduler)
@@ -63,7 +72,13 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
             let fill = Task {
                 // The time it runs, which is when the system chose to start it.
                 let result = try? await weatherFill.fill(until: Date()).execute()
-                task.setTaskCompleted(success: result != nil)
+                // After the fill, so the weather's hours come first when time is short.
+                if !Task.isCancelled {
+                    await Self.compact(historyStore)
+                }
+                // The fill's result, unless the time ran out, during the fill or the compaction
+                // after it: a refresh cut short didn't finish what it was for.
+                task.setTaskCompleted(success: result != nil && !Task.isCancelled)
             }
             task.setExpirationHandler { fill.cancel() }
         }
@@ -79,7 +94,10 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
     }
 
     // A loop rather than Afluent's TimerSequence: the wait depends on what the last fill did.
+    // The compaction comes after the first fill rather than before it, so the screens get the
+    // weather's newest hours without waiting on a pass over the whole history.
     func fillWhileActive() async {
+        var compacted = false
         while !Task.isCancelled {
             let wait: Duration
             do {
@@ -97,11 +115,31 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
                 Self.logger.notice("A weather fill failed, and is tried again later: \(String(describing: error), privacy: .public)")
                 wait = Self.activeInterval
             }
+            if !compacted {
+                compacted = true
+                await Self.compact(historyStore)
+                guard !Task.isCancelled else { return }
+            }
             do {
                 try await clock.sleep(for: wait)
             } catch {
                 return
             }
+        }
+    }
+
+    // The time it runs, as for the fill. A failure is logged and left for the next run: the history
+    // keeps working uncompacted, and the person can do nothing about it.
+    /// Compacts `historyStore` up to now, logging a failure.
+    private static func compact(_ historyStore: PressureHistoryStore) async {
+        do {
+            let change = try await historyStore.compact(now: Date()).execute()
+            logger.info("Compacted: \(change.thinnedReadings, privacy: .public) thinned, \(change.summarizedHours, privacy: .public) hours summed up")
+        } catch is CancellationError {
+            logger.debug("Compacting the history was cancelled")
+        } catch {
+            // Payload-free errors name the failure and carry nothing the person recorded.
+            logger.error("Compacting the history failed: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -118,8 +156,8 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
 }
 
 extension Container {
-    // Unique: the schedule holds only its fill, scheduler and clock, which their own factories
-    // scope.
+    // Unique: the schedule holds only its fill, scheduler, clock and history, which their own
+    // factories scope.
     /// The schedule the app runs the weather fill on.
     public static let weatherFillSchedule = Factory { _WeatherFillSchedule() as WeatherFillSchedule }
 }

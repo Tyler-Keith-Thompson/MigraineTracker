@@ -17,7 +17,8 @@ actor PressureHistoryModelActor: ModelActor {
 
     nonisolated let modelExecutor: any ModelExecutor
     nonisolated let modelContainer: ModelContainer
-    private let dataKey: DataKey
+    /// The key every record is sealed and opened with.
+    let dataKey: DataKey
 
     /// The model actor over `modelContainer`, sealing and opening readings with `dataKey`.
     init(modelContainer: ModelContainer, dataKey: DataKey) {
@@ -53,36 +54,141 @@ actor PressureHistoryModelActor: ModelActor {
         }
     }
 
-    /// The kept readings taken within `interval`, its start and end included, oldest first.
+    /// The earliest hour in `hours` that a reading or an hourly summary is filed in, or nil when
+    /// none is.
     ///
-    /// - Parameter interval: The span of time to read.
-    /// - Returns: The readings, in time order.
-    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read,
-    ///   ``PressureHistoryError/wrongDataKey`` when a reading in it was sealed under another key,
-    ///   or ``PressureHistoryError/damagedReading`` when one was changed after it was sealed.
-    func readings(in interval: DateInterval) throws(PressureHistoryError) -> [PressureReading] {
-        let start = interval.start
-        let end = interval.end
-        let firstHour = SealedPressureReading.hour(of: start)
-        let lastHour = SealedPressureReading.hour(of: end)
-        let descriptor = FetchDescriptor<SealedPressureReading>(
-            predicate: #Predicate { $0.hour >= firstHour && $0.hour <= lastHour }
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read.
+    func firstFiledHour(in hours: ClosedRange<Int>) throws(PressureHistoryError) -> Int? {
+        let first = hours.lowerBound
+        let last = hours.upperBound
+        var readings = FetchDescriptor<SealedPressureReading>(
+            predicate: #Predicate { $0.hour >= first && $0.hour <= last },
+            sortBy: [SortDescriptor(\.hour)]
         )
-        let records: [SealedPressureReading]
+        readings.fetchLimit = 1
+        var summaries = FetchDescriptor<SealedHourlyPressure>(
+            predicate: #Predicate { $0.hour >= first && $0.hour <= last },
+            sortBy: [SortDescriptor(\.hour)]
+        )
+        summaries.fetchLimit = 1
         do {
-            records = try modelContext.fetch(descriptor)
+            let hours = try modelContext.fetch(readings).map(\.hour) + modelContext.fetch(summaries).map(\.hour)
+            return hours.min()
+        } catch {
+            let error = error as NSError
+            Self.logger.error("Finding the next hour failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotFetch
+        }
+    }
+
+    /// The readings filed in `hours` and taken within `interval`, and the hourly summaries filed
+    /// in `hours` whose hour starts within it, oldest first.
+    ///
+    /// A record that was changed after it was sealed is left out, and logged.
+    ///
+    /// - Parameters:
+    ///   - hours: The hours to read, counted from 1970.
+    ///   - interval: The span of time to keep entries from, its start and end included.
+    /// - Returns: The entries, in time order; those at the same moment in no set order.
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
+    ///   ``PressureHistoryError/wrongDataKey`` when a record in it was sealed under another key.
+    func entries(filedIn hours: ClosedRange<Int>, within interval: DateInterval) throws(PressureHistoryError) -> [PressureHistoryEntry] {
+        let filed = try records(filedIn: hours)
+        let dataKey = dataKey
+        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in try record.reading(openedWith: dataKey) }
+        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in try record.hourly(openedWith: dataKey) }
+        // The hours at the range's ends hold readings outside it too, so each is checked against
+        // the exact time it opens with.
+        return (readings.map { PressureHistoryEntry.reading($0.value) } + summaries.map { PressureHistoryEntry.hourly($0.value) })
+            .filter { $0.timestamp >= interval.start && $0.timestamp <= interval.end }
+            .sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// The readings and hourly summaries filed in `hours`.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read.
+    func records(filedIn hours: ClosedRange<Int>) throws(PressureHistoryError) -> FiledRecords {
+        let first = hours.lowerBound
+        let last = hours.upperBound
+        do {
+            return FiledRecords(
+                readings: try modelContext.fetch(FetchDescriptor<SealedPressureReading>(
+                    predicate: #Predicate { $0.hour >= first && $0.hour <= last }
+                )),
+                summaries: try modelContext.fetch(FetchDescriptor<SealedHourlyPressure>(
+                    predicate: #Predicate { $0.hour >= first && $0.hour <= last }
+                ))
+            )
         } catch {
             let error = error as NSError
             Self.logger.error("Fetching readings failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
             throw .cannotFetch
         }
-        let dataKey = dataKey
-        // The hours at the range's ends hold readings outside it too, so each is checked against
-        // the exact time it opens with.
-        return try records
-            .map { record throws(PressureHistoryError) in try record.reading(openedWith: dataKey) }
-            .compactMap(\.self)
-            .filter { $0.timestamp >= start && $0.timestamp <= end }
-            .sorted { $0.timestamp < $1.timestamp }
+    }
+}
+
+extension PressureHistoryModelActor {
+    // Paged outside the actor's isolation, each page a call on it, so other work runs between pages
+    // and a cancelled read stops at the next one (DayPages.swift).
+    /// The readings taken within `interval` and the hourly summaries of hours starting within it,
+    /// oldest first, read a day of hours at a time.
+    ///
+    /// - Parameter interval: The span of time to read, its start and end included.
+    /// - Returns: The entries, in time order; those at the same moment in no set order.
+    /// - Throws: What ``entries(filedIn:within:)`` and ``firstFiledHour(in:)`` throw, or
+    ///   `CancellationError` when the task is cancelled between pages.
+    nonisolated func entries(in interval: DateInterval) async throws -> [PressureHistoryEntry] {
+        let hours = SealedPressureReading.hour(of: interval.start) ... SealedPressureReading.hour(of: interval.end)
+        return try await DayPages.visit(
+            hours,
+            firstFiledHour: { try await self.firstFiledHour(in: $0) },
+            page: { try await self.entries(filedIn: $0, within: interval) }
+        )
+        .flatMap(\.self)
+    }
+}
+
+/// The records filed in a range of hours, of each kind.
+struct FiledRecords {
+    /// The sealed readings.
+    let readings: [SealedPressureReading]
+    /// The sealed hourly summaries.
+    let summaries: [SealedHourlyPressure]
+}
+
+/// A record and what it held, opened.
+struct OpenedRecord<Record, Value> {
+    /// The record as the store keeps it.
+    let record: Record
+    /// What it held.
+    let value: Value
+}
+
+extension PressureHistoryModelActor {
+    // One damaged record is skipped rather than failing the whole range: a bit flipped in one row
+    // would otherwise leave every chart over it unreadable for good. Another key's record still
+    // fails the read, since that means the store holds another key's history (MT-36), which no
+    // skipping makes whole. A record of a source this version doesn't know is left out quietly.
+    /// Each of `records` opened with `open`, those changed after they were sealed left out and
+    /// logged.
+    ///
+    /// - Throws: ``PressureHistoryError/wrongDataKey`` when a record was sealed under another key.
+    static func opened<Record, Value>(
+        _ records: [Record],
+        with open: (Record) throws(SealedRecordError) -> Value?
+    ) throws(PressureHistoryError) -> [OpenedRecord<Record, Value>] {
+        var opened: [OpenedRecord<Record, Value>] = []
+        for record in records {
+            do throws(SealedRecordError) {
+                if let value = try open(record) {
+                    opened.append(OpenedRecord(record: record, value: value))
+                }
+            } catch .wrongDataKey {
+                throw .wrongDataKey
+            } catch {
+                logger.notice("A damaged record was skipped")
+            }
+        }
+        return opened
     }
 }

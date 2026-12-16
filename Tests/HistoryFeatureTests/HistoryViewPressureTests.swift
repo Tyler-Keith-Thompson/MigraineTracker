@@ -39,8 +39,8 @@ struct HistoryViewPressureTests {
                     PressureReading(pressure: Measurement(value: 990, unit: .hectopascals), timestamp: now - 600, source: .barometer)
                 ]
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { interval in
-                    DeferredTask { stored.filter { interval.contains($0.timestamp) } }.eraseToAnyUnitOfWork()
+                given(historyStore).entries(in: .any).willProduce { interval in
+                    DeferredTask { stored.filter { interval.contains($0.timestamp) }.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork()
                 }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -94,8 +94,8 @@ struct HistoryViewPressureTests {
                 #expect(actualWeekValue == expectedWeekValue)
                 #expect(actualDayValue == expectedDayValue)
                 #expect(actualDaySelected == true)
-                verify(historyStore).readings(in: .value(expectedWeek)).called(.once)
-                verify(historyStore).readings(in: .value(expectedDay)).called(.once)
+                verify(historyStore).entries(in: .value(expectedWeek)).called(.once)
+                verify(historyStore).entries(in: .value(expectedDay)).called(.once)
             }
         }
     }
@@ -115,12 +115,12 @@ struct HistoryViewPressureTests {
                 }
                 let asked = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { interval in
+                given(historyStore).entries(in: .any).willProduce { interval in
                     DeferredTask {
                         if interval == expected {
                             try? asked.send()
                         }
-                        return [PressureReading]()
+                        return [PressureHistoryEntry]()
                     }.eraseToAnyUnitOfWork()
                 }
                 let unitPreference = MockPressureUnitPreference()
@@ -140,7 +140,7 @@ struct HistoryViewPressureTests {
                     try await wait(until: asked.isCompleted, timeout: .seconds(5))
                 }
 
-                verify(historyStore).readings(in: .value(expected)).called(.once)
+                verify(historyStore).entries(in: .value(expected)).called(.once)
             }
         }
     }
@@ -166,7 +166,7 @@ struct HistoryViewPressureTests {
                 let releaseWeek = SingleValueSubject<Void>()
                 let weekEnded = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { interval in
+                given(historyStore).entries(in: .any).willProduce { interval in
                     DeferredTask {
                         if interval == week {
                             try? weekAsked.send()
@@ -177,7 +177,7 @@ struct HistoryViewPressureTests {
                             }
                             try? weekEnded.send()
                         }
-                        return stored.filter { interval.contains($0.timestamp) }
+                        return stored.filter { interval.contains($0.timestamp) }.map(PressureHistoryEntry.reading)
                     }.eraseToAnyUnitOfWork()
                 }
                 let unitPreference = MockPressureUnitPreference()
@@ -228,8 +228,8 @@ struct HistoryViewPressureTests {
                 #expect(actualLabel == expectedLabel)
                 #expect(actualValue == expectedValue)
                 #expect(actualFailure == false)
-                verify(historyStore).readings(in: .value(week)).called(.once)
-                verify(historyStore).readings(in: .value(day)).called(.once)
+                verify(historyStore).entries(in: .value(week)).called(.once)
+                verify(historyStore).entries(in: .value(day)).called(.once)
             }
         }
     }
@@ -258,7 +258,7 @@ struct HistoryViewPressureTests {
                 let release = SingleValueSubject<Void>()
                 let ended = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { _ in
+                given(historyStore).entries(in: .any).willProduce { _ in
                     DeferredTask {
                         try? asked.send()
                         await withTaskCancellationHandler {
@@ -267,7 +267,7 @@ struct HistoryViewPressureTests {
                             try? cancelled.send()
                         }
                         try? ended.send()
-                        return [PressureReading]()
+                        return [PressureHistoryEntry]()
                     }.eraseToAnyUnitOfWork()
                 }
                 let unitPreference = MockPressureUnitPreference()
@@ -292,7 +292,7 @@ struct HistoryViewPressureTests {
                 let actual = cancelled.isCompleted
 
                 #expect(actual)
-                verify(historyStore).readings(in: .any).called(.once)
+                verify(historyStore).entries(in: .any).called(.once)
             }
         }
     }
@@ -361,6 +361,58 @@ struct HistoryViewPressureTests {
         }
     }
 
+    // Through the real store: three barometer readings in one hour 100 days ago, summed up by
+    // compaction into one hour of three readings at their mean, 29.52 inHg.
+    @Test func anHourTheHistorySummedUpCountsAsItsMinutesAtItsMean() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let hours: Double = ((now.timeIntervalSince1970 - 100 * 86_400) / 3_600).rounded(.down)
+                let hourStart = Date(timeIntervalSince1970: hours * 3_600)
+                let barometer = [29.50, 29.52, 29.54].enumerated().map { minute, pressure in
+                    PressureReading(
+                        pressure: Measurement(value: pressure, unit: .inchesOfMercury),
+                        timestamp: hourStart + Double(minute) * 600,
+                        source: .barometer
+                    )
+                }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(barometer).execute()
+                _ = try await Container.pressureHistoryStore().compact(now: now).execute()
+                let expectedLabel = "Phone barometer pressure, all time"
+                let expected = "All at 29.52 inches of mercury, 3 minutes."
+                var actual: String?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "All").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityLabel: expectedLabel)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram").accessibilityValue().string()
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
     @Test func aPeriodWithNoReadingsSaysSoForEachSource() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -397,13 +449,13 @@ struct HistoryViewPressureTests {
         }
     }
 
-    @Test(arguments: [PressureHistoryError.cannotOpenStore, .cannotFetch, .dataKeyUnavailable, .wrongDataKey, .damagedReading])
+    @Test(arguments: [PressureHistoryError.cannotOpenStore, .cannotFetch, .dataKeyUnavailable, .wrongDataKey])
     func aHistoryThatCannotBeReadSaysSoAndTheMigrainesStillShow(_ failure: PressureHistoryError) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { _ in
-                    DeferredTask<[PressureReading]> { throw failure }.eraseToAnyUnitOfWork()
+                given(historyStore).entries(in: .any).willProduce { _ in
+                    DeferredTask<[PressureHistoryEntry]> { throw failure }.eraseToAnyUnitOfWork()
                 }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -434,7 +486,7 @@ struct HistoryViewPressureTests {
                 }
 
                 #expect(actualDeleteButton == true)
-                verify(historyStore).readings(in: .any).called(.once)
+                verify(historyStore).entries(in: .any).called(.once)
             }
         }
     }

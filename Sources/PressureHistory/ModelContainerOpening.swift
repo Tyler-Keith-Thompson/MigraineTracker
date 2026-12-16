@@ -9,13 +9,13 @@ extension ModelContainer {
     // takes it too, since it opens a store of the same model.
     static let opening = Mutex(())
 
-    /// Opens a container for one model, one container at a time in this process.
+    /// Opens a container for `models`, one container at a time in this process.
     ///
     /// - Throws: Whatever `ModelContainer(for:configurations:)` throws.
     static func opened(
-        for model: any PersistentModel.Type,
+        for models: [any PersistentModel.Type],
         configuration: ModelConfiguration
     ) throws -> ModelContainer {
-        try opening.withLock { _ in try ModelContainer(for: model, configurations: configuration) }
+        try opening.withLock { _ in try ModelContainer(for: Schema(models), configurations: configuration) }
     }
 }

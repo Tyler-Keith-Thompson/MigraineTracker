@@ -28,8 +28,9 @@ import UIKit
 ///
 /// The unit is the one the person picked in Settings, read again each time the screen appears.
 ///
-/// While the screen shows, it reads the barometer and keeps every reading in the pressure history,
-/// with roughly where it was taken when the person has let the app use their location.
+/// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
+/// pressure history, with roughly where it was taken when the person has let the app use their
+/// location.
 /// When the device has no barometer, or the person has turned motion access off, the weather
 /// source's pressure still shows, with a line under it saying why the barometer's doesn't. With no
 /// weather reading either, the screen says so instead, and when motion access is off it offers a

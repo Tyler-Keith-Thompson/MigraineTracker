@@ -70,7 +70,7 @@ actor PressureHistoryModelActorHandle {
         }
         let container: ModelContainer
         do {
-            container = try ModelContainer.opened(for: SealedPressureReading.self, configuration: storage.configuration)
+            container = try ModelContainer.opened(for: PressureHistoryStorage.sealedModels, configuration: storage.configuration)
         } catch {
             let error = error as NSError
             Self.logger.error("Opening the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
@@ -81,22 +81,26 @@ actor PressureHistoryModelActorHandle {
             url.excludeStoreFilesFromBackup()
         }
         let context = ModelContext(container)
-        // The earliest hour, so the record this check reads is the same every time the store
-        // opens: with no sort, SQLite may return any row, and a check that reads a different
-        // record from one open to the next can't be tested (MT-42).
-        var descriptor = FetchDescriptor<SealedPressureReading>(sortBy: [SortDescriptor(\.hour)])
-        descriptor.fetchLimit = 1
-        let first: SealedPressureReading?
+        // The earliest hour of each kind, so the records this check reads are the same every time
+        // the store opens: with no sort, SQLite may return any row, and a check that reads a
+        // different record from one open to the next can't be tested (MT-42). Both kinds, as a
+        // history whose readings were all summed up holds summaries alone.
+        var readings = FetchDescriptor<SealedPressureReading>(sortBy: [SortDescriptor(\.hour)])
+        readings.fetchLimit = 1
+        var summaries = FetchDescriptor<SealedHourlyPressure>(sortBy: [SortDescriptor(\.hour)])
+        summaries.fetchLimit = 1
+        let keyIdentifiers: [Data]
         do {
-            first = try context.fetch(descriptor).first
+            keyIdentifiers = try context.fetch(readings).map(\.keyIdentifier) + context.fetch(summaries).map(\.keyIdentifier)
         } catch {
             let error = error as NSError
             Self.logger.error("Reading the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
             throw .cannotOpenStore
         }
-        let dataKey = try dataKeys.dataKey(sealedReadingsExist: first != nil)
-        // One reading tells: the store seals every reading under the one key it opened with.
-        if let first, first.keyIdentifier != dataKey.identifier {
+        let dataKey = try dataKeys.dataKey(sealedReadingsExist: !keyIdentifiers.isEmpty)
+        // One record of each kind tells: the store seals every record under the one key it opened
+        // with.
+        if keyIdentifiers.contains(where: { $0 != dataKey.identifier }) {
             throw .wrongDataKey
         }
         return PressureHistoryModelActor(modelContainer: container, dataKey: dataKey)
@@ -122,7 +126,7 @@ extension PressureHistoryError {
         case .missingDataKey: true
         case .wrongDataKey: true
         case .cannotUnwrapDataKey: true
-        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable, .damagedReading: false
+        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable: false
         }
     }
 }

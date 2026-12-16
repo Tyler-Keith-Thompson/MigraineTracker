@@ -65,8 +65,18 @@ MUTANTS = [
     Mutant("filledwaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=0),
     # The mutant before this one wraps the filled case's in another `Self.activeInterval`.
     Mutant("failurewaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=2),
-    # `Task.isCancelled` in order: the loop's condition, then the catch's.
-    Mutant("failureends", W, "Task.isCancelled", "true", nth=1),
+    # `Task.isCancelled` in order: the background refresh's check before compacting, its check when
+    # it tells the system how it went, the loop's condition, the catch's, then the check after
+    # compacting.
+    Mutant("failureends", W, "Task.isCancelled", "true", nth=3),
+    Mutant("expiredrefreshcompacts", W, "Task.isCancelled", "false", nth=0),
+    Mutant("expiredcompactionsucceeds", W, "Task.isCancelled", "false", nth=1),
+    # Compacting the history: `await Self.compact(historyStore)` in order: the background
+    # refresh's, then the open app's. Not planted: the guard after the open app's compaction, as a
+    # cancelled task's sleep ends the loop the same way.
+    Mutant("refreshnotcompacting", W, "await Self.compact(historyStore)", "", mode="stmt", nth=0),
+    Mutant("activenotcompacting", W, "await Self.compact(historyStore)", "", mode="stmt", nth=1),
+    Mutant("compactseachfill", W, "compacted = true", "", mode="stmt"),
     Mutant("completedalwayssucceeds", W, "result != nil", "true"),
     Mutant("expirationignored", W, "task.setExpirationHandler { fill.cancel() }", "", mode="stmt"),
     # `Self.submit(identifier, to: scheduler)` in order: the handler's, the registration's, then
@@ -82,6 +92,10 @@ MUTANTS = [
     Mutant("refusedsubmitsilent", B, "throw .notScheduled", "", mode="stmt", nth=0),
     Mutant("standinsubmitsilent", B, "throw .notScheduled", "", mode="stmt", nth=1),
     Mutant("standinregisters", B, "false", "true"),
+    # `Date()` in order: the background refresh's fill, the open app's fill, then the compaction's.
+    Mutant("refreshfillsforever", W, "Date()", "Date.distantFuture", nth=0),
+    Mutant("activefillsforever", W, "Date()", "Date.distantFuture", nth=1),
+    Mutant("compactsforever", W, "Date()", "Date.distantFuture", nth=2),
     Mutant("emptysent", R, "!readings.isEmpty", "true"),
     Mutant("notsent", R, "subject.send(readings)", "", mode="stmt"),
 ]

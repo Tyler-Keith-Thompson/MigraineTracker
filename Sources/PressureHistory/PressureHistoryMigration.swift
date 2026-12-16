@@ -121,7 +121,7 @@ extension URL {
     /// The readings the store in this file keeps in the clear.
     fileprivate func plaintextReadings() throws(PressureHistoryError) -> [PressureReading] {
         do {
-            let container = try ModelContainer.opened(for: PlaintextPressureHistory.StoredPressureReading.self, configuration: .file(self))
+            let container = try ModelContainer.opened(for: [PlaintextPressureHistory.StoredPressureReading.self], configuration: .file(self))
             return try ModelContext(container)
                 .fetch(FetchDescriptor<PlaintextPressureHistory.StoredPressureReading>())
                 .compactMap(PressureReading.init)
@@ -147,8 +147,9 @@ extension URL {
         do {
             try ModelContainer.opening.withLock { _ in
                 // `makeManagedObjectModel` returns nil only for a class that isn't a SwiftData model,
-                // which SealedPressureReading is, by its @Model.
-                let model = NSManagedObjectModel.makeManagedObjectModel(for: [SealedPressureReading.self])!
+                // and each of the sealed models is one, by its @Model. All of them, so SwiftData
+                // opens the copy with no migration.
+                let model = NSManagedObjectModel.makeManagedObjectModel(for: PressureHistoryStorage.sealedModels)!
                 try FileManager.default.createDirectory(at: deletingLastPathComponent(), withIntermediateDirectories: true)
                 let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
                 let store = try coordinator.addPersistentStore(type: .sqlite, at: self)

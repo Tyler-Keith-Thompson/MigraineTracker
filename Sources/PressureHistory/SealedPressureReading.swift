@@ -51,15 +51,15 @@ final class SealedPressureReading {
     /// The reading this record holds, opened with `dataKey`, or nil when its source isn't one this
     /// version knows.
     ///
-    /// - Throws: ``PressureHistoryError/wrongDataKey`` when it was sealed under another key, or
-    ///   ``PressureHistoryError/damagedReading`` when it was changed after it was sealed.
-    func reading(openedWith dataKey: DataKey) throws(PressureHistoryError) -> PressureReading? {
+    /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
+    ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
+    func reading(openedWith dataKey: DataKey) throws(SealedRecordError) -> PressureReading? {
         guard keyIdentifier == dataKey.identifier else { throw .wrongDataKey }
         let message: Data
         do {
             message = try dataKey.open(sealed, authenticating: Self.authenticatedData(hour: hour))
         } catch {
-            throw .damagedReading
+            throw .damaged
         }
         return PressureReading(try Plaintext(message))
     }
@@ -107,11 +107,11 @@ extension SealedPressureReading {
 
         /// The plaintext `bytes` lay out.
         ///
-        /// - Throws: ``PressureHistoryError/damagedReading`` when they aren't laid out as ``bytes``
-        ///   lays a plaintext out.
-        init(_ bytes: Data) throws(PressureHistoryError) {
+        /// - Throws: ``SealedRecordError/damaged`` when they aren't laid out as ``bytes`` lays a
+        ///   plaintext out.
+        init(_ bytes: Data) throws(SealedRecordError) {
             let bytes = [UInt8](bytes)
-            guard bytes.count == Self.byteCount, bytes[0] == Self.layout, bytes[18] <= 1 else { throw .damagedReading }
+            guard bytes.count == Self.byteCount, bytes[0] == Self.layout, bytes[18] <= 1 else { throw .damaged }
             kilopascals = Double(bigEndian: bytes[1 ..< 9])
             timestamp = Double(bigEndian: bytes[9 ..< 17])
             source = bytes[17]
@@ -162,8 +162,9 @@ extension PressureReading {
 extension PressureSource {
     // A byte of its own per source rather than the raw value's text, whose length differs from one
     // source to the next. Codes are never reused: a source that goes keeps its code unassigned.
+    // Hourly summaries name their source by the same codes.
     /// The byte a sealed reading names this source by.
-    fileprivate var code: UInt8 {
+    var code: UInt8 {
         switch self {
         case .barometer: 1
         case .weather: 2
@@ -171,7 +172,7 @@ extension PressureSource {
     }
 
     /// The source `code` names, or nil when it names none this version knows.
-    fileprivate init?(code: UInt8) {
+    init?(code: UInt8) {
         switch code {
         case 1: self = .barometer
         case 2: self = .weather
@@ -182,21 +183,30 @@ extension PressureSource {
 
 extension Double {
     /// The double's bits, most significant byte first.
-    fileprivate var bigEndianBytes: Data {
+    var bigEndianBytes: Data {
         bitPattern.bigEndianBytes
     }
 
     /// The double whose bits `bytes` hold, most significant byte first.
     ///
     /// - Parameter bytes: Eight bytes.
-    fileprivate init(bigEndian bytes: ArraySlice<UInt8>) {
+    init(bigEndian bytes: ArraySlice<UInt8>) {
         self.init(bitPattern: bytes.reduce(0) { $0 << 8 | UInt64($1) })
     }
 }
 
 extension FixedWidthInteger {
     /// The integer's bytes, most significant first.
-    fileprivate var bigEndianBytes: Data {
+    var bigEndianBytes: Data {
         withUnsafeBytes(of: bigEndian) { Data($0) }
     }
+}
+
+/// Why a sealed record didn't open.
+enum SealedRecordError: Error, Sendable, Hashable {
+    /// It was sealed under another key than the store's: the store holds another key's records,
+    /// which no one record's fault explains.
+    case wrongDataKey
+    /// It was changed after it was sealed, or laid out as no version writes.
+    case damaged
 }

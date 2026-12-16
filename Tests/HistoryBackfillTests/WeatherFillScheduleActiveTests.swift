@@ -20,6 +20,7 @@ struct WeatherFillScheduleActiveTests {
             given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.filled(hours: 1) }.eraseToAnyUnitOfWork() }
             Container.weatherFill.register { weatherFill }
             Container.backgroundTaskScheduler.register { MockBackgroundTaskScheduler() }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
             let filling = Task { await sut.fillWhileActive() }
@@ -45,6 +46,7 @@ struct WeatherFillScheduleActiveTests {
             given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.noLocation }.eraseToAnyUnitOfWork() }
             Container.weatherFill.register { weatherFill }
             Container.backgroundTaskScheduler.register { MockBackgroundTaskScheduler() }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
             let filling = Task { await sut.fillWhileActive() }
@@ -71,6 +73,7 @@ struct WeatherFillScheduleActiveTests {
             }
             Container.weatherFill.register { weatherFill }
             Container.backgroundTaskScheduler.register { MockBackgroundTaskScheduler() }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
             let filling = Task { await sut.fillWhileActive() }
@@ -95,6 +98,7 @@ struct WeatherFillScheduleActiveTests {
             given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.filled(hours: 0) }.eraseToAnyUnitOfWork() }
             Container.weatherFill.register { weatherFill }
             Container.backgroundTaskScheduler.register { MockBackgroundTaskScheduler() }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
             let filling = Task { await sut.fillWhileActive() }
@@ -125,6 +129,7 @@ struct WeatherFillScheduleActiveTests {
             }
             Container.weatherFill.register { weatherFill }
             Container.backgroundTaskScheduler.register { MockBackgroundTaskScheduler() }
+            Container.pressureHistoryStore.useProduction()
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
             let filling = Task { await sut.fillWhileActive() }

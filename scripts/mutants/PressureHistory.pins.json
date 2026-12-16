@@ -163,6 +163,35 @@
       "PressureHistorySealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromReadingsAndAppend()"
     ]
   },
+  "summarykeyunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneWithNoKeptKeyThrowsMissingDataKey()"
+    ]
+  },
+  "summariesnotinschema": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneReopenedUnderAnotherKeyThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneWithNoKeptKeyThrowsMissingDataKey()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
   "weakerprotection": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
@@ -270,8 +299,6 @@
       "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
       "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
       "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
-      "PressureHistorySealingTests/aSealedReadingChangedInTheFileThrowsDamagedReading()",
-      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()",
       "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
       "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
       "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
@@ -299,13 +326,15 @@
   },
   "damagedaswrongkey": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aSealedReadingChangedInTheFileThrowsDamagedReading()",
-      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()"
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()"
     ]
   },
   "hourunauthenticated": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileThrowsDamagedReading()"
+      "PressureHistorySealingTests/aReadingIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()"
     ]
   },
   "labellengthunprefixed": {
@@ -385,7 +414,6 @@
   },
   "layoutwrong": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
       "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
       "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
       "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
@@ -423,8 +451,7 @@
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
       "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
-      "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()"
+      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
     ]
   },
   "locationflagnotsealed": {
@@ -720,6 +747,11 @@
       "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()"
     ]
   },
+  "nexthourerrorassave": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()"
+    ]
+  },
   "firsthourlate": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
@@ -769,6 +801,565 @@
   "unsorted": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()"
+    ]
+  },
+  "summariesunread": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summaryhoursunfound": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "latestfiledhourfirst": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "damagedfailsrange": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()"
+    ]
+  },
+  "wrongkeyskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "compactskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/eachSourceKeepsItsOwnReadingOfAMinute()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryCompactionTests/readingsMoreThanADayApartAreAllCompacted()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "pagesuncancellable": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "DayPagesTests/aWalkCancelledDuringAPageStopsBeforeTheNext()"
+    ]
+  },
+  "pagesshort": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "DayPagesTests/aPageThatThrowsEndsTheWalkWithItsError()",
+      "DayPagesTests/aWalkCancelledDuringAPageStopsBeforeTheNext()",
+      "DayPagesTests/emptyDaysAreSkippedToTheNextFiledHour()",
+      "DayPagesTests/hoursAtIntsEndsArePagedWithoutOverflow()",
+      "DayPagesTests/hoursOutsideTheRangeAreNotVisited()",
+      "DayPagesTests/oneFiledHourIsOnePageFromItToADayOn()",
+      "DayPagesTests/pagesFollowOneAnotherADayEach()"
+    ]
+  },
+  "overflowignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "DayPagesTests/hoursAtIntsEndsArePagedWithoutOverflow()"
+    ]
+  },
+  "pagesoverlap": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "DayPagesTests/hoursOutsideTheRangeAreNotVisited()",
+      "DayPagesTests/pagesFollowOneAnotherADayEach()"
+    ]
+  },
+  "pagesstopearly": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "DayPagesTests/aPageThatThrowsEndsTheWalkWithItsError()",
+      "DayPagesTests/aWalkCancelledDuringAPageStopsBeforeTheNext()",
+      "DayPagesTests/emptyDaysAreSkippedToTheNextFiledHour()",
+      "DayPagesTests/hoursAtIntsEndsArePagedWithoutOverflow()",
+      "DayPagesTests/hoursOutsideTheRangeAreNotVisited()",
+      "DayPagesTests/pagesFollowOneAnotherADayEach()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryCompactionTests/readingsMoreThanADayApartAreAllCompacted()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()"
+    ]
+  },
+  "minuteforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "OncePerMinuteTests/aHeldBackReadingDoesNotMoveTheMinute()",
+      "OncePerMinuteTests/aSecondReadingInTheSameMinuteIsHeldBack()",
+      "OncePerMinuteTests/minutesBefore1970RoundDown()",
+      "OncePerMinuteTests/theRecorderMatchesANaiveReference()",
+      "OncePerMinuteTests/timesPastAnIntOfMinutesAreClampedRatherThanTrapping()"
+    ]
+  },
+  "admitsall": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "OncePerMinuteTests/aHeldBackReadingDoesNotMoveTheMinute()",
+      "OncePerMinuteTests/aSecondReadingInTheSameMinuteIsHeldBack()",
+      "OncePerMinuteTests/minutesBefore1970RoundDown()",
+      "OncePerMinuteTests/theRecorderMatchesANaiveReference()",
+      "OncePerMinuteTests/timesPastAnIntOfMinutesAreClampedRatherThanTrapping()"
+    ]
+  },
+  "minuteasseconds": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "OncePerMinuteTests/aHeldBackReadingDoesNotMoveTheMinute()",
+      "OncePerMinuteTests/aSecondReadingInTheSameMinuteIsHeldBack()",
+      "OncePerMinuteTests/minutesBefore1970RoundDown()",
+      "OncePerMinuteTests/theRecorderMatchesANaiveReference()",
+      "OncePerMinuteTests/timesPastAnIntOfMinutesAreClampedRatherThanTrapping()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/readingsMoreThanADayApartAreAllCompacted()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "minuteroundedup": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "OncePerMinuteTests/aHeldBackReadingDoesNotMoveTheMinute()",
+      "OncePerMinuteTests/aSecondReadingInTheSameMinuteIsHeldBack()",
+      "OncePerMinuteTests/minutesBefore1970RoundDown()",
+      "OncePerMinuteTests/theFirstReadingOfTheNextMinuteIsLetThrough()",
+      "OncePerMinuteTests/timesPastAnIntOfMinutesAreClampedRatherThanTrapping()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()"
+    ]
+  },
+  "entrytimeshifted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()"
+    ]
+  },
+  "meanreadinglate": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()"
+    ]
+  },
+  "meanreadingminimum": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()"
+    ]
+  },
+  "summaryhournotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "summarykeyidentifiernotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSecondRunChangesNothing()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summaryreadkeyunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "summarydamagedaswrongkey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()"
+    ]
+  },
+  "summaryhourunauthenticated": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()"
+    ]
+  },
+  "summarymeanlost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summarymaximumasminimum": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summaryminimumopenedasmaximum": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summarycountlost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summarysourcelost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summarylocationnotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()"
+    ]
+  },
+  "summarylocationnotopened": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()"
+    ]
+  },
+  "summarystartwrong": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "keptlonger": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "boundaryhoursummedup": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "thinnednotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aSecondRunChangesNothing()",
+      "PressureHistoryCompactionTests/eachSourceKeepsItsOwnReadingOfAMinute()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "thinnednotcounted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/readingsMoreThanADayApartAreAllCompacted()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "weathersummedup": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()"
+    ]
+  },
+  "summedupnotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSecondRunChangesNothing()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "earliersummarieskept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "summarynotinserted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneReopenedUnderAnotherKeyThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneWithNoKeptKeyThrowsMissingDataKey()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "duplicatesummariesunmerged": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "everyhourrewritten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aSecondRunChangesNothing()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "compactionunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "compactionrollbackdropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()"
+    ]
+  },
+  "compactionsaveerrorasfetch": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()"
+    ]
+  },
+  "latestkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
+    ]
+  },
+  "unlocatedkeptfirst": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()"
+    ]
+  },
+  "latitudetieignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()"
+    ]
+  },
+  "longitudetieignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)"
+    ]
+  },
+  "tiebreaknotstrict": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()"
+    ]
+  },
+  "nonfinitereadingscompacted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/pressuresThatAreNotFiniteStayOutOfAnOldHoursSummaryAndAreLeftAsTheyAre()"
+    ]
+  },
+  "nonfinitesummariesmerged": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()"
+    ]
+  },
+  "nonfinitemeanunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()"
+    ]
+  },
+  "minuteignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "sourceignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/eachSourceKeepsItsOwnReadingOfAMinute()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()"
+    ]
+  },
+  "meanunweighted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "countwithoutearlier": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "minimumwithoutearlier": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "maximumwithoutearlier": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
+    ]
+  },
+  "earlierlocationignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()"
+    ]
+  },
+  "latestlocation": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()"
     ]
   },
   "plaintextunnoticed": {

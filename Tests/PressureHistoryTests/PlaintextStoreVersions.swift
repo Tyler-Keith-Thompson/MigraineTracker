@@ -42,12 +42,34 @@ enum LocationVersion {
     }
 }
 
-/// The sealed model as this version declares it, to change a sealed reading where it is kept, as
-/// someone with the store's file could.
+/// The sealed models as this version declares them, to change a sealed record where it is kept, as
+/// someone with the store's file could. A container for the store holds both
+/// (`SealedVersion.schema`); one with the readings alone is the store as it was before hourly
+/// summaries.
 enum SealedVersion {
+    /// Both sealed models, as the store opens them.
+    static var schema: Schema {
+        Schema([SealedPressureReading.self, SealedHourlyPressure.self])
+    }
+
     @Model
     final class SealedPressureReading {
         #Index<SealedPressureReading>([\.hour])
+
+        var hour: Int = 0
+        var keyIdentifier = Data()
+        var sealed = Data()
+
+        init(hour: Int, keyIdentifier: Data, sealed: Data) {
+            self.hour = hour
+            self.keyIdentifier = keyIdentifier
+            self.sealed = sealed
+        }
+    }
+
+    @Model
+    final class SealedHourlyPressure {
+        #Index<SealedHourlyPressure>([\.hour])
 
         var hour: Int = 0
         var keyIdentifier = Data()

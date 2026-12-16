@@ -231,6 +231,72 @@ struct HomeViewTests {
         }
     }
 
+    // The second reading comes 30 seconds into the first's minute, the third at the start of the
+    // next. Readings are handled in the order they come, so once the third is saved the second has
+    // been handled too.
+    @Test func onlyTheFirstReadingOfEachMinuteIsSavedToTheHistory() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let first = PressureReading(
+                    pressure: Measurement(value: 101.325, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                    source: .barometer
+                )
+                let second = PressureReading(
+                    pressure: Measurement(value: 101.2, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_350),
+                    source: .barometer
+                )
+                let third = PressureReading(
+                    pressure: Measurement(value: 100.9, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_380),
+                    source: .barometer
+                )
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let firstSaved = SingleValueSubject<Void>()
+                let thirdSaved = SingleValueSubject<Void>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+                given(historyStore)
+                    .append(.value([first])).willProduce { _ in DeferredTask { try firstSaved.send() }.eraseToAnyUnitOfWork() }
+                    .append(.value([second])).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .append(.value([third])).willProduce { _ in DeferredTask { try thirdSaved.send() }.eraseToAnyUnitOfWork() }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let sut = HomeView()
+
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    let continuation = try await started.execute()
+                    continuation.yield(first)
+                    try await firstSaved.execute()
+                    continuation.yield(second)
+                    continuation.yield(third)
+                    try await thirdSaved.execute()
+                }
+
+                verify(historyStore)
+                    .append(.value([first])).called(.once)
+                    .append(.value([second])).called(.never)
+                    .append(.value([third])).called(.once)
+                    .append(.any).called(2)
+            }
+        }
+    }
+
     @Test func aFailedSaveLeavesTheReadingOnTheScreenAndTheNextReadingStillShows() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {

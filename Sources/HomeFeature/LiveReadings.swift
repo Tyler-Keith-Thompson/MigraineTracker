@@ -9,8 +9,8 @@ import PressureHistory
 import PressureTrend
 
 /// The barometer's readings and the weather source's as the home screen shows them: the newest of
-/// each with the trend at the newest's time, each barometer reading kept in the pressure history,
-/// with roughly where it was taken, as it arrives. The weather source's go on showing after the
+/// each with the trend at the newest's time, the first barometer reading of each minute kept in the
+/// pressure history, with roughly where it was taken, as it arrives. The weather source's go on showing after the
 /// barometer's end.
 struct LiveReadings {
     private static let logger = Logger(subsystem: "HomeFeature", category: "LiveReadings")
@@ -98,14 +98,19 @@ struct LiveReadings {
             }
             var recent: RecentReadings?
             var barometerEnded: BarometerError?
+            // Every reading shows and counts toward the trend; only the first of each minute is
+            // kept in the history (charter D10).
+            var recorder = OncePerMinute()
             for await event in events {
                 switch event {
                 case .reading(let reading):
                     let current = readHistoryIfNeeded(recent?.adding(reading) ?? RecentReadings(reading), in: &group, to: continuation)
                     recent = current
                     show(Self.update(current, barometerEnded: barometerEnded))
-                    group.addTask {
-                        await Self.save(reading, locatedBy: locationService, to: historyStore)
+                    if recorder.admit(reading.timestamp) {
+                        group.addTask {
+                            await Self.save(reading, locatedBy: locationService, to: historyStore)
+                        }
                     }
                 case .stored(let readings):
                     guard let added = recent?.adding(stored: readings) ?? RecentReadings(stored: readings) else { continue }
@@ -188,9 +193,12 @@ struct LiveReadings {
         }
     }
 
-    // A failed save is logged and the screen goes on showing the reading: the person can do nothing
-    // about it, and the next reading tries again. A reading with no location (the person said no, or
-    // the device couldn't tell) is still kept, just without the place.
+    // A failed or cancelled save is logged and the screen goes on showing the reading: the person
+    // can do nothing about it. That minute is lost, since OncePerMinute has already let its first
+    // reading through and holds back the rest of the minute; the next minute's first reading is
+    // saved as usual. Losing a minute now and then is accepted under charter D10, which keeps at
+    // most one reading a minute, not one every minute. A reading with no location (the person said
+    // no, or the device couldn't tell) is still kept, just without the place.
     private static func save(
         _ reading: PressureReading,
         locatedBy locationService: LocationService,

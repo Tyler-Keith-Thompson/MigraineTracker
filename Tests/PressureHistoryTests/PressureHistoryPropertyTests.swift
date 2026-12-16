@@ -116,4 +116,236 @@ struct PressureHistoryPropertyTests {
             }
         }
     }
+
+    // Readings within three hours either side of the hour the 90 days end in, at fractional
+    // seconds, often several in one minute and from both sources, compacted at a `now` 90 days on.
+    // The reference works the result out the plain way: the earliest (then lowest) reading of each
+    // source's minute, then the barometer's in hours before the boundary hour as one summary each.
+    // A second run must change nothing. Same seeding as above.
+    @Test("Compaction keeps what a naive reference keeps, and a second run changes nothing", .tags(.randomized))
+    func compactionMatchesANaiveReference() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let now = Date(timeIntervalSince1970: 1_797_349_920)
+            let boundaryHourStart = 1_789_570_800.0
+            var readings: [PressureReading] = []
+            for _ in 0 ..< generator.integer(in: 0 ... 30) {
+                let timestamp = generator.bernoulli(0.3) && !readings.isEmpty
+                    ? readings[generator.integer(in: 0 ..< readings.count)].timestamp.addingTimeInterval(generator.uniform(in: 0 ..< 20))
+                    : Date(timeIntervalSince1970: boundaryHourStart + generator.uniform(in: -3 * 3_600 ..< 3 * 3_600))
+                readings.append(PressureReading(
+                    pressure: Measurement(value: generator.uniform(in: 95 ..< 105), unit: .kilopascals),
+                    timestamp: timestamp,
+                    source: generator.bernoulli(0.7) ? .barometer : .weather
+                ))
+            }
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+
+            var earliest: [String: PressureReading] = [:]
+            for reading in readings {
+                let key = "\(reading.source) \((reading.timestamp.timeIntervalSince1970 / 60).rounded(.down))"
+                if let kept = earliest[key],
+                   (kept.timestamp, kept.pressure.value) <= (reading.timestamp, reading.pressure.value) {
+                    continue
+                }
+                earliest[key] = reading
+            }
+            let kept = earliest.values.sorted { ($0.timestamp, $0.pressure.value) < ($1.timestamp, $1.pressure.value) }
+            let summedUp = kept.filter { $0.source == .barometer && $0.timestamp.timeIntervalSince1970 < boundaryHourStart }
+            let byHour = Dictionary(grouping: summedUp) { ($0.timestamp.timeIntervalSince1970 / 3_600).rounded(.down) }
+            let expectedSummaries = byHour.keys.sorted().map { hour in
+                let pressures = byHour[hour, default: []].map(\.pressure.value)
+                return HourlyPressure(
+                    start: Date(timeIntervalSince1970: hour * 3_600),
+                    mean: Measurement(value: pressures.reduce(0, +) / Double(pressures.count), unit: .kilopascals),
+                    minimum: Measurement(value: pressures.min() ?? 0, unit: .kilopascals),
+                    maximum: Measurement(value: pressures.max() ?? 0, unit: .kilopascals),
+                    count: pressures.count,
+                    source: .barometer,
+                    location: nil
+                )
+            }
+            let expectedReadings = kept.filter { !($0.source == .barometer && $0.timestamp.timeIntervalSince1970 < boundaryHourStart) }
+
+            await withTestContainer {
+                Container.pressureHistoryStore.useProduction()
+
+                let sut = Container.pressureHistoryStore()
+                var actual: [PressureHistoryEntry] = []
+                var second: PressureHistoryCompaction?
+                var afterSecond: [PressureHistoryEntry] = []
+                do {
+                    try await sut.append(readings).execute()
+                    _ = try await sut.compact(now: now).execute()
+                    actual = try await sut.entries(in: interval).execute()
+                    second = try await sut.compact(now: now).execute()
+                    afterSecond = try await sut.entries(in: interval).execute()
+                } catch {
+                    Issue.record(error, "seed \(seed)")
+                }
+
+                let actualReadings = actual.compactMap { entry -> PressureReading? in
+                    if case .reading(let reading) = entry { reading } else { nil }
+                }
+                let actualSummaries = actual.compactMap { entry -> HourlyPressure? in
+                    if case .hourly(let hourly) = entry { hourly } else { nil }
+                }
+                #expect(actual.map(\.timestamp) == actual.map(\.timestamp).sorted(), "seed \(seed)")
+                #expect(Set(actualReadings) == Set(expectedReadings), "seed \(seed)")
+                #expect(actualReadings.count == expectedReadings.count, "seed \(seed)")
+                #expect(actualSummaries.map(\.start) == expectedSummaries.map(\.start), "seed \(seed)")
+                for (actualSummary, expectedSummary) in zip(actualSummaries, expectedSummaries) {
+                    #expect(actualSummary.count == expectedSummary.count, "seed \(seed)")
+                    #expect(actualSummary.minimum == expectedSummary.minimum, "seed \(seed)")
+                    #expect(actualSummary.maximum == expectedSummary.maximum, "seed \(seed)")
+                    #expect(abs(actualSummary.mean.value - expectedSummary.mean.value) < 1e-9, "seed \(seed)")
+                }
+                #expect(second == .unchanged, "seed \(seed)")
+                #expect(afterSecond == actual, "seed \(seed)")
+            }
+        }
+    }
+
+    // Rounds of readings around the boundary hour, each round appended and then compacted at a
+    // `now` later than the last, so later rounds sum up more hours and their late readings merge
+    // into the summaries earlier rounds wrote. Readings share minutes, moments and pressures, some
+    // with a location, so thinning's every tie-break is reached. The reference runs the rules round
+    // by round the plain way: the readings still kept as taken are thinned to the first of each
+    // source's minute (earliest, then lowest, then located, then lowest latitude and longitude),
+    // then the barometer's in hours ended 90 days before that round's `now` are folded into the
+    // hour's summary, weighted by count, keeping the summary's location or else the earliest
+    // reading's. A last run at the last `now` must change nothing. Same seeding as above.
+    @Test("Compaction run after run keeps what a naive reference keeps, merging into earlier summaries", .tags(.randomized))
+    func repeatedCompactionMatchesANaiveReference() async {
+        // A reading of `appended`, or none when there are none, drawn with one integer draw.
+        func anyOf(_ appended: [PressureReading], using generator: inout Xoshiro256StarStar) -> PressureReading? {
+            appended.isEmpty ? nil : appended[generator.integer(in: 0 ..< appended.count)]
+        }
+        // One reading: often at the moment of, or seconds after, one already drawn, sometimes at
+        // its pressure, sometimes with a location.
+        func reading(after appended: [PressureReading], boundaryHourStart: Double, using generator: inout Xoshiro256StarStar) -> PressureReading {
+            let timestamp: Date
+            if generator.bernoulli(0.4), let other = anyOf(appended, using: &generator) {
+                timestamp = generator.bernoulli(0.5) ? other.timestamp : other.timestamp.addingTimeInterval(generator.uniform(in: 0 ..< 20))
+            } else {
+                timestamp = Date(timeIntervalSince1970: boundaryHourStart + generator.uniform(in: -4 * 3_600 ..< 4 * 3_600))
+            }
+            let shared = generator.bernoulli(0.3) ? anyOf(appended, using: &generator) : nil
+            let pressure = shared?.pressure.value ?? generator.uniform(in: 95 ..< 105)
+            let location = generator.bernoulli(0.4)
+                ? Coordinate(latitude: Double(generator.integer(in: -2 ... 2)), longitude: Double(generator.integer(in: -2 ... 2)))
+                : nil
+            return PressureReading(
+                pressure: Measurement(value: pressure, unit: .kilopascals),
+                timestamp: timestamp,
+                source: generator.bernoulli(0.8) ? .barometer : .weather,
+                location: location
+            )
+        }
+        // Whether `lhs` is the reading thinning keeps over `rhs` in their source's minute.
+        func precedes(_ lhs: PressureReading, _ rhs: PressureReading) -> Bool {
+            (lhs.timestamp, lhs.pressure.value, lhs.location == nil ? 1 : 0, lhs.location?.latitude ?? 0, lhs.location?.longitude ?? 0)
+                < (rhs.timestamp, rhs.pressure.value, rhs.location == nil ? 1 : 0, rhs.location?.latitude ?? 0, rhs.location?.longitude ?? 0)
+        }
+        // `readings` thinned to the first of each source's minute.
+        func thinned(_ readings: [PressureReading]) -> [PressureReading] {
+            var first: [String: PressureReading] = [:]
+            for reading in readings {
+                let key = "\(reading.source) \((reading.timestamp.timeIntervalSince1970 / 60).rounded(.down))"
+                if let kept = first[key], !precedes(reading, kept) { continue }
+                first[key] = reading
+            }
+            return Array(first.values)
+        }
+        // `earlier`, the hour's summary so far, with `folded` summed into it.
+        func summary(of folded: [PressureReading], hour: Double, mergedWith earlier: HourlyPressure?) -> HourlyPressure {
+            let pressures = folded.map(\.pressure.value)
+            let count = pressures.count + (earlier?.count ?? 0)
+            let total = pressures.reduce(0, +) + (earlier.map { $0.mean.value * Double($0.count) } ?? 0)
+            return HourlyPressure(
+                start: Date(timeIntervalSince1970: hour * 3_600),
+                mean: Measurement(value: total / Double(count), unit: .kilopascals),
+                minimum: Measurement(value: (pressures + (earlier.map { [$0.minimum.value] } ?? [])).min() ?? 0, unit: .kilopascals),
+                maximum: Measurement(value: (pressures + (earlier.map { [$0.maximum.value] } ?? [])).max() ?? 0, unit: .kilopascals),
+                count: count,
+                source: .barometer,
+                location: earlier?.location ?? folded.sorted { $0.timestamp < $1.timestamp }.lazy.compactMap(\.location).first
+            )
+        }
+
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let firstNow = 1_797_349_920.0
+            let boundaryHourStart = 1_789_570_800.0
+            var appended: [PressureReading] = []
+            var batches: [[PressureReading]] = []
+            var nows: [Date] = []
+            var now = firstNow
+            for _ in 0 ..< generator.integer(in: 1 ... 4) {
+                let batch = (0 ..< generator.integer(in: 0 ... 12)).reduce(into: [PressureReading]()) { batch, _ in
+                    batch.append(reading(after: appended + batch, boundaryHourStart: boundaryHourStart, using: &generator))
+                }
+                appended += batch
+                batches.append(batch)
+                nows.append(Date(timeIntervalSince1970: now))
+                now += Double(generator.integer(in: 0 ... 3)) * 3_600 + generator.uniform(in: 0 ..< 3_600)
+            }
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+
+            var expectedReadings: [PressureReading] = []
+            var expectedSummaries: [Double: HourlyPressure] = [:]
+            for (batch, roundNow) in zip(batches, nows) {
+                let kept = thinned(expectedReadings + batch)
+                let boundary = ((roundNow.timeIntervalSince1970 - 90 * 86_400) / 3_600).rounded(.down)
+                let isSummedUp = { (reading: PressureReading) in
+                    reading.source == .barometer && (reading.timestamp.timeIntervalSince1970 / 3_600).rounded(.down) < boundary
+                }
+                let byHour = Dictionary(grouping: kept.filter(isSummedUp)) { ($0.timestamp.timeIntervalSince1970 / 3_600).rounded(.down) }
+                for (hour, folded) in byHour {
+                    expectedSummaries[hour] = summary(of: folded, hour: hour, mergedWith: expectedSummaries[hour])
+                }
+                expectedReadings = kept.filter { !isSummedUp($0) }
+            }
+            let expectedSummaryList = expectedSummaries.keys.sorted().compactMap { expectedSummaries[$0] }
+
+            await withTestContainer {
+                Container.pressureHistoryStore.useProduction()
+
+                let sut = Container.pressureHistoryStore()
+                var actual: [PressureHistoryEntry] = []
+                var last: PressureHistoryCompaction?
+                do {
+                    for (batch, roundNow) in zip(batches, nows) {
+                        try await sut.append(batch).execute()
+                        _ = try await sut.compact(now: roundNow).execute()
+                    }
+                    actual = try await sut.entries(in: interval).execute()
+                    last = try await sut.compact(now: nows.last ?? Date(timeIntervalSince1970: firstNow)).execute()
+                } catch {
+                    Issue.record(error, "seed \(seed)")
+                }
+
+                let actualReadings = actual.compactMap { entry -> PressureReading? in
+                    if case .reading(let reading) = entry { reading } else { nil }
+                }
+                let actualSummaries = actual.compactMap { entry -> HourlyPressure? in
+                    if case .hourly(let hourly) = entry { hourly } else { nil }
+                }
+                .sorted { $0.start < $1.start }
+                #expect(Set(actualReadings) == Set(expectedReadings), "seed \(seed)")
+                #expect(actualReadings.count == expectedReadings.count, "seed \(seed)")
+                #expect(actualSummaries.map(\.start) == expectedSummaryList.map(\.start), "seed \(seed)")
+                for (actualSummary, expectedSummary) in zip(actualSummaries, expectedSummaryList) {
+                    #expect(actualSummary.count == expectedSummary.count, "seed \(seed)")
+                    #expect(actualSummary.minimum == expectedSummary.minimum, "seed \(seed)")
+                    #expect(actualSummary.maximum == expectedSummary.maximum, "seed \(seed)")
+                    #expect(actualSummary.location == expectedSummary.location, "seed \(seed)")
+                    #expect(abs(actualSummary.mean.value - expectedSummary.mean.value) < 1e-9, "seed \(seed)")
+                }
+                #expect(last == .unchanged, "seed \(seed)")
+            }
+        }
+    }
 }

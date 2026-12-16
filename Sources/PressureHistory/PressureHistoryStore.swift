@@ -9,10 +9,10 @@ import Mockable
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a PressureHistoryError or, once cancelled, CancellationError.
 /// Every pressure reading the app has taken, sealed and kept on the device, and read back by time
-/// range.
+/// range; the barometer's, once more than 90 days old, kept as hourly summaries.
 ///
-/// Each reading is sealed with AES-256-GCM under the data key before it reaches the store; only
-/// the hour it was taken in is kept in the clear, for range queries.
+/// Each reading and summary is sealed with AES-256-GCM under the data key before it reaches the
+/// store; only the hour it was taken in is kept in the clear, for range queries.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
@@ -30,18 +30,59 @@ public protocol PressureHistoryStore: Sendable {
     ///   it doesn't mean they weren't.
     func append(_ readings: [PressureReading]) -> any AsynchronousUnitOfWork<Void>
 
-    /// The kept readings taken within `interval`, as work that runs when it is executed.
+    /// The kept readings taken within `interval`, each hourly summary of an hour starting within
+    /// it as one reading at the hour's mean, as work that runs when it is executed.
+    ///
+    /// ``entries(in:)`` gives the same entries, with each summary's lowest, highest and count.
     ///
     /// - Parameter interval: The span of time to read; a reading taken at its start or its end
     ///   is inside it.
-    /// - Returns: Work that yields the readings oldest first, those taken at the same moment in
-    ///   no set order, and throws ``PressureHistoryError/cannotOpenStore`` when the store couldn't
-    ///   be opened, ``PressureHistoryError/missingDataKey``,
-    ///   ``PressureHistoryError/wrongDataKey``, ``PressureHistoryError/cannotUnwrapDataKey`` or
-    ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had, ``PressureHistoryError/cannotFetch`` when it couldn't be
-    ///   read, ``PressureHistoryError/damagedReading`` when a reading in the range was changed
-    ///   after it was sealed, or `CancellationError` when it was cancelled.
+    /// - Returns: Work that yields the readings oldest first, those taken at the same moment in no
+    ///   set order, and throws what ``entries(in:)`` throws.
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]>
+
+    /// The kept readings taken within `interval`, and the hourly summaries of hours that start
+    /// within it, together, as work that runs when it is executed.
+    ///
+    /// The range is read a day of hours at a time, so other calls on the store go through between
+    /// days, and a cancelled read stops at the next day. A record changed after it was sealed is
+    /// left out, and logged, rather than failing the range.
+    ///
+    /// - Parameter interval: The span of time to read; an entry at its start or its end is inside
+    ///   it.
+    /// - Returns: Work that yields the entries oldest first, a summary at its hour's start and
+    ///   those at the same moment in no set order, and throws
+    ///   ``PressureHistoryError/cannotOpenStore`` when the store couldn't be opened,
+    ///   ``PressureHistoryError/missingDataKey``, ``PressureHistoryError/wrongDataKey``,
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` or
+    ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had (a record
+    ///   in the range sealed under another key included), ``PressureHistoryError/cannotFetch``
+    ///   when it couldn't be read, or `CancellationError` when it was cancelled.
+    func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureHistoryEntry]>
+
+    /// Keeps the history within charter D10's bounds, as work that runs when it is executed: at
+    /// most one reading a minute of each source, and the barometer's readings summed up by the
+    /// hour once the hour is more than 90 days before `now`.
+    ///
+    /// Every hour's readings are thinned to the earliest of each source's minute. Then each hour
+    /// that ended 90 days or more before `now` keeps the barometer's readings as one
+    /// ``HourlyPressure``, their mean, lowest, highest and count, merged with any summary kept for
+    /// the hour already. The weather source's readings stay as they were taken. A run changes only
+    /// what breaks those rules, so running it again with the same `now` changes nothing. The
+    /// history is worked through a day of hours at a time, each day saved as it is done, so a run
+    /// cancelled or failing part way keeps the days it finished. Damaged records are left as they
+    /// are, and so are readings and summaries whose pressures aren't finite, which no summary takes
+    /// in. Of readings of one source taken at the same moment, the one kept has the lowest pressure,
+    /// then a location over none, then the lowest latitude, then the lowest longitude.
+    ///
+    /// - Parameter now: The time the 90 days count back from.
+    /// - Returns: Work that yields what the run changed, and throws
+    ///   ``PressureHistoryError/cannotOpenStore``, the data key's errors and
+    ///   ``PressureHistoryError/cannotFetch`` as ``entries(in:)`` does,
+    ///   ``PressureHistoryError/cannotSave`` when a day's changes couldn't be written, or
+    ///   `CancellationError` when it was cancelled.
+    /// - Complexity: O(*n*) for the *n* records kept.
+    func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction>
 }
 
 // SwiftData rather than SQLite (GRDB, or SQLite by hand): the history will sync through the
@@ -65,7 +106,17 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().readings(in: interval) }
+        return DeferredTask { try await handle.modelActor().entries(in: interval).map(\.reading) }
+    }
+
+    func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureHistoryEntry]> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().entries(in: interval) }
+    }
+
+    func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().compact(now: now) }
     }
 }
 
