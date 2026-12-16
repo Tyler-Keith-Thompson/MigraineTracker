@@ -4,3 +4,4 @@
 
 @_exported import BarometerService
 @_exported import PressureHistory
+@_exported import LocationService

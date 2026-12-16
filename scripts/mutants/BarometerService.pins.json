@@ -212,5 +212,11 @@
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
       "AltimeterTests/theProductionAltimeterStartedWithoutABarometerReportsUnavailable()"
     ]
+  },
+  "locationdropped": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingTests/aReadingKeepsTheLocationItWasMadeWith()",
+      "PressureReadingTests/readingsAtDifferentLocationsDiffer()"
+    ]
   }
 }

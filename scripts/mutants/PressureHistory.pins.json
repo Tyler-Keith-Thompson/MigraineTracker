@@ -239,5 +239,37 @@
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
       "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
     ]
+  },
+  "latitudenotstored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+    ]
+  },
+  "longitudenotstored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+    ]
+  },
+  "locationnotread": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+    ]
+  },
+  "latitudereadaslongitude": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryLocationTests/aReadingWithALocationComesBackWithIt()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()"
+    ]
   }
 }

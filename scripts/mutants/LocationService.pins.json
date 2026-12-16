@@ -1,0 +1,108 @@
+{
+  "statusmisreported": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/theServiceReportsTheAuthorizationTheManagerReports(status:)"
+    ]
+  },
+  "answeredaskedagain": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/aPersonWhoHasAnsweredIsNotAskedAgain(status:)"
+    ]
+  },
+  "undecidednotasked": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/anUndecidedPersonIsAskedAndTheirYesIsTheResult()",
+      "LocationServiceAuthorizationTests/anUndecidedPersonWhoSaysNoGivesDenied()",
+      "LocationServiceAuthorizationTests/cancellingTheRequestBeforeThePersonAnswersThrowsCancellationError()",
+      "LocationServiceAuthorizationTests/requestsThatEndWithoutAnAnswerGiveTheStatusThen()",
+      "LocationServiceAuthorizationTests/theFirstDecidedStatusIsTheAnswerAndLaterOnesAreIgnored()"
+    ]
+  },
+  "undecidedasanswer": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/anUndecidedPersonIsAskedAndTheirYesIsTheResult()",
+      "LocationServiceAuthorizationTests/anUndecidedPersonWhoSaysNoGivesDenied()",
+      "LocationServiceAuthorizationTests/requestsThatEndWithoutAnAnswerGiveTheStatusThen()",
+      "LocationServiceAuthorizationTests/theFirstDecidedStatusIsTheAnswerAndLaterOnesAreIgnored()"
+    ]
+  },
+  "endingstatusstale": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/requestsThatEndWithoutAnAnswerGiveTheStatusThen()"
+    ]
+  },
+  "lookingcancelledunavailable": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/cancellingTheLookupBeforeALocationArrivesThrowsCancellationError()"
+    ]
+  },
+  "permissionignored": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/withoutPermissionTheLocationThrowsNotAuthorizedWithoutAsking(status:)"
+    ]
+  },
+  "notauthorizedasunavailable": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationManagerTests/theProductionServiceThrowsNotAuthorizedWhereTheTestsRun()",
+      "LocationServiceLocationTests/withoutPermissionTheLocationThrowsNotAuthorizedWithoutAsking(status:)"
+    ]
+  },
+  "unavailableasnotauthorized": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/aRequestThatEndsWithNoLocationThrowsUnavailable()"
+    ]
+  },
+  "notcoarse": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/anAllowedPersonsLocationComesBackRoundedToTwoDecimalPlaces()",
+      "LocationServiceLocationTests/eachDegreeIsRoundedToTheNearestHundredth(degrees:expectedDegrees:)",
+      "LocationServiceLocationTests/theLatitudeAndLongitudeAreRoundedEachOnItsOwn()",
+      "LocationServicePropertyTests/locationsRoundToTheNearestHundredth()"
+    ]
+  },
+  "latitudenotrounded": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/anAllowedPersonsLocationComesBackRoundedToTwoDecimalPlaces()",
+      "LocationServiceLocationTests/eachDegreeIsRoundedToTheNearestHundredth(degrees:expectedDegrees:)",
+      "LocationServiceLocationTests/theLatitudeAndLongitudeAreRoundedEachOnItsOwn()",
+      "LocationServicePropertyTests/locationsRoundToTheNearestHundredth()"
+    ]
+  },
+  "longitudenotrounded": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/anAllowedPersonsLocationComesBackRoundedToTwoDecimalPlaces()",
+      "LocationServiceLocationTests/eachDegreeIsRoundedToTheNearestHundredth(degrees:expectedDegrees:)",
+      "LocationServiceLocationTests/theLatitudeAndLongitudeAreRoundedEachOnItsOwn()",
+      "LocationServicePropertyTests/locationsRoundToTheNearestHundredth()"
+    ]
+  },
+  "tiestoeven": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/eachDegreeIsRoundedToTheNearestHundredth(degrees:expectedDegrees:)"
+    ]
+  },
+  "truncated": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/anAllowedPersonsLocationComesBackRoundedToTwoDecimalPlaces()",
+      "LocationServiceLocationTests/eachDegreeIsRoundedToTheNearestHundredth(degrees:expectedDegrees:)",
+      "LocationServiceLocationTests/theLatitudeAndLongitudeAreRoundedEachOnItsOwn()",
+      "LocationServicePropertyTests/locationsRoundToTheNearestHundredth()"
+    ]
+  },
+  "standinallowed": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationManagerTests/theProductionServiceAskingWithTheStandInGivesRestricted()",
+      "LocationManagerTests/theStandInManagerReportsRestricted()"
+    ]
+  },
+  "standinrequestallowed": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationManagerTests/theStandInManagersRequestReportsRestrictedThenEnds()"
+    ]
+  },
+  "standinlocationunavailable": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationManagerTests/theStandInManagerFindsNoLocation()"
+    ]
+  }
+}

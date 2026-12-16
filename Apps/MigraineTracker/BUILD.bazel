@@ -1,5 +1,6 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:ios.bzl", "ios_application")
+load("//tools:python_test.bzl", "python_test")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # The app's own code: the composition root and nothing a test needs to reach.
@@ -73,4 +74,13 @@ config_setting(
     name = "device_wildcard_profile",
     constraint_values = ["@build_bazel_apple_support//constraints:device"],
     define_values = {"signing_profile": "wildcard"},
+)
+
+# The Info.plist keys the app can't work without, such as the reason Core Location shows when it
+# asks for the location.
+python_test(
+    name = "info_plist_test",
+    size = "small",
+    src = "info_plist_test.py",
+    data = ["Info.plist"],
 )

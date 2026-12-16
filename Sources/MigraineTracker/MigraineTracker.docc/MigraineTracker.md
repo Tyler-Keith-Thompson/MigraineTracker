@@ -28,3 +28,4 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 
 - ``/BarometerService``
 - ``/PressureHistory``
+- ``/LocationService``

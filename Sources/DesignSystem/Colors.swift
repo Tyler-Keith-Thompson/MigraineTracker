@@ -24,3 +24,9 @@ extension UIColor {
         )
     }
 }
+
+extension Color {
+    // White text on either shade passes WCAG AA, 6.8:1 and 4.8:1.
+    /// The fill of a screen's main action, such as a prominent button.
+    public static let actionPrimary = Color(light: 0x0B57B8, dark: 0x1F6FDB)
+}

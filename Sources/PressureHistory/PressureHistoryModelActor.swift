@@ -64,7 +64,18 @@ extension PressureReading {
         self.init(
             pressure: Measurement(value: stored.kilopascals, unit: UnitPressure.kilopascals),
             timestamp: stored.timestamp,
-            source: source
+            source: source,
+            location: Coordinate(latitude: stored.latitude, longitude: stored.longitude)
         )
+    }
+}
+
+extension Coordinate {
+    // Both or neither: the store writes the two together, so one without the other is a record no
+    // version of the app wrote, and a point with half its position is no point.
+    /// The point `latitude` and `longitude` give, or nil unless both are there.
+    fileprivate init?(latitude: Double?, longitude: Double?) {
+        guard let latitude, let longitude else { return nil }
+        self.init(latitude: latitude, longitude: longitude)
     }
 }

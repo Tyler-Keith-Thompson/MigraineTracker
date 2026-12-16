@@ -11,6 +11,7 @@ swift_library(
     deps = [
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
+        "//Sources/LocationService",
     ],
     visibility = ["//visibility:public"],
 )
@@ -23,6 +24,7 @@ docc_archive(
     deps = [
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",
+        "//Sources/LocationService:LocationServiceDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

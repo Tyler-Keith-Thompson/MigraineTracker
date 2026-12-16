@@ -32,3 +32,13 @@ private struct DisplayFont: ViewModifier {
         content.font(font)
     }
 }
+
+extension Font {
+    /// A screen's main headline, very large, scaled with Dynamic Type from the large title style.
+    public static let largeTitleBold = Font.system(.largeTitle, design: .rounded, weight: .bold)
+    /// Text to read at a glance, larger than body text, scaled with Dynamic Type from the title 2
+    /// style.
+    public static let title2Regular = Font.system(.title2)
+    /// The label of a screen's main buttons, scaled with Dynamic Type from the title 2 style.
+    public static let title2Bold = Font.system(.title2, design: .rounded, weight: .bold)
+}

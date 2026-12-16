@@ -14,6 +14,9 @@
 # test still passes: a failed save's unsaved inserts go with its context either way. Nor is the
 # thread the model actor is made on, which no test can see without a hook added for tests.
 #
+# Not planted: the guard that makes a location of both stored degrees or neither; the store writes
+# both or neither, so only a record no version wrote could reach it.
+#
 # Not planted: the logging in each catch, and PressureReading's nil for a source this version
 # doesn't know, which only a reading synced in from a later version could reach (the mutant
 # `sourcelost` below reaches it through a source this version writes wrongly).
@@ -67,4 +70,10 @@ MUTANTS = [
     Mutant("storedunconverted", M, "reading.pressure.converted(to: .kilopascals).value", "reading.pressure.value"),
     Mutant("timestampnotstored", M, "timestamp = reading.timestamp", "", mode="stmt"),
     Mutant("sourcelost", M, "reading.source.rawValue", '"unknown"'),
+    Mutant("latitudenotstored", M, "latitude = reading.location?.latitude", "latitude = nil", mode="stmt"),
+    Mutant("longitudenotstored", M, "longitude = reading.location?.longitude", "longitude = nil", mode="stmt"),
+    # The first keeps the whole location in its else branch, so the second finds `stored.latitude`
+    # once.
+    Mutant("locationnotread", A, "Coordinate(latitude: stored.latitude, longitude: stored.longitude)", "nil"),
+    Mutant("latitudereadaslongitude", A, "stored.latitude", "stored.longitude"),
 ]

@@ -10,6 +10,8 @@
 	<string>1</string>
 	<key>NSMotionUsageDescription</key>
 	<string>MigraineTracker reads the air pressure from your iPhone's barometer to track the changes that can trigger migraines.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MigraineTracker notes roughly where you are each time it reads the air pressure, so your pressure history matches the places you've been. The app still works if you say no.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

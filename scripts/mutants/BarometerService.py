@@ -58,5 +58,6 @@ MUTANTS = [
     Mutant("assignnotrecorded", C, "state = .assigned(updates)", "", mode="stmt"),
     Mutant("standinavailable", A, "false", "true"),
     Mutant("standinsilent", A, "handler(.failure(.unavailable))", "", mode="stmt"),
+    Mutant("locationdropped", "PressureReading.swift", "self.location = location", "self.location = nil", mode="stmt"),
     Mutant("devicebarometer", A, "CMAltimeter.isRelativeAltitudeAvailable()", "true"),
 ]

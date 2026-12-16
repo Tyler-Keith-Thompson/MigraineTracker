@@ -29,8 +29,10 @@ While it's open it reads the iPhone's barometer and keeps every reading in the h
 |---|---|
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
 | `PressureHistory` | Every pressure reading the app has taken, kept on the device and read back by time range |
+| `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the air pressure now, recorded into the history while it shows (iOS) |
+| `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
 
 ## Development
 

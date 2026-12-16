@@ -88,7 +88,7 @@ APPLE_ONLY_TESTS = []
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = ["BarometerServiceTests"]
+SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),
@@ -174,15 +174,17 @@ MODULES = [
     # Example
     ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("PressureHistory", "App", "Every pressure reading the app has taken, kept on the device and queried by time range.", ["BarometerService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("HomeFeature", "App", "The home screen: the air pressure now, in large type, with every reading recorded into the history while it shows.", ["BarometerService", "PressureHistory", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
+    ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
 # simulator; Package.swift, the umbrella and the docs leave them out, and a module that depends on
 # one must be one too. A test target that depends on one, or on a Bazel label (`//tools/...`), runs
 # in the simulator as an ios_unit_test, and Package.swift leaves it out as well.
-IOS_MODULES = ["DesignSystem", "HomeFeature"]
+IOS_MODULES = ["DesignSystem", "HomeFeature", "LocationPermissionFeature"]
 IOS_MINIMUM = "18.0"
 # The watchOS, tvOS and visionOS simulator tests' deployment targets (WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS, VISIONOS_SIMULATOR_TESTS): PLATFORMS' .watchOS, .tvOS and .visionOS.
@@ -287,6 +289,8 @@ TEST_TARGETS = [
     ("BarometerServiceTests", ["BarometerService", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureHistoryTests", ["PressureHistory", "BarometerService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from
