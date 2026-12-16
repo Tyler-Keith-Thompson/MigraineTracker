@@ -142,7 +142,7 @@ extension URL {
     /// every reading in its main file when this returns.
     fileprivate func write(_ readings: [PressureReading], sealedWith dataKey: DataKey) throws(PressureHistoryError) {
         let sealed = try readings.map { reading throws(PressureHistoryError) in
-            try SealedPressureReading(reading, sealedWith: dataKey)
+            try SealedRecord(SealedPressureReading(reading, sealedWith: dataKey))
         }
         do {
             try ModelContainer.opening.withLock { _ in
@@ -224,10 +224,23 @@ extension URL {
     }
 }
 
-extension SealedPressureReading {
-    /// Inserts a record holding this reading's fields into `context`, a Core Data context over this
+// A plain value rather than the model object itself: the record crosses into Core Data's own queue
+// in `performAndWait`, and a SwiftData model isn't Sendable.
+/// The stored fields of one sealed reading.
+private struct SealedRecord: Sendable {
+    let hour: Int
+    let keyIdentifier: Data
+    let sealed: Data
+
+    init(_ reading: SealedPressureReading) {
+        hour = reading.hour
+        keyIdentifier = reading.keyIdentifier
+        sealed = reading.sealed
+    }
+
+    /// Inserts a record holding these fields into `context`, a Core Data context over the sealed
     /// model's store.
-    fileprivate func insert(into context: NSManagedObjectContext) {
+    func insert(into context: NSManagedObjectContext) {
         let record = NSEntityDescription.insertNewObject(forEntityName: String(describing: SealedPressureReading.self), into: context)
         record.setValue(hour, forKey: "hour")
         record.setValue(keyIdentifier, forKey: "keyIdentifier")
