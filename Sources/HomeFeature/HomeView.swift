@@ -12,8 +12,7 @@ import UIKit
 /// The home screen: the air pressure now, in very large type and the person's unit, with the time
 /// it was read.
 ///
-/// Under the reading, a button switches the unit between inches of mercury and hectopascals, and
-/// the person's pick is kept for later launches.
+/// The unit is the one the person picked in Settings, read again each time the screen appears.
 ///
 /// While the screen shows, it reads the barometer and keeps every reading in the pressure history,
 /// with roughly where it was taken when the person has let the app use their location.
@@ -26,7 +25,8 @@ public struct HomeView: View {
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @State private var state = ViewState.waiting
-    // An input to how a reading renders rather than a state of its own.
+    // An input to how a reading renders rather than a state of its own. The preference isn't
+    // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
     // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
@@ -64,6 +64,7 @@ public struct HomeView: View {
         }
         .animation(reduceMotion ? nil : .smooth, value: state)
         .task {
+            unit = unitPreference.unit
             await showAndRecordReadings()
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -74,10 +75,7 @@ public struct HomeView: View {
         case .waiting:
             message(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
         case .reading(let reading):
-            VStack(spacing: sectionSpacing) {
-                pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-                unitSwitch
-            }
+            pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
         case .unavailable:
             message(title: "No barometer", detail: "This device can't measure the air pressure.")
         case .notAuthorized:
@@ -122,25 +120,6 @@ public struct HomeView: View {
         .accessibilityIdentifier("pressure")
     }
 
-    // Full width and in the title font, so it is easy to find and hit; the screen's one action
-    // while it shows a reading, so it takes the action fill. Until the app has a Settings screen,
-    // this is where the unit is picked.
-    private var unitSwitch: some View {
-        Button {
-            switchUnit()
-        } label: {
-            Text("Show in \(unit.other.dimension.symbol)")
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-        }
-        .accessibilityLabel("Show pressure in \(unit.other.name)")
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(Color.actionPrimary)
-    }
-
     private func figure(_ text: String) -> some View {
         Text(text)
             .displayFont()
@@ -160,11 +139,6 @@ public struct HomeView: View {
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pressure")
-    }
-
-    private func switchUnit() {
-        unit = unit.other
-        unitPreference.setUnit(unit)
     }
 
     private func openSettings() {
@@ -237,24 +211,6 @@ extension HomeView {
             case .unavailable: self = .unavailable
             case .notAuthorized: self = .notAuthorized
             }
-        }
-    }
-}
-
-extension PressureUnit {
-    /// The unit the switch under the reading changes to.
-    fileprivate var other: PressureUnit {
-        switch self {
-        case .inchesOfMercury: .hectopascals
-        case .hectopascals: .inchesOfMercury
-        }
-    }
-
-    /// The unit's name, as VoiceOver says it.
-    fileprivate var name: String {
-        switch self {
-        case .inchesOfMercury: "inches of mercury"
-        case .hectopascals: "hectopascals"
         }
     }
 }

@@ -30,3 +30,13 @@ extension Color {
     /// The fill of a screen's main action, such as a prominent button.
     public static let actionPrimary = Color(light: 0x0B57B8, dark: 0x1F6FDB)
 }
+
+extension Color {
+    // Lighter than the action fill in dark mode, where that blue as text would fall short of AA.
+    // On the selected fill it passes WCAG AA, 5.7:1 light and 6.0:1 dark, and more on the screen's
+    // own background.
+    /// The icon and text of the control that is chosen: the screen showing, the option picked.
+    public static let selectedContent = Color(light: 0x0B57B8, dark: 0x6CA8FF)
+    /// The fill behind the control that is chosen, so it stands out by more than its color.
+    public static let selectedFill = Color(light: 0xE3ECF8, dark: 0x16294A)
+}

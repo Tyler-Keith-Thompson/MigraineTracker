@@ -171,14 +171,16 @@ MODULES = [
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("HomeFeature", "App", "The home screen: the air pressure now, in large type and the person's preferred unit, with every reading recorded into the history, with roughly where it was taken, while it shows.", ["BarometerService", "PressureHistory", "LocationService", "PressureUnits", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
-    ("RootFeature", "App", "The app's first view: the location permission screen while the person hasn't been asked, then the home screen.", ["HomeFeature", "LocationPermissionFeature", "LocationService", "dependencyinjection/DependencyInjection"]),
+    ("HistoryFeature", "App", "The history screen, where the pressure and the migraines the app has recorded will show.", ["DesignSystem"]),
+    ("SettingsFeature", "App", "The settings screen: the unit every pressure shows in, picked from two large rows.", ["PressureUnits", "DesignSystem", "dependencyinjection/DependencyInjection"]),
+    ("RootFeature", "App", "The app's first view: the location permission screen while the person hasn't been asked, then the home, history and settings screens under a bar of three large buttons.", ["HomeFeature", "HistoryFeature", "SettingsFeature", "LocationPermissionFeature", "LocationService", "DesignSystem", "dependencyinjection/DependencyInjection"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
 # simulator; the umbrella and the docs leave them out, and a module that depends on one must be one
 # too. A test target that depends on one, or on a Bazel label (`//tools/...`), runs in the simulator
 # as an ios_unit_test.
-IOS_MODULES = ["DesignSystem", "HomeFeature", "LocationPermissionFeature", "RootFeature"]
+IOS_MODULES = ["DesignSystem", "HomeFeature", "HistoryFeature", "SettingsFeature", "LocationPermissionFeature", "RootFeature"]
 IOS_MINIMUM = "26.0"
 # The watchOS, tvOS and visionOS simulator tests' deployment targets (WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS, VISIONOS_SIMULATOR_TESTS): PLATFORMS' .watchOS, .tvOS and .visionOS.
@@ -283,7 +285,9 @@ TEST_TARGETS = [
     ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "LocationService", "PressureUnits", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
-    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "LocationService", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
+    ("HistoryFeatureTests", ["HistoryFeature", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("SettingsFeatureTests", ["SettingsFeature", "PressureUnits", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
+    ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "LocationService", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

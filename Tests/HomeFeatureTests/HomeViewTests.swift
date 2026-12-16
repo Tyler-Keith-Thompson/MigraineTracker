@@ -698,7 +698,6 @@ struct HomeViewTests {
                 Container.pressureUnitPreference.useProduction()
                 let expectedPressure = "29.92"
                 let expectedUnit = "inHg"
-                let expectedSwitch = "Show in hPa"
 
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -709,7 +708,6 @@ struct HomeViewTests {
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: expectedPressure)
                         _ = try view.find(text: expectedUnit)
-                        _ = try view.find(button: expectedSwitch)
                     }
                 }
             }
@@ -743,7 +741,6 @@ struct HomeViewTests {
                 let expectedPressure = "1013"
                 let expectedUnit = "hPa"
                 let expectedLabel = "Air pressure 1013 hectopascals, updated 3:42\u{202F}PM"
-                let expectedSwitch = "Show in inHg"
 
                 let sut = HomeView()
                 var actualLabel: String?
@@ -759,7 +756,6 @@ struct HomeViewTests {
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: expectedPressure)
                         _ = try view.find(text: expectedUnit)
-                        _ = try view.find(button: expectedSwitch)
                         actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
                     }
                 }
@@ -770,14 +766,30 @@ struct HomeViewTests {
         }
     }
 
-    // The real preference again: after the switch, a preference made afresh over defaults opened
-    // afresh on the same suite, as the next launch makes them, reads the person's pick.
-    @Test func switchingToHectopascalsShowsThemAndKeepsThePickForTheNextLaunch() async throws {
-        let suiteName = "HomeViewTests.switchToHectopascals.\(UUID().uuidString)"
+    // The real preference over a defaults suite of the test's own. The screen is hosted in a view
+    // that takes it away and puts the same value back, as the tab bar does when the person goes to
+    // Settings and back, and the pick changes while it is away. Back on screen, its state starts
+    // from the unit read when it was made, so only reading the preference again as it appears shows
+    // the new one. Each time it shows, the mocked barometer hands the test a fresh continuation.
+    @Test func theScreenShowsTheUnitPickedWhileItWasAwayWhenItShowsAgain() async throws {
+        final class Presence: ObservableObject {
+            @Published var isShown = true
+        }
+        struct Host: View {
+            let screen: HomeView
+            @ObservedObject var presence: Presence
+            let onDisappear: () -> Void
+
+            var body: some View {
+                if presence.isShown {
+                    screen.onDisappear(perform: onDisappear)
+                }
+            }
+        }
+        let suiteName = "HomeViewTests.pickedWhileAway.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        let reopened = try #require(UserDefaults(suiteName: suiteName))
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let reading = PressureReading(
@@ -785,12 +797,15 @@ struct HomeViewTests {
                     timestamp: Date(timeIntervalSince1970: 1_797_349_320),
                     source: .barometer
                 )
-                let started = SingleValueSubject<PressureReadings.Continuation>()
-                let saved = SingleValueSubject<Void>()
+                let (starts, start) = AsyncStream.makeStream(of: PressureReadings.Continuation.self)
+                let (saves, save) = AsyncStream.makeStream(of: Void.self)
+                let (disappearances, disappeared) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
-                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                given(barometerService).readings().willReturn(PressureReadings { start.yield($0) })
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+                given(historyStore).append(.any).willProduce { _ in
+                    DeferredTask { save.yield() }.eraseToAnyUnitOfWork()
+                }
                 let locationService = MockLocationService()
                 given(locationService).currentLocation().willProduce {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
@@ -800,158 +815,35 @@ struct HomeViewTests {
                 Container.locationService.register { locationService }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
-                let expectedPressure = "1013"
-                let expectedUnit = "hPa"
-                let expectedSwitch = "Show in inHg"
-                let expectedPick = PressureUnit.hectopascals
+                let presence = Presence()
+                var before: Bool?
+                var after: Bool?
 
                 let sut = HomeView()
-                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
-                    let continuation = try await started.execute()
-                    continuation.yield(reading)
-                    try await saved.execute()
+                let host = Host(screen: sut, presence: presence) { disappeared.yield() }
+                try await ViewHosting.host(host.environment(\.locale, Locale(identifier: "en_US"))) {
+                    var startsIterator = starts.makeAsyncIterator()
+                    var savesIterator = saves.makeAsyncIterator()
+                    var disappearancesIterator = disappearances.makeAsyncIterator()
+                    try #require(await startsIterator.next()).yield(reading)
+                    try #require(await savesIterator.next())
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "Show in hPa").tap()
+                        before = (try? view.find(text: "29.92")) != nil
                     }
+                    presence.isShown = false
+                    try #require(await disappearancesIterator.next())
+                    Container.pressureUnitPreference().setUnit(.hectopascals)
+                    presence.isShown = true
+                    try #require(await startsIterator.next()).yield(reading)
+                    try #require(await savesIterator.next())
 
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: expectedPressure)
-                        _ = try view.find(text: expectedUnit)
-                        _ = try view.find(button: expectedSwitch)
-                    }
-                }
-                Container.pressureUnitDefaults.register { reopened }
-                let actualPick = Container.pressureUnitPreference().unit
-
-                #expect(actualPick == expectedPick)
-            }
-        }
-    }
-
-    @Test func switchingTwiceGoesBackToInchesOfMercuryAndKeepsEachPick() async throws {
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let reading = PressureReading(
-                    pressure: Measurement(value: 101.325, unit: .kilopascals),
-                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-                    source: .barometer
-                )
-                let started = SingleValueSubject<PressureReadings.Continuation>()
-                let saved = SingleValueSubject<Void>()
-                let barometerService = MockBarometerService()
-                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
-                let historyStore = MockPressureHistoryStore()
-                given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
-                let locationService = MockLocationService()
-                given(locationService).currentLocation().willProduce {
-                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
-                }
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(.inchesOfMercury)
-                given(unitPreference).setUnit(.any).willReturn()
-                Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { historyStore }
-                Container.locationService.register { locationService }
-                Container.pressureUnitPreference.register { unitPreference }
-                let expectedPressure = "29.92"
-                let expectedUnit = "inHg"
-
-                let sut = HomeView()
-                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
-                    let continuation = try await started.execute()
-                    continuation.yield(reading)
-                    try await saved.execute()
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Show in hPa").tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Show in inHg").tap()
-                    }
-
-                    try await sut.inspection.inspect { view in
-                        _ = try view.find(text: expectedPressure)
-                        _ = try view.find(text: expectedUnit)
+                        after = (try? view.find(text: "1013")) != nil
                     }
                 }
 
-                verify(unitPreference)
-                    .setUnit(.value(.hectopascals)).called(.once)
-                    .setUnit(.value(.inchesOfMercury)).called(.once)
-                    .setUnit(.any).called(2)
-            }
-        }
-    }
-
-    @Test(arguments: [
-        (PressureUnit.inchesOfMercury, "Show in hPa", "Show pressure in hectopascals"),
-        (.hectopascals, "Show in inHg", "Show pressure in inches of mercury")
-    ])
-    func theUnitSwitchSaysWhichUnitItShows(unit: PressureUnit, title: String, expected: String) async throws {
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let reading = PressureReading(
-                    pressure: Measurement(value: 101.325, unit: .kilopascals),
-                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
-                    source: .barometer
-                )
-                let started = SingleValueSubject<PressureReadings.Continuation>()
-                let saved = SingleValueSubject<Void>()
-                let barometerService = MockBarometerService()
-                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
-                let historyStore = MockPressureHistoryStore()
-                given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
-                let locationService = MockLocationService()
-                given(locationService).currentLocation().willProduce {
-                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
-                }
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(unit)
-                Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { historyStore }
-                Container.locationService.register { locationService }
-                Container.pressureUnitPreference.register { unitPreference }
-
-                let sut = HomeView()
-                var actual: String?
-                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
-                    let continuation = try await started.execute()
-                    continuation.yield(reading)
-                    try await saved.execute()
-
-                    try await sut.inspection.inspect { view in
-                        actual = try view.find(button: title).accessibilityLabel().string()
-                    }
-                }
-
-                #expect(actual == expected)
-            }
-        }
-    }
-
-    @Test func theUnitSwitchShowsOnlyWithAReading() async throws {
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let started = SingleValueSubject<PressureReadings.Continuation>()
-                let barometerService = MockBarometerService()
-                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(.inchesOfMercury)
-                Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
-                Container.locationService.register { MockLocationService() }
-                Container.pressureUnitPreference.register { unitPreference }
-
-                let sut = HomeView()
-                var actual: Bool?
-                try await ViewHosting.host(sut) {
-                    _ = try await started.execute()
-
-                    try await sut.inspection.inspect { view in
-                        actual = (try? view.find(button: "Show in hPa")) != nil
-                    }
-                }
-
-                #expect(actual == false)
+                #expect(before == true)
+                #expect(after == true)
             }
         }
     }

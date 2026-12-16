@@ -25,7 +25,9 @@ swift_library(
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",
         "@swiftpkg_viewinspector//:ViewInspector",
+        "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
         "@swiftpkg_xctest_dynamic_overlay//:IssueReportingTestSupport",
+        "//tools/snapshots:BazelSnapshotTesting",
     ],
 )
 

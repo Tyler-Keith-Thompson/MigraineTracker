@@ -1,0 +1,193 @@
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import Mockable
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import PressureUnits
+@testable import SettingsFeature
+
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
+//
+// A row is found by the text it shows and read through its accessibility traits, which is how
+// VoiceOver tells the person which unit is picked.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct SettingsViewTests {
+    // The real preference, over a defaults suite of the test's own, unique to the run since defaults
+    // are shared between processes, and removed when the test ends, so what the screen shows comes
+    // from the preference's own default.
+    @Test func aPersonWhoHasNotPickedAUnitSeesInchesOfMercurySelected() async throws {
+        let suiteName = "SettingsViewTests.notPicked.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                Container.pressureUnitDefaults.register { defaults }
+                Container.pressureUnitPreference.useProduction()
+                var inchesOfMercurySelected: Bool?
+                var hectopascalsSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
+                            .accessibilityTraits().contains(.isSelected)
+                        hectopascalsSelected = try view.find(button: "Hectopascals (hPa)")
+                            .accessibilityTraits().contains(.isSelected)
+                    }
+                }
+
+                #expect(inchesOfMercurySelected == true)
+                #expect(hectopascalsSelected == false)
+            }
+        }
+    }
+
+    @Test func aPersonWhoPickedHectopascalsSeesThemSelected() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                var inchesOfMercurySelected: Bool?
+                var hectopascalsSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
+                            .accessibilityTraits().contains(.isSelected)
+                        hectopascalsSelected = try view.find(button: "Hectopascals (hPa)")
+                            .accessibilityTraits().contains(.isSelected)
+                    }
+                }
+
+                #expect(inchesOfMercurySelected == false)
+                #expect(hectopascalsSelected == true)
+                verify(unitPreference).setUnit(.any).called(.never)
+            }
+        }
+    }
+
+    // The real preference again: after the tap, a preference made afresh over defaults opened
+    // afresh on the same suite, as the next launch makes them, reads the person's pick.
+    @Test func tappingHectopascalsSelectsThemAndKeepsThePickForTheNextLaunch() async throws {
+        let suiteName = "SettingsViewTests.pickHectopascals.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let reopened = try #require(UserDefaults(suiteName: suiteName))
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                Container.pressureUnitDefaults.register { defaults }
+                Container.pressureUnitPreference.useProduction()
+                let expectedPick = PressureUnit.hectopascals
+                var inchesOfMercurySelected: Bool?
+                var hectopascalsSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Hectopascals (hPa)").tap()
+                    }
+
+                    try await sut.inspection.inspect { view in
+                        inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
+                            .accessibilityTraits().contains(.isSelected)
+                        hectopascalsSelected = try view.find(button: "Hectopascals (hPa)")
+                            .accessibilityTraits().contains(.isSelected)
+                    }
+                }
+                Container.pressureUnitDefaults.register { reopened }
+                let actualPick = Container.pressureUnitPreference().unit
+
+                #expect(inchesOfMercurySelected == false)
+                #expect(hectopascalsSelected == true)
+                #expect(actualPick == expectedPick)
+            }
+        }
+    }
+
+    @Test func tappingEachRowInTurnKeepsEachPick() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                given(unitPreference).setUnit(.any).willReturn()
+                Container.pressureUnitPreference.register { unitPreference }
+                var inchesOfMercurySelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Hectopascals (hPa)").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Inches of mercury (inHg)").tap()
+                    }
+
+                    try await sut.inspection.inspect { view in
+                        inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
+                            .accessibilityTraits().contains(.isSelected)
+                    }
+                }
+
+                #expect(inchesOfMercurySelected == true)
+                verify(unitPreference)
+                    .setUnit(.value(.hectopascals)).called(.once)
+                    .setUnit(.value(.inchesOfMercury)).called(.once)
+                    .setUnit(.any).called(2)
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("Inches of mercury (inHg)", "Inches of mercury"),
+        ("Hectopascals (hPa)", "Hectopascals")
+    ])
+    func eachRowSaysItsUnitByNameAlone(title: String, expected: String) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                var actual: String?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(button: title).accessibilityLabel().string()
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    @Test(arguments: ["Settings", "Pressure unit"])
+    func theTitleAndTheSectionAreHeaders(text: String) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                var actual: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(text: text).accessibilityTraits().contains(.isHeader)
+                    }
+                }
+
+                #expect(actual == true)
+            }
+        }
+    }
+}

@@ -108,4 +108,67 @@ struct RootViewTests {
             }
         }
     }
+
+    // Each screen is told apart by what only it shows, and the bar's button for it is the one
+    // VoiceOver calls selected.
+    @Test func theBarGoesFromHomeToHistoryToSettingsAndBackHome() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let locationService = MockLocationService()
+                given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { locationService }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let home = "Reading the air pressure"
+                let history = "Your pressure history and your migraines will show here, so you can see how the pressure changed before each one."
+                let settings = "Pressure unit"
+                let expectedSelections = ["Home", "History", "Settings", "Home"]
+                var actualScreens = [String]()
+                var actualSelections = [String]()
+
+                func visible<V>(in view: InspectableView<V>) -> String {
+                    [home, history, settings].filter { (try? view.find(text: $0)) != nil }.joined(separator: ", ")
+                }
+                func selected<V>(in view: InspectableView<V>) -> String {
+                    ["Home", "History", "Settings"].filter { title in
+                        (try? view.find(button: title).accessibilityTraits().contains(.isSelected)) == true
+                    }.joined(separator: ", ")
+                }
+
+                let sut = RootView()
+                try await ViewHosting.host(sut) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        actualScreens.append(visible(in: view))
+                        actualSelections.append(selected(in: view))
+                        try view.find(button: "History").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualScreens.append(visible(in: view))
+                        actualSelections.append(selected(in: view))
+                        try view.find(button: "Settings").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualScreens.append(visible(in: view))
+                        actualSelections.append(selected(in: view))
+                        try view.find(button: "Home").tap()
+                    }
+
+                    try await sut.inspection.inspect { view in
+                        actualScreens.append(visible(in: view))
+                        actualSelections.append(selected(in: view))
+                    }
+                }
+
+                #expect(actualScreens == [home, history, settings, home])
+                #expect(actualSelections == expectedSelections)
+            }
+        }
+    }
 }

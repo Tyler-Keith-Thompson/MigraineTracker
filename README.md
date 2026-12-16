@@ -36,8 +36,10 @@ history, with the rough area you were in if you allowed it.
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the air pressure now in the person's unit, recorded into the history with roughly where it was read (iOS) |
+| `HistoryFeature` | The history screen, `HistoryView`, where the pressure and migraines recorded will show (iOS) |
+| `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
-| `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then the home screen (iOS) |
+| `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then Home, History and Settings under a bar of three large buttons (iOS) |
 
 ## Development
 

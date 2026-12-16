@@ -4,6 +4,8 @@
 IOS_PACKAGES = [
     "Sources/DesignSystem",
     "Sources/HomeFeature",
+    "Sources/HistoryFeature",
+    "Sources/SettingsFeature",
     "Sources/LocationPermissionFeature",
     "Sources/RootFeature",
 ]
@@ -13,5 +15,7 @@ IOS_PACKAGES = [
 SIMULATOR_TEST_PACKAGES = [
     "Tests/HomeFeatureTests",
     "Tests/LocationPermissionFeatureTests",
+    "Tests/HistoryFeatureTests",
+    "Tests/SettingsFeatureTests",
     "Tests/RootFeatureTests",
 ]
