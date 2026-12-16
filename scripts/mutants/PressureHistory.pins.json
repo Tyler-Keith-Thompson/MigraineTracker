@@ -48,12 +48,10 @@
       "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
       "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
       "PressureHistoryStoreTests/aPressureInAnotherUnitIsKeptAsTheSamePressure()",
-      "PressureHistoryStoreTests/aRangeGivesBackOnlyTheReadingsInsideIt()",
       "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
       "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
       "PressureHistoryStoreTests/aReadingKeepsItsPressureTimestampAndSource()",
       "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
-      "PressureHistoryStoreTests/appendingNoReadingsKeepsNothing()",
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
       "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
@@ -221,6 +219,18 @@
       "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
       "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
       "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "madeelsewherenotread": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder()",
+      "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "rereadfailureasmissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
     ]
   },
   "hourroundedup": {
@@ -400,7 +410,6 @@
       "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
       "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
       "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
-      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
       "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
       "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",

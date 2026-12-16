@@ -5,6 +5,7 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
 import Foundation
+import MigraineLog
 import PressureHistory
 import RootFeature
 import SwiftUI
@@ -14,11 +15,16 @@ import SwiftUI
 @main
 struct MigraineTrackerApp: App {
     init() {
-        // The history outlives the app: kept in Application Support, which the person's backups
-        // include and the system never clears, unlike Caches.
-        // Runs before anything resolves the store, so keep it out of this struct's injected properties: they initialize first.
+        // The history and the migraine log outlive the app: kept in Application Support, which the
+        // system never clears, unlike Caches. Each store leaves its own files out of backups.
+        // Runs before anything resolves the stores, so keep them out of this struct's injected
+        // properties: they initialize first.
         Container.pressureHistoryStore.register {
             Container.pressureHistoryFileStore(.applicationSupportDirectory.appending(path: "PressureHistory.store"))
+        }
+        // Beside it, sealed under the same data key.
+        Container.migraineLogStore.register {
+            Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
         }
 
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API

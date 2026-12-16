@@ -14,6 +14,8 @@ swift_library(
         "//Sources/RootFeature",
         # The pressure history's file store, registered in MigraineTrackerApp.swift.
         "//Sources/PressureHistory",
+        # The migraine log's file store, registered in MigraineTrackerApp.swift.
+        "//Sources/MigraineLog",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.

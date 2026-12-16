@@ -4,6 +4,7 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import LocationService
+import MigraineLog
 import Mockable
 import PressureHistory
 import SwiftUI
@@ -33,6 +34,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "Reading the air pressure"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -75,6 +78,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expectedPressure = "29.92"
                 let expectedUnit = "inHg"
                 // The en_US short time puts a narrow no-break space before the AM/PM marker.
@@ -126,6 +131,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "Air pressure 29.92 inches of mercury, updated 3:42\u{202F}PM"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -181,6 +188,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "29.80"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -246,6 +255,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expectedFirst = "29.92"
                 let expectedSecond = "29.80"
 
@@ -306,6 +317,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "29.80"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -361,6 +374,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -388,6 +403,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "No barometer"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -420,6 +437,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = try #require(URL(string: UIApplication.openSettingsURLString))
 
                 let unitPreference = MockPressureUnitPreference()
@@ -457,6 +476,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "Open Settings to turn on Motion & Fitness"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -499,6 +520,8 @@ struct HomeViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = "29.92"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -542,6 +565,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = [
                     PressureReading(
                         pressure: Measurement(value: 101.325, unit: .kilopascals),
@@ -593,6 +618,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expected = [reading]
 
                 let unitPreference = MockPressureUnitPreference()
@@ -641,6 +668,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 let expectedPressure = "29.92"
                 let expectedLocation = BarometerService::Coordinate(latitude: 40.71, longitude: -74.01)
 
@@ -694,6 +723,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let expectedPressure = "29.92"
@@ -737,6 +768,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 Container.pressureUnitPreference.register { unitPreference }
                 let expectedPressure = "1013"
                 let expectedUnit = "hPa"
@@ -813,6 +846,8 @@ struct HomeViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogClock.register { MockWallClock() }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let presence = Presence()

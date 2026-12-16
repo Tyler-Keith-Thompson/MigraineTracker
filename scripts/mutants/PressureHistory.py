@@ -103,10 +103,11 @@ MUTANTS = [
     Mutant("backedup", F, "values.isExcludedFromBackup = true", "values.isExcludedFromBackup = false", mode="stmt"),
 
     # The data key.
-    # `throw PressureHistoryError(error)` occurs twice: making a key failed, then reading one failed.
-    Mutant("makefailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=0),
-    # The mutant before this one keeps its `old` in its else branch, so the read's is still the second.
-    Mutant("readfailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=1),
+    # `throw PressureHistoryError(error)` occurs three times: reading the key again after the other store
+    # made it failed, making a key failed, then reading one failed.
+    Mutant("makefailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=1),
+    # The mutant before this one keeps its `old` in its else branch, so the read's is still the third.
+    Mutant("readfailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=2),
     Mutant("unwrapasunavailable", K, "self = .cannotUnwrapDataKey", "self = .dataKeyUnavailable", mode="stmt"),
     # The mutant before this one writes a `self = .dataKeyUnavailable` ahead of the other cases'.
     Mutant("unavailableasunwrap", K, "self = .dataKeyUnavailable", "self = .cannotUnwrapDataKey", mode="stmt", nth=1),
@@ -114,6 +115,13 @@ MUTANTS = [
     # The two before this one write a `throw .missingDataKey` each after the guard's.
     Mutant("missingasunavailable", K, "throw .missingDataKey", "throw .dataKeyUnavailable", mode="stmt", nth=0),
     Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey()", "return DataKey()", mode="stmt"),
+    # The key the other store made between the read and the make isn't read again, so the first save
+    # fails as unavailable. `return try dataKeyStore.dataKey()` occurs first for the first read.
+    Mutant("madeelsewherenotread", K, "return try dataKeyStore.dataKey()", "throw DataKeyError.alreadyExists",
+           mode="stmt", nth=1),
+    # The mutants before this one keep every `throw PressureHistoryError(error)` in their else branches, so the
+    # read again's is still the first.
+    Mutant("rereadfailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=0),
 
     # Sealing and opening a reading.
     Mutant("hourroundedup", R, "(date.timeIntervalSince1970 / 3_600).rounded(.down)", "(date.timeIntervalSince1970 / 3_600).rounded(.up)"),

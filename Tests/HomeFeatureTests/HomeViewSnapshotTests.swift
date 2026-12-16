@@ -4,6 +4,7 @@ import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
 import LocationService
+import MigraineLog
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -31,6 +32,8 @@ struct HomeViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -90,6 +93,8 @@ struct HomeViewSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -151,6 +156,8 @@ struct HomeViewSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.hectopascals)
@@ -200,6 +207,8 @@ struct HomeViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -248,6 +257,8 @@ struct HomeViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
 
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

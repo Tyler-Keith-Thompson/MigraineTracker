@@ -3,6 +3,7 @@ import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import LocationService
+import MigraineLog
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -32,6 +33,8 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -79,6 +82,8 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -130,6 +135,8 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogClock.register { MockWallClock() }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

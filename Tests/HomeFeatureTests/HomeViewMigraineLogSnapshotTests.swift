@@ -1,0 +1,174 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import BazelSnapshotTesting
+import DependencyInjection
+import Foundation
+import LocationService
+import MigraineLog
+import Mockable
+import PressureHistory
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import ViewInspector
+@testable import HomeFeature
+
+// The words after a tap on "I have a migraine", below a reading, in light and dark, at the smallest
+// text size and the largest accessibility one. Each sets the color scheme and the text size, or the
+// image takes the simulator's own settings, and the locale and time zone, or the time takes the
+// Mac's. The save's gate opens before the screen writes the words, so the test inspects until they
+// show, for up to five seconds; see HomeViewMigraineLogTests.swift.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HomeViewMigraineLogSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewConfirmingAMigraine(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
+            Container.migraineLogClock.register { clock }
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let words = "Migraine logged at 3:44\u{202F}PM"
+
+            let sut = HomeView()
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "I have a migraine").tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewWhenAMigraineWasNotSaved(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
+            Container.migraineLogClock.register { clock }
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let words = "Your migraine wasn't saved. Tap the button to try again."
+
+            let sut = HomeView()
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "I have a migraine").tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

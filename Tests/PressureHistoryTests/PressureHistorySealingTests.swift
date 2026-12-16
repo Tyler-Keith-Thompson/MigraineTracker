@@ -322,6 +322,82 @@ struct PressureHistorySealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
+    // On the first launch the pressure history and the migraine log can both find no key and both
+    // make one; the Keychain keeps the first, so the other reads that one and seals under it.
+    @Test func aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "PressureHistory.store")
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.0, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1),
+            source: .barometer
+        )
+        let kept = DataKey()
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys)
+            .dataKey().willThrow(DataKeyError.missing)
+            .dataKey().willReturn(kept)
+            .makeDataKey().willThrow(DataKeyError.alreadyExists)
+        let reader = MockDataKeyStore()
+        given(reader).dataKey().willReturn(kept)
+        let expected = [reading]
+        var actual: [PressureReading] = []
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            try await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                try await Container.pressureHistoryFileStore(url).append([reading]).execute()
+            }
+
+            // Opened under the key the other store made, the reading comes back.
+            actual = try await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { reader }
+                return try await Container.pressureHistoryFileStore(url)
+                    .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
+                    .execute()
+            }
+        }
+
+        #expect(actual == expected)
+        verify(dataKeys).makeDataKey().called(.once)
+        verify(dataKeys).dataKey().called(2)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test func aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "PressureHistory.store")
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.0, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1),
+            source: .barometer
+        )
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys)
+            .dataKey().willThrow(DataKeyError.missing)
+            .dataKey().willThrow(DataKeyError.cannotUnwrap)
+            .makeDataKey().willThrow(DataKeyError.alreadyExists)
+        let expected = PressureHistoryError.cannotUnwrapDataKey
+        var actual: PressureHistoryError?
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                do {
+                    try await Container.pressureHistoryFileStore(url).append([reading]).execute()
+                } catch {
+                    actual = error as? PressureHistoryError
+                }
+            }
+        }
+
+        #expect(actual == expected)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
     @Test func aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")

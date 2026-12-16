@@ -23,9 +23,10 @@ Tests/<Module>Tests/             One test target per module; Performance/ holds 
 Sources/BarometerService/        The barometer: a @Mockable protocol, its _BarometerService, a Factory
 Sources/PressureUnits/           The unit pressure is shown in: a @Mockable preference over UserDefaults, and the format style every screen writes a pressure with
 Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk
+Sources/MigraineLog/             The migraines logged on the device: a @Mockable store, in memory or on disk, and the clock it dates them by
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
 Sources/LocationService/         Roughly where the person is: a @Mockable service over Core Location, a Factory
-Sources/HomeFeature/             The home screen, HomeView: the pressure now in the person's unit, recorded with its location while it shows (iOS)
+Sources/HomeFeature/             The home screen, HomeView: the pressure now in the person's unit, recorded with its location while it shows, and the button that logs a migraine (iOS)
 Sources/HistoryFeature/          The history screen, HistoryView: where the pressure and migraines recorded will show (iOS)
 Sources/SettingsFeature/         The settings screen, SettingsView: the unit every pressure shows in (iOS)
 Sources/LocationPermissionFeature/ The screen that explains why the app asks for the location, and asks (iOS)

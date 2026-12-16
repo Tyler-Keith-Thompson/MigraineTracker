@@ -18,6 +18,7 @@ swift_library(
         "//Sources/RootFeature",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
+        "//Sources/MigraineLog",
         "//Sources/LocationService",
         "//Sources/PressureUnits",
         "@swiftpkg_afluent//:Afluent",

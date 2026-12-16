@@ -1,0 +1,796 @@
+{
+  "defaultnotcached": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()"
+    ]
+  },
+  "appendeager": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "appendskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "entriesempty": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromEntries()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "filekeyephemeral": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()"
+    ]
+  },
+  "defaultondisk": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogStoreTests/aLogWithNoEntriesGivesBackNone()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anAppendCancelledBeforeItRunsThrowsCancellationErrorAndKeepsNothing()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/entriesJustOutsideTheRangeAreLeftOut()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/theDefaultLogKeepsItsEntriesInMemoryAlone()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "fileinmemory": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileProtectionTests/theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock()",
+      "MigraineLogFileProtectionTests/theStoresFilesAreLeftOutOfBackups()",
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromEntries()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()"
+    ]
+  },
+  "modelactornotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "permanentfailureforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "missingkeyforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "wrongkeyforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()"
+    ]
+  },
+  "unwrapfailureforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "transientremembered": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "directorynotprotected": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock()"
+    ]
+  },
+  "openfailureasfetch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromAppend()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromEntries()"
+    ]
+  },
+  "filesnotprotected": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()"
+    ]
+  },
+  "backupnotexcluded": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/theStoresFilesAreLeftOutOfBackups()"
+    ]
+  },
+  "recordsunnoticed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "keyidentifierunchecked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()"
+    ]
+  },
+  "weakerprotection": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileProtectionTests/theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock()"
+    ]
+  },
+  "backedup": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/theStoresFilesAreLeftOutOfBackups()"
+    ]
+  },
+  "walandshmforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileProtectionTests/theStoresFilesAreLeftOutOfBackups()"
+    ]
+  },
+  "makefailureasmissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "readfailureasmissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "unwrapasunavailable": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "unavailableasunwrap": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
+    ]
+  },
+  "missingwithentriesmakes": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "missingasunavailable": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "madekeynotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "madeelsewherenotread": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder()",
+      "MigraineLogSealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "rereadfailureasmissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
+      "MigraineLogSealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "hourroundedup": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()"
+    ]
+  },
+  "hournotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()"
+    ]
+  },
+  "keyidentifiernotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/entriesJustOutsideTheRangeAreLeftOut()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "entrykeyunchecked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+    ]
+  },
+  "damagedaswrongkey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()"
+    ]
+  },
+  "hourunauthenticated": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()"
+    ]
+  },
+  "labellengthunprefixed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()"
+    ]
+  },
+  "labelchanged": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()"
+    ]
+  },
+  "idnotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "startnotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "endnotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "severitynotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "layoutwrong": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/entriesJustOutsideTheRangeAreLeftOut()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "endflagnotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "endvaluenotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "littleendian": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "endnotopened": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "startopenedasend": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "endopenedasstart": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "severitynotopened": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "startopenedwrong": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "mildopenedasmoderate": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "severecodelost": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)"
+    ]
+  },
+  "insertdropped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()",
+      "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
+      "MigraineLogStoreTests/anEntryWithNoEndOrSeverityComesBackWithNone()",
+      "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
+      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "MigraineLogStoreTests/oneAppendedEntryComesBack()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "savedropped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogSealingTests/aNewStoreSealsUnderTheDataKeyAlreadyKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aSealedEntryMovedToAnotherHourInTheFileThrowsDamagedEntry()",
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()",
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "MigraineLogSealingTests/anEntryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndAndSeverity()",
+      "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()"
+    ]
+  },
+  "rollbackdropped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()"
+    ]
+  },
+  "saveerrorasfetch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()"
+    ]
+  },
+  "fetcherrorassave": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/aStoreThatCannotBeReadThrowsCannotFetch()"
+    ]
+  },
+  "firsthourlate": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+    ]
+  },
+  "startexclusive": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()"
+    ]
+  },
+  "startignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEntryThatStartedBeforeTheRangeAndEndedInsideItIsLeftOut()",
+      "MigraineLogStoreTests/entriesJustOutsideTheRangeAreLeftOut()"
+    ]
+  },
+  "endexclusive": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
+      "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "MigraineLogStoreTests/anEntryAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()"
+    ]
+  },
+  "endignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
+      "MigraineLogStoreTests/entriesJustOutsideTheRangeAreLeftOut()"
+    ]
+  },
+  "unsorted": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
+      "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()"
+    ]
+  },
+  "clockstopped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "WallClockTests/theMigraineLogClockMovesOnBetweenReadings()",
+      "WallClockTests/theMigraineLogClockReadsThePhonesTimeNow()"
+    ]
+  }
+}

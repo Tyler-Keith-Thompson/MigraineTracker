@@ -1,0 +1,88 @@
+import Afluent
+import DependencyInjection
+import Foundation
+import Mockable
+
+// The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
+// throws is always a MigraineLogError or, once cancelled, CancellationError.
+/// Every migraine the person has logged, sealed and kept on the device, and read back by time
+/// range.
+///
+/// Each entry is sealed with AES-256-GCM under the data key before it reaches the store; only the
+/// hour it started in is kept in the clear, for range queries.
+@Mockable
+public protocol MigraineLogStore: Sendable {
+    /// Keeps `entry`, as work that runs when it is executed.
+    ///
+    /// Every entry is kept, one already kept included: the log holds it twice.
+    ///
+    /// - Parameter entry: The migraine to keep.
+    /// - Returns: Work that keeps the entry, and throws ``MigraineLogError/cannotOpenStore`` when
+    ///   the store couldn't be opened, ``MigraineLogError/missingDataKey``,
+    ///   ``MigraineLogError/wrongDataKey``, ``MigraineLogError/cannotUnwrapDataKey`` or
+    ///   ``MigraineLogError/dataKeyUnavailable`` when its data key couldn't be had,
+    ///   ``MigraineLogError/cannotSave`` when it couldn't be written, or `CancellationError` when it
+    ///   was cancelled. A `CancellationError` can arrive after the entry was kept, so it doesn't
+    ///   mean it wasn't.
+    func append(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
+
+    /// The kept entries that started within `interval`, as work that runs when it is executed.
+    ///
+    /// - Parameter interval: The span of time to read; an entry that started at its start or its
+    ///   end is inside it.
+    /// - Returns: Work that yields the entries earliest first, those that started at the same
+    ///   moment in no set order, and throws ``MigraineLogError/cannotOpenStore`` when the store
+    ///   couldn't be opened, ``MigraineLogError/missingDataKey``, ``MigraineLogError/wrongDataKey``,
+    ///   ``MigraineLogError/cannotUnwrapDataKey`` or ``MigraineLogError/dataKeyUnavailable`` when
+    ///   its data key couldn't be had, ``MigraineLogError/cannotFetch`` when it couldn't be read,
+    ///   ``MigraineLogError/damagedEntry`` when an entry in the range was changed after it was
+    ///   sealed, or `CancellationError` when it was cancelled.
+    func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]>
+}
+
+// SwiftData, as for the pressure history, so the log syncs through the CloudKit private database
+// (MT-20) with no sync code of the app's own.
+struct _MigraineLogStore: MigraineLogStore {
+    private let handle: MigraineLogModelActorHandle
+
+    /// A store kept in `storage`, its entries sealed under the key `dataKeys` gives; nothing is
+    /// opened until the first call.
+    init(_ storage: MigraineLogStorage, dataKeys: some MigraineLogDataKeySource) {
+        handle = MigraineLogModelActorHandle(storage, dataKeys: dataKeys)
+    }
+
+    func append(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().append(entry) }
+    }
+
+    func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().entries(in: interval) }
+    }
+}
+
+extension Container {
+    // Cached: the store holds its ModelContainer, and a second one over the same entries would be a
+    // second store that the first one's entries never reach.
+    /// The migraine log every screen resolves: kept in memory, under a key made with it, unless the
+    /// app registers the file store in its place.
+    public static let migraineLogStore = Factory(scope: .cached) {
+        _MigraineLogStore(.inMemory, dataKeys: EphemeralDataKey()) as MigraineLogStore
+    }
+
+    // Cached for each URL: one ModelContainer per file is enough, and a second would open its own
+    // SQLite connection over the same file. The cache is keyed by the URL value, so two spellings
+    // of one file's URL get a store each.
+    /// The migraine log kept in the file at a URL, which the app registers as
+    /// ``migraineLogStore``; every resolution with the same URL gets the same store.
+    ///
+    /// Its entries are sealed under the data key ``/EnvelopeEncryption/DataKeyStore`` keeps
+    /// (`Container.dataKeyStore`), the one the pressure history is sealed under, made the first
+    /// time when none is kept and the store holds no sealed entries. The file, and the directories
+    /// above it, are made when they don't exist, the store's directory and files are protected
+    /// until the device's first unlock, and the files are left out of backups.
+    public static let migraineLogFileStore = Factory(scope: .cached) { (url: URL) in
+        _MigraineLogStore(.file(url), dataKeys: KeychainDataKey()) as MigraineLogStore
+    }
+}

@@ -39,6 +39,14 @@ struct KeychainDataKey: PressureHistoryDataKeySource {
             guard !sealedReadingsExist else { throw .missingDataKey }
             do throws(DataKeyError) {
                 return try dataKeyStore.makeDataKey()
+            } catch .alreadyExists {
+                // The other store made it between the read above and this call, as both can on the
+                // first launch: it is the one key, so read it rather than fail the first save.
+                do throws(DataKeyError) {
+                    return try dataKeyStore.dataKey()
+                } catch {
+                    throw PressureHistoryError(error)
+                }
             } catch {
                 throw PressureHistoryError(error)
             }
