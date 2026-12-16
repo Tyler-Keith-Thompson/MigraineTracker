@@ -1,0 +1,168 @@
+{
+  "anysource": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/readingsFromTheOtherSourceDoNotCount()"
+    ]
+  },
+  "damagedcount": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aDamagedPressureDoesNotCountAndTheNextReadingInItsHourDoes(_:)"
+    ]
+  },
+  "zerocounts": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aDamagedPressureDoesNotCountAndTheNextReadingInItsHourDoes(_:)"
+    ]
+  },
+  "ceilingclosed": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aDamagedPressureDoesNotCountAndTheNextReadingInItsHourDoes(_:)"
+    ]
+  },
+  "nothinning": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "barometerbyhour": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()"
+    ]
+  },
+  "weatherbyminute": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "stretchrounded": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "latestkept": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/ofReadingsTakenAtTheSameMomentTheLowerPressureCounts()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "tiehigher": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/ofReadingsTakenAtTheSameMomentTheLowerPressureCounts()"
+    ]
+  },
+  "unrounded": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/oneReadingMakesOneBucketOfOne()"
+    ]
+  },
+  "inhgwidth": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aPressureInHectopascalsIsBinnedByWhatItReadsInInchesOfMercury()",
+      "PressureHistogramTests/inInchesOfMercuryBucketsAre3HundredthsWideAndAPressureOnABoundStartsItsBucket()"
+    ]
+  },
+  "inhgsteps": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aPressureInHectopascalsIsBinnedByWhatItReadsInInchesOfMercury()",
+      "PressureHistogramTests/inInchesOfMercuryBucketsAre3HundredthsWideAndAPressureOnABoundStartsItsBucket()"
+    ]
+  },
+  "hpawidth": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/emptyBucketsBetweenTheLowestAndTheHighestPressureAreIncludedWithACountOfZero()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/ofReadingsTakenAtTheSameMomentTheLowerPressureCounts()",
+      "PressureHistogramTests/oneReadingMakesOneBucketOfOne()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()",
+      "PressureHistogramTests/readingsFromTheOtherSourceDoNotCount()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()",
+      "PressureHistogramTests/theMostCommonBucketIsTheOneWithTheHighestCount()"
+    ]
+  },
+  "hpasteps": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/emptyBucketsBetweenTheLowestAndTheHighestPressureAreIncludedWithACountOfZero()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/oneReadingMakesOneBucketOfOne()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()"
+    ]
+  },
+  "upperbound": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/aPressureInHectopascalsIsBinnedByWhatItReadsInInchesOfMercury()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/inInchesOfMercuryBucketsAre3HundredthsWideAndAPressureOnABoundStartsItsBucket()",
+      "PressureHistogramTests/oneReadingMakesOneBucketOfOne()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()"
+    ]
+  },
+  "gapsfilled": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/emptyBucketsBetweenTheLowestAndTheHighestPressureAreIncludedWithACountOfZero()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "lowestishighest": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/emptyBucketsBetweenTheLowestAndTheHighestPressureAreIncludedWithACountOfZero()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/inInchesOfMercuryBucketsAre3HundredthsWideAndAPressureOnABoundStartsItsBucket()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()"
+    ]
+  },
+  "countonce": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/barometerReadingsCountOncePerMinute()",
+      "PressureHistogramTests/hourlyWeatherReadingsAreCountedInOneHectopascalBucketsByTheirRoundedPressure()",
+      "PressureHistogramTests/inInchesOfMercuryBucketsAre3HundredthsWideAndAPressureOnABoundStartsItsBucket()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()",
+      "PressureHistogramTests/theMostCommonBucketIsTheOneWithTheHighestCount()"
+    ]
+  },
+  "rangefromhighest": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/onlyTheEarliestWeatherReadingInEachHourCounts()"
+    ]
+  },
+  "highesttie": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()"
+    ]
+  },
+  "leastcommon": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramPropertyTests/anyReadingsMatchTheReference()",
+      "PressureHistogramTests/theMostCommonBucketIsTheLowestOfThoseTied()",
+      "PressureHistogramTests/theMostCommonBucketIsTheOneWithTheHighestCount()"
+    ]
+  }
+}

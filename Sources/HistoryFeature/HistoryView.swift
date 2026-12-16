@@ -1,13 +1,27 @@
 import Afluent
+import BarometerService
 import DependencyInjection
 import DesignSystem
 import MigraineLog
 import os
+import PressureHistogramModule
+import PressureHistory
+import PressureUnits
 import SwiftUI
 
-/// The history screen: every migraine the person has logged, newest first.
+/// The history screen: how often the air pressure stood at each level over a period the person
+/// picks, and every migraine the person has logged, newest first.
 ///
-/// Each migraine shows the day and the time it started in large text, over a full-width "Delete"
+/// Four large buttons at the top pick the period: the past day, week or month, or all of the
+/// history, a week to start with. Under them, two histograms, each with its own title and axes and
+/// never sharing one: the weather source's sea-level pressure, counted in hours, and the phone
+/// barometer's pressure where the phone was, counted in minutes, from the readings it took while
+/// the app was open. Pressures are in the person's unit, read again each time the screen appears.
+/// A chart with no readings in the period says so instead; when the history can't be read, one
+/// sentence says so in place of both. Each chart is one element to VoiceOver, which reads its name,
+/// its period, its range of pressures and the one it stood at most often.
+///
+/// Under the charts, each migraine shows the day and the time it started in large text, over a full-width "Delete"
 /// button. The button asks "Delete this migraine?" before it deletes anything; once the person
 /// confirms, the migraine is removed from the log and the list is read again. A deletion the person
 /// confirmed runs to the end even when they leave the screen meanwhile.
@@ -18,7 +32,15 @@ public struct HistoryView: View {
     nonisolated private static let logger = Logger(subsystem: "HistoryFeature", category: "HistoryView")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
+    @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @State private var state = ViewState.loading
+    // Apart from `state`: the charts and the list are read from two stores, either of which can
+    // fail while the other shows, so one enum of both would need a case for every pair.
+    @State private var pressure = PressureState.loading
+    // An input to what the charts read rather than a state of their own; a week to start with, which
+    // shows the weather's swings without a month's crowd of bars.
+    @State private var period = HistoryPeriod.week
     // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
     // both would need a case for every pair.
     @State private var deletion = Deletion.idle
@@ -43,7 +65,8 @@ public struct HistoryView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the migraine log and its clock from the current container.
+    /// The screen, resolving the migraine log and its clock, the pressure history and the pressure
+    /// unit preference from the current container.
     public init() { }
 
     public var body: some View {
@@ -51,6 +74,14 @@ public struct HistoryView: View {
             VStack(alignment: .leading, spacing: sectionSpacing) {
                 Text("History")
                     .font(.largeTitleBold)
+                    .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                HistoryPeriodPicker(selection: $period)
+                pressureCharts
+                // The list's own header, which VoiceOver goes to after a deletion, so it lands by the
+                // list rather than back above the charts.
+                Text("Migraines")
+                    .font(.titleBold)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($focus, equals: .header)
@@ -83,6 +114,9 @@ public struct HistoryView: View {
         .task {
             await load()
         }
+        .task(id: period) {
+            await loadPressure(over: period)
+        }
         // Started by the confirmation through the state, so a second tap while it runs finds the
         // buttons off. The removal itself runs apart from this task (`remove`).
         .task(id: deletion) {
@@ -106,6 +140,19 @@ public struct HistoryView: View {
             }
         case .failed:
             sentence("Your migraines can't be shown right now. Try again later.")
+        }
+    }
+
+    @ViewBuilder private var pressureCharts: some View {
+        switch pressure {
+        case .loading:
+            // The history is read in a moment; nothing to show meanwhile.
+            EmptyView()
+        case .loaded(let histograms):
+            PressureHistogramPanel(histogram: histograms.weather, period: histograms.period)
+            PressureHistogramPanel(histogram: histograms.barometer, period: histograms.period)
+        case .failed:
+            sentence("The pressure history can't be shown right now. Try again later.")
         }
     }
 
@@ -218,6 +265,47 @@ public struct HistoryView: View {
         state = newState
     }
 
+    // Up to now by the log's clock, which the migraines are dated by too. The charts keep showing the
+    // last period's until the new one's are ready.
+    /// Reads the readings of `period` from the history and charts them in the person's unit.
+    private func loadPressure(over period: HistoryPeriod) async {
+        let unit = unitPreference.unit
+        let interval = period.interval(endingAt: clock.now, in: calendar)
+        let newState: PressureState
+        do {
+            let readings = try await historyStore.readings(in: interval).execute()
+            newState = .loaded(await Self.histograms(of: readings, over: period, in: unit))
+        } catch is CancellationError {
+            return
+        } catch let error as PressureHistoryError {
+            // Payload-free, so it names the failure and carries nothing the phone recorded.
+            Self.logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .public)")
+            newState = .failed
+        } catch {
+            // The store throws nothing else, but an error of unknown shape could carry a value.
+            Self.logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .private)")
+            newState = .failed
+        }
+        guard !Task.isCancelled else { return }
+        pressure = newState
+    }
+
+    // Off the main actor: a month of the barometer's readings, many a minute while the app was
+    // open, is too many to count between frames.
+    /// The weather's and the barometer's histograms of `readings`, in `unit`.
+    @concurrent
+    nonisolated private static func histograms(
+        of readings: [PressureReading],
+        over period: HistoryPeriod,
+        in unit: PressureUnit
+    ) async -> PressureHistograms {
+        PressureHistograms(
+            period: period,
+            weather: PressureHistogram(readings: readings, source: .weather, unit: unit),
+            barometer: PressureHistogram(readings: readings, source: .barometer, unit: unit)
+        )
+    }
+
     // The list is read again before the deletion's state changes, which would cancel this task.
     /// Runs the deletion the person confirmed, then reads the list again.
     private func advance(from deletion: Deletion) async {
@@ -298,7 +386,7 @@ extension HistoryView {
 extension HistoryView {
     /// What VoiceOver's focus returns to when the dialog closes.
     private enum Focus: Hashable {
-        /// The screen's header.
+        /// The header of the list of migraines.
         case header
         /// The Delete button of the migraine with this identifier.
         case deleteButton(MigraineEntry.ID)

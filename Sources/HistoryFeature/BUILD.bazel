@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The history screen: every migraine logged, newest first, each with a large button that deletes it.
+# The history screen: histograms of the weather source's sea-level pressure and the phone barometer's pressure over the past day, week, month or all of the history, picked with large buttons, and every migraine logged, newest first, each with a large button that deletes it.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -11,6 +11,10 @@ swift_library(
     module_name = "HistoryFeature",
     deps = [
         "//Sources/MigraineLog",
+        "//Sources/PressureHistory",
+        "//Sources/PressureHistogramModule",
+        "//Sources/PressureUnits",
+        "//Sources/BarometerService",
         "//Sources/DesignSystem",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

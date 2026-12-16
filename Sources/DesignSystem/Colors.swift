@@ -50,3 +50,10 @@ extension Color {
     /// The text and outline of an action that deletes something the person recorded.
     public static let actionDestructive = Color(light: 0xB3261E, dark: 0xFF8A80)
 }
+
+extension Color {
+    // The selected content's shades: as a graphic on the screen's background they pass WCAG's 3:1
+    // for non-text contrast, 6.8:1 light and 8.7:1 dark.
+    /// The bars of a chart.
+    public static let chartBar = Color(light: 0x0B57B8, dark: 0x6CA8FF)
+}

@@ -131,7 +131,9 @@ struct RootViewTests {
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
                 Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.useProduction()
                 let clock = MockWallClock()

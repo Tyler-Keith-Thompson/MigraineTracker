@@ -5,6 +5,8 @@ import DependencyInjection
 import Foundation
 import MigraineLog
 import Mockable
+import PressureHistory
+import PressureUnits
 import SwiftUI
 import Testing
 import ViewInspector
@@ -15,7 +17,8 @@ import ViewInspector
 // QueueExecutor, so it stays.
 //
 // The log is the real one, kept in memory, wherever the test can arrange what it holds by appending;
-// a mock where a read or a removal must fail. The wall clock is a mock the test sets, as the screen
+// a mock where a read or a removal must fail. The pressure history is the real one too, empty unless
+// a test charts it, and the unit a mock. The wall clock is a mock the test sets, as the screen
 // reads up to its time. The list is read after the screen appears, and again after a deletion, so the
 // test inspects until what it waits for shows (`wait(until:timeout:)`, which fails after five
 // seconds rather than spinning until the suite's time limit). Each Delete button is found by its
@@ -31,6 +34,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 for start in starts {
                     try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: start))).execute()
                 }
@@ -54,7 +61,9 @@ struct HistoryViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actual = try view.findAll(ViewType.Button.self).map { try $0.accessibilityLabel().string() }
+                        actual = try view
+                            .findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
+                            .map { try $0.accessibilityLabel().string() }
                     }
                 }
 
@@ -70,6 +79,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let expectedDay = "Tuesday, December 15, 2026"
                 let expectedTime = "3:42\u{202F}PM"
@@ -109,6 +122,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_321))).execute()
                 let expected = 1
@@ -123,7 +140,7 @@ struct HistoryViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actual = view.findAll(ViewType.Button.self).count
+                        actual = view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" }).count
                     }
                 }
 
@@ -139,6 +156,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 var actualButtons: Int?
 
@@ -151,7 +172,7 @@ struct HistoryViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualButtons = view.findAll(ViewType.Button.self).count
+                        actualButtons = view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" }).count
                     }
                 }
 
@@ -172,6 +193,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 let expected = "Your migraines can't be shown right now. Try again later."
 
                 let sut = HistoryView()
@@ -198,6 +223,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 try await Container.migraineLogStore().append(kept).execute()
                 try await Container.migraineLogStore().append(deleted).execute()
                 let deleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
@@ -232,7 +261,9 @@ struct HistoryViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualLabels = try view.findAll(ViewType.Button.self).map { try $0.accessibilityLabel().string() }
+                        actualLabels = try view
+                            .findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
+                            .map { try $0.accessibilityLabel().string() }
                     }
                 }
                 let actualEntries = try await Container.migraineLogStore()
@@ -254,6 +285,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 try await Container.migraineLogStore().append(entry).execute()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
 
@@ -288,6 +323,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 try await Container.migraineLogStore().append(entry).execute()
                 let expectedEntries = [entry]
                 var actualDialogAfter: Bool?
@@ -336,6 +375,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 let expected = "That migraine wasn't deleted. Try again."
                 var actualButton: Bool?
 
@@ -406,6 +449,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -452,6 +499,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 var actualFailure: Bool?
 
@@ -490,6 +541,10 @@ struct HistoryViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
                 Container.migraineLogClock.register { clock }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
                 var actual: AccessibilityTraits?
 
                 let sut = HistoryView()

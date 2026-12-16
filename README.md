@@ -28,8 +28,10 @@ mercury unless you pick hectopascals in Settings, and the app
 remembers your pick. While it's open it reads the iPhone's barometer and keeps every reading in the
 history, with the rough area you were in if you allowed it. A large "I have a migraine" button at
 the bottom of the screen logs a migraine that starts now, and the screen says what time it was
-logged, with an Undo button for ten seconds in case you tapped by mistake. History lists every
-migraine you've logged, newest first, each with a Delete button.
+logged, with an Undo button for ten seconds in case you tapped by mistake. History charts how often
+the pressure stood at each level over the past day, week or month, or all of the history, in two
+separate histograms: the weather's sea-level pressure and your iPhone barometer's. Under them it
+lists every migraine you've logged, newest first, each with a Delete button.
 
 The history also keeps the weather's hourly sea-level pressure for your area, from
 [Open-Meteo](https://open-meteo.com). The first time the app has your location it fetches the last
@@ -44,6 +46,7 @@ kilometer (two decimal places) and the dates wanted, over TLS 1.3. Nothing else 
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
 | `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and how every screen writes a pressure or a change in it |
 | `PressureTrend` | Whether the air pressure is rising, steady or falling, from its change over the last three and twenty-four hours, as `PressureTendency` |
+| `PressureHistogramModule` | How often the pressure stood in each range, from one source's readings: hourly for the weather, by the minute for the barometer, as `PressureHistogram` |
 | `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
@@ -52,7 +55,7 @@ kilometer (two decimal places) and the dates wanted, over TLS 1.3. Nothing else 
 | `HistoryBackfill` | Fills the history's missing hours from the weather source: 90 days back the first time, then when the app opens, every 15 minutes while it's open, and in background refresh |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), each barometer reading recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, and the button that logs a migraine, with Undo for ten seconds after (iOS) |
-| `HistoryFeature` | The history screen, `HistoryView`: every migraine logged, newest first, each with a button that deletes it (iOS) |
+| `HistoryFeature` | The history screen, `HistoryView`: histograms of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, and every migraine logged, newest first, each with a button that deletes it (iOS) |
 | `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
 | `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then Home, History and Settings under a bar of three large buttons (iOS) |

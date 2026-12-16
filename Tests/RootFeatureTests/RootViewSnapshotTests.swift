@@ -19,7 +19,7 @@ import ViewInspector
 // The bar under each of its three screens, in light and dark, at the smallest text size and the
 // largest accessibility one. Each sets the color scheme and the text size, or the image takes the
 // simulator's own settings. The home screen is drawn waiting for its first reading, so no time
-// shows, and the history screen while it reads the log. A person who has answered the location
+// shows, and the history screen while it reads the log and the pressure history. A person who has answered the location
 // question goes straight to the home screen; the test then taps the screen's button and waits until
 // that screen shows.
 @MainActor
@@ -85,12 +85,20 @@ struct RootViewSnapshotTests {
             let locationService = MockLocationService()
             given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
             Container.barometerService.register { barometerService }
-            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
-            // The history screen reads the log as it appears and is held there, so it is drawn the
-            // same every time: its own tests draw what it shows once the log is read.
+            // The history screen reads the log and the pressure history as it appears and is held
+            // at both, so it is drawn the same every time: its own tests draw what it shows once they
+            // are read.
             let asked = SingleValueSubject<Void>()
             let never = SingleValueSubject<Void>()
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in
+                DeferredTask {
+                    try await never.execute()
+                    return [PressureReading]()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.pressureHistoryStore.register { historyStore }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in
                 DeferredTask {

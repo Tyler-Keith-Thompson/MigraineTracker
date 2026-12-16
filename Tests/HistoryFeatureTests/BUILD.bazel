@@ -17,6 +17,9 @@ swift_library(
     deps = [
         "//Sources/HistoryFeature",
         "//Sources/MigraineLog",
+        "//Sources/PressureHistory",
+        "//Sources/PressureUnits",
+        "//Sources/BarometerService",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

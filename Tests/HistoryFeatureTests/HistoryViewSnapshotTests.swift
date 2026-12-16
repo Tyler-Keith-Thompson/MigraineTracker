@@ -1,10 +1,13 @@
 import Afluent
 import AfluentTesting
+import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
 import MigraineLog
 import Mockable
+import PressureHistory
+import PressureUnits
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -13,11 +16,12 @@ import ViewInspector
 @testable import HistoryFeature
 
 // Light and dark, at the smallest text size and the largest accessibility one. Each sets the color
-// scheme and the text size, or the image takes the simulator's own settings, and the locale and time
-// zone, or the dates take the Mac's. The mocked log opens a gate when the screen reads it, which
-// shows the screen is up and listening for inspections, whose notices it would otherwise miss; the
-// list is written after the read returns, so the test then inspects until it shows, for up to five
-// seconds.
+// scheme and the text size, or the image takes the simulator's own settings, and the locale, time
+// zone and calendar, or the dates take the Mac's. The mocked log opens a gate when the screen reads
+// it, which shows the screen is up and listening for inspections, whose notices it would otherwise
+// miss; the list and the charts are written after their reads return, so the test then inspects
+// until they show, for up to five seconds. The window is as tall as the screen's content at its text
+// size, so the image holds all of what scrolls: the charts and the list under them.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewSnapshotTests {
@@ -35,9 +39,40 @@ struct HistoryViewSnapshotTests {
                     return entries
                 }.eraseToAnyUnitOfWork()
             }
+            // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
+            // day's ripple on it, and two hours of the barometer's, a minute apart, lower and steadier.
+            let now = Date(timeIntervalSince1970: 1_797_349_920)
+            let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
+                let swing: Double = 9 * sin(Double(hour) / 18)
+                let ripple: Double = 2 * sin(Double(hour) / 4)
+                return PressureReading(
+                    pressure: Measurement(value: 1_013 + swing + ripple, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                    source: .weather
+                )
+            }
+            let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
+                let swing: Double = 1.5 * sin(Double(minute) / 15)
+                return PressureReading(
+                    pressure: Measurement(value: 1_001 + swing, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                    source: .barometer
+                )
+            }
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { interval in
+                DeferredTask { (weather + barometer).filter { interval.contains($0.timestamp) } }.eraseToAnyUnitOfWork()
+            }
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
             Container.migraineLogClock.register { clock }
+            Container.pressureHistoryStore.register { historyStore }
+            Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_700
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -45,26 +80,30 @@ struct HistoryViewSnapshotTests {
             let controller = UIHostingController(
                 rootView: sut
                     .environment(\.locale, Locale(identifier: "en_US"))
-                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
                     .transaction { $0.disablesAnimations = true }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
             try await asked.execute()
             try await wait(
-                until: (try? await inspection.inspect { view in _ = try view.find(text: newest) }) != nil,
+                until: (try? await inspection.inspect { view in
+                    _ = try view.find(text: newest)
+                    _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                }) != nil,
                 timeout: .seconds(5)
             )
 
             assertBazelSnapshot(
                 of: controller,
                 as: .image(
-                    on: .iPhone13,
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
                     perceptualPrecision: 0.98,
                     traits: UITraitCollection { traits in
                         traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
@@ -89,9 +128,14 @@ struct HistoryViewSnapshotTests {
                     return [MigraineEntry]()
                 }.eraseToAnyUnitOfWork()
             }
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.migraineLogStore.register { migraineLog }
             Container.migraineLogClock.register { clock }
+            Container.pressureHistoryStore.useProduction()
+            Container.pressureUnitPreference.register { unitPreference }
             let words = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_600 : 844
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -100,20 +144,23 @@ struct HistoryViewSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
             try await asked.execute()
             try await wait(
-                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                until: (try? await inspection.inspect { view in
+                    _ = try view.find(text: words)
+                    _ = try view.find(text: "No weather data for this period yet.")
+                }) != nil,
                 timeout: .seconds(5)
             )
 
             assertBazelSnapshot(
                 of: controller,
                 as: .image(
-                    on: .iPhone13,
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
                     perceptualPrecision: 0.98,
                     traits: UITraitCollection { traits in
                         traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)

@@ -29,6 +29,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/BarometerService``
 - ``/PressureUnits``
 - ``/PressureTrend``
+- ``/PressureHistogramModule``
 - ``/EnvelopeEncryption``
 - ``/PressureHistory``
 - ``/MigraineLog``

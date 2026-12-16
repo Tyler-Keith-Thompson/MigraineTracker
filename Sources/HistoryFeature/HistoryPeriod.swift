@@ -1,0 +1,61 @@
+import Foundation
+
+/// How far back the history screen's pressure charts reach: the past day, week or month, or the
+/// whole history.
+enum HistoryPeriod: CaseIterable, Hashable {
+    /// The past day, from this time yesterday.
+    case day
+    /// The past week, from this time seven days ago.
+    case week
+    /// The past month, from this date and time a month ago.
+    case month
+    /// Everything the history holds.
+    case all
+
+    /// The period's name, as its button writes it: "Day", "Week", "Month", "All".
+    var title: String {
+        switch self {
+        case .day: "Day"
+        case .week: "Week"
+        case .month: "Month"
+        case .all: "All"
+        }
+    }
+
+    /// The span the period covers, as words that follow a chart's name: "past week", "all time".
+    var span: String {
+        switch self {
+        case .day: "past day"
+        case .week: "past week"
+        case .month: "past month"
+        case .all: "all time"
+        }
+    }
+
+    // By the calendar rather than by a count of seconds, so a day across a change to or from
+    // daylight saving time starts at the same time of day it ends at.
+    /// The span of time the period covers, up to `now`.
+    ///
+    /// - Parameters:
+    ///   - now: The end of the span.
+    ///   - calendar: The calendar whose days, weeks and months count back from `now`.
+    /// - Returns: The span from a day, a week or a month before `now`, or from the distant past for
+    ///   ``all``, to `now`.
+    func interval(endingAt now: Date, in calendar: Calendar) -> DateInterval {
+        // A calendar can't count back from a date beyond its range, whose span then reaches back as
+        // far as the calendar goes; the distant past is no later than any date, so the span's end is
+        // never before its start.
+        let start = component.flatMap { calendar.date(byAdding: $0, value: -1, to: now) } ?? .distantPast
+        return DateInterval(start: min(start, now), end: now)
+    }
+
+    /// The calendar component the period counts back one of, or `nil` for the whole history.
+    private var component: Calendar.Component? {
+        switch self {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        case .all: nil
+        }
+    }
+}
