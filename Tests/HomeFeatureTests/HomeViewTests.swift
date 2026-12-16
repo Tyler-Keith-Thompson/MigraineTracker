@@ -3,6 +3,7 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import LocationService
 import Mockable
 import PressureHistory
 import SwiftUI
@@ -30,6 +31,7 @@ struct HomeViewTests {
                 let historyStore = MockPressureHistoryStore()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
                 let expected = "Reading the air pressure"
 
                 let sut = HomeView()
@@ -64,6 +66,11 @@ struct HomeViewTests {
                 }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expectedPressure = "1013"
                 let expectedUnit = "hPa"
                 // The en_US short time puts a narrow no-break space before the AM/PM marker.
@@ -107,6 +114,11 @@ struct HomeViewTests {
                 }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expected = "Air pressure 1013 hectopascals, updated 3:42\u{202F}PM"
 
                 let sut = HomeView()
@@ -154,6 +166,11 @@ struct HomeViewTests {
                     .append(.value([second])).willProduce { _ in DeferredTask { try secondSaved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expected = "1009"
 
                 let sut = HomeView()
@@ -211,6 +228,11 @@ struct HomeViewTests {
                     }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expectedFirst = "1013"
                 let expectedSecond = "1009"
 
@@ -263,6 +285,11 @@ struct HomeViewTests {
                     .append(.value([second])).willProduce { _ in DeferredTask { try secondSaved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expected = "1009"
 
                 let sut = HomeView()
@@ -310,6 +337,11 @@ struct HomeViewTests {
                 }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
 
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
@@ -333,6 +365,7 @@ struct HomeViewTests {
                 let historyStore = MockPressureHistoryStore()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
                 let expected = "No barometer"
 
                 let sut = HomeView()
@@ -361,6 +394,7 @@ struct HomeViewTests {
                 let historyStore = MockPressureHistoryStore()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
                 let expected = try #require(URL(string: UIApplication.openSettingsURLString))
 
                 let sut = HomeView()
@@ -394,6 +428,7 @@ struct HomeViewTests {
                 let historyStore = MockPressureHistoryStore()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
                 let expected = "Open Settings to turn on Motion & Fitness"
 
                 let sut = HomeView()
@@ -428,6 +463,11 @@ struct HomeViewTests {
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 let expected = "1013"
 
                 let sut = HomeView()
@@ -441,6 +481,144 @@ struct HomeViewTests {
                         _ = try view.find(text: expected)
                     }
                 }
+            }
+        }
+    }
+
+    @Test func aReadingSavedOnceThePersonHasAllowedTheLocationCarriesIt() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let reading = PressureReading(
+                    pressure: Measurement(value: 101.325, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                    source: .barometer
+                )
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let saved = SingleValueSubject<[PressureReading]>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).append(.any).willProduce { readings in
+                    DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
+                }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask { LocationService::Coordinate(latitude: 51.51, longitude: -0.13) }.eraseToAnyUnitOfWork()
+                }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { locationService }
+                let expected = [
+                    PressureReading(
+                        pressure: Measurement(value: 101.325, unit: .kilopascals),
+                        timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                        source: .barometer,
+                        location: BarometerService::Coordinate(latitude: 51.51, longitude: -0.13)
+                    )
+                ]
+
+                let sut = HomeView()
+                var actual: [PressureReading]?
+                try await ViewHosting.host(sut) {
+                    let continuation = try await started.execute()
+                    continuation.yield(reading)
+                    actual = try await saved.execute()
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    @Test(arguments: [LocationError.notAuthorized, .unavailable])
+    func aReadingSavedWithoutALocationIsKeptWithNone(error: LocationError) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let reading = PressureReading(
+                    pressure: Measurement(value: 101.325, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                    source: .barometer
+                )
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let saved = SingleValueSubject<[PressureReading]>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).append(.any).willProduce { readings in
+                    DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
+                }
+                // notAuthorized is a person who refused, or was never asked; unavailable, a device
+                // that couldn't tell where it is.
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw error }.eraseToAnyUnitOfWork()
+                }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { locationService }
+                let expected = [reading]
+
+                let sut = HomeView()
+                var actual: [PressureReading]?
+                try await ViewHosting.host(sut) {
+                    let continuation = try await started.execute()
+                    continuation.yield(reading)
+                    actual = try await saved.execute()
+                }
+
+                #expect(actual == expected)
+                #expect(actual?.first?.location == nil)
+            }
+        }
+    }
+
+    @Test func theReadingShowsBeforeItsLocationArrives() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let reading = PressureReading(
+                    pressure: Measurement(value: 101.325, unit: .kilopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                    source: .barometer
+                )
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let locating = SingleValueSubject<Void>()
+                let releaseLocation = SingleValueSubject<Void>()
+                let saved = SingleValueSubject<[PressureReading]>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).append(.any).willProduce { readings in
+                    DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
+                }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask {
+                        try? locating.send()
+                        try await releaseLocation.execute()
+                        return LocationService::Coordinate(latitude: 40.71, longitude: -74.01)
+                    }.eraseToAnyUnitOfWork()
+                }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { locationService }
+                let expectedPressure = "1013"
+                let expectedLocation = BarometerService::Coordinate(latitude: 40.71, longitude: -74.01)
+
+                let sut = HomeView()
+                var actual: [PressureReading]?
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    let continuation = try await started.execute()
+                    continuation.yield(reading)
+                    try await locating.execute()
+                    try await sut.inspection.inspect { view in
+                        _ = try view.find(text: expectedPressure)
+                    }
+                    verify(historyStore).append(.any).called(.never)
+                    try releaseLocation.send()
+                    actual = try await saved.execute()
+                }
+
+                #expect(actual?.first?.location == expectedLocation)
             }
         }
     }

@@ -20,8 +20,10 @@ just phone-provision   # once per new iPhone: Xcode registers it and makes the s
 just phone-install     # a debug build on the connected iPhone, waiting for it to be unlocked
 ```
 
-The app opens on the air pressure where you are, in very large type, with the time it was read.
-While it's open it reads the iPhone's barometer and keeps every reading in the history.
+The first time it opens, the app explains why it would like your location and asks only if you
+say yes. After that it opens on the air pressure where you are, in very large type, with the time
+it was read. While it's open it reads the iPhone's barometer and keeps every reading in the
+history, with the rough area you were in if you allowed it.
 
 ## Modules
 
@@ -31,8 +33,9 @@ While it's open it reads the iPhone's barometer and keeps every reading in the h
 | `PressureHistory` | Every pressure reading the app has taken, kept on the device and read back by time range |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
-| `HomeFeature` | The home screen, `HomeView`: the air pressure now, recorded into the history while it shows (iOS) |
+| `HomeFeature` | The home screen, `HomeView`: the air pressure now, recorded into the history with roughly where it was read (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
+| `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then the home screen (iOS) |
 
 ## Development
 

@@ -5,8 +5,8 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
 import Foundation
-import HomeFeature
 import PressureHistory
+import RootFeature
 import SwiftUI
 
 /// The app: the composition root, where production registers what it swaps in for a module's
@@ -33,7 +33,7 @@ struct MigraineTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
                 .debugDrawer()
                 .debugDrawerTrigger()
         }

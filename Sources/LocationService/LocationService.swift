@@ -8,8 +8,9 @@ import Mockable
 /// Roughly where the person is, from the device's location services, once they allow it.
 @Mockable
 public protocol LocationService: Sendable {
-    /// Whether the person has let the app use their location.
-    var authorizationStatus: LocationAuthorizationStatus { get }
+    /// Whether the person has let the app use their location, read on the main actor, where Core
+    /// Location's managers are made.
+    var authorizationStatus: LocationAuthorizationStatus { get async }
 
     /// Asks the person to let the app use their location while it is in use, as work that runs
     /// when it is executed.
@@ -34,18 +35,20 @@ public protocol LocationService: Sendable {
 }
 
 struct _LocationService: LocationService {
-    @ConstructorInjected(Container.locationManager) var manager: LocationManager
+    @ConstructorInjected(Container.locationServiceManager) var manager: LocationManager
 
     var authorizationStatus: LocationAuthorizationStatus {
-        manager.authorizationStatus
+        get async { await manager.authorizationStatus }
     }
 
     func requestWhenInUseAuthorization() -> any AsynchronousUnitOfWork<LocationAuthorizationStatus> {
         let manager = manager
         return DeferredTask {
-            let current = manager.authorizationStatus
+            let current = await manager.authorizationStatus
             // Once the person has answered, asking again shows nothing, so their answer stands.
             guard current == .notDetermined else { return current }
+            // A caller that went away while the status was read asks nothing.
+            try Task.checkCancellation()
             // Core Location reports the undecided status first, as soon as it is asked, and the
             // answer when the person gives it.
             for await status in await manager.requestWhenInUseAuthorization() where status != .notDetermined {
@@ -53,17 +56,20 @@ struct _LocationService: LocationService {
             }
             // A cancelled request ends the stream early too, but what it returns then never reaches
             // the caller: Afluent's operation() throws CancellationError after a cancelled body.
-            return manager.authorizationStatus
+            return await manager.authorizationStatus
         }
     }
 
     func currentLocation() -> any AsynchronousUnitOfWork<Coordinate> {
         let manager = manager
         return DeferredTask {
-            guard manager.authorizationStatus == .authorizedWhenInUse else {
+            guard await manager.authorizationStatus == .authorizedWhenInUse else {
                 throw LocationError.notAuthorized
             }
             for await location in await manager.requestLocation() {
+                // A failure already buffered when the caller cancelled would otherwise win over
+                // the cancellation.
+                try Task.checkCancellation()
                 return try location.get().coarse
             }
             try Task.checkCancellation()
@@ -87,5 +93,7 @@ extension Container {
     // Unique: the service holds nothing but its manager, and each request makes a
     // CLLocationManager of its own, so there is nothing to share between callers.
     /// The location service every screen resolves.
+    ///
+    /// The app may register another service in its place; tests register a `MockLocationService`.
     public static let locationService = Factory { _LocationService() as LocationService }
 }

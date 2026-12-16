@@ -107,9 +107,11 @@ public struct LocationPermissionView: View {
         guard state == .asking else { return }
         do {
             _ = try await locationService.requestWhenInUseAuthorization().execute()
+        } catch is CancellationError {
+            // The request throws this once cancelled, which means the screen went away; the check
+            // below then skips onFinish.
         } catch {
-            // The request throws only once cancelled, which means the screen went away.
-            guard !Task.isCancelled else { return }
+            // Anything else is unexpected; the app goes on without the answer.
             Self.logger.error("Asking for the location failed: \(error.localizedDescription, privacy: .public)")
         }
         guard !Task.isCancelled else { return }

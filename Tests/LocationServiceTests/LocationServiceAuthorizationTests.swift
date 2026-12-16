@@ -12,16 +12,16 @@ struct LocationServiceAuthorizationTests {
         .denied,
         .authorizedWhenInUse
     ])
-    func theServiceReportsTheAuthorizationTheManagerReports(status: LocationAuthorizationStatus) {
-        withTestContainer {
+    func theServiceReportsTheAuthorizationTheManagerReports(status: LocationAuthorizationStatus) async {
+        await withTestContainer {
             Container.locationService.useProduction()
             let manager = MockLocationManager()
             given(manager).authorizationStatus.willReturn(status)
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = status
 
             let sut = Container.locationService()
-            let actual = sut.authorizationStatus
+            let actual = await sut.authorizationStatus
 
             #expect(actual == expected)
         }
@@ -38,7 +38,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.yield(.authorizedWhenInUse)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationAuthorizationStatus.authorizedWhenInUse
 
             let sut = Container.locationService()
@@ -60,7 +60,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.yield(.denied)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationAuthorizationStatus.denied
 
             let sut = Container.locationService()
@@ -82,7 +82,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.yield(.authorizedWhenInUse)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationAuthorizationStatus.restricted
 
             let sut = Container.locationService()
@@ -104,7 +104,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.yield(status == .denied ? .authorizedWhenInUse : .denied)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = status
 
             let sut = Container.locationService()
@@ -128,7 +128,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationAuthorizationStatus.denied
 
             let sut = Container.locationService()
@@ -143,7 +143,7 @@ struct LocationServiceAuthorizationTests {
             Container.locationService.useProduction()
             let manager = MockLocationManager()
             given(manager).authorizationStatus.willReturn(.notDetermined)
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
 
             let sut = Container.locationService()
             _ = sut.requestWhenInUseAuthorization()
@@ -166,7 +166,7 @@ struct LocationServiceAuthorizationTests {
                     continuation.yield(.notDetermined)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
 
             let sut = Container.locationService()
             let work = sut.requestWhenInUseAuthorization()
@@ -177,6 +177,31 @@ struct LocationServiceAuthorizationTests {
             let actual = await task.result
 
             #expect(throws: CancellationError.self) { try actual.get() }
+        }
+    }
+
+    @Test func aRequestCancelledWhileTheStatusIsReadAsksNothing() async {
+        await withTestContainer {
+            Container.locationService.useProduction()
+            let manager = MockLocationManager()
+            // The caller goes away while the service reads the status: the read cancels the task
+            // the work runs in, then reports the person undecided.
+            given(manager).authorizationStatus.willProduce {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return .notDetermined
+            }
+            given(manager).requestWhenInUseAuthorization().willProduce {
+                AsyncStream { continuation in
+                    continuation.yield(.authorizedWhenInUse)
+                }
+            }
+            Container.locationServiceManager.register { manager }
+
+            let sut = Container.locationService()
+            let actual = await Task { try await sut.requestWhenInUseAuthorization().execute() }.result
+
+            #expect(throws: CancellationError.self) { try actual.get() }
+            verify(manager).requestWhenInUseAuthorization().called(.never)
         }
     }
 }

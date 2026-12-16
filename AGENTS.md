@@ -24,7 +24,10 @@ Tests/<Module>Tests/             One test target per module; Performance/ holds 
 Sources/BarometerService/        The barometer: a @Mockable protocol, its _BarometerService, a Factory
 Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
-Sources/HomeFeature/             The home screen, HomeView: the pressure now, recorded while it shows (iOS)
+Sources/LocationService/         Roughly where the person is: a @Mockable service over Core Location, a Factory
+Sources/HomeFeature/             The home screen, HomeView: the pressure now, recorded with its location while it shows (iOS)
+Sources/LocationPermissionFeature/ The screen that explains why the app asks for the location, and asks (iOS)
+Sources/RootFeature/             RootView, the app's first view: the permission screen if not yet asked, then home (iOS)
 Apps/MigraineTracker/                The iOS app: the composition root, Info.plist, the ios_application, and the debug drawer's trigger
 Apps/MigraineTrackerSmokeTests/      The one XCUITest, against the built app (`just smoke`)
 tools/snapshots/                 assertBazelSnapshot: snapshot references read from the test bundle under Bazel

@@ -173,4 +173,44 @@ struct LocationPermissionViewTests {
             }
         }
     }
+
+    @Test func leavingTheScreenWhileTheSystemAsksDoesNotFinish() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let answer = SingleValueSubject<LocationAuthorizationStatus>()
+                let cancelled = SingleValueSubject<Void>()
+                let (asked, ask) = AsyncStream.makeStream(of: Void.self)
+                let mockLocationService = MockLocationService()
+                given(mockLocationService).requestWhenInUseAuthorization().willProduce {
+                    ask.yield()
+                    return DeferredTask {
+                        do {
+                            return try await answer.execute()
+                        } catch {
+                            try? cancelled.send()
+                            throw error
+                        }
+                    }
+                }
+                Container.locationService.register { mockLocationService }
+                let expected = 0
+                var finishes = 0
+
+                let sut = LocationPermissionView { finishes += 1 }
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Allow location").tap()
+                    }
+                    var askedGate = asked.makeAsyncIterator()
+                    await askedGate.next()
+                }
+                try await cancelled.execute()
+                // Nothing follows a skipped onFinish for the test to wait on, so it lets the screen's
+                // cancelled task run to its end, on the one serial executor, before counting.
+                await Task.megaYield()
+
+                #expect(finishes == expected)
+            }
+        }
+    }
 }

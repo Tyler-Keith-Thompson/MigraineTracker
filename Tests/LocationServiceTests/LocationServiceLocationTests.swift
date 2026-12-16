@@ -17,7 +17,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = Coordinate(latitude: 51.51, longitude: -0.13)
 
             let sut = Container.locationService()
@@ -54,7 +54,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = Coordinate(latitude: expectedDegrees, longitude: expectedDegrees)
 
             let sut = Container.locationService()
@@ -75,7 +75,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = Coordinate(latitude: 40.71, longitude: -74.01)
 
             let sut = Container.locationService()
@@ -103,7 +103,7 @@ struct LocationServiceLocationTests {
                     continuation.yield(.authorizedWhenInUse)
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationError.notAuthorized
 
             let sut = Container.locationService()
@@ -132,7 +132,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = error
 
             let sut = Container.locationService()
@@ -157,7 +157,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = LocationError.unavailable
 
             let sut = Container.locationService()
@@ -184,7 +184,7 @@ struct LocationServiceLocationTests {
                     continuation.finish()
                 }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
             let expected = Coordinate(latitude: 10, longitude: 20)
 
             let sut = Container.locationService()
@@ -199,7 +199,7 @@ struct LocationServiceLocationTests {
             Container.locationService.useProduction()
             let manager = MockLocationManager()
             given(manager).authorizationStatus.willReturn(.authorizedWhenInUse)
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
 
             let sut = Container.locationService()
             _ = sut.currentLocation()
@@ -220,7 +220,7 @@ struct LocationServiceLocationTests {
                 ask.yield()
                 return AsyncStream { _ in }
             }
-            Container.locationManager.register { manager }
+            Container.locationServiceManager.register { manager }
 
             let sut = Container.locationService()
             let work = sut.currentLocation()
@@ -229,6 +229,29 @@ struct LocationServiceLocationTests {
             await gate.next()
             task.cancel()
             let actual = await task.result
+
+            #expect(throws: CancellationError.self) { try actual.get() }
+        }
+    }
+
+    @Test func aFailureAlreadyBufferedWhenTheLookupIsCancelledThrowsCancellationError() async {
+        await withTestContainer {
+            Container.locationService.useProduction()
+            let manager = MockLocationManager()
+            given(manager).authorizationStatus.willReturn(.authorizedWhenInUse)
+            // The caller goes away as the lookup starts, and Core Location's failure is already
+            // waiting in the stream.
+            given(manager).requestLocation().willProduce {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return AsyncStream { continuation in
+                    continuation.yield(.failure(.unavailable))
+                    continuation.finish()
+                }
+            }
+            Container.locationServiceManager.register { manager }
+
+            let sut = Container.locationService()
+            let actual = await Task { try await sut.currentLocation().execute() }.result
 
             #expect(throws: CancellationError.self) { try actual.get() }
         }

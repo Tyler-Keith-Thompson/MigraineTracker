@@ -3,6 +3,7 @@ import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
+import LocationService
 import Mockable
 import PressureHistory
 import SnapshotTesting
@@ -28,6 +29,7 @@ struct HomeViewSnapshotTests {
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.locationService.register { MockLocationService() }
 
             let sut = HomeView()
             let controller = UIHostingController(
@@ -76,6 +78,11 @@ struct HomeViewSnapshotTests {
             given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
 
             let sut = HomeView()
             let controller = UIHostingController(
@@ -118,6 +125,7 @@ struct HomeViewSnapshotTests {
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.locationService.register { MockLocationService() }
 
             let sut = HomeView()
             let controller = UIHostingController(
@@ -159,6 +167,7 @@ struct HomeViewSnapshotTests {
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.locationService.register { MockLocationService() }
 
             let sut = HomeView()
             let controller = UIHostingController(

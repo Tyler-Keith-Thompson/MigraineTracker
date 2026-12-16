@@ -5,6 +5,7 @@ IOS_PACKAGES = [
     "Sources/DesignSystem",
     "Sources/HomeFeature",
     "Sources/LocationPermissionFeature",
+    "Sources/RootFeature",
 ]
 
 # The test packages run in the simulator: each holds one ios_unit_test, named after the package,
@@ -12,4 +13,5 @@ IOS_PACKAGES = [
 SIMULATOR_TEST_PACKAGES = [
     "Tests/HomeFeatureTests",
     "Tests/LocationPermissionFeatureTests",
+    "Tests/RootFeatureTests",
 ]

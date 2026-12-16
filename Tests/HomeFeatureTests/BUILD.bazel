@@ -18,6 +18,7 @@ swift_library(
         "//Sources/HomeFeature",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
+        "//Sources/LocationService",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

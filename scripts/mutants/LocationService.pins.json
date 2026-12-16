@@ -31,6 +31,16 @@
       "LocationServiceAuthorizationTests/requestsThatEndWithoutAnAnswerGiveTheStatusThen()"
     ]
   },
+  "askedaftercancel": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceAuthorizationTests/aRequestCancelledWhileTheStatusIsReadAsksNothing()"
+    ]
+  },
+  "bufferedfailurebeatscancel": {
+    "//Tests/LocationServiceTests:LocationServiceTests": [
+      "LocationServiceLocationTests/aFailureAlreadyBufferedWhenTheLookupIsCancelledThrowsCancellationError()"
+    ]
+  },
   "lookingcancelledunavailable": {
     "//Tests/LocationServiceTests:LocationServiceTests": [
       "LocationServiceLocationTests/cancellingTheLookupBeforeALocationArrivesThrowsCancellationError()"

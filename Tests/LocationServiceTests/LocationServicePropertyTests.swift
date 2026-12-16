@@ -48,7 +48,7 @@ struct LocationServicePropertyTests {
                         continuation.finish()
                     }
                 }
-                Container.locationManager.register { manager }
+                Container.locationServiceManager.register { manager }
 
                 let sut = Container.locationService()
                 let actual = try await sut.currentLocation().execute()

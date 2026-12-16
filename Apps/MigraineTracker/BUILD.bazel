@@ -10,7 +10,8 @@ swift_library(
     module_name = "MigraineTrackerApp",
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
-        "//Sources/HomeFeature",
+        # The first view, which shows the location permission screen and the home screen.
+        "//Sources/RootFeature",
         # The pressure history's file store, registered in MigraineTrackerApp.swift.
         "//Sources/PressureHistory",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

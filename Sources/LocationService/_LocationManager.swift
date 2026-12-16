@@ -10,7 +10,10 @@ import os
 
 struct _LocationManager: LocationManager {
     var authorizationStatus: LocationAuthorizationStatus {
-        LocationAuthorizationStatus(CLLocationManager().authorizationStatus)
+        get async {
+            // On the main actor, like every manager here (see _AuthorizationRequest).
+            await MainActor.run { LocationAuthorizationStatus(CLLocationManager().authorizationStatus) }
+        }
     }
 
     func requestWhenInUseAuthorization() async -> AsyncStream<LocationAuthorizationStatus> {
@@ -60,8 +63,14 @@ final class _AuthorizationRequest: NSObject, CLLocationManagerDelegate {
         manager.delegate = nil
     }
 
+    // The stream ends with the person's answer, which lets the termination handler go, and with it
+    // this request and its manager; an undecided status means they haven't answered yet.
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        continuation.yield(LocationAuthorizationStatus(manager.authorizationStatus))
+        let status = LocationAuthorizationStatus(manager.authorizationStatus)
+        continuation.yield(status)
+        if status != .notDetermined {
+            continuation.finish()
+        }
     }
 }
 
@@ -143,7 +152,9 @@ extension LocationError {
 // Where Core Location has no when-in-use authorization (macOS) or doesn't exist (Linux): no
 // location for the app, so the service reports the restriction without asking anything.
 struct _LocationManager: LocationManager {
-    var authorizationStatus: LocationAuthorizationStatus { .restricted }
+    var authorizationStatus: LocationAuthorizationStatus {
+        get async { .restricted }
+    }
 
     func requestWhenInUseAuthorization() async -> AsyncStream<LocationAuthorizationStatus> {
         AsyncStream { continuation in

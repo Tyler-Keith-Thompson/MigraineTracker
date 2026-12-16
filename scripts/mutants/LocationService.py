@@ -11,9 +11,11 @@
 # (the test host has no usage description, so Core Location never shows it there, and no test can
 # answer it), the reduced accuracy asked of Core Location (the simulator reports no location to
 # measure), the mapping of authorized-always (the app never asks for it), the end of a request
-# (stopping a manager shows nothing a test can read), and the logging. The mutants below that
-# touch the iOS branch are caught in the simulator (SIMULATOR_TESTS), where the test host is
-# undecided and a location asked for without permission fails as denied.
+# (stopping a manager shows nothing a test can read), the end of the authorization stream once
+# the person answers (no test can answer), the main-actor hop of the status read (the status is
+# the same off it), and the logging. The mutants below that touch the iOS branch are caught in the
+# simulator (SIMULATOR_TESTS), where the test host is undecided and a location asked for without
+# permission fails as denied.
 #
 # LocationService.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
@@ -30,9 +32,13 @@ MUTANTS = [
     Mutant("answeredaskedagain", S, "current == .notDetermined", "true"),
     Mutant("undecidednotasked", S, "current == .notDetermined", "false"),
     Mutant("undecidedasanswer", S, "status != .notDetermined", "true"),
-    Mutant("endingstatusstale", S, "return manager.authorizationStatus", "return .notDetermined", mode="stmt"),
-    Mutant("lookingcancelledunavailable", S, "try Task.checkCancellation()", "", mode="stmt"),
-    Mutant("permissionignored", S, "manager.authorizationStatus == .authorizedWhenInUse", "true"),
+    Mutant("endingstatusstale", S, "return await manager.authorizationStatus", "return .notDetermined", mode="stmt"),
+    # `try Task.checkCancellation()` in order: before the request for authorization, inside the
+    # lookup's loop, then after it.
+    Mutant("askedaftercancel", S, "try Task.checkCancellation()", "", mode="stmt", nth=0),
+    Mutant("bufferedfailurebeatscancel", S, "try Task.checkCancellation()", "", mode="stmt", nth=1),
+    Mutant("lookingcancelledunavailable", S, "try Task.checkCancellation()", "", mode="stmt", nth=2),
+    Mutant("permissionignored", S, "await manager.authorizationStatus == .authorizedWhenInUse", "true"),
     Mutant("notauthorizedasunavailable", S, "throw LocationError.notAuthorized", "throw LocationError.unavailable", mode="stmt"),
     # The mutant before this one writes a `throw LocationError.unavailable` into the guard above the
     # end's own.
@@ -49,7 +55,7 @@ MUTANTS = [
     Mutant("standinlocationunavailable", M, "continuation.yield(.failure(.notAuthorized))", "continuation.yield(.failure(.unavailable))", mode="stmt"),
     Mutant("undecidedasrestricted", M, "self = .notDetermined", "self = .restricted", mode="stmt"),
     Mutant("authorizationdelegateunset", M, "manager.delegate = self", "", mode="stmt", nth=0),
-    Mutant("statusnotyielded", M, "continuation.yield(LocationAuthorizationStatus(manager.authorizationStatus))", "", mode="stmt"),
+    Mutant("statusnotyielded", M, "continuation.yield(status)", "", mode="stmt"),
     Mutant("locationdelegateunset", M, "manager.delegate = self", "", mode="stmt", nth=1),
     Mutant("locationnotrequested", M, "manager.requestLocation()", "", mode="stmt"),
     Mutant("failurenotyielded", M, "continuation.yield(.failure(LocationError(error, logger: Self.logger)))", "", mode="stmt"),

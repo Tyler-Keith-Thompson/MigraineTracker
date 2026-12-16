@@ -2,6 +2,7 @@ import Afluent
 import BarometerService
 import DependencyInjection
 import DesignSystem
+import LocationService
 import os
 import PressureHistory
 import SwiftUI
@@ -9,13 +10,15 @@ import UIKit
 
 /// The home screen: the air pressure now, in very large type, with the time it was read.
 ///
-/// While the screen shows, it reads the barometer and keeps every reading in the pressure history.
+/// While the screen shows, it reads the barometer and keeps every reading in the pressure history,
+/// with roughly where it was taken when the person has let the app use their location.
 /// It says so when the device has no barometer, and when the person has turned motion access off
 /// it offers a button that opens the app's page in Settings.
 public struct HomeView: View {
     nonisolated private static let logger = Logger(subsystem: "HomeFeature", category: "HomeView")
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
+    @ConstructorInjected(Container.locationService) private var locationService: LocationService
     @State private var state = ViewState.waiting
     // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
@@ -32,7 +35,8 @@ public struct HomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the barometer and the pressure history from the current container.
+    /// The screen, resolving the barometer, the pressure history and the location service from the
+    /// current container.
     public init() { }
 
     public var body: some View {
@@ -126,17 +130,19 @@ public struct HomeView: View {
         }
     }
 
-    // Each save runs as a child of a discarding task group rather than inline, so a slow store never
-    // holds the next reading back from the screen, and rather than as a Task of its own, so leaving
-    // the screen cancels the saves still running along with the readings.
+    // Each save, with the location it waits for, runs as a child of a discarding task group rather
+    // than inline, so a slow lookup or store never holds the next reading back from the screen, and
+    // rather than as a Task of its own, so leaving the screen cancels the saves still running along
+    // with the readings.
     private func showAndRecordReadings() async {
         let historyStore = historyStore
+        let locationService = locationService
         await withDiscardingTaskGroup { group in
             do throws(BarometerError) {
                 for try await reading in barometerService.readings() {
                     show(.reading(reading))
                     group.addTask {
-                        await Self.save(reading, to: historyStore)
+                        await Self.save(reading, locatedBy: locationService, to: historyStore)
                     }
                 }
             } catch {
@@ -151,10 +157,17 @@ public struct HomeView: View {
     }
 
     // A failed save is logged and the screen goes on showing the reading: the person can do nothing
-    // about it, and the next reading tries again.
-    nonisolated private static func save(_ reading: PressureReading, to historyStore: PressureHistoryStore) async {
+    // about it, and the next reading tries again. A reading with no location (the person said no, or
+    // the device couldn't tell) is still kept, just without the place.
+    nonisolated private static func save(
+        _ reading: PressureReading,
+        locatedBy locationService: LocationService,
+        to historyStore: PressureHistoryStore
+    ) async {
+        let location = try? await locationService.currentLocation().execute()
+        let located = reading.located(at: location.map(BarometerService::Coordinate.init))
         do {
-            try await historyStore.append([reading]).execute()
+            try await historyStore.append([located]).execute()
         } catch is CancellationError {
             logger.debug("Saving a reading was cancelled")
         } catch {
@@ -178,5 +191,22 @@ extension HomeView {
             case .notAuthorized: self = .notAuthorized
             }
         }
+    }
+}
+
+extension PressureReading {
+    /// The same reading, taken at `location`.
+    fileprivate func located(at location: BarometerService::Coordinate?) -> PressureReading {
+        PressureReading(pressure: pressure, timestamp: timestamp, source: source, location: location)
+    }
+}
+
+// The location service's coordinate and the barometer's are the same two numbers, each module
+// keeping its own rather than one service importing the other; this screen, which uses both, maps
+// one to the other.
+extension BarometerService::Coordinate {
+    /// The point `coordinate` holds.
+    fileprivate init(_ coordinate: LocationService::Coordinate) {
+        self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 }

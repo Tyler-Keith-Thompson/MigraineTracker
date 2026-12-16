@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The home screen: the air pressure now, in large type, with every reading recorded into the history while it shows.
+# The home screen: the air pressure now, in large type, with every reading recorded into the history, with roughly where it was taken, while it shows.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -12,6 +12,7 @@ swift_library(
     deps = [
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
+        "//Sources/LocationService",
         "//Sources/DesignSystem",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

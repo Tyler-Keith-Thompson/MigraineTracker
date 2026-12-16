@@ -9,13 +9,13 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct LocationManagerTests {
     #if os(iOS)
-    @Test func theProductionManagerReportsTheTestHostUndecided() {
-        withTestContainer {
-            Container.locationManager.useProduction()
+    @Test func theProductionManagerReportsTheTestHostUndecided() async {
+        await withTestContainer {
+            Container.locationServiceManager.useProduction()
             let expected = LocationAuthorizationStatus.notDetermined
 
-            let sut = Container.locationManager()
-            let actual = sut.authorizationStatus
+            let sut = Container.locationServiceManager()
+            let actual = await sut.authorizationStatus
 
             #expect(actual == expected)
         }
@@ -23,10 +23,10 @@ struct LocationManagerTests {
 
     @Test func theProductionManagersRequestReportsTheUndecidedStatusFirst() async {
         await withTestContainer {
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected: LocationAuthorizationStatus? = .notDetermined
 
-            let sut = Container.locationManager()
+            let sut = Container.locationServiceManager()
             var statuses = await sut.requestWhenInUseAuthorization().makeAsyncIterator()
             let actual = await statuses.next()
 
@@ -36,10 +36,10 @@ struct LocationManagerTests {
 
     @Test func theProductionManagerAskedForALocationWithoutPermissionReportsNotAuthorized() async {
         await withTestContainer {
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected: [Result<Coordinate, LocationError>] = [.failure(.notAuthorized)]
 
-            let sut = Container.locationManager()
+            let sut = Container.locationServiceManager()
             var actual: [Result<Coordinate, LocationError>] = []
             for await location in await sut.requestLocation() {
                 actual.append(location)
@@ -49,13 +49,13 @@ struct LocationManagerTests {
         }
     }
     #else
-    @Test func theStandInManagerReportsRestricted() {
-        withTestContainer {
-            Container.locationManager.useProduction()
+    @Test func theStandInManagerReportsRestricted() async {
+        await withTestContainer {
+            Container.locationServiceManager.useProduction()
             let expected = LocationAuthorizationStatus.restricted
 
-            let sut = Container.locationManager()
-            let actual = sut.authorizationStatus
+            let sut = Container.locationServiceManager()
+            let actual = await sut.authorizationStatus
 
             #expect(actual == expected)
         }
@@ -63,10 +63,10 @@ struct LocationManagerTests {
 
     @Test func theStandInManagersRequestReportsRestrictedThenEnds() async {
         await withTestContainer {
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected: [LocationAuthorizationStatus] = [.restricted]
 
-            let sut = Container.locationManager()
+            let sut = Container.locationServiceManager()
             var actual: [LocationAuthorizationStatus] = []
             for await status in await sut.requestWhenInUseAuthorization() {
                 actual.append(status)
@@ -78,10 +78,10 @@ struct LocationManagerTests {
 
     @Test func theStandInManagerFindsNoLocation() async {
         await withTestContainer {
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected: [Result<Coordinate, LocationError>] = [.failure(.notAuthorized)]
 
-            let sut = Container.locationManager()
+            let sut = Container.locationServiceManager()
             var actual: [Result<Coordinate, LocationError>] = []
             for await location in await sut.requestLocation() {
                 actual.append(location)
@@ -94,7 +94,7 @@ struct LocationManagerTests {
     @Test func theProductionServiceAskingWithTheStandInGivesRestricted() async throws {
         try await withTestContainer {
             Container.locationService.useProduction()
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected = LocationAuthorizationStatus.restricted
 
             let sut = Container.locationService()
@@ -108,7 +108,7 @@ struct LocationManagerTests {
     @Test func theProductionServiceThrowsNotAuthorizedWhereTheTestsRun() async {
         await withTestContainer {
             Container.locationService.useProduction()
-            Container.locationManager.useProduction()
+            Container.locationServiceManager.useProduction()
             let expected = LocationError.notAuthorized
 
             let sut = Container.locationService()
