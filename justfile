@@ -48,9 +48,9 @@ record-snapshots:
     {{BAZEL}} test //... --allow_analysis_cache_discard --nocache_test_results --test_env=SNAPSHOT_TESTING_RECORD=all --test_env=SNAPSHOT_REFERENCE_ROOT="$PWD"
 
 # The app's bundle identifier, which names its provisioning profile: bundle_id in
-# Apps/MigraineTracker/BUILD.bazel. com.example signs with the team's wildcard profile; an
+# Apps/MigraineTracker/BUILD.bazel. Without a capability it signs with the team's wildcard profile; an
 # app with a capability needs a prefix of your own (AGENTS.md, App).
-PHONE_BUNDLE_ID := "com.example.migrainetracker"
+PHONE_BUNDLE_ID := "io.github.tyler-keith-thompson.migrainetracker"
 
 [doc("Have Xcode's automatic signing register the connected iPhone (or the one with this UDID) and make the app's provisioning profile: once, and again for each new iPhone")]
 phone-provision udid="":

@@ -33,8 +33,8 @@ and use: big buttons, large text, dark mode.
 - N7. Small, dense, or gesture-only controls. Every action has a big, labelled button.
 
 ## Rules a request must fit
-- Licensed GPL-3.0: no dependency whose license is incompatible with GPL-3.0 (App Store
-  distribution questions go to the owner, see Open questions).
+- Licensed GPL-3.0 with an App Store exception (D13): a dependency must be permissively licensed
+  (MIT, BSD, Apache-2.0 or similar), since GPL code of others can't take the exception.
 - Weather sources must be free to use for this purpose without the user paying; a source that
   needs a key we can't ship is a question for the owner.
 - Every screen works at the largest accessibility text size and in dark mode, with snapshot tests
@@ -109,7 +109,12 @@ and use: big buttons, large text, dark mode.
   shows. Rejected: national isobar charts (static images, US-only, hard to read at a glance).
 - D12. Devices (MT-25, the owner's decision) → iPhone first; Apple Watch (MT-28); the iPad only
   if it stays in sync with the phone, the trained model included (MT-29).
-
-## Open questions
-- How the app is distributed (TestFlight, the App Store, or installs from Xcode) and the bundle ID
-  and developer team to use, since the App Store's terms and GPL-3.0 are a known conflict.
+- D13. Distribution (MT-24, the owner's decision) → the owner's paid Apple Developer Program
+  team; TestFlight first for the people it's built for, then the App Store as Headfront (MT-32).
+  Bundle ID `io.github.tyler-keith-thompson.migrainetracker`, on the owner's GitHub account so it
+  needs no domain, and unchanged by a display-name change. GPL-3.0 stays, with an App Store
+  exception (an additional permission under section 7, in `APP_STORE_EXCEPTION.md`); dependencies
+  stay permissively licensed, and a contribution is accepted only under the exception too.
+  Rejected: installs from Xcode only (no iCloud, HealthKit or TestFlight), relicensing to a
+  permissive license (the owner chose GPL), and a bundle ID on a domain the owner would have to
+  keep.

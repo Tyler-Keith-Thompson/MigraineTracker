@@ -30,7 +30,7 @@ ios_application(
     name = "MigraineTracker",
     # Light, dark and tinted, drawn by tools/app_icon/draw-app-icon.swift (`just app-icon`).
     app_icons = glob(["Assets.xcassets/AppIcon.appiconset/**"]),
-    bundle_id = "com.example.migrainetracker",
+    bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "18.0",
@@ -57,7 +57,7 @@ ios_application(
 # (rules_xcodeproj's xcode_provisioning_profile is left out: it requires a team ID.)
 local_provisioning_profile(
     name = "provisioning_profile",
-    profile_name = "iOS Team Provisioning Profile: com.example.migrainetracker",
+    profile_name = "iOS Team Provisioning Profile: io.github.tyler-keith-thompson.migrainetracker",
     tags = ["manual"],
 )
 

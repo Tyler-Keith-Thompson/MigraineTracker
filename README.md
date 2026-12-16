@@ -55,4 +55,5 @@ step-by-step how-tos.
 
 ## License
 
-GPL-3.0. See `LICENSE`.
+GPL-3.0, with an exception that lets the app ship through the App Store and TestFlight. See
+`LICENSE` and `APP_STORE_EXCEPTION.md`.

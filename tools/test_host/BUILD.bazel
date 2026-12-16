@@ -27,7 +27,7 @@ swift_library(
 ios_application(
     name = "test_host",
     testonly = True,
-    bundle_id = "com.example.migrainetracker.testhost",
+    bundle_id = "io.github.tyler-keith-thompson.migrainetracker.testhost",
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "18.0",
