@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -87,6 +88,7 @@ struct HomeViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
             given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
@@ -151,6 +153,7 @@ struct HomeViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
             given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
@@ -234,6 +237,12 @@ struct HomeViewSnapshotTests {
             defer { window.isHidden = true }
             let continuation = try await started.execute()
             continuation.finish(throwing: .unavailable)
+            // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+            let inspection = sut.inspection
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                timeout: .seconds(5)
+            )
             try await sut.inspection.inspect { view in
                 _ = try view.find(text: "No barometer")
             }
@@ -285,6 +294,12 @@ struct HomeViewSnapshotTests {
             defer { window.isHidden = true }
             let continuation = try await started.execute()
             continuation.finish(throwing: .notAuthorized)
+            // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+            let inspection = sut.inspection
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Motion access is off") }) != nil,
+                timeout: .seconds(5)
+            )
             try await sut.inspection.inspect { view in
                 _ = try view.find(text: "Motion access is off")
             }

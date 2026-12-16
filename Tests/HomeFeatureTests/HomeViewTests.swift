@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -32,6 +33,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
@@ -70,6 +72,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { readings in
                     DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
@@ -124,6 +127,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { readings in
                     DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
@@ -182,6 +186,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore)
                     .append(.value([first])).willProduce { _ in DeferredTask { try firstSaved.send() }.eraseToAnyUnitOfWork() }
                     .append(.value([second])).willProduce { _ in DeferredTask { try secondSaved.send() }.eraseToAnyUnitOfWork() }
@@ -240,6 +245,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore)
                     .append(.value([first])).willProduce { _ in
                         DeferredTask {
@@ -308,6 +314,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore)
                     .append(.value([first])).willProduce { _ in
                         DeferredTask {
@@ -363,6 +370,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in
                     DeferredTask {
                         try? saving.send()
@@ -408,6 +416,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
@@ -423,6 +432,12 @@ struct HomeViewTests {
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
                     continuation.finish(throwing: .unavailable)
+                    // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+                    let inspection = sut.inspection
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                        timeout: .seconds(5)
+                    )
 
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: expected)
@@ -443,6 +458,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
@@ -463,6 +479,12 @@ struct HomeViewTests {
                 ) {
                     let continuation = try await started.execute()
                     continuation.finish(throwing: .notAuthorized)
+                    // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+                    let inspection = sut.inspection
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "Motion access is off") }) != nil,
+                        timeout: .seconds(5)
+                    )
 
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: "Motion access is off")
@@ -483,6 +505,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
@@ -499,6 +522,12 @@ struct HomeViewTests {
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
                     continuation.finish(throwing: .notAuthorized)
+                    // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+                    let inspection = sut.inspection
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "Motion access is off") }) != nil,
+                        timeout: .seconds(5)
+                    )
 
                     try await sut.inspection.inspect { view in
                         actual = try view.find(button: "Open Settings").accessibilityLabel().string()
@@ -523,6 +552,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
@@ -567,6 +597,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { readings in
                     DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
@@ -619,6 +650,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { readings in
                     DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
@@ -668,6 +700,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { readings in
                     DeferredTask { try saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
@@ -730,6 +763,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 let locationService = MockLocationService()
                 given(locationService).currentLocation().willProduce {
@@ -774,6 +808,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 let locationService = MockLocationService()
                 given(locationService).currentLocation().willProduce {
@@ -853,6 +888,7 @@ struct HomeViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { start.yield($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in
                     DeferredTask { save.yield() }.eraseToAnyUnitOfWork()
                 }

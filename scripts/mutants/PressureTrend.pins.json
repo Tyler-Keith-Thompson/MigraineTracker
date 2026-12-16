@@ -1,0 +1,236 @@
+{
+  "stalestrict": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aNewestReadingExactlyHalfAnHourOldCounts()"
+    ]
+  },
+  "staleallowed": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aNewestReadingMoreThanHalfAnHourOldTellsNothing()"
+    ]
+  },
+  "oldestaslatest": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/aConstantPressureReadsSteady()",
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aChangeOfHalfAHectopascalIsSteady()",
+      "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
+      "PressureTendencyTests/aFallOf2Point4HectopascalsOverThreeHoursIsFallingFast()",
+      "PressureTendencyTests/aNewestReadingExactlyHalfAnHourOldCounts()",
+      "PressureTendencyTests/aReadingAfterTheMomentAskedAboutCountsAsCurrent()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromADayBeforeCounts(offset:)",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromThreeHoursBeforeCounts(offset:)",
+      "PressureTendencyTests/aRiseOf1Point5HectopascalsIsRising()",
+      "PressureTendencyTests/betweenTwoReadingsEquallyCloseToThreeHoursBeforeTheEarlierCounts()",
+      "PressureTendencyTests/readingsInAnyOrderGiveTheSameTendency()",
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()",
+      "PressureTendencyTests/theReadingClosestToThreeHoursBeforeCounts()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)",
+      "PressureTendencyTests/theTwentyFourHourChangeIsFromTheReadingADayBeforeTheNewest()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "toleranceshrunk": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aNewestReadingExactlyHalfAnHourOldCounts()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromADayBeforeCounts(offset:)",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromThreeHoursBeforeCounts(offset:)"
+    ]
+  },
+  "tolerancewidened": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyTests/aNewestReadingMoreThanHalfAnHourOldTellsNothing()",
+      "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()"
+    ]
+  },
+  "threehourwindow": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aChangeOfHalfAHectopascalIsSteady()",
+      "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
+      "PressureTendencyTests/aFallOf2Point4HectopascalsOverThreeHoursIsFallingFast()",
+      "PressureTendencyTests/aNewestReadingExactlyHalfAnHourOldCounts()",
+      "PressureTendencyTests/aReadingAfterTheMomentAskedAboutCountsAsCurrent()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromThreeHoursBeforeCounts(offset:)",
+      "PressureTendencyTests/aRiseOf1Point5HectopascalsIsRising()",
+      "PressureTendencyTests/betweenTwoReadingsEquallyCloseToThreeHoursBeforeTheEarlierCounts()",
+      "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
+      "PressureTendencyTests/readingsInAnyOrderGiveTheSameTendency()",
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()",
+      "PressureTendencyTests/theReadingClosestToThreeHoursBeforeCounts()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)",
+      "PressureTendencyTests/theTwentyFourHourChangeIsFromTheReadingADayBeforeTheNewest()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "daywindow": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromADayBeforeCounts(offset:)",
+      "PressureTendencyTests/theTwentyFourHourChangeIsFromTheReadingADayBeforeTheNewest()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "trendfromday": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/aConstantPressureNeverReadsRisingOrFalling()",
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aChangeOfHalfAHectopascalIsSteady()",
+      "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
+      "PressureTendencyTests/aFallOf2Point4HectopascalsOverThreeHoursIsFallingFast()",
+      "PressureTendencyTests/aRiseOf1Point5HectopascalsIsRising()",
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "anyreadingnear": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
+      "PressureTendencyTests/oneReadingTellsNothing()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "nearstrict": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromADayBeforeCounts(offset:)",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromThreeHoursBeforeCounts(offset:)"
+    ]
+  },
+  "tielater": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyTests/betweenTwoReadingsEquallyCloseToThreeHoursBeforeTheEarlierCounts()"
+    ]
+  },
+  "farthest": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/betweenTwoReadingsEquallyCloseToThreeHoursBeforeTheEarlierCounts()",
+      "PressureTendencyTests/theReadingClosestToThreeHoursBeforeCounts()"
+    ]
+  },
+  "signflipped": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aChangeOfHalfAHectopascalIsSteady()",
+      "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
+      "PressureTendencyTests/aFallOf2Point4HectopascalsOverThreeHoursIsFallingFast()",
+      "PressureTendencyTests/aNewestReadingExactlyHalfAnHourOldCounts()",
+      "PressureTendencyTests/aReadingAfterTheMomentAskedAboutCountsAsCurrent()",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromADayBeforeCounts(offset:)",
+      "PressureTendencyTests/aReadingExactlyHalfAnHourFromThreeHoursBeforeCounts(offset:)",
+      "PressureTendencyTests/aRiseOf1Point5HectopascalsIsRising()",
+      "PressureTendencyTests/betweenTwoReadingsEquallyCloseToThreeHoursBeforeTheEarlierCounts()",
+      "PressureTendencyTests/readingsInAnyOrderGiveTheSameTendency()",
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()",
+      "PressureTendencyTests/theReadingClosestToThreeHoursBeforeCounts()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)",
+      "PressureTendencyTests/theTwentyFourHourChangeIsFromTheReadingADayBeforeTheNewest()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "distancesigned": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
+      "PressureTendencyTests/readingsInAnyOrderGiveTheSameTendency()",
+      "PressureTendencyTests/theReadingClosestToThreeHoursBeforeCounts()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsFromTheReadingADayBeforeTheNewest()",
+      "PressureTendencyTests/theTwentyFourHourChangeIsUnknownWithNoReadingFromADayBefore()"
+    ]
+  },
+  "notconverted": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()"
+    ]
+  },
+  "mean": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()"
+    ]
+  },
+  "unsortedmedian": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()"
+    ]
+  },
+  "evenupper": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()"
+    ]
+  },
+  "evenlower": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()"
+    ]
+  },
+  "fastboundaryexcluded": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "fastmovedin": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "fallingboundaryexcluded": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "risingboundaryexcluded": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "fastisfalling": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aFallOf2Point4HectopascalsOverThreeHoursIsFallingFast()",
+      "PressureTendencyTests/readingsInOtherUnitsAreComparedInHectopascals()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "risingissteady": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aRiseOf1Point5HectopascalsIsRising()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "steadyisrising": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/aConstantPressureNeverReadsRisingOrFalling()",
+      "PressureTendencyPropertyTests/aConstantPressureReadsSteady()",
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aChangeOfHalfAHectopascalIsSteady()",
+      "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
+    ]
+  },
+  "unknownissteady": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencyPropertyTests/aConstantPressureNeverReadsRisingOrFalling()",
+      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
+      "PressureTendencyTests/aNewestReadingMoreThanHalfAnHourOldTellsNothing()",
+      "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
+      "PressureTendencyTests/noReadingsTellNothing()",
+      "PressureTendencyTests/oneReadingTellsNothing()"
+    ]
+  }
+}

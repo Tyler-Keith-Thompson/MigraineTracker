@@ -55,7 +55,6 @@
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
       "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
-      "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()",
       "PressureHistoryStoreTests/readingsJustOutsideTheRangeAreLeftOut()",
       "PressureHistoryStoreTests/theDefaultStoreKeepsItsReadingsInMemoryAlone()"
     ]
@@ -188,7 +187,6 @@
   },
   "unwrapasunavailable": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
       "PressureHistorySealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
       "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
     ]
@@ -543,6 +541,16 @@
       "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
       "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
+    ]
+  },
+  "weathercodelost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryStoreTests/aWeatherReadingKeepsItsSource()"
+    ]
+  },
+  "weatherreadasbarometer": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryStoreTests/aWeatherReadingKeepsItsSource()"
     ]
   },
   "openedwrongunit": {

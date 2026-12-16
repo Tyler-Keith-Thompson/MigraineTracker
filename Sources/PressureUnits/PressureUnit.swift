@@ -37,6 +37,30 @@ public enum PressureUnit: String, CaseIterable, Codable, Hashable, Sendable {
         let converted = pressure.converted(to: dimension)
         return Measurement(value: converted.value.rounded(toPlaces: fractionLength), unit: dimension)
     }
+
+    // One digit more than a pressure in hectopascals: the trend turns at whole hectopascals, and a
+    // change rounded to one would hide which side of a turn it is on. Inches of mercury already
+    // show hundredths, a third of a hectopascal.
+    /// How many digits a change in pressure in this unit has after the decimal point: 2 for inches
+    /// of mercury, 1 for hectopascals.
+    public var changeFractionLength: Int {
+        switch self {
+        case .inchesOfMercury: 2
+        case .hectopascals: 1
+        }
+    }
+
+    /// `change` converted to this unit and rounded to its ``changeFractionLength``, half away from
+    /// zero.
+    ///
+    /// A change that isn't finite, or is beyond Decimal's range, is converted but not rounded.
+    ///
+    /// - Parameter change: A change in pressure in any unit.
+    /// - Returns: The change in this unit, rounded: -2.44 hPa is -2.4 hPa or -0.07 inHg.
+    public func roundedChange(_ change: Measurement<UnitPressure>) -> Measurement<UnitPressure> {
+        let converted = change.converted(to: dimension)
+        return Measurement(value: converted.value.rounded(toPlaces: changeFractionLength), unit: dimension)
+    }
 }
 
 extension Double {

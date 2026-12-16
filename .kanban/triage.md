@@ -65,9 +65,13 @@ and use: big buttons, large text, dark mode.
   can show.
 
 ## Decisions
-- D1. Where data comes from → the iPhone barometer (CMAltimeter) is the primary local reading;
-  national weather sources fill in when the phone isn't recording, give sea-level pressure, and
-  supply the map. US first.
+- D1. Where data comes from (revised by the owner, 2026-12-16) → the weather source's hourly
+  sea-level pressure at the person's coarse location is the main series: the trend, the history,
+  the model and the map read it. In the US it comes from NOAA's models (D3). The iPhone barometer
+  is kept as a secondary series, marked by source. It measures station pressure, which moves
+  about 1 hPa per 8 m of height (stairs, elevators, driving), so it shows changes right where the
+  person is but not weather fronts. Rejected: the barometer as the main series (altitude drowns
+  out fronts, and it records only while the app is open).
 - D2. Where the model runs → on the device, trained from the person's own data. Nothing leaves the
   phone for training.
 - D3. Weather source (MT-15) → Open-Meteo: free with no key or account, hourly surface and

@@ -18,6 +18,7 @@ swift_library(
         "//Sources/HomeFeature",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
+        "//Sources/PressureTrend",
         "//Sources/MigraineLog",
         "//Sources/LocationService",
         "//Sources/PressureUnits",

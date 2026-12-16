@@ -149,6 +149,8 @@ MUTANTS = [
     Mutant("longitudenotsealed", R, "(location?.longitude ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("littleendian", R, "withUnsafeBytes(of: bigEndian) { Data($0) }", "withUnsafeBytes(of: littleEndian) { Data($0) }"),
     Mutant("sourcecodechanged", R, "self = .barometer", "return nil", mode="stmt"),
+    Mutant("weathercodelost", R, "self = .weather", "return nil", mode="stmt"),
+    Mutant("weatherreadasbarometer", R, "self = .weather", "self = .barometer", mode="stmt"),
     Mutant("openedwrongunit", R, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
     Mutant("timestampopenedwrong", R, "Date(timeIntervalSinceReferenceDate: plaintext.timestamp)",
            "Date(timeIntervalSince1970: plaintext.timestamp)"),

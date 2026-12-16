@@ -410,6 +410,12 @@ struct HomeViewMigraineLogTests {
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
                     continuation.finish(throwing: .unavailable)
+                    // The error reaches the screen a step after the readings end, so the test inspects until it shows.
+                    let inspection = sut.inspection
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                        timeout: .seconds(5)
+                    )
 
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: "No barometer")

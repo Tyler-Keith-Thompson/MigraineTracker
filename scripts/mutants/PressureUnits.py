@@ -21,6 +21,7 @@ TESTS = ["PressureUnitsTests"]
 U = "PressureUnit.swift"
 F = "PressureFormatStyle.swift"
 P = "PressureUnitPreference.swift"
+C = "PressureChangeFormatStyle.swift"
 
 # The number style and the spoken measurement, each a whole expression, so a mutant can drop the
 # locale from one.
@@ -29,6 +30,12 @@ NUMBER = """FloatingPointFormatStyle<Double>.number
             .precision(.fractionLength(unit.fractionLength))
             .locale(locale)"""
 SPOKEN = "rounded.formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: number).locale(locale))"
+# The change style's number style, with its sign.
+SIGNED = """FloatingPointFormatStyle<Double>.number
+            .grouping(.never)
+            .precision(.fractionLength(unit.changeFractionLength))
+            .sign(strategy: .always(includingZero: false))
+            .locale(locale)"""
 
 MUTANTS = [
     # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
@@ -55,6 +62,22 @@ MUTANTS = [
     Mutant("symbolasprovided", F, "rounded.unit.symbol", "value.unit.symbol"),
     Mutant("localedropped", F, "PressureFormatStyle(unit: unit, locale: locale)", "self"),
     Mutant("styleunitignored", F, "PressureFormatStyle(unit: unit)", "PressureFormatStyle(unit: .hectopascals)"),
+    # A change's fraction lengths, the `2` and `1` of changeFractionLength's switch, counted past every
+    # digit above them, the mutants' own switch numbers included.
+    Mutant("incheschangefractionlength", U, "2", "3", nth=9),
+    Mutant("hectopascalschangefractionlength", U, "1", "0", nth=11),
+    Mutant("changenotconverted", U, "change.converted(to: dimension)", "change"),
+    Mutant("changenotrounded", U, "converted.value.rounded(toPlaces: changeFractionLength)", "converted.value"),
+    Mutant("changelocaleignored", C, SIGNED, SIGNED.replace("\n            .locale(locale)", "")),
+    # After the mutant above, the style's text is there twice; the second is the one that runs.
+    Mutant("unsigned", C, ".always(includingZero: false)", ".automatic", nth=1),
+    Mutant("zerosigned", C, ".always(includingZero: false)", ".always(includingZero: true)", nth=1),
+    Mutant("changegrouped", C, ".never", ".automatic", nth=1),
+    Mutant("changefractionfree", C, ".fractionLength(unit.changeFractionLength)", ".fractionLength(0 ... 2)", nth=1),
+    Mutant("changesymbolasprovided", C, "rounded.unit.symbol", "value.unit.symbol"),
+    Mutant("changewordsabbreviated", C, ".wide", ".abbreviated"),
+    Mutant("changelocaledropped", C, "PressureChangeFormatStyle(unit: unit, locale: locale)", "self"),
+    Mutant("changestyleunitignored", C, "PressureChangeFormatStyle(unit: unit)", "PressureChangeFormatStyle(unit: .hectopascals)"),
     Mutant("defaulthectopascals", P, ".inchesOfMercury", ".hectopascals"),
     Mutant("pickignored", P, "        defaults.set(unit.rawValue, forKey: Self.key)", "", mode="stmt"),
     Mutant("pickunread", P, "defaults.string(forKey: Self.key).flatMap(PressureUnit.init(rawValue:))", "PressureUnit?.none"),

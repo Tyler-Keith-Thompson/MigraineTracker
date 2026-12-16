@@ -344,6 +344,25 @@ struct PressureHistoryStoreTests {
         }
     }
 
+    @Test func aWeatherReadingKeepsItsSource() async throws {
+        try await withTestContainer {
+            Container.pressureHistoryStore.useProduction()
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.2, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_712_345_678),
+                source: .weather
+            )
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+            let expected = PressureSource.weather
+
+            let sut = Container.pressureHistoryStore()
+            try await sut.append([reading]).execute()
+            let actual = try #require(try await sut.readings(in: interval).execute().first).source
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test func aPressureInAnotherUnitIsKeptAsTheSamePressure() async throws {
         try await withTestContainer {
             Container.pressureHistoryStore.useProduction()

@@ -166,6 +166,7 @@ extension PressureSource {
     fileprivate var code: UInt8 {
         switch self {
         case .barometer: 1
+        case .weather: 2
         }
     }
 
@@ -173,6 +174,7 @@ extension PressureSource {
     fileprivate init?(code: UInt8) {
         switch code {
         case 1: self = .barometer
+        case 2: self = .weather
         default: return nil
         }
     }

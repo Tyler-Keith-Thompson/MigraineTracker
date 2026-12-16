@@ -169,6 +169,93 @@
       "PressureFormatStyleTests/thePressureStyleWritesInTheUnitGivenForTheCurrentLocale(unit:)"
     ]
   },
+  "incheschangefractionlength": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)",
+      "PressureChangeFormatStyleTests/aFallInInchesOfMercuryIsWrittenToTheHundredthWithAMinusSign()"
+    ]
+  },
+  "hectopascalschangefractionlength": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
+      "PressureChangeFormatStyleTests/aChangeInAnotherUnitIsConverted()",
+      "PressureChangeFormatStyleTests/aChangeIsRoundedHalfAwayFromZero()",
+      "PressureChangeFormatStyleTests/aChangeOfAThousandHectopascalsOrMoreHasNoGroupingSeparator()",
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)",
+      "PressureChangeFormatStyleTests/aFallInHectopascalsIsWrittenToTheTenthWithAMinusSign()",
+      "PressureChangeFormatStyleTests/aRiseIsWrittenWithAPlusSign()",
+      "PressureChangeFormatStyleTests/theDigitsAndTheWordsAreWrittenForTheLocaleGiven()"
+    ]
+  },
+  "changenotconverted": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeInAnotherUnitIsConverted()",
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)",
+      "PressureChangeFormatStyleTests/aFallInInchesOfMercuryIsWrittenToTheHundredthWithAMinusSign()"
+    ]
+  },
+  "changenotrounded": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
+      "PressureChangeFormatStyleTests/aChangeIsRoundedHalfAwayFromZero()"
+    ]
+  },
+  "changelocaleignored": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/theDigitsAndTheWordsAreWrittenForTheLocaleGiven()"
+    ]
+  },
+  "unsigned": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
+      "PressureChangeFormatStyleTests/aRiseIsWrittenWithAPlusSign()"
+    ]
+  },
+  "zerosigned": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)"
+    ]
+  },
+  "changegrouped": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeOfAThousandHectopascalsOrMoreHasNoGroupingSeparator()"
+    ]
+  },
+  "changefractionfree": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
+      "PressureChangeFormatStyleTests/aChangeOfAThousandHectopascalsOrMoreHasNoGroupingSeparator()",
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)"
+    ]
+  },
+  "changesymbolasprovided": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeInAnotherUnitIsConverted()",
+      "PressureChangeFormatStyleTests/aFallInInchesOfMercuryIsWrittenToTheHundredthWithAMinusSign()"
+    ]
+  },
+  "changewordsabbreviated": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeInAnotherUnitIsConverted()",
+      "PressureChangeFormatStyleTests/aFallInHectopascalsIsWrittenToTheTenthWithAMinusSign()",
+      "PressureChangeFormatStyleTests/aFallInInchesOfMercuryIsWrittenToTheHundredthWithAMinusSign()",
+      "PressureChangeFormatStyleTests/aRiseIsWrittenWithAPlusSign()",
+      "PressureChangeFormatStyleTests/theDigitsAndTheWordsAreWrittenForTheLocaleGiven()"
+    ]
+  },
+  "changelocaledropped": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/theDigitsAndTheWordsAreWrittenForTheLocaleGiven()"
+    ]
+  },
+  "changestyleunitignored": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)",
+      "PressureChangeFormatStyleTests/aFallInInchesOfMercuryIsWrittenToTheHundredthWithAMinusSign()",
+      "PressureChangeFormatStyleTests/theStyleWritesInTheUnitItWasMadeFor()"
+    ]
+  },
   "defaulthectopascals": {
     "//Tests/PressureUnitsTests:PressureUnitsTests": [
       "PressureUnitPreferenceTests/aKeptValueThatIsNoUnitCountsAsNoPick(stored:)",

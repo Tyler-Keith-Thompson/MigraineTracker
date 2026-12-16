@@ -5,14 +5,19 @@ import DependencyInjection
 import DesignSystem
 import LocationService
 import MigraineLog
-import os
 import PressureHistory
+import PressureTrend
 import PressureUnits
 import SwiftUI
 import UIKit
 
 /// The home screen: the air pressure now, in very large type and the person's unit, with the time
-/// it was read.
+/// it was read, and under it whether the pressure is rising, steady or falling.
+///
+/// The trend is the change over the last three hours, with an arrow and in words, and over the last
+/// twenty-four, from the weather source's sea-level readings in the history alone, never from the
+/// barometer, which moves with the person's altitude. Until the history holds weather readings from
+/// about three hours before the newest reading, the screen says so instead.
 ///
 /// The unit is the one the person picked in Settings, read again each time the screen appears.
 ///
@@ -33,7 +38,6 @@ import UIKit
 /// was removed, or that it wasn't. Once the time is up the button goes and the words stay. Like the
 /// save, a removal tapped for runs to the end when the person leaves the screen meanwhile.
 public struct HomeView: View {
-    nonisolated private static let logger = Logger(subsystem: "HomeFeature", category: "HomeView")
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
@@ -130,8 +134,11 @@ public struct HomeView: View {
         switch state {
         case .waiting:
             message(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
-        case .reading(let reading):
-            pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+        case .reading(let reading, let tendency):
+            VStack(spacing: sectionSpacing) {
+                pressure(PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
+            }
         case .unavailable:
             message(title: "No barometer", detail: "This device can't measure the air pressure.")
         case .notAuthorized:
@@ -271,24 +278,15 @@ public struct HomeView: View {
         }
     }
 
-    // Each save, with the location it waits for, runs as a child of a discarding task group rather
-    // than inline, so a slow lookup or store never holds the next reading back from the screen, and
-    // rather than as a Task of its own, so leaving the screen cancels the saves still running along
-    // with the readings.
+    // LiveReadings reads the history and keeps each reading in it; the screen shows what it says.
     private func showAndRecordReadings() async {
-        let historyStore = historyStore
-        let locationService = locationService
-        await withDiscardingTaskGroup { group in
-            do throws(BarometerError) {
-                for try await reading in barometerService.readings() {
-                    show(.reading(reading))
-                    group.addTask {
-                        await Self.save(reading, locatedBy: locationService, to: historyStore)
-                    }
-                }
-            } catch {
-                show(ViewState(error))
-            }
+        let readings = LiveReadings(
+            readings: barometerService.readings(),
+            historyStore: historyStore,
+            locationService: locationService
+        )
+        await readings.run { update in
+            show(ViewState(update))
         }
     }
 
@@ -334,44 +332,22 @@ public struct HomeView: View {
             AccessibilityNotification.Announcement(words).post()
         }
     }
-
-    // A failed save is logged and the screen goes on showing the reading: the person can do nothing
-    // about it, and the next reading tries again. A reading with no location (the person said no, or
-    // the device couldn't tell) is still kept, just without the place.
-    nonisolated private static func save(
-        _ reading: PressureReading,
-        locatedBy locationService: LocationService,
-        to historyStore: PressureHistoryStore
-    ) async {
-        let location = try? await locationService.currentLocation().execute()
-        let located = reading.located(at: location.map(BarometerService::Coordinate.init))
-        do {
-            try await historyStore.append([located]).execute()
-        } catch is CancellationError {
-            logger.debug("Saving a reading was cancelled")
-        } catch let error as PressureHistoryError {
-            // Payload-free, so it names the failure and carries nothing the person recorded.
-            logger.error("Saving a reading failed: \(String(describing: error), privacy: .public)")
-        } catch {
-            // The store throws nothing else, but an error of unknown shape could carry a value.
-            logger.error("Saving a reading failed: \(String(describing: error), privacy: .private)")
-        }
-    }
 }
 
 extension HomeView {
     /// What the screen shows: a case for each state it can be in.
     private enum ViewState: Equatable {
         case waiting
-        case reading(PressureReading)
+        case reading(PressureReading, PressureTendency)
         case unavailable
         case notAuthorized
 
-        /// The state that `error` ended the readings in.
-        init(_ error: BarometerError) {
-            switch error {
-            case .unavailable: self = .unavailable
-            case .notAuthorized: self = .notAuthorized
+        /// The state `update` puts the screen in.
+        init(_ update: LiveReadings.Update) {
+            switch update {
+            case .reading(let reading, let tendency): self = .reading(reading, tendency)
+            case .ended(.unavailable): self = .unavailable
+            case .ended(.notAuthorized): self = .notAuthorized
             }
         }
     }

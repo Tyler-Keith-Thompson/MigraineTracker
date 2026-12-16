@@ -6,5 +6,6 @@
 @_exported import PressureUnits
 @_exported import EnvelopeEncryption
 @_exported import PressureHistory
+@_exported import PressureTrend
 @_exported import MigraineLog
 @_exported import LocationService
