@@ -8,6 +8,8 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
 - Add a module: a row in `MODULES` (name, group, description, dependencies), then `just modules`.
 - Add a test target: a row in `TEST_TARGETS`. A target with a `Performance/` directory of Swift
   sources must be listed in `PERFORMANCE_TESTS`, and the reverse.
+  `just mutate` refuses a spec whose `TESTS` names such a target, since its timed tests run through
+  SwiftPM, which this project doesn't have.
 - Run a test target in the iOS simulator as well (the tests of a module every platform builds that
   holds code under `#if canImport(UIKit)`): its name in `SIMULATOR_TESTS`, then `just modules`. It
   keeps its run on the Mac and Linux, and gains

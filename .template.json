@@ -1,5 +1,5 @@
 {
-  "commit": "faffb8b9caa8b5482113650eccbcfe3270ec4f7a",
+  "commit": "92c90e248499ae596d1dbea7dcee84f046b30811",
   "name": "MigraineTracker",
   "type": "app",
   "benchmarks": false,
@@ -22,5 +22,6 @@
   "fly": false,
   "database": false,
   "ci": false,
-  "trunk": false
+  "trunk": false,
+  "swiftpm": false
 }

@@ -127,7 +127,7 @@ resolve:
 modules:
     python3 {{PROJECT_ROOT}}/scripts/modules.py
 
-[doc('Refresh the checked-in copies of generated sources (GENERATED_SOURCES in scripts/modules.py)')]
+[doc('Refresh the checked-in copies of generated sources (GENERATED_SOURCES in scripts/modules.py), which each <Name>_test checks')]
 sources:
     #!/usr/bin/env bash
     set -euo pipefail

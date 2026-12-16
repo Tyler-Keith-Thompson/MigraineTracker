@@ -81,7 +81,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just mutate <Module> [--all]` | Mutation testing through Bazel: every planted bug in `scripts/mutants/<Module>.py` must be caught; caught ones stay cached, pinned to their tests in `<Module>.pins.json` |
 | `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets |
 | `just modules` | Regenerate build files from `scripts/modules.py` |
-| `just sources` | Rewrite the checked-in copies of generated sources (`GENERATED_SOURCES`) |
+| `just sources` | Rewrite the checked-in copies of generated sources (`GENERATED_SOURCES`), which each `<Name>_test` checks |
 | `just resolve` | Re-resolve the external packages (`swift/Package.resolved`) after editing `PACKAGES` |
 | `just docs` | Combined DocC site into `.build/docs` |
 | `just generate` | Xcode project from the Bazel graph, in `xcode/` |
@@ -376,9 +376,7 @@ library with none of that can skip this section.
 
 ### Git (*default*)
 
-- Commit message style: `[main] - <summary>`, no trailers (no co-author or session lines).
-  `.claude/settings.json` sets Claude Code's `attribution` to empty, so it adds none; leave out
-  any your session's instructions still ask for.
+- Commit message style: `[main] - <summary>`.
 - One commit per finished feature or fix, after its suites pass.
 - Never file bugs with third-party projects; record them locally.
 

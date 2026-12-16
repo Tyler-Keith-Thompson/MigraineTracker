@@ -6,8 +6,10 @@ names, gets their paths before a `--`. List it in `GENERATED_SOURCES` under the 
 target or `MigraineTrackerTestSupport`
 (`{"<Module>": [("<Name>", "//tools/<generator>", [<input labels>], [])]}`), create an empty
 `Generated/<Name>.swift` in the target's directory, then `just modules` and `just sources`.
-Bazel compiles the generator's output. The copy under `Generated/` is what the generator
-wrote last: `just sources` rewrites it, and `<Name>_test` fails while it differs. Commit the copy, and run `just sources` after a change to the generator or its inputs.
+Bazel compiles the generator's output. The copy under `Generated/` stands in for it where the
+generator can't run (`APPLE_ONLY_GENERATED_SOURCES`, below); `just sources` rewrites it, and
+`<Name>_test` fails while it differs from what the generator writes. Commit the copy, and run
+`just sources` after a change to the generator or its inputs.
 `check()` refuses a copy that doesn't exist, and a speed-reliant, iOS or firmware target.
 
 A generator that runs on a Mac alone (a macOS-only binary, such as a vendor's code generator) also
