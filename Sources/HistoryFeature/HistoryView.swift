@@ -9,25 +9,25 @@ import PressureHistory
 import PressureUnits
 import SwiftUI
 
-/// The history screen: how often the air pressure stood at each level over a period the person
-/// picks, and every migraine the person has logged, newest first.
+/// The history screen: the air pressure over a period the person picks with each migraine marked,
+/// how often it stood at each level, and every migraine the person has logged, newest first.
 ///
 /// Four large buttons at the top pick the period: the past day, week or month, or all of the
-/// history, a week to start with. Under them, two histograms, each with its own title and axes and
-/// never sharing one: the weather source's sea-level pressure, counted in hours, and the phone
-/// barometer's pressure where the phone was, counted in minutes, from the readings it took while
-/// the app was open; an hour the history has summed up, once 90 days old, counts as the minutes it
-/// held a reading in, at the hour's mean. Pressures are in the person's unit, read again each time the screen appears.
-/// A chart with no readings in the period says so instead; when the history can't be read, one
-/// sentence says so in place of both. Each chart is one element to VoiceOver, which reads its name,
-/// its period, its range of pressures and the one it stood at most often.
+/// history, a week to start with. Under them, two line charts, each with its own title and axes: the
+/// weather source's sea-level pressure, then the phone barometer's pressure where the phone was,
+/// from the readings it took while the app was open. Each line breaks where the history has a gap,
+/// with a dashed upright line at the start of each migraine logged in the period, which a
+/// full-width button above the lines hides or shows again; they show to start with. VoiceOver reads
+/// each line as one element: its name, its period, its range of pressures and how many migraines it
+/// marks. While the log can't be read, they mark nothing, the button is gone, and VoiceOver says so.
 ///
-/// Under each histogram, the same source's pressure over the period as a line, which breaks where the
-/// history has a gap, with a dashed upright line at the start of each migraine logged in the period.
-/// A full-width button above the charts hides those marks, or shows them again; they show to start
-/// with. VoiceOver reads each line as one element too: its name, its period, its range of pressures
-/// and how many migraines it marks. While the log can't be read, the lines mark nothing, the button
-/// is gone, and VoiceOver says the migraines can't be shown.
+/// Under both lines, the heading "How often the pressure stood in each range" and two histograms,
+/// each with its own title and axes: the weather's in hours, then the barometer's in minutes (an
+/// hour summed up once 90 days old counts as the minutes it held a reading in, at its mean). A
+/// source with no readings in the period says so in place of its line and has no histogram; with
+/// neither, the heading goes too. VoiceOver reads each histogram as one element: its name, period,
+/// range of pressures and the one it stood at most often. Pressures are in the person's unit, read
+/// each time the screen appears; when the history can't be read, one sentence replaces the charts.
 ///
 /// Under the charts, each migraine shows the day and the time it started in large text, over a full-width "Delete"
 /// button. The button asks "Delete this migraine?" before it deletes anything; once the person

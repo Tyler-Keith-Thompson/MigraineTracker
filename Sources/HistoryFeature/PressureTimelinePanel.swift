@@ -6,8 +6,8 @@ import PressureUnits
 import SwiftUI
 
 /// One source's pressure over the history screen's period, as a line, with a dashed upright line at
-/// the start of each migraine logged in the period while the marks are shown; nothing when the
-/// period holds no reading of the source, which the histogram above already says.
+/// the start of each migraine logged in the period while the marks are shown, or, under the same
+/// title, a sentence saying the period holds no reading of the source.
 ///
 /// The line breaks where the history has a gap, and a point with no neighbor shows as a dot.
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
@@ -30,8 +30,10 @@ struct PressureTimelinePanel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-    // Tall enough to follow the line at every size, and growing with the axis labels' text.
-    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 220
+    // The screen's main charts, so taller than the histograms' 220 points: at 300 a week's daily
+    // swing and each migraine's mark read apart on a phone's width, still under a screen's height at
+    // the largest text. Scaled, rather than fixed, so it grows with the axis labels' text.
+    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 300
 
     /// The starts of the migraines the chart marks: all of them while the marks are shown, none
     /// while they're hidden or not known.
@@ -40,12 +42,16 @@ struct PressureTimelinePanel: View {
     }
 
     var body: some View {
-        if !timeline.segments.isEmpty {
-            VStack(alignment: .leading, spacing: lineSpacing) {
-                Text("\(timeline.source.chartTitle), over time")
-                    .font(.title2Bold)
+        VStack(alignment: .leading, spacing: lineSpacing) {
+            Text("\(timeline.source.chartTitle), over time")
+                .font(.title2Bold)
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if timeline.segments.isEmpty {
+                Text(timeline.source.nothingToChart)
+                    .font(.title2Regular)
                     .foregroundStyle(Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+            } else {
                 Text(caption)
                     .font(.bodyRegular)
                     .foregroundStyle(Color.textSecondary)
@@ -55,9 +61,9 @@ struct PressureTimelinePanel: View {
                     ends
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var chart: some View {
@@ -205,7 +211,7 @@ struct PressureTimelinePanel: View {
 
 extension PressureSource {
     // The histogram panel's titles, written again here rather than shared, since each panel's words
-    // are its own to change.
+    // are its own to change. Only this panel says when a source has nothing to chart.
     /// The chart's title: "Weather, sea level" or "Your phone's barometer".
     fileprivate var chartTitle: String {
         switch self {
@@ -220,6 +226,14 @@ extension PressureSource {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer: "Phone barometer pressure"
+        }
+    }
+
+    /// What the panel says in place of a chart when the period holds no reading of the source.
+    fileprivate var nothingToChart: String {
+        switch self {
+        case .weather: "No weather data for this period yet."
+        case .barometer: "No barometer readings in this period. The app reads the barometer while it's open."
         }
     }
 

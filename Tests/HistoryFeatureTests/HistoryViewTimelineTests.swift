@@ -270,4 +270,240 @@ struct HistoryViewTimelineTests {
             }
         }
     }
+
+    @Test func bothLineChartsComeFirstUnderTheButtonThenTheHeadingThenBothHistograms() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let readings = [
+                    PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: now - 7_200, source: .weather),
+                    PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: now - 3_600, source: .weather),
+                    PressureReading(pressure: Measurement(value: 1_001, unit: .hectopascals), timestamp: now - 60, source: .barometer)
+                ]
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(readings).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
+                let heading = "How often the pressure stood in each range"
+                let named: Set<String> = ["migraineMarkers", "weatherTimeline", "barometerTimeline", "weatherHistogram", "barometerHistogram"]
+                let expectedOrder = ["migraineMarkers", "weatherTimeline", "barometerTimeline", heading, "weatherHistogram", "barometerHistogram"]
+                var actualOrder: [String]?
+                var actualHeadingIsHeader: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "migraineMarkers")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        // Depth first, so in the order the screen stacks them, whatever their nesting.
+                        func name(of found: InspectableView<ViewType.ClassifiedView>) -> String? {
+                            if let identifier = try? found.accessibilityIdentifier(), named.contains(identifier) {
+                                return identifier
+                            }
+                            if let text = try? found.text().string(), text == heading {
+                                return text
+                            }
+                            return nil
+                        }
+                        actualOrder = view.findAll { name(of: $0) != nil }.compactMap(name)
+                        actualHeadingIsHeader = try view.find(text: heading).accessibilityTraits().contains(.isHeader)
+                    }
+                }
+
+                #expect(actualOrder == expectedOrder)
+                #expect(actualHeadingIsHeader == true)
+            }
+        }
+    }
+
+    @Test func eachLineChartStandsTallerThanEitherHistogram() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let readings = [
+                    PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: now - 7_200, source: .weather),
+                    PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: now - 3_600, source: .weather),
+                    PressureReading(pressure: Measurement(value: 1_001, unit: .hectopascals), timestamp: now - 60, source: .barometer)
+                ]
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(readings).execute()
+                var actualLineHeights: [CGFloat]?
+                var actualHistogramHeights: [CGFloat]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLineHeights = try ["weatherTimeline", "barometerTimeline"].map {
+                            try view.find(viewWithAccessibilityIdentifier: $0).fixedHeight()
+                        }
+                        actualHistogramHeights = try ["weatherHistogram", "barometerHistogram"].map {
+                            try view.find(viewWithAccessibilityIdentifier: $0).fixedHeight()
+                        }
+                    }
+                }
+
+                let lines = try #require(actualLineHeights)
+                let histograms = try #require(actualHistogramHeights)
+                let tallestHistogram = try #require(histograms.max())
+                #expect(lines.count == 2)
+                #expect(histograms.count == 2)
+                #expect(lines.allSatisfy { $0 > tallestHistogram })
+            }
+        }
+    }
+
+    @Test(arguments: [PressureSource.weather, .barometer])
+    func aSourceWithNoReadingsSaysSoInPlaceOfItsLineAndHasNoHistogram(_ empty: PressureSource) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = [
+                    PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: now - 7_200, source: .weather),
+                    PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: now - 3_600, source: .weather)
+                ]
+                let barometer = [
+                    PressureReading(pressure: Measurement(value: 1_001, unit: .hectopascals), timestamp: now - 60, source: .barometer)
+                ]
+                let readings = empty == .weather ? barometer : weather
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(readings).execute()
+                let nothing = empty == .weather
+                    ? "No weather data for this period yet."
+                    : "No barometer readings in this period. The app reads the barometer while it's open."
+                let heading = "How often the pressure stood in each range"
+                let expectedTimelines = empty == .weather ? ["barometerTimeline"] : ["weatherTimeline"]
+                let expectedHistograms = empty == .weather ? ["barometerHistogram"] : ["weatherHistogram"]
+                let expectedSentenceInPanels = empty == .weather ? [true, false] : [false, true]
+                let expectedSentences = 1
+                var actualTimelines: [String]?
+                var actualHistograms: [String]?
+                var actualSentenceInPanels: [Bool]?
+                var actualSentences: Int?
+                var actualHeading: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(text: nothing)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        func identifiers(endingIn suffix: String) -> [String] {
+                            view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix(suffix)) == true })
+                                .compactMap { try? $0.accessibilityIdentifier() }
+                        }
+                        actualTimelines = identifiers(endingIn: "Timeline")
+                        actualHistograms = identifiers(endingIn: "Histogram")
+                        actualSentenceInPanels = view.findAll(PressureTimelinePanel.self).map { (try? $0.find(text: nothing)) != nil }
+                        actualSentences = view.findAll(ViewType.Text.self, where: { (try? $0.string()) == nothing }).count
+                        actualHeading = (try? view.find(text: heading)) != nil
+                    }
+                }
+
+                #expect(actualTimelines == expectedTimelines)
+                #expect(actualHistograms == expectedHistograms)
+                #expect(actualSentenceInPanels == expectedSentenceInPanels)
+                #expect(actualSentences == expectedSentences)
+                #expect(actualHeading == true)
+            }
+        }
+    }
+
+    @Test func withNeitherSourcesReadingsEachLineSaysSoAndNoHeadingOrHistogramShows() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                let weather = "No weather data for this period yet."
+                let barometer = "No barometer readings in this period. The app reads the barometer while it's open."
+                let heading = "How often the pressure stood in each range"
+                let expectedPanelSentences = [[true, false], [false, true]]
+                let expectedSentences = 2
+                var actualPanelSentences: [[Bool]]?
+                var actualSentences: Int?
+                var actualHeading: Bool?
+                var actualHistograms: Int?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(text: weather)
+                            _ = try view.find(text: barometer)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualPanelSentences = view.findAll(PressureTimelinePanel.self).map { panel in
+                            [(try? panel.find(text: weather)) != nil, (try? panel.find(text: barometer)) != nil]
+                        }
+                        let sentences = [weather, barometer]
+                        actualSentences = view.findAll(ViewType.Text.self, where: { (try? sentences.contains($0.string())) == true }).count
+                        actualHeading = (try? view.find(text: heading)) != nil
+                        actualHistograms = view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true }).count
+                    }
+                }
+
+                #expect(actualPanelSentences == expectedPanelSentences)
+                #expect(actualSentences == expectedSentences)
+                #expect(actualHeading == false)
+                #expect(actualHistograms == 0)
+            }
+        }
+    }
 }

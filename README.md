@@ -45,10 +45,10 @@ never the team's wildcard one. A profile made before the app used HealthKit lack
   migraine" button logs a migraine that starts now, with Undo for ten seconds. Once Undo is gone,
   the migraine also goes to the Health app as a headache; the first time, the app asks first with
   Health's own screen.
-- History: Day, Week, Month and All buttons over two sets of charts, one for the weather's
-  sea-level pressure and one for the iPhone's barometer: a histogram of how long the pressure stood
-  at each level, and a line of the pressure over time with each migraine marked. A button hides or
-  shows the marks. Under the charts, every migraine logged, newest first, each with a Delete
+- History: Day, Week, Month and All buttons over two line charts of the pressure over time, one
+  for the weather's sea-level pressure and one for the iPhone's barometer, each with every migraine
+  marked. A button hides or shows the marks. Under the lines, a histogram for each of how long the
+  pressure stood at each level, then every migraine logged, newest first, each with a Delete
   button.
 - Settings: inches of mercury, the default, or hectopascals.
 - Apple Watch: one screen. At the top is the weather's sea-level pressure from the iPhone, in
@@ -132,7 +132,7 @@ analytics and no ads.
 | `SampleDataDrawer` | The debug drawer's Sample Data entries, `SampleDataPlugin`, in debug builds only: seed the history and the migraine log with a `SampleWeek` ending now, or clear both, each after asking and each running to the end with the drawer closed (iOS) |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), the first barometer reading of each minute recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, the migraine risk for the next 24 hours in large type, saying when the general rule decides, with an offer to notify the person when it turns high, and the button that logs a migraine, copied to Health, with Undo for ten seconds after (iOS) |
-| `HistoryFeature` | The history screen, `HistoryView`: histograms and line charts of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, each line marking the migraines in it behind a button that hides or shows them, and every migraine logged, newest first, each with a button that deletes it, from Health too (iOS) |
+| `HistoryFeature` | The history screen, `HistoryView`: line charts of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, each marking the migraines in it behind a button that hides or shows them, then a histogram of each, and every migraine logged, newest first, each with a button that deletes it, from Health too (iOS) |
 | `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in, and buttons that show the onboarding again and its sources (iOS) |
 | `OnboardingFeature` | The onboarding, `OnboardingView`: how often weather and falling air pressure set off migraines, from the studies cited, what Headfront does, then motion and location access, each explained and asked for; `SourcesView`, every study cited with a link to it; Skip on every page (iOS) |
 | `RootFeature` | The app's first view, `RootView`: the onboarding until the person has finished or skipped it, then Home, History and Settings under a bar of three large buttons (iOS) |

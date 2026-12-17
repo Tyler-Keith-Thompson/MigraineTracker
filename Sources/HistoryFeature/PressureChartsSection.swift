@@ -2,11 +2,14 @@ import DesignSystem
 import Foundation
 import SwiftUI
 
-/// The history screen's pressure charts: for each source, its histogram and, under it, its pressure
-/// over time with the migraines of the period marked, behind a button that hides the marks or shows
-/// them again; or a sentence when the history can't be read.
+/// The history screen's pressure charts: each source's pressure over time, the weather's then the
+/// barometer's, with the migraines of the period marked, behind a button that hides the marks or
+/// shows them again; then, under a heading of their own, each source's histogram in the same order;
+/// or a sentence when the history can't be read.
 ///
-/// The button shows only while a line has a point to draw and the migraines are known.
+/// A source with no readings in the period says so in place of its line and has no histogram; the
+/// heading shows only while a histogram does. The button shows only while a line has a point to
+/// draw and the migraines are known.
 struct PressureChartsSection: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
@@ -22,10 +25,11 @@ struct PressureChartsSection: View {
             // The history is read in a moment; nothing to show meanwhile.
             EmptyView()
         case .loaded(let charts):
+            // The lines first: where the pressure went around each migraine is what people read the
+            // screen for, and the bars, which drop the time, are harder to read.
             if migraineStarts != nil, !(charts.weatherTimeline.segments.isEmpty && charts.barometerTimeline.segments.isEmpty) {
                 MigraineMarkerToggle(showsMigraines: $showsMigraines)
             }
-            PressureHistogramPanel(histogram: charts.weather, period: charts.period)
             PressureTimelinePanel(
                 timeline: charts.weatherTimeline,
                 period: charts.period,
@@ -33,7 +37,6 @@ struct PressureChartsSection: View {
                 migraines: migraineStarts?.filter(charts.interval.contains),
                 showsMigraines: showsMigraines
             )
-            PressureHistogramPanel(histogram: charts.barometer, period: charts.period)
             PressureTimelinePanel(
                 timeline: charts.barometerTimeline,
                 period: charts.period,
@@ -41,6 +44,17 @@ struct PressureChartsSection: View {
                 migraines: migraineStarts?.filter(charts.interval.contains),
                 showsMigraines: showsMigraines
             )
+            // Each line says when its source has nothing for the period, and an empty histogram
+            // draws nothing, so with both empty the heading would stand over nothing.
+            if !(charts.weather.buckets.isEmpty && charts.barometer.buckets.isEmpty) {
+                Text("How often the pressure stood in each range")
+                    .font(.titleBold)
+                    .foregroundStyle(Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            PressureHistogramPanel(histogram: charts.weather, period: charts.period)
+            PressureHistogramPanel(histogram: charts.barometer, period: charts.period)
         case .failed:
             Text("The pressure history can't be shown right now. Try again later.")
                 .font(.title2Regular)

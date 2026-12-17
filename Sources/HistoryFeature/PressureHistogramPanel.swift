@@ -5,8 +5,9 @@ import PressureHistogramModule
 import PressureUnits
 import SwiftUI
 
-/// One of the history screen's two pressure charts: its title, what its bars count, and the
-/// histogram, or a sentence saying there is nothing to chart.
+/// One of the history screen's two histograms: its title, what its bars count, and the bars;
+/// nothing when the period holds no reading of the source, which the source's line chart, above
+/// both histograms, says.
 ///
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
 /// the one the pressure stood at most often.
@@ -22,16 +23,14 @@ struct PressureHistogramPanel: View {
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 220
 
     var body: some View {
-        VStack(alignment: .leading, spacing: lineSpacing) {
-            Text(histogram.source.chartTitle)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            if histogram.buckets.isEmpty {
-                Text(histogram.source.nothingToChart)
-                    .font(.title2Regular)
+        // Nothing rather than the line chart's sentence again: it stands a few lines up, and a title
+        // over a repeat of it reads, and VoiceOver says, the same thing twice.
+        if !histogram.buckets.isEmpty {
+            VStack(alignment: .leading, spacing: lineSpacing) {
+                Text(histogram.source.chartTitle)
+                    .font(.titleBold)
                     .foregroundStyle(Color.textPrimary)
-            } else {
+                    .accessibilityAddTraits(.isHeader)
                 Text("\(histogram.source.countName) at each pressure, in \(histogram.unit.dimension.symbol)")
                     .font(.bodyRegular)
                     .foregroundStyle(Color.textSecondary)
@@ -41,9 +40,9 @@ struct PressureHistogramPanel: View {
                     ends
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var chart: some View {
@@ -130,8 +129,9 @@ struct PressureHistogramPanel: View {
     /// 29.95 to 29.98 inches of mercury, 41 hours.", or "All at 29.92 inches of mercury, 3 hours."
     /// when every reading rounds to one pressure.
     private var summary: String {
+        // The panel draws no chart without buckets, so this never speaks.
         guard let range = histogram.pressureRange, let mostCommon = histogram.mostCommon else {
-            return histogram.source.nothingToChart
+            return ""
         }
         guard range.lowerBound != range.upperBound else {
             return "All at \(range.lowerBound.formatted(style).spoken), \(histogram.source.count(mostCommon.count))."
@@ -178,14 +178,6 @@ extension PressureSource {
         case (.weather, _): "\(count) hours"
         case (.barometer, 1): "1 minute"
         case (.barometer, _): "\(count) minutes"
-        }
-    }
-
-    /// What the panel says in place of a chart when the period holds no reading of the source.
-    fileprivate var nothingToChart: String {
-        switch self {
-        case .weather: "No weather data for this period yet."
-        case .barometer: "No barometer readings in this period. The app reads the barometer while it's open."
         }
     }
 

@@ -79,7 +79,7 @@ struct HistoryViewSnapshotTests {
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_400 : 1_950
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_100 : 2_200
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -177,7 +177,7 @@ struct HistoryViewSnapshotTests {
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = 1_950
+            let height: CGFloat = 2_200
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
