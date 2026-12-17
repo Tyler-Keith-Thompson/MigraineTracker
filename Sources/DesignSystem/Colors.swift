@@ -57,3 +57,15 @@ extension Color {
     /// The bars of a chart.
     public static let chartBar = Color(light: 0x0B57B8, dark: 0x6CA8FF)
 }
+
+extension Color {
+    // The bars' shades, so a source's histogram and its line read as one: as a graphic on the
+    // screen's background they pass WCAG's 3:1 for non-text contrast, 6.8:1 light and 8.7:1 dark.
+    /// The line of a chart.
+    public static let chartLine = Color(light: 0x0B57B8, dark: 0x6CA8FF)
+    // Red against the line's blue, and drawn dashed, so a marker differs from the line by more than
+    // its color. As a graphic on the screen's background it passes WCAG's 3:1, 6.5:1 light and 9.2:1
+    // dark.
+    /// A mark on a chart that stands for an event, such as a migraine.
+    public static let chartMarker = Color(light: 0xB3261E, dark: 0xFF8A80)
+}

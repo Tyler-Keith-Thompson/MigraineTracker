@@ -4,7 +4,6 @@ import DependencyInjection
 import DesignSystem
 import MigraineLog
 import os
-import PressureHistogramModule
 import PressureHistory
 import PressureUnits
 import SwiftUI
@@ -21,6 +20,13 @@ import SwiftUI
 /// A chart with no readings in the period says so instead; when the history can't be read, one
 /// sentence says so in place of both. Each chart is one element to VoiceOver, which reads its name,
 /// its period, its range of pressures and the one it stood at most often.
+///
+/// Under each histogram, the same source's pressure over the period as a line, which breaks where the
+/// history has a gap, with a dashed upright line at the start of each migraine logged in the period.
+/// A full-width button above the charts hides those marks, or shows them again; they show to start
+/// with. VoiceOver reads each line as one element too: its name, its period, its range of pressures
+/// and how many migraines it marks. While the log can't be read, the lines mark nothing, the button
+/// is gone, and VoiceOver says the migraines can't be shown.
 ///
 /// Under the charts, each migraine shows the day and the time it started in large text, over a full-width "Delete"
 /// button. The button asks "Delete this migraine?" before it deletes anything; once the person
@@ -42,6 +48,9 @@ public struct HistoryView: View {
     // An input to what the charts read rather than a state of their own; a week to start with, which
     // shows the weather's swings without a month's crowd of bars.
     @State private var period = HistoryPeriod.week
+    // The person's choice while the screen shows rather than a state read from anywhere; the marks
+    // show to start with, since where migraines fall is what the lines are for.
+    @State private var showsMigraines = true
     // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
     // both would need a case for every pair.
     @State private var deletion = Deletion.idle
@@ -78,7 +87,7 @@ public struct HistoryView: View {
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 HistoryPeriodPicker(selection: $period)
-                pressureCharts
+                PressureChartsSection(pressure: pressure, migraineStarts: migraineStarts, showsMigraines: $showsMigraines)
                 // The list's own header, which VoiceOver goes to after a deletion, so it lands by the
                 // list rather than back above the charts.
                 Text("Migraines")
@@ -144,16 +153,15 @@ public struct HistoryView: View {
         }
     }
 
-    @ViewBuilder private var pressureCharts: some View {
-        switch pressure {
-        case .loading:
-            // The history is read in a moment; nothing to show meanwhile.
-            EmptyView()
-        case .loaded(let histograms):
-            PressureHistogramPanel(histogram: histograms.weather, period: histograms.period)
-            PressureHistogramPanel(histogram: histograms.barometer, period: histograms.period)
-        case .failed:
-            sentence("The pressure history can't be shown right now. Try again later.")
+    // From the list rather than a read of their own, so a migraine deleted from the list leaves
+    // the charts with it. Unknown rather than none while the log is read or after it failed, so the
+    // charts don't claim a period free of migraines they couldn't see.
+    /// When each migraine the list holds started, or nil while the log isn't read.
+    private var migraineStarts: [Date]? {
+        switch state {
+        case .entries(let entries): entries.map(\.start)
+        case .empty: []
+        case .loading, .failed: nil
         }
     }
 
@@ -268,14 +276,14 @@ public struct HistoryView: View {
 
     // Up to now by the log's clock, which the migraines are dated by too. The charts keep showing the
     // last period's until the new one's are ready.
-    /// Reads the readings of `period` from the history and charts them in the person's unit.
+    /// Reads the entries of `period` from the history and charts them in the person's unit.
     private func loadPressure(over period: HistoryPeriod) async {
         let unit = unitPreference.unit
         let interval = period.interval(endingAt: clock.now, in: calendar)
         let newState: PressureState
         do {
             let entries = try await historyStore.entries(in: interval).execute()
-            newState = .loaded(await Self.histograms(of: entries, over: period, in: unit))
+            newState = .loaded(await PressureCharts.charting(entries, over: period, in: interval, unit: unit))
         } catch is CancellationError {
             return
         } catch let error as PressureHistoryError {
@@ -289,23 +297,6 @@ public struct HistoryView: View {
         }
         guard !Task.isCancelled else { return }
         pressure = newState
-    }
-
-    // Off the main actor: a month of the barometer's readings, one a minute while the app was open,
-    // is too many to count between frames.
-    /// The weather's and the barometer's histograms of `entries`, in `unit`.
-    @concurrent
-    nonisolated private static func histograms(
-        of entries: [PressureHistoryEntry],
-        over period: HistoryPeriod,
-        in unit: PressureUnit
-    ) async -> PressureHistograms {
-        let readings = entries.flatMap(\.countedReadings)
-        return PressureHistograms(
-            period: period,
-            weather: PressureHistogram(readings: readings, source: .weather, unit: unit),
-            barometer: PressureHistogram(readings: readings, source: .barometer, unit: unit)
-        )
     }
 
     // The list is read again before the deletion's state changes, which would cancel this task.

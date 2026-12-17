@@ -1,0 +1,192 @@
+{
+  "anysource": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/entriesFromTheOtherSourceDoNotCount()"
+    ]
+  },
+  "weightless": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()"
+    ]
+  },
+  "damagedcount": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)"
+    ]
+  },
+  "zerocounts": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)"
+    ]
+  },
+  "ceilingclosed": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)"
+    ]
+  },
+  "hourweighsone": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/anHourThatStandsForNoReadingDoesNotCount(_:)",
+      "PressureTimelineTests/anHourTheHistorySummedUpCountsAsManyTimesAsItsReadings()",
+      "PressureTimelineTests/anHoursCountPast60CountsAs60()"
+    ]
+  },
+  "hourunclamped": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/anHoursCountPast60CountsAs60()"
+    ]
+  },
+  "unweighted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/anHourTheHistorySummedUpCountsAsManyTimesAsItsReadings()",
+      "PressureTimelineTests/anHoursCountPast60CountsAs60()"
+    ]
+  },
+  "unconverted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/pressuresAreConvertedToTheUnitBeforeTheyAreAveraged()"
+    ]
+  },
+  "barometerhourly": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aReadingOnABucketsStartFallsInThatBucketAndOneJustBeforeInTheOneBefore()",
+      "PressureTimelineTests/noEntriesMakeNoSegmentsAndNoRangeAndTheSourcesOwnWidth(_:)",
+      "PressureTimelineTests/oneReadingMakesOnePointAtItsBucketsStart()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "weatherminutely": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
+      "PressureTimelineTests/hourlyWeatherReadingsMakeOnePointAnHourInOneSegment()",
+      "PressureTimelineTests/noEntriesMakeNoSegmentsAndNoRangeAndTheSourcesOwnWidth(_:)",
+      "PressureTimelineTests/pressuresAreConvertedToTheUnitBeforeTheyAreAveraged()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "noshortest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
+      "PressureTimelineTests/hourlyWeatherReadingsMakeOnePointAnHourInOneSegment()",
+      "PressureTimelineTests/pressuresAreConvertedToTheUnitBeforeTheyAreAveraged()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "onetoomany": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "nofive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "notwohours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/aWeekOfHourlyWeatherIs168PointsAndAMonthIsOneEveryTwoHours()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "notwelvehours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()"
+    ]
+  },
+  "daysdown": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "daystwoatatime": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "daysbound": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "countexclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/bucketsAreCountedFromTheBucketHoldingTheEarliestEntryToTheOneHoldingTheLatest()",
+      "PressureTimelineTests/theWidthIsTheShortestThatKeepsTheLineTo500Points(_:span:expected:)"
+    ]
+  },
+  "countfromstart": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineTests/bucketsAreCountedFromTheBucketHoldingTheEarliestEntryToTheOneHoldingTheLatest()"
+    ]
+  },
+  "bucketrounded": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aBucketsPointIsTheMeanOfItsReadingsAtTheBucketsStart()",
+      "PressureTimelineTests/aReadingOnABucketsStartFallsInThatBucketAndOneJustBeforeInTheOneBefore()",
+      "PressureTimelineTests/aWeekOfHourlyWeatherIs168PointsAndAMonthIsOneEveryTwoHours()",
+      "PressureTimelineTests/anHourTheHistorySummedUpCountsAsManyTimesAsItsReadings()",
+      "PressureTimelineTests/anHoursCountPast60CountsAs60()"
+    ]
+  },
+  "pointatend": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aBucketsPointIsTheMeanOfItsReadingsAtTheBucketsStart()",
+      "PressureTimelineTests/aDamagedPressureDoesNotCount(_:)",
+      "PressureTimelineTests/aReadingOnABucketsStartFallsInThatBucketAndOneJustBeforeInTheOneBefore()",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
+      "PressureTimelineTests/hourlyWeatherReadingsMakeOnePointAnHourInOneSegment()",
+      "PressureTimelineTests/oneReadingMakesOnePointAtItsBucketsStart()"
+    ]
+  },
+  "unsorted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aWeekOfHourlyWeatherIs168PointsAndAMonthIsOneEveryTwoHours()",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
+      "PressureTimelineTests/pointsRunOldestFirstWhateverOrderTheEntriesCameIn()"
+    ]
+  },
+  "nogaps": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()"
+    ]
+  },
+  "alwaysgaps": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/aReadingOnABucketsStartFallsInThatBucketAndOneJustBeforeInTheOneBefore()",
+      "PressureTimelineTests/aWeekOfHourlyWeatherIs168PointsAndAMonthIsOneEveryTwoHours()",
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
+      "PressureTimelineTests/hourlyWeatherReadingsMakeOnePointAnHourInOneSegment()"
+    ]
+  },
+  "rangefromhighest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()"
+    ]
+  },
+  "rangetolowest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()"
+    ]
+  }
+}
