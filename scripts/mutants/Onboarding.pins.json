@@ -1,0 +1,47 @@
+{
+  "neverfinished": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
+      "OnboardingRecordTests/aMarkKeptUnderOnboardingFinishedIsRead()",
+      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
+      "OnboardingRecordTests/markingItFinishedIsRead()",
+      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+    ]
+  },
+  "alwaysfinished": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
+      "OnboardingRecordTests/aKeptFalseCountsAsNotFinished()",
+      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasNotFinished()"
+    ]
+  },
+  "marknotkept": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
+      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
+      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
+      "OnboardingRecordTests/markingItFinishedIsRead()",
+      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+    ]
+  },
+  "markkeptfalse": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
+      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
+      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
+      "OnboardingRecordTests/markingItFinishedIsRead()",
+      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+    ]
+  },
+  "keyrenamed": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
+      "OnboardingRecordTests/aMarkKeptUnderOnboardingFinishedIsRead()"
+    ]
+  },
+  "notstandarddefaults": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/theAppsRecordIsKeptInItsStandardDefaults()"
+    ]
+  }
+}

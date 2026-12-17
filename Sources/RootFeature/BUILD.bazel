@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The app's first view: the location permission screen while the person hasn't been asked, then the home, history and settings screens under a bar of three large buttons.
+# The app's first view: the onboarding until the person has finished or skipped it, then the home, history and settings screens under a bar of three large buttons.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -13,8 +13,8 @@ swift_library(
         "//Sources/HomeFeature",
         "//Sources/HistoryFeature",
         "//Sources/SettingsFeature",
-        "//Sources/LocationPermissionFeature",
-        "//Sources/LocationService",
+        "//Sources/OnboardingFeature",
+        "//Sources/Onboarding",
         "//Sources/DesignSystem",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
     ],

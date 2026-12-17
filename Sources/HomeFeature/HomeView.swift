@@ -146,7 +146,7 @@ public struct HomeView: View {
             HealthSync.catchUp(excluding: logState.unkept, migraineLog: migraineLog, health: healthService, clock: clock, on: healthQueue)
             await showAndRecordReadings()
         }
-        // Started by the tap through the state, as LocationPermissionView asks for the location, so a
+        // Started by the tap through the state, as OnboardingView asks for each permission, so a
         // tap while it runs finds the button off. The writes themselves run apart from this task
         // (`append`, `remove`). A new state ends the last one's wait, so Undo's time stops when it is
         // tapped.

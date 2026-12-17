@@ -218,5 +218,51 @@
       "PressureReadingTests/aReadingKeepsTheLocationItWasMadeWith()",
       "PressureReadingTests/readingsAtDifferentLocationsDiffer()"
     ]
+  },
+  "devicebarometer": {
+    "//Tests/BarometerServiceTests:BarometerServiceTestsSimulator": [
+      "AltimeterTests/theProductionAltimeterReportsNoBarometerWhereTheTestsRun()",
+      "AltimeterTests/theProductionServiceEndsWithUnavailableWhereTheTestsRun()"
+    ]
+  },
+  "statusnotread": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/theStatusIsTheAltimeters(status:)"
+    ]
+  },
+  "staleanswer": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aPersonWhoAllowsItIsAuthorizedAndTheBarometerStopsAgain()"
+    ]
+  },
+  "refusalthrown": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aPersonWhoRefusesItIsDeniedAndTheBarometerStopsAgain()"
+    ]
+  },
+  "unavailableswallowed": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aBarometerThatFailsBeforeAnyAnswerThrowsUnavailable()",
+      "BarometerAuthorizationTests/aDeviceWithNoBarometerThrowsUnavailableWithoutStartingIt()"
+    ]
+  },
+  "barometerneverstarted": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aBarometerThatFailsBeforeAnyAnswerThrowsUnavailable()",
+      "BarometerAuthorizationTests/aCallerWhoStopsWaitingGetsCancellationAndTheBarometerStops()",
+      "BarometerAuthorizationTests/aDeviceWithNoBarometerThrowsUnavailableWithoutStartingIt()",
+      "BarometerAuthorizationTests/aPersonWhoAllowsItIsAuthorizedAndTheBarometerStopsAgain()",
+      "BarometerAuthorizationTests/aPersonWhoRefusesItIsDeniedAndTheBarometerStopsAgain()"
+    ]
+  },
+  "readingsforever": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aPersonWhoAllowsItIsAuthorizedAndTheBarometerStopsAgain()"
+    ]
+  },
+  "silentrefusalundecided": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerAuthorizationTests/aRefusalThatLeavesTheStatusUndecidedIsDenied()"
+    ]
   }
 }

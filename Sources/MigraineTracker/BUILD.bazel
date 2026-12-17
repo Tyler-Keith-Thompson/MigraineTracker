@@ -11,6 +11,7 @@ swift_library(
     deps = [
         "//Sources/BarometerService",
         "//Sources/PressureUnits",
+        "//Sources/Onboarding",
         "//Sources/EnvelopeEncryption",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
@@ -37,6 +38,7 @@ docc_archive(
     deps = [
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/PressureUnits:PressureUnitsDocumentation",
+        "//Sources/Onboarding:OnboardingDocumentation",
         "//Sources/EnvelopeEncryption:EnvelopeEncryptionDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/PressureTrend:PressureTrendDocumentation",

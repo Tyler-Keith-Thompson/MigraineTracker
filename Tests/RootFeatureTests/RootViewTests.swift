@@ -10,6 +10,7 @@ import LocationService
 import MigraineLog
 import MigraineRiskService
 import Mockable
+import Onboarding
 import PressureHistory
 import PressureUnits
 import SwiftUI
@@ -22,26 +23,81 @@ import ViewInspector
 // QueueExecutor, so it stays.
 //
 // The home screen starts reading the barometer as soon as it shows, so the mocked barometer's
-// `started` gate opens once the view has moved to it. The permission screen asks nothing as it
-// shows, so a test waiting for it looks until it is there: the view reads the authorization off
-// the main actor first.
+// `started` gate opens once the view has moved to it. A permission page reads its answer in a task
+// as it opens, so a test waiting for its buttons looks until they are there.
 //
-// "Not now" is the one way on these tests take: its action calls the closure this view hands the
-// permission screen, which is the same whichever button the person taps. "Allow location" changes
-// the permission screen's own state, which ViewInspector can't reach from here (a nested view's
-// @State isn't hosted when found through its parent), and LocationPermissionViewTests pin that it
-// finishes too.
+// The onboarding's buttons call closures this view hands it, so tapping them through this view
+// reaches its state; OnboardingViewTests pin each page on its own.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct RootViewTests {
-    @Test func aPersonNotYetAskedSeesTheExplanationThenTheHomeScreenAfterNotNow() async throws {
+    @Test func aPersonOnTheirFirstLaunchSeesTheOnboardingThenTheHomeScreenAfterSkip() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let onboardingRecord = MockOnboardingRecord()
+                given(onboardingRecord).isFinished.willReturn(false)
+                given(onboardingRecord).markFinished().willReturn()
+                Container.onboardingRecord.register { onboardingRecord }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let onboarding = "Weather is a common migraine trigger"
+                let home = "Reading the air pressure"
+                var onboardingBeforeSkip: Bool?
+                var homeBeforeSkip: Bool?
+                var onboardingAfterSkip: Bool?
+
+                let sut = RootView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        onboardingBeforeSkip = (try? view.find(text: onboarding)) != nil
+                        homeBeforeSkip = (try? view.find(text: home)) != nil
+                        try view.find(button: "Skip").tap()
+                    }
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        _ = try view.find(text: home)
+                        onboardingAfterSkip = (try? view.find(text: onboarding)) != nil
+                    }
+                }
+
+                #expect(onboardingBeforeSkip == true)
+                #expect(homeBeforeSkip == false)
+                #expect(onboardingAfterSkip == false)
+                verify(onboardingRecord).markFinished().called(.once)
+            }
+        }
+    }
+
+    @Test func aPersonWhoHasBeenThroughTheOnboardingGoesStraightToTheHomeScreen() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let onboardingRecord = MockOnboardingRecord()
+                given(onboardingRecord).isFinished.willReturn(true)
+                Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
-                given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { locationService }
@@ -61,48 +117,59 @@ struct RootViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
-                let explanation = "Can the app use your location?"
+                let onboarding = "Weather is a common migraine trigger"
                 let home = "Reading the air pressure"
-                var explanationBeforeNotNow: Bool?
-                var homeBeforeNotNow: Bool?
-                var explanationAfterNotNow: Bool?
+                var onboardingShown: Bool?
 
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
-                    while (try? await sut.inspection.inspect { view in _ = try view.find(text: explanation) }) == nil {
-                        await Task.yield()
-                    }
-                    try await sut.inspection.inspect { view in
-                        explanationBeforeNotNow = (try? view.find(text: explanation)) != nil
-                        homeBeforeNotNow = (try? view.find(text: home)) != nil
-                        try view.find(button: "Not now").tap()
-                    }
                     _ = try await started.execute()
+
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: home)
-                        explanationAfterNotNow = (try? view.find(text: explanation)) != nil
+                        onboardingShown = (try? view.find(text: onboarding)) != nil
                     }
                 }
 
-                #expect(explanationBeforeNotNow == true)
-                #expect(homeBeforeNotNow == false)
-                #expect(explanationAfterNotNow == false)
+                #expect(onboardingShown == false)
+                verify(onboardingRecord).markFinished().called(.never)
+                verify(barometerService).requestAuthorization().called(.never)
                 verify(locationService).requestWhenInUseAuthorization().called(.never)
             }
         }
     }
 
-    @Test(arguments: [LocationAuthorizationStatus.restricted, .denied, .authorizedWhenInUse])
-    func aPersonWhoHasAnsweredGoesStraightToTheHomeScreen(status: LocationAuthorizationStatus) async throws {
+    // A person who refused both permissions earlier, as one who refuses them in the onboarding
+    // has: the home screen still shows, starts reading the barometer, and offers the button that
+    // logs a migraine. The onboarding's pages, like the home screen's answer, change a nested view's
+    // own state, which ViewInspector can't reach through this view: OnboardingViewMotionTests and
+    // OnboardingViewLocationTests pin that each refusal goes on and finishes (calling the same
+    // closure as Skip), and HomeViewBarometerOffTests that the home screen then says motion access
+    // is off.
+    @Test func aPersonWhoRefusedBothPermissionsStillReachesAWorkingHomeScreen() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
-                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let started = SingleValueSubject<Void>()
                 let barometerService = MockBarometerService()
-                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                given(barometerService).authorizationStatus.willReturn(.denied)
+                given(barometerService).readings().willReturn(PressureReadings { continuation in
+                    try? started.send()
+                    continuation.finish(throwing: .notAuthorized)
+                })
                 let locationService = MockLocationService()
-                given(locationService).authorizationStatus.willReturn(status)
+                given(locationService).authorizationStatus.willReturn(.denied)
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                let onboardingRecord = MockOnboardingRecord()
+                given(onboardingRecord).isFinished.willReturn(false)
+                given(onboardingRecord).markFinished().willReturn()
+                Container.onboardingRecord.register { onboardingRecord }
                 Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+                given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
@@ -110,7 +177,9 @@ struct RootViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
-                Container.migraineLogClock.register { MockWallClock() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
@@ -120,21 +189,25 @@ struct RootViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
-                let explanation = "Can the app use your location?"
                 let home = "Reading the air pressure"
-                var explanationShown: Bool?
+                var homeShown: Bool?
+                var logButtonShown: Bool?
 
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
-                    _ = try await started.execute()
-
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: home)
-                        explanationShown = (try? view.find(text: explanation)) != nil
+                        try view.find(button: "Skip").tap()
+                    }
+                    try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        homeShown = (try? view.find(text: home)) != nil
+                        logButtonShown = (try? view.find(button: "I have a migraine")) != nil
                     }
                 }
 
-                #expect(explanationShown == false)
+                #expect(homeShown == true)
+                #expect(logButtonShown == true)
+                verify(barometerService).requestAuthorization().called(.never)
                 verify(locationService).requestWhenInUseAuthorization().called(.never)
             }
         }
@@ -148,8 +221,10 @@ struct RootViewTests {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let onboardingRecord = MockOnboardingRecord()
+                given(onboardingRecord).isFinished.willReturn(true)
+                Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
-                given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }

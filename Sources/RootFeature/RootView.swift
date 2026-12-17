@@ -1,28 +1,27 @@
 import DependencyInjection
 import HistoryFeature
 import HomeFeature
-import LocationPermissionFeature
-import LocationService
+import Onboarding
+import OnboardingFeature
 import SettingsFeature
 import SwiftUI
 
-/// The app's first view: the screen that asks for the location while the person hasn't been asked,
-/// then the home, history and settings screens, under a bar of three large buttons that goes
-/// between them.
+/// The app's first view: the onboarding until the person has finished or skipped it, then the
+/// home, history and settings screens, under a bar of three large buttons that goes between them.
 ///
-/// A person who has already answered, either way, goes straight to the home screen. One who
-/// hasn't sees the location permission screen first, and the home screen once they choose, whether
-/// they allow it or tap "Not now".
+/// A person who has been through the onboarding, on this launch or an earlier one, goes straight to
+/// the home screen. One who hasn't sees the onboarding first, and the home screen once they finish
+/// or skip it, whatever they answered to its permission questions.
 ///
 /// The bar is one level deep: each button shows its screen in place of the one showing, which
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings.
 public struct RootView: View {
-    @ConstructorInjected(Container.locationService) private var locationService: LocationService
+    @ConstructorInjected(Container.onboardingRecord) private var onboardingRecord: OnboardingRecord
     // SwiftUI builds the screens below from `body`, outside any container, so they resolve their
     // services in the one this view was made in.
     private let container = Container.current
-    @State private var state = ViewState.starting
+    @State private var state: ViewState
     // Which of the three the bar shows: an input to the `.home` state rather than a state of its
     // own, so the bar remembers it while the view lasts.
     @State private var screen = Screen.home
@@ -30,29 +29,27 @@ public struct RootView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The view, resolving the location service, and the screens it shows their services, from the
+    /// The view, resolving the onboarding record, and the screens it shows their services, from the
     /// current container.
-    public init() { }
+    public init() {
+        // Through the macro's stored resolver, since `onboardingRecord` is a computed property of
+        // self, which can't be read until every stored property, `_state` included, has a value.
+        _state = State(initialValue: _onboardingRecord.wrappedValue.isFinished ? .home : .onboarding)
+    }
 
     public var body: some View {
-        // One container for every state, so the task runs once, when the view first appears.
+        // One container for every state, so the inspection hook stays attached as the state changes.
         ZStack {
             content
-        }
-        .task {
-            await showFirstScreen()
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
     @ViewBuilder private var content: some View {
         switch state {
-        case .starting:
-            // The authorization is read on the main actor in a moment; nothing to show meanwhile.
-            Color.clear
-        case .askingForLocation:
+        case .onboarding:
             withContainer(container) {
-                LocationPermissionView { show(.home) }
+                OnboardingView { state = .home }
             }
         case .home:
             VStack(spacing: 0) {
@@ -79,26 +76,13 @@ public struct RootView: View {
             }
         }
     }
-
-    private func showFirstScreen() async {
-        guard state == .starting else { return }
-        let status = await locationService.authorizationStatus
-        show(status == .notDetermined ? .askingForLocation : .home)
-    }
-
-    private func show(_ newState: ViewState) {
-        guard !Task.isCancelled else { return }
-        state = newState
-    }
 }
 
 extension RootView {
     /// What the view shows: a case for each state it can be in.
     private enum ViewState: Equatable {
-        /// Nothing yet, while it reads whether the person has been asked for the location.
-        case starting
-        /// The location permission screen, for a person who hasn't been asked.
-        case askingForLocation
+        /// The onboarding, for a person who hasn't finished or skipped it.
+        case onboarding
         /// The home, history and settings screens, one at a time, under the bar.
         case home
     }

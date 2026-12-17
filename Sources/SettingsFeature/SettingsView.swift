@@ -1,14 +1,23 @@
 import DependencyInjection
 import DesignSystem
+import OnboardingFeature
 import PressureUnits
 import SwiftUI
 
-/// The settings screen: the unit every pressure in the app shows in, picked from two large rows.
+/// The settings screen: the unit every pressure in the app shows in, picked from two large rows,
+/// and two large buttons, one that shows the onboarding again and one that lists the studies it
+/// cites.
 ///
 /// The row for the person's unit is marked with a checkmark, a fill and VoiceOver's "selected".
-/// Tapping the other row picks it, and the pick is kept for later launches.
+/// Tapping the other row picks it, and the pick is kept for later launches. The onboarding and the
+/// sources show in the screen's place, and finishing or skipping the one, or Back on the other,
+/// returns to the settings.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
+    // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
+    // services in the one this view was made in.
+    private let container = Container.current
+    @State private var state = ViewState.settings
     // The preference isn't observable, so the screen keeps the unit it shows and writes each pick
     // through to the preference.
     @State private var unit: PressureUnit
@@ -33,6 +42,27 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
+        // One container for every state, so the inspection hook stays attached as the state changes.
+        ZStack {
+            content
+        }
+        .onReceive(inspection.notice) { inspection.visit(self, $0) }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch state {
+        case .settings:
+            settings
+        case .onboarding:
+            withContainer(container) {
+                OnboardingView { state = .settings }
+            }
+        case .sources:
+            SourcesView { state = .settings }
+        }
+    }
+
+    private var settings: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: sectionSpacing) {
                 Text("Settings")
@@ -49,6 +79,19 @@ public struct SettingsView: View {
                         row(option)
                     }
                 }
+
+                VStack(alignment: .leading, spacing: rowSpacing) {
+                    Text("About Headfront")
+                        .font(.titleBold)
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    aboutButton("How Headfront works", hint: "Shows the introduction again.") {
+                        state = .onboarding
+                    }
+                    aboutButton("Sources", hint: "Lists the studies Headfront's figures come from.") {
+                        state = .sources
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(margin)
@@ -56,7 +99,20 @@ public struct SettingsView: View {
             // navigation container hosts it.
             .navigationTitle("Settings")
         }
-        .onReceive(inspection.notice) { inspection.visit(self, $0) }
+    }
+
+    // Full width and as tall as a unit row, like the onboarding's own buttons.
+    private func aboutButton(_ title: String, hint: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.title2Bold)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: rowHeight)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.textPrimary)
+        .accessibilityLabel(title)
+        .accessibilityHint(hint)
     }
 
     // The whole row is the button, full width and at least 64 points tall, so it is easy to hit.
@@ -107,6 +163,18 @@ public struct SettingsView: View {
     private func pick(_ option: PressureUnit) {
         unit = option
         unitPreference.setUnit(option)
+    }
+}
+
+extension SettingsView {
+    /// What the screen shows: a case for each state it can be in.
+    private enum ViewState: Equatable {
+        /// The unit rows and the buttons under them.
+        case settings
+        /// The onboarding, shown again.
+        case onboarding
+        /// The studies the onboarding cites.
+        case sources
     }
 }
 

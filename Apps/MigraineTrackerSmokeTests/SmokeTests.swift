@@ -6,8 +6,10 @@ final class SmokeTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    // A fresh install hasn't asked for the location, so the permission screen comes first; "Not now"
-    // goes on without asking. The simulator has no barometer, so the home screen then says so; the
+    // A fresh install hasn't been through the onboarding, so its first page comes first: Next
+    // through the three that explain, then "Not now" for motion access (or Next, should the
+    // simulator report it answered already) and for the location, so nothing is asked and the app
+    // goes on without either. The simulator has no barometer, so the home screen then says so; the
     // pressure element is there in every state the screen can be in. "I have a migraine" logs one
     // and says how that went; when it was logged, Undo takes it back and the screen says so. The bar
     // along the bottom then goes to History, which lists what is logged, Settings and back Home, each
@@ -17,10 +19,18 @@ final class SmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let notNow = app.buttons["Not now"]
-        if notNow.waitForExistence(timeout: 30) {
-            notNow.tap()
+        XCTAssertTrue(app.staticTexts["Weather is a common migraine trigger"].waitForExistence(timeout: 30))
+        for _ in 0 ..< 3 {
+            app.buttons["Next"].tap()
         }
+        let motionNotNow = app.buttons["Not now"]
+        if motionNotNow.waitForExistence(timeout: 10) {
+            motionNotNow.tap()
+        } else {
+            app.buttons["Next"].tap()
+        }
+        XCTAssertTrue(app.buttons["Allow location"].waitForExistence(timeout: 10))
+        app.buttons["Not now"].tap()
         let pressure = app.descendants(matching: .any)["pressure"]
         XCTAssertTrue(pressure.waitForExistence(timeout: 30))
 

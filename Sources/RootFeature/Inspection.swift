@@ -1,5 +1,5 @@
 // https://github.com/nalexn/ViewInspector/blob/0.10.5/guide.md#approach-2
-// HomeFeature and LocationPermissionFeature have the same class; each feature keeps its own,
+// HomeFeature, SettingsFeature and OnboardingFeature have the same class; each feature keeps its own,
 // internal, rather than a module shared by features only to hold a test hook.
 import Combine
 import SwiftUI

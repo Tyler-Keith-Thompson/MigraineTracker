@@ -1,7 +1,11 @@
+import Afluent
+import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import LocationService
 import Mockable
+import Onboarding
 import SwiftUI
 import Testing
 import ViewInspector
@@ -170,7 +174,7 @@ struct SettingsViewTests {
         }
     }
 
-    @Test(arguments: ["Settings", "Pressure unit"])
+    @Test(arguments: ["Settings", "Pressure unit", "About Headfront"])
     func theTitleAndTheSectionAreHeaders(text: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -187,6 +191,85 @@ struct SettingsViewTests {
                 }
 
                 #expect(actual == true)
+            }
+        }
+    }
+
+    // The onboarding shows in the screen's place from its first page; Skip keeps the record again,
+    // which changes nothing, and returns to the settings. Its pages change its own state, which
+    // ViewInspector can't reach through this view (a nested view's @State isn't hosted when found
+    // through its parent), so OnboardingViewMotionTests and OnboardingViewLocationTests pin that
+    // a permission already answered shows the answer rather than asking again.
+    @Test func howHeadfrontWorksShowsTheOnboardingAgainAndSkipReturnsToTheSettings() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.barometerService.register { MockBarometerService() }
+                Container.locationService.register { MockLocationService() }
+                let record = MockOnboardingRecord()
+                given(record).markFinished().willReturn()
+                Container.onboardingRecord.register { record }
+                let onboarding = "Weather is a common migraine trigger"
+                let settings = "Pressure unit"
+                var onboardingShown: Bool?
+                var settingsWithOnboarding: Bool?
+                var settingsAfterSkip: Bool?
+                var onboardingAfterSkip: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "How Headfront works").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        onboardingShown = (try? view.find(text: onboarding)) != nil
+                        settingsWithOnboarding = (try? view.find(text: settings)) != nil
+                        try view.find(button: "Skip").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        settingsAfterSkip = (try? view.find(text: settings)) != nil
+                        onboardingAfterSkip = (try? view.find(text: onboarding)) != nil
+                    }
+                }
+
+                #expect(onboardingShown == true)
+                #expect(settingsWithOnboarding == false)
+                #expect(settingsAfterSkip == true)
+                #expect(onboardingAfterSkip == false)
+                verify(record).markFinished().called(.once)
+            }
+        }
+    }
+
+    @Test func sourcesListsTheStudiesAndBackReturnsToTheSettings() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let expectedLinks = 6
+                var actualLinks: Int?
+                var settingsAfterBack: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Sources").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        _ = try view.find(text: "Open Kelman 2007")
+                        actualLinks = view.findAll(ViewType.Link.self).count
+                        try view.find(button: "Back").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        settingsAfterBack = (try? view.find(text: "Pressure unit")) != nil
+                    }
+                }
+
+                #expect(actualLinks == expectedLinks)
+                #expect(settingsAfterBack == true)
             }
         }
     }

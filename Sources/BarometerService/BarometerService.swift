@@ -1,3 +1,4 @@
+import Afluent
 import DependencyInjection
 import Foundation
 import Mockable
@@ -14,6 +15,24 @@ public protocol BarometerService: Sendable {
     ///   has no barometer, or ``BarometerError/notAuthorized`` when the person refuses motion
     ///   access, or a restriction forbids it, before or during the readings.
     func readings() -> PressureReadings
+
+    /// Whether the person has let the app read motion data, which the barometer needs.
+    var authorizationStatus: MotionAuthorizationStatus { get }
+
+    // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
+    // throws is always a BarometerError or, once cancelled, CancellationError.
+    /// Asks the person for motion access, which the barometer needs, as work that runs when it is
+    /// executed.
+    ///
+    /// Core Motion has no request of its own: starting the barometer shows its prompt. So the work
+    /// starts the barometer, waits for the first reading or the refusal, and stops it. The person
+    /// is asked only when they haven't been yet; otherwise the work yields their earlier answer
+    /// without starting anything.
+    ///
+    /// - Returns: Work that yields the authorization once the person has answered, and throws
+    ///   ``BarometerError/unavailable`` when the device has no barometer, or `CancellationError`
+    ///   when it was cancelled before they answered.
+    func requestAuthorization() -> any AsynchronousUnitOfWork<MotionAuthorizationStatus>
 }
 
 struct _BarometerService: BarometerService {

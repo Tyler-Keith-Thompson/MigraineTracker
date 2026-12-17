@@ -17,6 +17,11 @@ swift_library(
     deps = [
         "//Sources/SettingsFeature",
         "//Sources/PressureUnits",
+        "//Sources/OnboardingFeature",
+        "//Sources/Onboarding",
+        "//Sources/BarometerService",
+        "//Sources/LocationService",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",

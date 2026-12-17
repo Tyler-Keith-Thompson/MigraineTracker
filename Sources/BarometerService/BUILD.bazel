@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.
+# Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam, and the motion access it needs, asked for by starting it.
 swift_library(
     name = "BarometerService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -11,6 +11,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
     ],

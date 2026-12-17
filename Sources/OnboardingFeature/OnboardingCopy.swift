@@ -1,0 +1,134 @@
+// Every word the onboarding and its sources screen show, in one place to read and edit. A figure
+// here names its study by the short name in Citation.all, where the full reference and its link
+// live.
+
+/// A page of the onboarding that explains, with a button on to the next.
+///
+/// A page that shows figures cites each study by its short name, and the onboarding offers the
+/// sources beside it.
+struct InformationPage: Hashable {
+    /// The SF Symbol drawn above the title.
+    let symbol: String
+    let title: String
+    let paragraphs: [String]
+}
+
+extension InformationPage {
+    static let weather = InformationPage(
+        symbol: "cloud.sun.rain.fill",
+        title: "Weather is a common migraine trigger",
+        paragraphs: [
+            """
+            About half of people with migraine name weather as a trigger. In a study of 1,207 people \
+            with migraine, 53% did (Kelman 2007).
+            """,
+            """
+            In another study, 62% of people believed weather affected their headaches. When their \
+            headache diaries were checked against weather records, 51% were (Prince 2004).
+            """
+        ]
+    )
+
+    static let pressure = InformationPage(
+        symbol: "barometer",
+        title: "Falling pressure, and it differs for each person",
+        paragraphs: [
+            """
+            Small studies found attacks came more often when the air pressure fell by about 5 to \
+            10 hPa (Kimoto 2011, Okuma 2015).
+            """,
+            """
+            Larger diary studies, and a review of many studies, find the effect small overall and \
+            different from person to person (Zebenholzer 2011, Li 2025).
+            """,
+            "That's why Headfront learns your own pattern."
+        ]
+    )
+
+    static let headfront = InformationPage(
+        symbol: "waveform.path.ecg",
+        title: "What Headfront does",
+        paragraphs: [
+            "Headfront records the air pressure where you are.",
+            "When a migraine starts, you log it with one tap.",
+            "From your own history, it learns when one is likely.",
+            "Headfront isn't medical advice and doesn't replace a doctor."
+        ]
+    )
+}
+
+/// A page of the onboarding that explains a permission and asks for it.
+struct PermissionPage: Hashable {
+    /// The SF Symbol drawn above the title.
+    let symbol: String
+    let title: String
+    let paragraphs: [String]
+    /// The button that shows the system's question.
+    let allowTitle: String
+    let allowHint: String
+    /// The button that goes on once the person has answered, on an earlier launch or this one.
+    let continueTitle: String
+}
+
+extension PermissionPage {
+    static let motion = PermissionPage(
+        symbol: "gauge.with.dots.needle.33percent",
+        title: "Motion access, for the barometer",
+        paragraphs: [
+            """
+            Your iPhone has a barometer that measures the air pressure. iOS counts it as motion \
+            data, so Headfront has to ask before reading it.
+            """,
+            """
+            You can say no. Headfront can still use weather data for your area, and you can turn \
+            motion access on later in the Settings app.
+            """
+        ],
+        allowTitle: "Allow motion access",
+        allowHint: "Shows the iPhone's question about motion data.",
+        continueTitle: "Next"
+    )
+
+    static let location = PermissionPage(
+        symbol: "location.circle.fill",
+        title: "Your location, roughly",
+        paragraphs: [
+            """
+            Headfront notes roughly where you are when it reads the air pressure, and gets the \
+            weather for that area. It keeps only a rough area, never your exact spot.
+            """,
+            """
+            You can say no. Headfront still reads the pressure from your iPhone, and you can turn \
+            location on later in the Settings app.
+            """
+        ],
+        allowTitle: "Allow location",
+        allowHint: "Shows the iPhone's question about sharing your location.",
+        continueTitle: "Done"
+    )
+}
+
+/// The words every page's buttons and answers use.
+enum OnboardingCopy {
+    static let next = "Next"
+    static let nextHint = "Shows the next page."
+    static let sources = "Sources"
+    static let sourcesHint = "Lists the studies these figures come from."
+    static let skip = "Skip"
+    static let skipHint = "Leaves this introduction."
+    static let notNow = "Not now"
+    static let notNowHint = "Goes on without asking."
+    static let continueHint = "Goes on with your answer."
+    static let allowed = "You've allowed this."
+    static let refused = "You've said no. To change that, open the Settings app, then Headfront."
+
+    static let sourcesTitle = "Sources"
+    static let sourcesIntroduction = "Every figure in Headfront comes from one of these studies. Each link opens the study."
+    static let back = "Back"
+    static let backHint = "Goes back to where you were."
+
+    /// The words on a study's link, and what VoiceOver says for it.
+    static func open(_ citation: Citation) -> String {
+        "Open \(citation.shortName)"
+    }
+}

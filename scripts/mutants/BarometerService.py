@@ -25,6 +25,7 @@ S = "BarometerService.swift"
 R = "PressureReadings.swift"
 C = "SingleAssignmentCancellable.swift"
 A = "_Altimeter.swift"
+Z = "_BarometerService+Authorization.swift"
 
 MUTANTS = [
     # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
@@ -60,4 +61,14 @@ MUTANTS = [
     Mutant("standinsilent", A, "handler(.failure(.unavailable))", "", mode="stmt"),
     Mutant("locationdropped", "PressureReading.swift", "self.location = location", "self.location = nil", mode="stmt"),
     Mutant("devicebarometer", A, "CMAltimeter.isRelativeAltitudeAvailable()", "true"),
+    # The authorization request, in a file of its own. `altimeter.authorizationStatus` occurs three
+    # times there: the status property's, the request's first read and its last.
+    Mutant("statusnotread", Z, "altimeter.authorizationStatus", "MotionAuthorizationStatus.authorized", nth=0),
+    Mutant("answeredaskedagain", Z, "current == .notDetermined", "true"),
+    Mutant("staleanswer", Z, "altimeter.authorizationStatus", "current", nth=2),
+    Mutant("refusalthrown", Z, "error == .notAuthorized", "false"),
+    Mutant("unavailableswallowed", Z, "error == .notAuthorized", "true"),
+    Mutant("barometerneverstarted", Z, "for try await _ in readings {\n                    break\n                }", "", mode="stmt"),
+    Mutant("readingsforever", Z, "break", "", mode="stmt"),
+    Mutant("silentrefusalundecided", Z, "refused && answer == .notDetermined", "false"),
 ]

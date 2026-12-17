@@ -109,7 +109,8 @@ analytics and no ads.
 
 | Module | Holds |
 |---|---|
-| `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
+| `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings`, and the motion access it needs, asked for by starting it |
+| `Onboarding` | Whether the person has finished or skipped the onboarding, kept between launches, as `OnboardingRecord` |
 | `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time they pick one, and how every screen writes a pressure or a change in it |
 | `PressureTrend` | Whether the air pressure is rising, steady or falling, from its change over the last three and twenty-four hours, as `PressureTendency` |
 | `PressureHistogramModule` | How often the pressure stood in each range, from one source's readings: hourly for the weather, by the minute for the barometer, as `PressureHistogram` |
@@ -132,9 +133,9 @@ analytics and no ads.
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
 | `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), the first barometer reading of each minute recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, the migraine risk for the next 24 hours in large type, saying when the general rule decides, with an offer to notify the person when it turns high, and the button that logs a migraine, copied to Health, with Undo for ten seconds after (iOS) |
 | `HistoryFeature` | The history screen, `HistoryView`: histograms and line charts of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, each line marking the migraines in it behind a button that hides or shows them, and every migraine logged, newest first, each with a button that deletes it, from Health too (iOS) |
-| `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
-| `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
-| `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then Home, History and Settings under a bar of three large buttons (iOS) |
+| `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in, and buttons that show the onboarding again and its sources (iOS) |
+| `OnboardingFeature` | The onboarding, `OnboardingView`: how often weather and falling air pressure set off migraines, from the studies cited, what Headfront does, then motion and location access, each explained and asked for; `SourcesView`, every study cited with a link to it; Skip on every page (iOS) |
+| `RootFeature` | The app's first view, `RootView`: the onboarding until the person has finished or skipped it, then Home, History and Settings under a bar of three large buttons (iOS) |
 
 ## Development
 

@@ -9,6 +9,7 @@ import LocationService
 import MigraineLog
 import MigraineRiskService
 import Mockable
+import Onboarding
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
@@ -33,8 +34,10 @@ struct RootViewSnapshotTests {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let onboardingRecord = MockOnboardingRecord()
+            given(onboardingRecord).isFinished.willReturn(true)
+            Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
-            given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
@@ -93,8 +96,10 @@ struct RootViewSnapshotTests {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let onboardingRecord = MockOnboardingRecord()
+            given(onboardingRecord).isFinished.willReturn(true)
+            Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
-            given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
             Container.barometerService.register { barometerService }
             Container.locationService.register { locationService }
             // The history screen reads the log and the pressure history as it appears and is held
@@ -179,8 +184,10 @@ struct RootViewSnapshotTests {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let onboardingRecord = MockOnboardingRecord()
+            given(onboardingRecord).isFinished.willReturn(true)
+            Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
-            given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }

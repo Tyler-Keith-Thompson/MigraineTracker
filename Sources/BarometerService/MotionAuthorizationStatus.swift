@@ -1,6 +1,6 @@
 /// Whether the person has let the app read motion data, as Core Motion's `CMAuthorizationStatus`
 /// reports it.
-package enum MotionAuthorizationStatus: Sendable, Hashable {
+public enum MotionAuthorizationStatus: Sendable, Hashable {
     /// The person hasn't been asked yet; starting updates asks them.
     case notDetermined
     /// A restriction on the device, such as parental controls, forbids access.
