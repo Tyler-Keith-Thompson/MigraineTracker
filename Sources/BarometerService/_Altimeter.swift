@@ -1,9 +1,10 @@
 import Foundation
 
-// A thin adapter over CMAltimeter, which only iOS has (the macOS SDK marks it unavailable). The
-// decisions (availability, authorization, mapping samples to readings, stopping) live in
-// _BarometerService, where the Mac tests reach them; this file only translates Core Motion's types.
-#if canImport(CoreMotion) && os(iOS)
+// A thin adapter over CMAltimeter, which only iOS and watchOS have (the macOS SDK marks it
+// unavailable). The decisions (availability, authorization, mapping samples to readings, stopping)
+// live in _BarometerService, where the Mac tests reach them; this file only translates Core
+// Motion's types.
+#if canImport(CoreMotion) && (os(iOS) || os(watchOS))
 import CoreMotion
 import os
 

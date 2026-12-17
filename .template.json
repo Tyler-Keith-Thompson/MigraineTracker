@@ -1,5 +1,5 @@
 {
-  "commit": "92c90e248499ae596d1dbea7dcee84f046b30811",
+  "commit": "309d0ab5fc033d155aa730054e07cbafa2fe9909",
   "name": "MigraineTracker",
   "type": "app",
   "benchmarks": false,
@@ -13,7 +13,7 @@
   "examples": false,
   "ios": false,
   "simulator": false,
-  "watchos": false,
+  "watchos": true,
   "tvos": false,
   "visionos": false,
   "android": false,

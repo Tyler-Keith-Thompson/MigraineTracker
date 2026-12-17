@@ -42,9 +42,12 @@ Sources/LocationPermissionFeature/ The screen that explains why the app asks for
 Sources/RootFeature/             RootView, the app's first view: the permission screen if not yet asked, then Home, History and Settings under a bar of three buttons (iOS)
 Apps/MigraineTracker/                The iOS app: the composition root, Info.plist, the HealthKit entitlement, the ios_application, and the debug drawer's trigger
 Apps/MigraineTrackerSmokeTests/      The one XCUITest, against the built app (`just smoke`)
+Apps/MigraineTrackerWatch/           The Apple Watch app the iOS app embeds; Apps/MigraineTrackerWatchLaunchTests its launch check
 tools/snapshots/                 assertBazelSnapshot: snapshot references read from the test bundle under Bazel
 tools/test_host/                 The empty app every simulator test runs inside, so windows get a scene, and their runner
 tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes, or its pre-action for one's own: it uninstalls the app first
+tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
+tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
 tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon
 tools/lint.bzl                   `just lint`: SwiftLint (.swiftlint.yml) and a11y-check over first-party targets
@@ -99,6 +102,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just run` | The app in the simulator (`bazel run //Apps/MigraineTracker`; .bazelrc names the device) |
 | `just lint` | SwiftLint and a11y-check over every first-party target; `just test` runs it first |
 | `just smoke` | The XCUITest smoke test, launching the built app in the simulator |
+| `just run-watch`, `just watch-smoke` | The Apple Watch app in the watch simulator, without the iPhone app; its launch check, a test hosted in it |
 | `just phone-provision [udid]` | Once per new iPhone: Xcode's automatic signing registers it and makes the app's provisioning profile |
 | `just phone-install [udid]`, `just phone-install-release [udid]` | Install and launch a debug (or optimized) build on the connected iPhone, waiting up to `PHONE_UNLOCK_WAIT` seconds for it to be unlocked |
 | `just record-snapshots` | Re-record every snapshot reference after a change to how a screen looks |
@@ -116,6 +120,14 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 - First-party warnings are errors (`tools/swift_rules.bzl`); dependencies build quietly. Fix the
   warning, never suppress it. DocC's are too: `just docs` fails on a link that doesn't resolve.
 - Exit tests (`#expect(processExitsWith:)`) go in files of their own, apart from the other tests.
+- A test target in `WATCH_SIMULATOR_TESTS`, `TVOS_SIMULATOR_TESTS` or `VISIONOS_SIMULATOR_TESTS`
+  (`scripts/modules.py`) runs in that simulator (`<Target>WatchSimulator`, `TVSimulator`,
+  `VisionSimulator`) and is built and linked for its devices (`<Target>WatchDevice`, ...), under
+  `just test` on a Mac with the runtime of Xcode's SDK for it installed; Linux skips both. Its exit
+  tests sit under `#if !os(iOS) && !os(watchOS) && !os(tvOS) && !os(visionOS)`. A test of code
+  that needs a running app or a scene, or of views ViewInspector hosts, goes in
+  `HOSTED_SIMULATOR_TESTS` too, and runs inside `tools/<platform>:test_host`.
+  `docs/agents/module-graph.md` has the rest.
 
 ## App
 
@@ -158,6 +170,14 @@ modules, which build on services, which hold no UI (Seams and composition, below
   to how screens connect. Its runner, `//tools/ui_test:runner`, uninstalls the app first, since an
   install over an earlier one can keep the old binary; any other `ios_ui_test` takes it too, and a
   runner of the project's own takes `pre_action = "//tools/ui_test:uninstall_apps"`.
+- **The Apple Watch app** (`Apps/MigraineTrackerWatch`) is a single-target watchOS app that the iPhone
+  app embeds (its `watch_application`). It uses the iPhone app's services, but its screen is its
+  own: `IOS_MODULES` build for iOS alone, so that screen lives in the app until it has more. Its
+  bundle ID is the iPhone app's with `.watchkitapp` after it, and its Info.plist names the iPhone
+  app's in `WKCompanionAppBundleIdentifier`: change all three together. It builds at
+  `WATCHOS_MINIMUM` (`just modules` checks). A service it uses lists its test target in
+  `WATCH_SIMULATOR_TESTS`, so its tests run in the watch simulator and build for watch devices.
+  `just watch-smoke` runs a test inside the launched app, which proves it installs and starts.
 - **On an iPhone**: `just phone-provision` once per new iPhone (Developer Mode on, the Mac trusted),
   then `just phone-install` (debug, with the debug drawer) or `just phone-install-release`. A device
   build (`--config=device`) signs with a development profile that Xcode's automatic signing makes or
@@ -241,6 +261,8 @@ Watch for these:
 | A view, or anything a view draws with | `just test` (lint, view and snapshot tests); `just record-snapshots` if it should look different, then review the images |
 | `tools/iphone/`, signing, or the phone recipes | `bazel test //tools/iphone:iphone_test`, then `just phone-install` on a connected iPhone |
 | `Apps/`, or how screens connect | `just smoke`
+| `Apps/MigraineTrackerWatch`, or a service it uses | `just watch-smoke`, and `bazel test` the service's `<Target>WatchSimulator` and `<Target>WatchDevice` |
+| Code under `#if os(watchOS)`, `os(tvOS)` or `os(visionOS)`, or `tools/apple_simulator` | `bazel test` the target's `<Target><Stem>Simulator` and `<Target><Stem>Device` (`WATCH_SIMULATOR_TESTS`, `TVOS_SIMULATOR_TESTS`, `VISIONOS_SIMULATOR_TESTS`) |
 
 ### Pushing
 

@@ -1,0 +1,35 @@
+load("@rules_apple//apple:watchos.bzl", "watchos_unit_test")
+load("//tools:swift_rules.bzl", "swift_library")
+
+swift_library(
+    name = "MigraineTrackerWatchLaunchTestsLibrary",
+    testonly = True,
+    alwayslink = True,
+    srcs = glob(["**/*.swift"]),
+    module_name = "MigraineTrackerWatchLaunchTests",
+    target_compatible_with = ["@platforms//os:watchos"],
+)
+
+# The watch app's launch check: a test bundle hosted in the app itself, which tools/watchos's runner
+# installs and launches in the watch simulator (`just watch-smoke`, and `just test`).
+# `resources:simulator:1` runs one simulator test at a time (.bazelrc). PRODUCT_MODULE_NAME is the
+# runner's: the module a --test_filter's Swift Testing suites are matched against.
+watchos_unit_test(
+    name = "MigraineTrackerWatchLaunchTests",
+    size = "medium",
+    env = {"PRODUCT_MODULE_NAME": "MigraineTrackerWatchLaunchTests"},
+    minimum_os_version = "26.0",
+    runner = "//tools/watchos:runner",
+    tags = [
+        "debug-only",
+        "resources:simulator:1",
+    ],
+    # The simulator is the Mac's alone.
+    target_compatible_with = select({
+        "@platforms//os:macos": [],
+        "@platforms//os:watchos": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    test_host = "//Apps/MigraineTrackerWatch",
+    deps = [":MigraineTrackerWatchLaunchTestsLibrary"],
+)

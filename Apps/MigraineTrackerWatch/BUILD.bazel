@@ -1,0 +1,35 @@
+load("@rules_apple//apple:watchos.bzl", "watchos_application")
+load("//tools:swift_rules.bzl", "swift_library")
+
+# The watch app's own code: its composition root and its one screen.
+swift_library(
+    name = "MigraineTrackerWatchAppLibrary",
+    srcs = glob(["**/*.swift"]),
+    module_name = "MigraineTrackerWatchApp",
+    target_compatible_with = ["@platforms//os:watchos"],
+)
+
+# The Apple Watch app the iPhone app embeds (Apps/MigraineTracker's `watch_application`), and installs on
+# the paired watch. A single-target app; Info.plist names the iPhone app's bundle ID as its companion
+# and lets it run without the iPhone app. `just run-watch` launches it in the watch simulator alone.
+# Keep bundle_id the iPhone app's with `.watchkitapp` after it, and minimum_os_version equal to
+# WATCHOS_MINIMUM in scripts/modules.py (`just modules` checks).
+watchos_application(
+    name = "MigraineTrackerWatch",
+    bundle_id = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp",
+    infoplists = ["Info.plist"],
+    minimum_os_version = "26.0",
+    # The simulator runs apps unsigned. A device build signs with the team's wildcard profile even
+    # when the iPhone app takes its own: the watch app has no capability (HealthKit is the iPhone
+    # app's alone), so the wildcard covers it and no second profile has to be made (PT-182).
+    provisioning_profile = select({
+        "@build_bazel_apple_support//constraints:device": "//Apps/MigraineTracker:wildcard_provisioning_profile",
+        "//conditions:default": None,
+    }),
+    visibility = [
+        "//Apps/MigraineTracker:__pkg__",
+        "//Apps/MigraineTrackerWatchLaunchTests:__pkg__",
+        "@rules_xcodeproj//xcodeproj:generated",
+    ],
+    deps = [":MigraineTrackerWatchAppLibrary"],
+)

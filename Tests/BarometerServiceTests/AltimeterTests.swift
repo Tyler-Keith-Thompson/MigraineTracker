@@ -2,9 +2,9 @@ import BarometerService
 import DependencyInjection
 import Testing
 
-// The tests run on a Mac, on Linux and in the iOS simulator, none of which has a barometer, so the
-// production altimeter reports none there. A device would have one.
-#if !os(iOS) || targetEnvironment(simulator)
+// The tests run on a Mac, on Linux and in the iOS and watchOS simulators, none of which has a
+// barometer, so the production altimeter reports none there. A device would have one.
+#if !(os(iOS) || os(watchOS)) || targetEnvironment(simulator)
 @Suite(.timeLimit(.minutes(1)))
 struct AltimeterTests {
     @Test func theProductionAltimeterReportsNoBarometerWhereTheTestsRun() {
@@ -21,7 +21,7 @@ struct AltimeterTests {
 
     // The simulator's CMAltimeter may never call its handler when started, so this runs where the
     // stand-in conformer is the production one.
-    #if !os(iOS)
+    #if !os(iOS) && !os(watchOS)
     @Test func theProductionAltimeterStartedWithoutABarometerReportsUnavailable() async {
         await withTestContainer {
             Container.barometerAltimeter.useProduction()

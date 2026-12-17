@@ -16,6 +16,8 @@ later.
 just run          # the app, in the simulator .bazelrc names
 just test         # lint, then every test, the view and snapshot tests in the simulator
 just smoke        # the XCUITest smoke test against the built app
+just run-watch    # the Apple Watch app, in the watch simulator
+just watch-smoke  # checks the watch app launches
 just generate     # an Xcode project in xcode/, for the debugger and previews
 ```
 
