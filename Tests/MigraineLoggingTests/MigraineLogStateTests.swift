@@ -1,11 +1,11 @@
 import Foundation
 import MigraineLog
 import Testing
-@testable import HomeFeature
+@testable import MigraineLogging
 
 // The compare-exchange that ends a save, a removal or Undo's time: hosted, SwiftUI cancels the
 // superseded task before the end of its work gets back to the screen (HomeViewUndoTests), so the
-// rule for an end that gets back first is pinned here.
+// rule for an end that gets back first is pinned here, with what each state shows.
 @Suite
 struct MigraineLogStateTests {
     @Test func aStateStillTheOneExpectedIsReplacedByTheOneDesired() {
@@ -61,6 +61,54 @@ struct MigraineLogStateTests {
         let expected = [false, false, true, false, false, true, false, false]
 
         let actual = states.map(\.changesTheLog)
+
+        #expect(actual == expected)
+    }
+
+    @Test func onlyASaveOrARemovalUnderWayIsBusy() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let expected = [false, true, false, false, true, false, false, false]
+
+        let actual = states.map(\.isBusy)
+
+        #expect(actual == expected)
+    }
+
+    @Test func undoShowsForALoggedMigraineAndOneBeingRemoved() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let expected: [MigraineEntry?] = [nil, nil, entry, nil, entry, nil, nil, nil]
+
+        let actual = states.map(\.undoable)
+
+        #expect(actual == expected)
+    }
+
+    @Test func aMigraineBeingSavedOrOfferedForUndoIsNotKept() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let expected: [MigraineEntry?] = [nil, entry, entry, nil, entry, nil, nil, nil]
+
+        let actual = states.map(\.unkept)
+
+        #expect(actual == expected)
+    }
+
+    @Test func theEndOfASaveOrARemovalAnswersATapAndUndosTimeRunningOutDoesNot() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let expected = [false, false, true, false, false, true, true, true]
+
+        let actual = states.map(\.answersATap)
+
+        #expect(actual == expected)
+    }
+
+    @Test func undoShowsForTenSeconds() {
+        let expected = Duration.seconds(10)
+
+        let actual = MigraineLogState.undoTime
 
         #expect(actual == expected)
     }

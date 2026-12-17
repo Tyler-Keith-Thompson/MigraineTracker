@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -29,13 +30,16 @@ struct HistoryViewHealthTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 let removed = SingleValueSubject<MigraineEntry>()
+                // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 given(healthService).delete(.any).willProduce { entry in
                     DeferredTask { try? removed.send(entry) }.eraseToAnyUnitOfWork()
                 }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -85,7 +89,9 @@ struct HistoryViewHealthTests {
                 let saveStarted = SingleValueSubject<Void>()
                 let releaseSave = SingleValueSubject<Void>()
                 let removed = SingleValueSubject<Void>()
+                // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 given(healthService)
                     .save(.any).willProduce { _ in
                         DeferredTask {
@@ -105,6 +111,7 @@ struct HistoryViewHealthTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -160,7 +167,9 @@ struct HistoryViewHealthTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
                 let attempted = SingleValueSubject<Void>()
+                // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 given(healthService).delete(.any).willProduce { _ in
                     DeferredTask {
                         try? attempted.send()
@@ -171,6 +180,7 @@ struct HistoryViewHealthTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -219,11 +229,14 @@ struct HistoryViewHealthTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
+                // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 given(healthService).delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()

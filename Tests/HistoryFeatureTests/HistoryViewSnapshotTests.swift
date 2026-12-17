@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import BarometerService
+import Clocks
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
@@ -73,9 +74,13 @@ struct HistoryViewSnapshotTests {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
-            Container.healthService.register { MockHealthService() }
+            // Not asked yet, so the screen showing writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
@@ -169,9 +174,13 @@ struct HistoryViewSnapshotTests {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
-            Container.healthService.register { MockHealthService() }
+            // Not asked yet, so the screen showing writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
@@ -282,9 +291,13 @@ struct HistoryViewSnapshotTests {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
-            Container.healthService.register { MockHealthService() }
+            // Not asked yet, so the screen showing writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let newest = "Tuesday, December 15, 2026"
@@ -356,9 +369,13 @@ struct HistoryViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.migraineLogStore.register { migraineLog }
-            Container.healthService.register { MockHealthService() }
+            // Not asked yet, so the screen showing writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.useProduction()
             Container.pressureUnitPreference.register { unitPreference }
             let words = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."

@@ -1,9 +1,11 @@
 import Afluent
 import BarometerService
+import Clocks
 import DependencyInjection
 import DesignSystem
 import HealthService
 import MigraineLog
+import MigraineLogging
 import os
 import PressureHistory
 import PressureTimelineModule
@@ -30,6 +32,17 @@ import SwiftUI
 /// another period. VoiceOver steps the moment with a swipe up or down on either line and reads it as
 /// the line's value; each line also plays as an Audio Graph.
 ///
+/// With a moment selected, the readout's "Add a migraine here" button, or a VoiceOver action on
+/// either line, opens a panel under the readout that asks when the migraine started: at the
+/// moment's start for a moment of an hour or less and at its middle for a longer one, moved a day,
+/// an hour or five minutes at a time with large buttons, from the start of the period to now
+/// (`BackdatedStart`). When a migraine is already logged within an hour of that time, the panel
+/// says when, and still adds this one if asked. Once added, the migraine is marked on both lines
+/// and listed at once, and the words under the readout say when it started, with Undo under them
+/// for ten seconds, by the screen's own clock. It goes to Apple Health once Undo can no longer take
+/// it back, as one logged on Home does (`MigraineLogging`), or, when the person leaves while Undo
+/// shows, the next time History or Home appears, once the app may write there.
+///
 /// Under both lines, the heading "How often the pressure stood in each range" and two histograms,
 /// each with its own title and axes: the weather's in hours, then the barometer's in minutes (an
 /// hour summed up once 90 days old counts as the minutes it held a reading in, at its mean). A
@@ -38,8 +51,8 @@ import SwiftUI
 /// range of pressures and the one it stood at most often. Pressures are in the person's unit, read
 /// each time the screen appears; when the history can't be read, one sentence replaces the charts.
 ///
-/// Under the charts, each migraine shows the day and the time it started in large text, over a full-width "Delete"
-/// button. The button asks "Delete this migraine?" before it deletes anything; once the person
+/// Under the charts, each migraine shows the day and the time it started in large text, over a
+/// full-width "Delete" button. The button asks "Delete this migraine?" before it deletes anything; once the person
 /// confirms, the migraine is removed from the log and the list is read again. A deletion the person
 /// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
 /// the migraine is removed from Apple Health too, after any earlier write there, without waiting: the
@@ -55,6 +68,7 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
+    @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
@@ -68,6 +82,12 @@ public struct HistoryView: View {
     // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
     // both would need a case for every pair.
     @State private var deletion = Deletion.idle
+    // Apart from `state` and `deletion`: a migraine is added, offered for Undo and kept over any list
+    // and any deletion, so one enum of them all would need a case for every combination.
+    @State private var addition = MigraineLogState.ready
+    // The start the panel asks about, which shows while there is one; apart from `addition`, since
+    // the panel can be opened again while Undo still shows for the migraine added before.
+    @State private var backdate: BackdatedStart?
     // Where VoiceOver goes when the dialog closes: back to the Delete button it came from after
     // Cancel, and to the header after Delete, since that button goes with its row.
     @AccessibilityFocusState private var focus: Focus?
@@ -90,7 +110,8 @@ public struct HistoryView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the migraine log and its clock, the Health service and queue, the
-    /// pressure history and the pressure unit preference from the current container.
+    /// pressure history, the pressure unit preference and the history clock from the current
+    /// container.
     public init() { }
 
     public var body: some View {
@@ -101,7 +122,15 @@ public struct HistoryView: View {
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 HistoryPeriodPicker(selection: $period)
-                PressureChartsSection(pressure: pressure, migraineStarts: migraineStarts, showsMigraines: $showsMigraines, scrub: scrub)
+                PressureChartsSection(
+                    pressure: pressure,
+                    migraineStarts: migraineStarts,
+                    showsMigraines: $showsMigraines,
+                    scrub: scrub,
+                    addMigraine: migraineAdder
+                ) {
+                    adding.panel
+                }
                 // The list's own header, which VoiceOver goes to after a deletion, so it lands by the
                 // list rather than back above the charts.
                 Text("Migraines")
@@ -127,6 +156,11 @@ public struct HistoryView: View {
             presenting: deletion.confirming
         ) { entry in
             Button("Delete", role: .destructive) {
+                // A save still running (the list is read again before it ends) or Undo's time running
+                // out would copy the migraine to Health after this removes it there, so let go of it.
+                if addition.unkept?.id == entry.id {
+                    addition = .ready
+                }
                 deletion = .deleting(entry)
                 focus = .header
             }
@@ -135,7 +169,10 @@ public struct HistoryView: View {
                 focus = .deleteButton(entry.id)
             }
         }
+        // As Home does, Health gets here what it missed: a migraine whose Undo the person left the
+        // screen during, or one kept while Health had no access or a write to it failed.
         .task {
+            HealthSync.catchUp(excluding: addition.unkept, migraineLog: migraineLog, health: healthService, clock: clock, on: healthQueue)
             await load()
         }
         .task(id: period) {
@@ -145,6 +182,12 @@ public struct HistoryView: View {
         // buttons off. The removal itself runs apart from this task (`remove`).
         .task(id: deletion) {
             await advance(from: deletion)
+        }
+        // Started by the panel's Add and by Undo through the state, as Home's button starts its own,
+        // so a tap while the work runs finds the buttons off. A new state ends the last one's wait, so
+        // Undo's time stops when it is tapped.
+        .task(id: addition) {
+            await adding.advance(from: addition)
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
@@ -320,73 +363,38 @@ public struct HistoryView: View {
         pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: migraineStarts)))
     }
 
+    /// The day and time a migraine added started at, in the screen's locale, calendar and time zone.
+    private var dayAndTime: Date.FormatStyle {
+        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    // Now by the log's clock, which the migraines are dated by, and the period's start as the charts
+    // were read, so the panel's start reaches no further than the lines do.
+    /// Opens the panel that asks when a migraine added at a moment started, or nil while one is being
+    /// saved or removed or the charts aren't read.
+    private var migraineAdder: ((PressureMoment) -> Void)? {
+        guard !addition.isBusy, case .loaded(let charts, _) = pressure else { return nil }
+        return { moment in backdate = BackdatedStart(in: moment.interval, notBefore: charts.interval.start, now: clock.now) }
+    }
+
+    /// Adding a migraine at a moment, with the screen's services and settings.
+    private var adding: MigraineAddition {
+        MigraineAddition(
+            addition: $addition, backdate: $backdate, migraineStarts: migraineStarts,
+            log: migraineLog, health: healthService, queue: healthQueue, undoClock: undoClock, dayAndTime: dayAndTime,
+            reload: load, calendar: calendar
+        )
+    }
+
     // The list is read again before the deletion's state changes, which would cancel this task.
     /// Runs the deletion the person confirmed, then reads the list again.
     private func advance(from deletion: Deletion) async {
         guard case .deleting(let entry) = deletion else { return }
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
-        let result = await Self.remove(entry, from: migraineLog, health: healthService, queue: healthQueue).value
+        let result = await Deletion.removing(entry, from: migraineLog, health: healthService, queue: healthQueue).value
         await load()
         guard !Task.isCancelled else { return }
         self.deletion = result
-    }
-
-    // The removal runs in a task of its own rather than in the screen's: going to another screen
-    // mid-removal cancels the screen's task, which would cancel the removal the person confirmed.
-    // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is
-    // what the person asked for, so it counts as deleted.
-    /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
-    /// in where the deletion stands after it. Once removed, the entry is removed from `health` too, on
-    /// `queue` after any earlier write there, which the deletion doesn't wait for.
-    nonisolated private static func remove(
-        _ entry: MigraineEntry,
-        from log: MigraineLogStore,
-        health: HealthService,
-        queue: SerialTaskQueue
-    ) -> Task<Deletion, Never> {
-        Task {
-            do {
-                try await log.remove(entry).execute()
-                HealthDeletion.delete(entry, from: health, on: queue)
-                return .idle
-            } catch MigraineLogError.entryNotFound {
-                logger.notice("The migraine to delete was no longer in the log")
-                HealthDeletion.delete(entry, from: health, on: queue)
-                return .idle
-            } catch let error as MigraineLogError {
-                // Payload-free, so it names the failure and carries nothing the person recorded.
-                logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")
-                return .failed
-            } catch {
-                // The store throws nothing else, but an error of unknown shape could carry a value.
-                logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .private)")
-                return .failed
-            }
-        }
-    }
-}
-
-extension HistoryView {
-    /// What the screen shows: a case for each state it can be in.
-    private enum ViewState: Equatable {
-        /// Nothing yet, while the log is read.
-        case loading
-        /// The log holds no migraine.
-        case empty
-        /// The migraines the log holds, newest first.
-        case entries([MigraineEntry])
-        /// The log couldn't be read.
-        case failed
-    }
-}
-
-extension HistoryView {
-    /// What VoiceOver's focus returns to when the dialog closes.
-    private enum Focus: Hashable {
-        /// The header of the list of migraines.
-        case header
-        /// The Delete button of the migraine with this identifier.
-        case deleteButton(MigraineEntry.ID)
     }
 }

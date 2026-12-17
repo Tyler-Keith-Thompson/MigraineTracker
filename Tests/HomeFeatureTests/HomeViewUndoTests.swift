@@ -9,6 +9,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineLogging
 import MigraineRiskService
 import Mockable
 import PressureHistory

@@ -493,5 +493,134 @@
       "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()",
       "TimelineScrubTests/aStepWhileScrubbingHoldsTheMomentSteppedTo()"
     ]
+  },
+  "backdatealwaysstart": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineAddedAtAMomentLongerThanAnHourStartsAtItsMiddle()",
+      "BackdatedStartTests/aMomentJustOverAnHourStartsAtItsMiddleRoundedDownToTheMinute()",
+      "BackdatedStartTests/aStartThatWouldBeInTheFutureIsNow()"
+    ]
+  },
+  "backdatealwaysmiddle": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineAddedAtAnHourStartsAtTheHoursStart()",
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()",
+      "BackdatedStartTests/aMigraineLoggedWithinAnHourEitherWayIsNear()",
+      "BackdatedStartTests/aMomentStartingPartWayIntoAMinuteStartsAtThatMinutesStart()",
+      "BackdatedStartTests/ofTwoMigrainesAsNearTheEarlierIsNamed()",
+      "BackdatedStartTests/theNearestOfSeveralMigrainesIsTheOneNamed()"
+    ]
+  },
+  "backdatehourexclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineAddedAtAnHourStartsAtTheHoursStart()",
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()",
+      "BackdatedStartTests/aMigraineLoggedWithinAnHourEitherWayIsNear()",
+      "BackdatedStartTests/ofTwoMigrainesAsNearTheEarlierIsNamed()",
+      "BackdatedStartTests/theNearestOfSeveralMigrainesIsTheOneNamed()"
+    ]
+  },
+  "backdateatend": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineAddedAtAMomentLongerThanAnHourStartsAtItsMiddle()",
+      "BackdatedStartTests/aMomentJustOverAnHourStartsAtItsMiddleRoundedDownToTheMinute()"
+    ]
+  },
+  "backdateunrounded": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMomentJustOverAnHourStartsAtItsMiddleRoundedDownToTheMinute()",
+      "BackdatedStartTests/aMomentStartingPartWayIntoAMinuteStartsAtThatMinutesStart()"
+    ]
+  },
+  "backdateroundsup": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMomentJustOverAnHourStartsAtItsMiddleRoundedDownToTheMinute()",
+      "BackdatedStartTests/aMomentStartingPartWayIntoAMinuteStartsAtThatMinutesStart()"
+    ]
+  },
+  "backdateroundsnearest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMomentStartingPartWayIntoAMinuteStartsAtThatMinutesStart()"
+    ]
+  },
+  "backdateearliestunheld": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aPeriodStartingAfterNowLeavesNowAlone()",
+      "BackdatedStartTests/aStartMovedBeforeThePeriodIsThePeriodsStart()",
+      "BackdatedStartTests/aStartThatWouldBeBeforeThePeriodIsThePeriodsStart()",
+      "BackdatedStartTests/theRangeRunsFromThePeriodsStartToNow()"
+    ]
+  },
+  "backdatefuture": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aStartMovedIntoTheFutureIsNow()",
+      "BackdatedStartTests/aStartThatWouldBeInTheFutureIsNow()"
+    ]
+  },
+  "backdatebeforeperiod": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aPeriodStartingAfterNowLeavesNowAlone()",
+      "BackdatedStartTests/aStartMovedBeforeThePeriodIsThePeriodsStart()",
+      "BackdatedStartTests/aStartThatWouldBeBeforeThePeriodIsThePeriodsStart()"
+    ]
+  },
+  "backdatemoveignored": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aStartMovedBeforeThePeriodIsThePeriodsStart()",
+      "BackdatedStartTests/aStartMovedInsideTheRangeIsTaken()",
+      "BackdatedStartTests/aStartMovedIntoTheFutureIsNow()",
+      "BackdatedStartTests/startsAtEitherEndOfTheRangeAreTaken()",
+      "BackdatedStartTests/theNearestMigraineIsMeasuredFromTheStartAsMoved()"
+    ]
+  },
+  "backdatehournear": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()",
+      "BackdatedStartTests/aMigraineLoggedWithinAnHourEitherWayIsNear()"
+    ]
+  },
+  "backdatelongesthalfhour": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineAddedAtAnHourStartsAtTheHoursStart()",
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()",
+      "BackdatedStartTests/aMigraineLoggedWithinAnHourEitherWayIsNear()",
+      "BackdatedStartTests/ofTwoMigrainesAsNearTheEarlierIsNamed()",
+      "BackdatedStartTests/theNearestOfSeveralMigrainesIsTheOneNamed()"
+    ]
+  },
+  "backdatenearexclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()"
+    ]
+  },
+  "backdatenearafteronly": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/aMigraineLoggedExactlyAnHourAwayIsNearAndOneASecondFurtherIsNot()"
+    ]
+  },
+  "backdatefarthest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
+      "BackdatedStartTests/theNearestOfSeveralMigrainesIsTheOneNamed()"
+    ]
+  },
+  "backdatetielater": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BackdatedStartTests/ofTwoMigrainesAsNearTheEarlierIsNamed()"
+    ]
   }
 }

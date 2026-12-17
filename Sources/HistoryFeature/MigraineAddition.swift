@@ -1,0 +1,101 @@
+import Afluent
+import Clocks
+import HealthService
+import MigraineLog
+import MigraineLogging
+import PressureTimelineModule
+import SwiftUI
+
+// Its own type, so the screen's file stays short. It takes the screen's services rather than
+// resolving its own: the screen resolves them once, from the container it was made in, where a
+// value made again with each body would resolve from whichever container is current then. On the
+// main actor, as the screen is: it reads and writes the screen's state.
+/// Adding a migraine at a moment on the History charts: the panel under the readout that asks when
+/// it started while `backdate` holds a start, what the screen says about the migraine added, with
+/// Undo, and the work `addition` waits on (the save, Undo's time, the removal, the copy to Health),
+/// the same as Home's button.
+@MainActor
+struct MigraineAddition {
+    /// Where adding the migraine stands, which the words under the readout show.
+    @Binding var addition: MigraineLogState
+    /// The start the panel asks about, or nil while the panel is closed.
+    @Binding var backdate: BackdatedStart?
+    /// When each migraine the list holds started, or nil while the log isn't read.
+    let migraineStarts: [Date]?
+    let log: MigraineLogStore
+    let health: HealthService
+    let queue: SerialTaskQueue
+    /// The clock Undo's ten seconds run on.
+    let undoClock: AnyClock<Duration>
+    /// The day and time a migraine added started at, as VoiceOver says it.
+    let dayAndTime: Date.FormatStyle
+    /// Reads the list again, and with it the lines' marks.
+    let reload: () async -> Void
+
+    /// The screen's calendar, which the panel's steps move the start by.
+    let calendar: Calendar
+
+    // The panel above the words, so a migraine added while Undo shows for the one before reads in
+    // the order it happened.
+    /// The panel that asks when the migraine started, while `backdate` holds a start, then what the
+    /// screen says about the migraine added, with Undo.
+    @ViewBuilder var panel: some View {
+        if let backdate {
+            MigraineStartConfirmation(
+                backdate: backdate,
+                nearby: backdate.nearestMigraine(among: migraineStarts ?? []),
+                isBusy: addition.isBusy,
+                step: stepStart,
+                add: addMigraine,
+                cancel: { self.backdate = nil }
+            )
+        }
+        AddedMigraineAnswer(state: addition, words: addition.additionWords(dayAndTime), undo: undo)
+    }
+
+    // By the screen's calendar, so a day across a change to or from daylight saving time keeps the
+    // time of day.
+    /// Moves the panel's start by `value` of `component`, held between the period's start and now.
+    private func stepStart(by component: Calendar.Component, _ value: Int) {
+        guard let backdate else { return }
+        self.backdate = backdate.moved(to: calendar.date(byAdding: component, value: value, to: backdate.start) ?? backdate.start)
+    }
+
+    /// Adds the migraine the panel asked about, at the start it shows, and closes the panel.
+    private func addMigraine() {
+        guard let backdate, !addition.isBusy else { return }
+        // The migraine Undo was offered for is kept once another takes its place, as on Home.
+        if case .logged(let previous) = addition {
+            HealthSync.save(previous, to: health, on: queue)
+        }
+        self.backdate = nil
+        addition = .saving(MigraineEntry(start: backdate.start))
+    }
+
+    /// Takes back the migraine just added.
+    func undo() {
+        guard let entry = addition.undoable, !addition.isBusy else { return }
+        addition = .removing(entry)
+    }
+
+    // The work each state waits on is Home's too (MigraineLogState.outcome). The list, and with it
+    // the lines' marks, is read again before the state changes, which would cancel this task.
+    /// Does what `addition` waits on: the save or the removal a tap started, Undo's time, or the copy
+    /// to Health once the migraine is kept; then shows what it ended in.
+    func advance(from addition: MigraineLogState) async {
+        guard let result = await addition.outcome(log: log, health: health, queue: queue, undoClock: undoClock) else {
+            return
+        }
+        if result.changesTheLog {
+            await reload()
+        }
+        // A tap can change the state after the work ends and before SwiftUI cancels this task, so
+        // the work ends only the state it was started for, never a newer one.
+        guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else { return }
+        // VoiceOver says the words that appear after a tap, which a person who can't see them would
+        // otherwise have to go looking for.
+        if result.answersATap, let words = result.additionWords(dayAndTime) {
+            AccessibilityNotification.Announcement(words).post()
+        }
+    }
+}

@@ -17,6 +17,7 @@ T = "PressureTimeline.swift"
 M = "PressureMoments.swift"
 O = "PressureMoment.swift"
 S = "TimelineScrub.swift"
+B = "BackdatedStart.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -106,4 +107,25 @@ MUTANTS = [
     Mutant("stepbackfromlast", S, "span.end", "span.end - width"),
     Mutant("stepzero", S, "steps != 0", "true"),
     Mutant("stepreversed", S, "start + Double(steps) * width", "start - Double(steps) * width"),
+    # The start a migraine added at a moment takes.
+    Mutant("backdatealwaysstart", B, "moment.duration <= Self.longestMomentByItsStart", "true"),
+    Mutant("backdatealwaysmiddle", B, "moment.duration <= Self.longestMomentByItsStart", "false"),
+    Mutant("backdatehourexclusive", B, "moment.duration <= Self.longestMomentByItsStart", "moment.duration < Self.longestMomentByItsStart"),
+    Mutant("backdateatend", B, "moment.start + moment.duration / 2", "moment.start + moment.duration"),
+    Mutant("backdateunrounded", B, "self.init(range: min(earliest, now) ... now, start: suggested.minuteStart)",
+           "self.init(range: min(earliest, now) ... now, start: suggested)", mode="stmt"),
+    Mutant("backdateroundsup", B, "(timeIntervalSinceReferenceDate / 60).rounded(.down)", "(timeIntervalSinceReferenceDate / 60).rounded(.up)"),
+    Mutant("backdateroundsnearest", B, "(timeIntervalSinceReferenceDate / 60).rounded(.down)", "(timeIntervalSinceReferenceDate / 60).rounded()"),
+    # The unmutated branch of backdateunrounded's schema, which holds the range a second time.
+    Mutant("backdateearliestunheld", B, "min(earliest, now) ... now", "min(earliest, now).addingTimeInterval(-60) ... now", nth=1),
+    Mutant("backdatefuture", B, "min(max(self, range.lowerBound), range.upperBound)", "max(self, range.lowerBound)"),
+    Mutant("backdatebeforeperiod", B, "min(max(self, range.lowerBound), range.upperBound)", "min(self, range.upperBound)"),
+    Mutant("backdatemoveignored", B, "BackdatedStart(range: range, start: date)", "self"),
+    # The nearness, declared before the longest moment taken by its start.
+    Mutant("backdatehournear", B, "60 * 60", "30 * 60", nth=0),
+    Mutant("backdatelongesthalfhour", B, "60 * 60", "30 * 60", nth=1),
+    Mutant("backdatenearexclusive", B, "abs(migraine.timeIntervalSince(start)) <= Self.nearness", "abs(migraine.timeIntervalSince(start)) < Self.nearness"),
+    Mutant("backdatenearafteronly", B, "abs(migraine.timeIntervalSince(start)) <= Self.nearness", "migraine.timeIntervalSince(start) <= Self.nearness"),
+    Mutant("backdatefarthest", B, "firstDistance < secondDistance", "firstDistance > secondDistance"),
+    Mutant("backdatetielater", B, "first < second", "first > second"),
 ]

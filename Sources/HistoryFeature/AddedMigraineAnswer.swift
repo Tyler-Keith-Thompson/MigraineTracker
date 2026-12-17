@@ -1,0 +1,52 @@
+import DesignSystem
+import MigraineLogging
+import SwiftUI
+
+/// What the history screen says after a migraine is added at a moment on its charts, in large type:
+/// when it started, that it wasn't saved, or that Undo removed it or couldn't; with Undo under the
+/// words for ten seconds after it is added.
+struct AddedMigraineAnswer: View {
+    /// Where adding the migraine stands.
+    let state: MigraineLogState
+    /// The words for the state, or nil when it says nothing.
+    let words: String?
+    /// Removes the migraine just added.
+    let undo: () -> Void
+    @ScaledMetric(relativeTo: .title) private var spacing: CGFloat = 12
+
+    var body: some View {
+        if let words {
+            VStack(alignment: .leading, spacing: spacing) {
+                Text(words)
+                    .font(.titleBold)
+                    .foregroundStyle(Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("addedMigraine")
+                if state.undoable != nil {
+                    UndoButton(action: undo)
+                        .disabled(state.isBusy)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+extension MigraineLogState {
+    /// What the history screen says about a migraine added in this state, its start written with
+    /// `style`, or nil when it says nothing.
+    func additionWords(_ style: Date.FormatStyle) -> String? {
+        switch self {
+        case .ready, .saving:
+            nil
+        case .logged(let entry), .kept(let entry), .removing(let entry):
+            "Migraine added for \(entry.start.formatted(style))"
+        case .failed:
+            "That migraine wasn't saved. Try again."
+        case .removed:
+            "Migraine removed"
+        case .notRemoved:
+            "That migraine wasn't removed. You can delete it in the list below."
+        }
+    }
+}

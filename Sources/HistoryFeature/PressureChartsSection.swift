@@ -13,8 +13,10 @@ import SwiftUI
 /// draw and the migraines are known.
 ///
 /// Between the two lines, while either has a point, the readout of the moment selected on them:
-/// both lines select the same moment, so dragging along either moves the mark on both.
-struct PressureChartsSection: View {
+/// both lines select the same moment, so dragging along either moves the mark on both. Its button,
+/// and a VoiceOver action on each line, add a migraine at the moment; what the screen shows for
+/// adding it follows the readout.
+struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
     /// When each migraine the person logged started, in any order, or nil while they aren't known
@@ -24,6 +26,11 @@ struct PressureChartsSection: View {
     @Binding var showsMigraines: Bool
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
+    /// Asks when a migraine added at a moment started, or nil while none can be added.
+    let addMigraine: ((PressureMoment) -> Void)?
+    /// What the screen shows for adding a migraine: the question of when it started, and what it
+    /// says about the one added, with Undo.
+    @ViewBuilder let adding: Adding
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -56,7 +63,8 @@ struct PressureChartsSection: View {
                 showsMigraines: showsMigraines,
                 selected: moment,
                 formatter: formatter,
-                scrub: scrub
+                scrub: scrub,
+                addMigraine: addMigraine
             )
             // Between the lines rather than under both, so it stands next to each: above the
             // barometer's, which a hand dragging along it doesn't cover.
@@ -65,11 +73,15 @@ struct PressureChartsSection: View {
                     moment: moment,
                     sources: [.weather, .barometer],
                     pulse: selection.pulse,
-                    formatter: formatter
+                    formatter: formatter,
+                    addMigraine: moment.flatMap { moment in addMigraine.map { add in { add(moment) } } }
                 ) {
                     scrub(.clear)
                 }
             }
+            // Under the readout whose button opened it, where the person's eyes are, and apart from
+            // it, so it stays when the moment is cleared or another is picked.
+            adding
             PressureTimelinePanel(
                 timeline: charts.barometerTimeline,
                 period: charts.period,
@@ -78,7 +90,8 @@ struct PressureChartsSection: View {
                 showsMigraines: showsMigraines,
                 selected: moment,
                 formatter: formatter,
-                scrub: scrub
+                scrub: scrub,
+                addMigraine: addMigraine
             )
             // Each line says when its source has nothing for the period, and an empty histogram
             // draws nothing, so with both empty the heading would stand over nothing.

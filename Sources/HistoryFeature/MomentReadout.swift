@@ -5,8 +5,9 @@ import SwiftUI
 
 /// What the history screen's line charts show at the moment selected on them, in large type: when
 /// it was, each source's pressure there and its change over the three hours before, the migraines
-/// that started in it, and a button that clears the selection; or, with none selected, how to pick
-/// one, over the same rows with dashes, so the charts don't move when a finger touches down.
+/// that started in it, a button that adds a migraine there and one that clears the selection; or,
+/// with none selected, how to pick one, over the same rows with dashes and both buttons off, so the
+/// charts don't move when a finger touches down.
 ///
 /// It plays a haptic each time the scrub's pulse changes: a light tick for a move into another
 /// moment, a stronger tap for one holding a migraine or a break in a line. The pulse changes only
@@ -21,6 +22,9 @@ struct MomentReadout: View {
     let pulse: TimelineScrub.Pulse
     /// How the moment is written.
     let formatter: MomentFormatter
+    /// Asks when a migraine added at the moment started, or nil while none can be added: no moment
+    /// is selected, or a migraine is being saved or removed.
+    let addMigraine: (() -> Void)?
     /// Clears the selection.
     let clear: () -> Void
     @ScaledMetric(relativeTo: .title2) private var lineSpacing: CGFloat = 4
@@ -44,6 +48,7 @@ struct MomentReadout: View {
                 .font(.title2Regular)
                 .foregroundStyle(moment?.migraines.isEmpty == false ? Color.chartMarker : Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+            addButton
             clearButton
         }
         .padding(padding)
@@ -74,6 +79,47 @@ struct MomentReadout: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
+    }
+
+    // Filled, as what a person scrubs to a moment for once they remember a migraine there; off
+    // rather than gone while it can't add, for the same reason as Clear, and then outlined in the
+    // secondary text's shade as Clear is, since the system's faded fill falls short of the contrast
+    // text needs.
+    @ViewBuilder private var addButton: some View {
+        if let addMigraine {
+            Button(action: addMigraine) {
+                addLabel
+            }
+            // The prominent style draws its label in white, which the text color must not override.
+            .buttonStyle(.borderedProminent)
+            .tint(Color.actionPrimary)
+            .accessibilityLabel("Add a migraine here")
+            .accessibilityHint("Asks when the migraine started, starting at the time selected")
+            .accessibilityIdentifier("addMigraine")
+        } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius)
+            Button { } label: {
+                addLabel
+                    .foregroundStyle(Color.textSecondary)
+                    .overlay {
+                        shape.strokeBorder(Color.textSecondary, lineWidth: 2)
+                    }
+                    .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .disabled(true)
+            .accessibilityLabel("Add a migraine here")
+            .accessibilityHint("Select a time on a chart first")
+            .accessibilityIdentifier("addMigraine")
+        }
+    }
+
+    private var addLabel: some View {
+        Text("Add a migraine here")
+            .font(.title2Bold)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: buttonHeight)
     }
 
     // Off rather than gone while nothing is selected, so the readout keeps its height; in the

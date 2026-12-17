@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import BarometerService
+import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -50,9 +51,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedWeek = DateInterval(start: now - 7 * 86_400, end: now)
                 let expectedDay = DateInterval(start: now - 86_400, end: now)
                 let expectedWeekLabel = "Weather sea-level pressure, past week"
@@ -133,9 +138,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
 
                 let sut = HistoryView()
                 try await ViewHosting.host(sut.environment(\.calendar, calendar)) {
@@ -192,9 +201,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedLabel = "Weather sea-level pressure, past day"
                 let expectedValue = "All at 1013 hectopascals, 2 hours."
                 let failure = "The pressure history can't be shown right now. Try again later."
@@ -284,9 +297,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -331,9 +348,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let expectedWeatherLabel = "Weather sea-level pressure, past week"
                 let expectedWeatherValue = "From 29.80 to 30.12 inches of mercury. Most often 29.94 to 29.97 inches of mercury, 2 hours."
@@ -394,9 +415,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(barometer).execute()
                 _ = try await Container.pressureHistoryStore().compact(now: now).execute()
                 let expectedLabel = "Phone barometer pressure, all time"
@@ -436,9 +461,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedWeather = "No weather data for this period yet."
                 let expectedBarometer = "No barometer readings in this period. The app reads the barometer while it's open."
                 var actualBarometer: String?
@@ -479,9 +508,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let expected = "The pressure history can't be shown right now. Try again later."
                 var actualDeleteButton: Bool?
@@ -518,9 +551,13 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
-                Container.healthService.register { MockHealthService() }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let expected = ["Day": false, "Week": true, "Month": false, "All": false]
                 var actual: [String: Bool] = [:]
 

@@ -1,0 +1,131 @@
+{
+  "changesnever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/onlyALoggedOrRemovedMigraineChangesTheLog()"
+    ]
+  },
+  "changesalways": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/onlyALoggedOrRemovedMigraineChangesTheLog()"
+    ]
+  },
+  "busynever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()"
+    ]
+  },
+  "busyalways": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/onlyASaveOrARemovalUnderWayIsBusy()"
+    ]
+  },
+  "undonever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/undoShowsForALoggedMigraineAndOneBeingRemoved()"
+    ]
+  },
+  "unkeptnever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/aMigraineBeingSavedOrOfferedForUndoIsNotKept()"
+    ]
+  },
+  "answersnever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()"
+    ]
+  },
+  "answersalways": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/theEndOfASaveOrARemovalAnswersATapAndUndosTimeRunningOutDoesNot()"
+    ]
+  },
+  "exchangealways": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/anotherMigraineTappedForBeforeUndosTimeRunsOutIsLeftAsItIs()",
+      "MigraineLogStateTests/theSameCaseWithAnotherEntryIsLeftAsItIs()",
+      "MigraineLogStateTests/undoTappedBeforeItsTimeRunsOutIsLeftAsItIs()"
+    ]
+  },
+  "exchangereports": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
+      "MigraineLogStateTests/aStateStillTheOneExpectedIsReplacedByTheOneDesired()"
+    ]
+  },
+  "undoninesec": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoOfferedEndsKeptOnceItsTenSecondsRunOutAndNotBefore()",
+      "MigraineLogStateTests/undoShowsForTenSeconds()"
+    ]
+  },
+  "nosleep": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoCancelledBeforeItsTimeRunsOutEndsInNothing()",
+      "MigraineLogStateOutcomeTests/undoOfferedEndsKeptOnceItsTenSecondsRunOutAndNotBefore()"
+    ]
+  },
+  "cancelkeeps": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoCancelledBeforeItsTimeRunsOutEndsInNothing()"
+    ]
+  },
+  "keptnotcopied": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aKeptEntryIsCopiedToHealthAndEndsInNothing()"
+    ]
+  },
+  "readyremoves": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aStateThatWaitsOnNothingEndsInNothingAndWritesNothing(state:)"
+    ]
+  },
+  "savefailedlogged": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aSaveFailingWithAnErrorOfAnotherKindEndsFailed()"
+    ]
+  },
+  "savelogerrorlogged": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aSaveTheLogRefusesEndsFailedAndWritesNothingToHealth()"
+    ]
+  },
+  "removedkeepshealth": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoRemovesTheEntryFromTheLogAndFromHealthAndEndsRemoved()"
+    ]
+  },
+  "notfoundnotremoved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoOfAnEntryTheLogNoLongerHoldsEndsRemovedAndRemovesItFromHealth()"
+    ]
+  },
+  "keepneverasks": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/theFirstKeptMigraineAsksAndThenSavesEveryMigraineInTheLog()"
+    ]
+  },
+  "catchupkeepsunkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/catchingUpSavesTheMigrainesLoggedBeforeNowButTheOneNotKept()"
+    ]
+  },
+  "catchupincludeslater": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/catchingUpSavesTheMigrainesLoggedBeforeNowButTheOneNotKept()"
+    ]
+  },
+  "deletesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/aRemovedMigraineIsDeletedFromHealth()",
+      "MigraineLogStateOutcomeTests/undoOfAnEntryTheLogNoLongerHoldsEndsRemovedAndRemovesItFromHealth()",
+      "MigraineLogStateOutcomeTests/undoRemovesTheEntryFromTheLogAndFromHealthAndEndsRemoved()"
+    ]
+  }
+}

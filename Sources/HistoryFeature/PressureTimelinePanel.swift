@@ -16,7 +16,8 @@ import SwiftUI
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
 /// how many migraines are marked, that they're hidden, or that they can't be shown when the log
 /// isn't read; or, once a moment is selected, the moment. Swiping up or down steps the selection
-/// a moment on or back, and the chart plays as an Audio Graph.
+/// a moment on or back, a custom action adds a migraine at the moment selected, and the chart plays
+/// as an Audio Graph.
 struct PressureTimelinePanel: View {
     /// The line to draw.
     let timeline: PressureTimeline
@@ -35,6 +36,8 @@ struct PressureTimelinePanel: View {
     let formatter: MomentFormatter
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
+    /// Asks when a migraine added at a moment started, or nil while none can be added.
+    let addMigraine: ((PressureMoment) -> Void)?
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -145,6 +148,15 @@ struct PressureTimelinePanel: View {
         .accessibilityLabel("\(timeline.source.spokenName) over time, \(period.span)")
         .accessibilityValue(selected.map(formatter.spoken) ?? summary)
         .accessibilityAdjustableAction(adjust)
+        // On the chart, where VoiceOver steps to a moment, so a person adds a migraine there without
+        // first finding the readout's button; offered only while a moment is selected.
+        .accessibilityActions {
+            if let selected, let addMigraine {
+                Button("Add a migraine here") {
+                    addMigraine(selected)
+                }
+            }
+        }
         .accessibilityChartDescriptor(self)
         .accessibilityIdentifier(timeline.source.timelineIdentifier)
     }

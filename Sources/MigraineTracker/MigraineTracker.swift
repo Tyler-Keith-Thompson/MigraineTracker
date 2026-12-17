@@ -15,6 +15,7 @@
 @_exported import MigraineLog
 @_exported import MigraineRiskService
 @_exported import HealthService
+@_exported import MigraineLogging
 @_exported import LocationService
 @_exported import WeatherHistory
 @_exported import HistoryBackfill

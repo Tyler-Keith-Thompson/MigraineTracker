@@ -20,6 +20,7 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
+        "//Sources/MigraineLogging",
         "//Sources/MigrainePrediction",
         "//Sources/MigraineRiskService",
         "//Sources/HealthService",

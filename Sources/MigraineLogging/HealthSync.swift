@@ -6,25 +6,24 @@ import os
 
 // Health holds a copy of the log, written after the log and best effort: each write is a job on
 // the shared Health queue (Container.healthWriteQueue) that nothing waits for, so a slow, refused or
-// failed write never holds up or changes what the screen says about the log, and like the log's own
+// failed write never holds up or changes what a screen says about the log, and like the log's own
 // writes it isn't cancelled when the screen goes away. The queue runs one job at a time, in order,
 // so Undo's removal can never land before a save of the same migraine. A migraine is written only
-// once it is kept, never while Undo could still take it back. The history screen deletes from
-// Health on the same queue (HealthDeletion), in a few lines of its own rather than a module both
-// screens would depend on for them.
+// once it is kept, never while Undo could still take it back. The home screen and the history screen
+// both write here, so a migraine logged or deleted on either reaches Health the same way.
 //
 // Each job is given the service, log and clock it uses: it runs in the queue's own task, which
 // sees the container current when the queue was made rather than the one the screen was built in.
-/// The home screen's migraines, copied into Apple Health.
-enum HealthSync {
-    private static let logger = Logger(subsystem: "HomeFeature", category: "HealthSync")
+/// The migraines the screens log and delete, copied into Apple Health.
+public enum HealthSync {
+    private static let logger = Logger(subsystem: "MigraineLogging", category: "HealthSync")
 
     // Asked once Undo's time has run out rather than as the migraine is saved: HealthKit's sheet
     // covers the screen, Undo included, for as long as the person reads it.
     /// Writes `entry`, whose Undo time ran out, to Health. When the person hasn't been asked for
     /// access yet, asks first and then writes every migraine in `migraineLog`, those logged while
     /// waiting for the first answer included.
-    nonisolated static func keep(
+    public nonisolated static func keep(
         _ entry: MigraineEntry,
         migraineLog: MigraineLogStore,
         health: HealthService,
@@ -48,7 +47,7 @@ enum HealthSync {
     // and the first migraine whose time does run out asks and writes this one with the rest.
     /// Writes `entry`, kept because another migraine was logged before its Undo time ran out, to
     /// Health, unless the person hasn't been asked for access yet.
-    nonisolated static func save(_ entry: MigraineEntry, to health: HealthService, on queue: SerialTaskQueue) {
+    public nonisolated static func save(_ entry: MigraineEntry, to health: HealthService, on queue: SerialTaskQueue) {
         queue.enqueueWithoutWaiting {
             await run(writing: "a migraine") {
                 health.needsAuthorization()
@@ -67,7 +66,7 @@ enum HealthSync {
     /// Writes to Health every migraine in `migraineLog` that started before `clock`'s time when the
     /// job runs, other than `excluded`, the one Undo can still take back, once the person has let the
     /// app write there.
-    nonisolated static func catchUp(
+    public nonisolated static func catchUp(
         excluding excluded: MigraineEntry?,
         migraineLog: MigraineLogStore,
         health: HealthService,
@@ -86,7 +85,7 @@ enum HealthSync {
     }
 
     /// Removes `entry` from Health.
-    nonisolated static func delete(_ entry: MigraineEntry, from health: HealthService, on queue: SerialTaskQueue) {
+    public nonisolated static func delete(_ entry: MigraineEntry, from health: HealthService, on queue: SerialTaskQueue) {
         queue.enqueueWithoutWaiting {
             await run(writing: "a migraine's removal") {
                 health.delete(entry)

@@ -7,6 +7,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineLogging
 import MigraineRiskService
 import PressureHistory
 import PressureTrend
@@ -327,43 +328,28 @@ public struct HomeView: View {
         state = newState
     }
 
-    /// Does what `logState` waits on: the save or the removal a tap started, or Undo's time.
+    // The work each state waits on is the history screen's too (MigraineLogState.outcome); what the
+    // screen does with the end of it is its own.
+    /// Does what `logState` waits on: the save or the removal a tap started, Undo's time, or the copy
+    /// to Health once the migraine is kept; then shows what it ended in.
     private func advance(from logState: MigraineLogState) async {
-        switch logState {
-        case .saving(let entry):
-            // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this
-            // waits for the save to finish and then writes nothing.
-            answer(await MigraineLogState.append(entry, to: migraineLog).value, to: logState)
-        case .logged(let entry):
-            do {
-                try await undoClock.sleep(for: MigraineLogState.undoTime)
-            } catch {
-                // Cancelled: Undo was tapped, the button logged another, or the screen went away.
-                return
-            }
-            // A tap can change the state after the sleep ends and before SwiftUI cancels this task,
-            // so the time running out ends only the state it was started for, never a newer one.
-            guard !Task.isCancelled else { return }
-            self.logState.compareExchange(expected: logState, desired: .kept(entry))
-        case .removing(let entry):
-            answer(await MigraineLogState.remove(entry, from: migraineLog, health: healthService, queue: healthQueue).value, to: logState)
-        case .kept(let entry):
-            HealthSync.keep(entry, migraineLog: migraineLog, health: healthService, on: healthQueue)
-        case .ready, .removed, .notRemoved, .failed:
+        guard let result = await logState.outcome(log: migraineLog, health: healthService, queue: healthQueue, undoClock: undoClock) else {
             return
         }
+        answer(result, to: logState)
     }
 
-    /// Shows `result`, the end of a save or a removal started in `started`, unless the screen went
-    /// away or moved on to another state meanwhile.
+    /// Shows `result`, the end of a save, a removal or Undo's time started in `started`, unless the
+    /// screen went away or moved on to another state meanwhile.
     private func answer(_ result: MigraineLogState, to started: MigraineLogState) {
-        // As for Undo's time: the state the work was started for may have changed before SwiftUI
-        // cancels this task, and the newer one is what the person asked for last.
+        // A tap can change the state after the work ends and before SwiftUI cancels this task, so
+        // the work ends only the state it was started for, never a newer one: that is what the
+        // person asked for last.
         guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else { return }
         if result.changesTheLog { riskModel.logChanged() }
-        // VoiceOver says the words that appear, which a person who can't see them would otherwise
-        // have to go looking for after the tap.
-        if let words = logWords(for: result) {
+        // VoiceOver says the words that appear after a tap, which a person who can't see them would
+        // otherwise have to go looking for. Not when Undo's time runs out, which changes no words.
+        if result.answersATap, let words = logWords(for: result) {
             AccessibilityNotification.Announcement(words).post()
         }
     }

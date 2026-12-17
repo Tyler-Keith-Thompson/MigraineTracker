@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# One source's pressure over time as a line chart draws it: the mean in each stretch of time that held a reading, at most 500 points, broken where the history has a gap, in the person's unit; the moments a person selects on the lines, each source's pressure and 3-hour change in one, its migraines and gap edges, and the scrub that selects them and says which haptic each move into another calls for.
+# One source's pressure over time as a line chart draws it: the mean in each stretch of time that held a reading, at most 500 points, broken where the history has a gap, in the person's unit; the moments a person selects on the lines, each source's pressure and 3-hour change in one, its migraines and gap edges, the scrub that selects them and says which haptic each move into another calls for, and the start a migraine added at a moment takes, held between the period's start and now, with any migraine logged within an hour of it.
 swift_library(
     name = "PressureTimelineModule",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

@@ -48,6 +48,7 @@ struct RootViewSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
@@ -138,6 +139,7 @@ struct RootViewSnapshotTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
             Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
@@ -198,6 +200,7 @@ struct RootViewSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
+            Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()

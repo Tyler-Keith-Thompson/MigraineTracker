@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -43,6 +44,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -96,6 +98,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -147,6 +150,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -189,6 +193,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -225,15 +230,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.register { migraineLog }
-                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                // Not asked yet, so the screen showing reads nothing from the log for Health, and the
+                // screen's own read is the only one.
                 let healthService = MockHealthService()
-                given(healthService)
-                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
-                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
-                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -272,6 +276,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -342,6 +347,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -388,6 +394,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -448,6 +455,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -530,6 +538,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -588,6 +597,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -638,6 +648,7 @@ struct HistoryViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()

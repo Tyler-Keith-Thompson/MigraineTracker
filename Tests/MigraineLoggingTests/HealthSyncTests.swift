@@ -1,0 +1,189 @@
+import Afluent
+import AfluentTesting
+import Foundation
+import HealthService
+import MigraineLog
+import Mockable
+import Synchronization
+import Testing
+@testable import MigraineLogging
+
+// Each write is a job on the queue that nothing waits for, so the test waits on what the job does:
+// a mocked Health write that opens a gate, or, for a job that must write nothing, a later job on the
+// same queue, which runs only once it has finished. The log is a mock that hands back what the test
+// gives it, the wall clock one at a fixed time.
+@Suite(.timeLimit(.minutes(1)))
+struct HealthSyncTests {
+    @Test func aKeptMigraineIsSavedWithoutAskingOnceThePersonHasBeenAsked() async throws {
+        let saved = SingleValueSubject<MigraineEntry>()
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let queue = SerialTaskQueue()
+        let expected = entry
+
+        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, on: queue)
+
+        try await queue.enqueue { }
+        let actual = try await saved.execute()
+        #expect(actual == expected)
+        verify(health).requestAuthorization().called(.never)
+    }
+
+    // The person is asked the first time, and every migraine the log holds then goes, earliest first,
+    // the kept one among them.
+    @Test func theFirstKeptMigraineAsksAndThenSavesEveryMigraineInTheLog() async throws {
+        let earlier = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [earlier, entry] }.eraseToAnyUnitOfWork() }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+        let expected = [earlier, entry]
+
+        HealthSync.keep(entry, migraineLog: log, health: health, on: queue)
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+        verify(health).requestAuthorization().called(.once)
+    }
+
+    @Test func aMigraineKeptByAnotherTakingItsPlaceIsSavedOnceThePersonHasBeenAsked() async throws {
+        let saved = SingleValueSubject<MigraineEntry>()
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let queue = SerialTaskQueue()
+        let expected = entry
+
+        HealthSync.save(entry, to: health, on: queue)
+
+        try await queue.enqueue { }
+        let actual = try await saved.execute()
+        #expect(actual == expected)
+    }
+
+    @Test func aMigraineKeptByAnotherTakingItsPlaceNeverAsks() async throws {
+        let health = MockHealthService()
+        given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+
+        HealthSync.save(entry, to: health, on: queue)
+
+        try await queue.enqueue { }
+        verify(health)
+            .requestAuthorization().called(.never)
+            .save(.any).called(.never)
+    }
+
+    @Test func aRemovedMigraineIsDeletedFromHealth() async throws {
+        let deleted = SingleValueSubject<MigraineEntry>()
+        let health = MockHealthService()
+        given(health).delete(.any).willProduce { entry in DeferredTask { try? deleted.send(entry) }.eraseToAnyUnitOfWork() }
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let queue = SerialTaskQueue()
+        let expected = entry
+
+        HealthSync.delete(entry, from: health, on: queue)
+
+        try await queue.enqueue { }
+        let actual = try await deleted.execute()
+        #expect(actual == expected)
+    }
+
+    // Before the clock's time and other than the one Undo can still take back.
+    @Test func catchingUpSavesTheMigrainesLoggedBeforeNowButTheOneNotKept() async throws {
+        let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let unkept = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_000))
+        let later = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [first, unkept, later] }.eraseToAnyUnitOfWork() }
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+        let expected = [first]
+
+        HealthSync.catchUp(excluding: unkept, migraineLog: log, health: health, clock: clock, on: queue)
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+    }
+
+    @Test func catchingUpBeforeThePersonHasBeenAskedSavesNothing() async throws {
+        let log = MockMigraineLogStore()
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let health = MockHealthService()
+        given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+
+        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+
+        try await queue.enqueue { }
+        verify(log).entries(in: .any).called(.never)
+        verify(health)
+            .requestAuthorization().called(.never)
+            .save(.any).called(.never)
+    }
+
+    // One refused save leaves the rest to be tried.
+    @Test func aSaveHealthCantMakeLeavesTheRestToBeSaved() async throws {
+        let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let second = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_300_000))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [first, second] }.eraseToAnyUnitOfWork() }
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.value(first)).willProduce { _ in DeferredTask { throw HealthServiceError.cannotSave }.eraseToAnyUnitOfWork() }
+            .save(.value(second)).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+        let expected = [second]
+
+        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+    }
+
+    // Access off ends it, since every later save would fail the same way.
+    @Test func healthWithAccessOffEndsTheCatchUp() async throws {
+        let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let second = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_300_000))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [first, second] }.eraseToAnyUnitOfWork() }
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { _ in DeferredTask { throw HealthServiceError.notAuthorized }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+
+        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+
+        try await queue.enqueue { }
+        verify(health).save(.any).called(.once)
+    }
+}
