@@ -55,6 +55,28 @@ public protocol WatchSession: Sendable {
     /// One reader for as long as the app runs: cancelling the task that reads it ends it for good.
     var receivedUserInfo: AsyncStream<[String: Data]> { get }
 
+    /// Replaces the context the other device reads with `context`, as work that runs when it is
+    /// executed.
+    ///
+    /// The work waits for the session to activate, then hands the dictionary to WatchConnectivity,
+    /// which keeps only the newest: one sent before the last reached the other device replaces it,
+    /// and the other device gets the newest when it next activates, whether or not its app was
+    /// running.
+    ///
+    /// - Parameter context: What the other device reads.
+    /// - Returns: Work that hands over the context, and throws ``WatchSessionError/unsupported`` or
+    ///   ``WatchSessionError/notActivated`` as ``transferUserInfo(_:)`` does,
+    ///   ``WatchSessionError/contextNotUpdated`` when WatchConnectivity refused it (no watch is paired,
+    ///   or the watch app isn't installed), or `CancellationError` when it was cancelled.
+    func updateApplicationContext(_ context: [String: Data]) -> any AsynchronousUnitOfWork<Void>
+
+    /// The context the other device sent: the one waiting when the session activates, if any, then
+    /// each newer one as it arrives.
+    ///
+    /// Only the newest waits to be read: one that arrives before the last was read replaces it.
+    /// One reader for as long as the app runs: cancelling the task that reads it ends it for good.
+    var receivedApplicationContext: AsyncStream<[String: Data]> { get }
+
     /// The user info of each transfer this device queued that failed, in the order they did.
     ///
     /// WatchConnectivity doesn't try a failed transfer again; queue it again to.

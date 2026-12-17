@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Migraines logged on the Apple Watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back; over WatchConnectivity behind a mocked seam.
+# What travels between the iPhone and the Apple Watch, over WatchConnectivity behind a mocked seam. Migraines logged on the watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back. The watch barometer's first reading of each minute, sent in batches to the iPhone's pressure history, where each is kept once. And the weather's newest sea-level pressure, its three-hour change and the person's unit, sent from the iPhone after each fill and each pick of a unit for the watch to show.
 swift_library(
     name = "WatchTransfer",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -12,9 +12,14 @@ swift_library(
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
         "//Sources/MigraineLog",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
+        "//Sources/PressureTrend",
+        "//Sources/PressureUnits",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_swift_async_algorithms//:AsyncAlgorithms",
         "@swiftpkg_swift_clocks//:Clocks",
     ],
     visibility = ["//visibility:public"],
@@ -27,6 +32,10 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/MigraineLog:MigraineLogDocumentation",
+        "//Sources/BarometerService:BarometerServiceDocumentation",
+        "//Sources/PressureHistory:PressureHistoryDocumentation",
+        "//Sources/PressureTrend:PressureTrendDocumentation",
+        "//Sources/PressureUnits:PressureUnitsDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

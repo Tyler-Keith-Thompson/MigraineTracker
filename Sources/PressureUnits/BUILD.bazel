@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and the one way every screen converts, rounds and writes a pressure.
+# The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time the person picks one, and the one way every screen converts, rounds and writes a pressure.
 swift_library(
     name = "PressureUnits",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -11,6 +11,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
     ],

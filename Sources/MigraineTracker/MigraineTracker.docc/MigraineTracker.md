@@ -40,4 +40,5 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/WeatherHistory``
 - ``/HistoryBackfill``
 - ``/WatchTransfer``
+- ``/WatchHomeFeature``
 - ``/SampleData``

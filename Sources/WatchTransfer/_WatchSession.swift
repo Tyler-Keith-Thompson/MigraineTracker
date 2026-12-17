@@ -17,8 +17,10 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
 
     let receivedUserInfo: AsyncStream<[String: Data]>
     let failedUserInfo: AsyncStream<[String: Data]>
+    let receivedApplicationContext: AsyncStream<[String: Data]>
     private let received: AsyncStream<[String: Data]>.Continuation
     private let failed: AsyncStream<[String: Data]>.Continuation
+    private let context: AsyncStream<[String: Data]>.Continuation
     // Closed until an activation succeeds, and again while the session activates anew; a transfer
     // waits on it. A later successful activation reopens it after a failed one.
     private let activation = ActivationGate()
@@ -26,6 +28,9 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
     override init() {
         (receivedUserInfo, received) = AsyncStream.makeStream()
         (failedUserInfo, failed) = AsyncStream.makeStream()
+        // The newest alone: a context replaces the one before it, so an older one waiting unread
+        // says nothing the newer doesn't.
+        (receivedApplicationContext, context) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         super.init()
     }
 
@@ -52,8 +57,27 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
             }
     }
 
+    func updateApplicationContext(_ context: [String: Data]) -> any AsynchronousUnitOfWork<Void> {
+        activation.passage()
+            .tryMap { _ in
+                do {
+                    try WCSession.default.updateApplicationContext(context)
+                } catch {
+                    // The code says why, and carries none of the context.
+                    Self.logger.notice("The context wasn't updated: \((error as NSError).code, privacy: .public)")
+                    throw WatchSessionError.contextNotUpdated
+                }
+            }
+    }
+
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
         if activationState == .activated {
+            // The context the other device sent while this app wasn't running waits here, and
+            // arrives through no callback.
+            let waiting = session.receivedApplicationContext.compactMapValues { $0 as? Data }
+            if !waiting.isEmpty {
+                context.yield(waiting)
+            }
             activation.set(.activated)
         } else {
             // The error names a WatchConnectivity failure and carries nothing the person recorded.
@@ -64,6 +88,10 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         received.yield(userInfo.compactMapValues { $0 as? Data })
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        context.yield(applicationContext.compactMapValues { $0 as? Data })
     }
 
     // Finished without an error means only that the other device's delegate was handed the user
@@ -93,8 +121,13 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
 struct _WatchSession: WatchSession {
     let receivedUserInfo = AsyncStream<[String: Data]> { $0.finish() }
     let failedUserInfo = AsyncStream<[String: Data]> { $0.finish() }
+    let receivedApplicationContext = AsyncStream<[String: Data]> { $0.finish() }
 
     func activate() {}
+
+    func updateApplicationContext(_ context: [String: Data]) -> any AsynchronousUnitOfWork<Void> {
+        DeferredTask { throw WatchSessionError.unsupported }
+    }
 
     func transferUserInfo(_ userInfo: [String: Data]) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { throw WatchSessionError.unsupported }

@@ -48,6 +48,7 @@ docc_archive(
         "//Sources/HistoryBackfill:HistoryBackfillDocumentation",
         "//Sources/WatchTransfer:WatchTransferDocumentation",
         "//Sources/SampleData:SampleDataDocumentation",
+        "//Sources/WatchHomeFeature:WatchHomeFeatureDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

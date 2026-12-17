@@ -50,7 +50,7 @@ PACKAGES = [
     # Async work as composable units (`DeferredTask`) and Combine-style operators.
     ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.26"),
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
-    # `debounce` for the search field.
+    # `merge`: the fills and the unit picks the watch's report is sent again after, as one sequence.
     ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),
     # Clocks a test advances by hand (`TestClock`); pinned, as later releases resolve differently.
     # 1.1.1 at least: RESTService's SSEService requires it.
@@ -104,7 +104,7 @@ SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBack
 # !os(visionOS)`, as none of those has them. Needs tools/<platform> and tools/apple_simulator, which
 # --watchos, --tvos and --visionos ship. A target in PERFORMANCE_TESTS too takes only its debug
 # tests into the simulator.
-WATCH_SIMULATOR_TESTS = ["BarometerServiceTests", "EnvelopeEncryptionTests", "MigraineLogTests", "WatchTransferTests"]
+WATCH_SIMULATOR_TESTS = ["BarometerServiceTests", "EnvelopeEncryptionTests", "MigraineLogTests", "PressureHistoryTests", "PressureTrendTests", "PressureUnitsTests", "WatchTransferTests", "WatchHomeFeatureTests"]
 TVOS_SIMULATOR_TESTS = []
 VISIONOS_SIMULATOR_TESTS = []
 # Of the test targets in WATCH_SIMULATOR_TESTS, TVOS_SIMULATOR_TESTS and VISIONOS_SIMULATOR_TESTS,
@@ -115,7 +115,7 @@ VISIONOS_SIMULATOR_TESTS = []
 # The device build of a hosted target links a hostless copy of the bundle
 # (`<name><Stem>DeviceBundle`), as a hosted bundle can't be built for a device without a
 # provisioning profile.
-HOSTED_SIMULATOR_TESTS = []
+HOSTED_SIMULATOR_TESTS = ["WatchHomeFeatureTests"]
 
 # Deployment targets above WATCHOS_MINIMUM, TVOS_MINIMUM or VISIONOS_MINIMUM for one test target's
 # watchOS, tvOS or visionOS tests, by test target name and platform ("watchos", "tvos", "visionos"):
@@ -171,7 +171,7 @@ MOCKING = "mockable/Mockable"
 MODULES = [
     # Example
     ("BarometerService", "App", "Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
-    ("PressureUnits", "App", "The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and the one way every screen converts, rounds and writes a pressure.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
+    ("PressureUnits", "App", "The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time the person picks one, and the one way every screen converts, rounds and writes a pressure.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("EnvelopeEncryption", "App", "The data key every health record is sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing (ML-KEM-768 + X25519) key.", ["dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("PressureHistory", "App", "Every pressure reading the app has taken, sealed and kept on the device, and queried by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old.", ["BarometerService", "EnvelopeEncryption", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("PressureTrend", "App", "Whether the air pressure is rising, steady or falling, worked out from the readings of the last three and twenty-four hours.", ["BarometerService"]),
@@ -183,7 +183,8 @@ MODULES = [
     ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("WeatherHistory", "App", "The weather source's hourly sea-level pressure at a coarse location, from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.", ["BarometerService", "restservice/RESTServiceURLSession", "restservice/RESTServiceContent", "restservice/URLMacro", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("HistoryBackfill", "App", "Fills the pressure history with the weather source's hourly readings at the last known coarse location: on foreground, every fifteen minutes while the app is open, in background refresh, and ninety days back on the first run; and compacts the history after the first fill in the foreground and after each background one.", ["BarometerService", "PressureHistory", "LocationService", "WeatherHistory", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks"]),
-    ("WatchTransfer", "App", "Migraines logged on the Apple Watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back; over WatchConnectivity behind a mocked seam.", ["MigraineLog", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks"]),
+    ("WatchTransfer", "App", "What travels between the iPhone and the Apple Watch, over WatchConnectivity behind a mocked seam. Migraines logged on the watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back. The watch barometer's first reading of each minute, sent in batches to the iPhone's pressure history, where each is kept once. And the weather's newest sea-level pressure, its three-hour change and the person's unit, sent from the iPhone after each fill and each pick of a unit for the watch to show.", ["MigraineLog", "BarometerService", "PressureHistory", "PressureTrend", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks"]),
+    ("WatchHomeFeature", "App", "The Apple Watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the person's unit, with its trend, how old it is once it is old, and the watch barometer's reading under it (the barometer's alone until the iPhone sends one), the first barometer reading of each minute sent to the iPhone while the app is in front, and the large button that logs a migraine, with Undo for ten seconds after.", ["WatchTransfer", "BarometerService", "MigraineLog", "PressureTrend", "PressureUnits", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("HomeFeature", "App", "The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with the first barometer reading of each minute recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.", ["BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "HealthService", "LocationService", "PressureUnits", "HistoryBackfill", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
@@ -219,7 +220,8 @@ EXAMPLE_MODULES = []
 # back end (an in-memory store for their tests). Each keeps its library product, its DocC archive
 # and its place in the docs; only the generated umbrella doesn't import it.
 # SampleData: the debug drawer's synthetic week, which an app has no use for outside it.
-NON_UMBRELLA_MODULES = ["SampleData"]
+# WatchHomeFeature: the watch's screen, which only the watch app shows.
+NON_UMBRELLA_MODULES = ["SampleData", "WatchHomeFeature"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -307,7 +309,8 @@ TEST_TARGETS = [
     ("TrainingSetModuleTests", ["TrainingSetModule", "PressureHistory", "BarometerService", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("MigraineLogTests", ["MigraineLog", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("HealthServiceTests", ["HealthService", "MigraineLog", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
-    ("WatchTransferTests", ["WatchTransfer", "MigraineLog", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("WatchTransferTests", ["WatchTransfer", "MigraineLog", "BarometerService", "PressureHistory", "PressureTrend", "PressureUnits", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("WatchHomeFeatureTests", ["WatchHomeFeature", "WatchTransfer", "BarometerService", "MigraineLog", "PressureTrend", "PressureUnits", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector"]),
     ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "HealthService", "LocationService", "PressureUnits", "HistoryBackfill", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),

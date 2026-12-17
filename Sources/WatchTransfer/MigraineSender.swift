@@ -203,7 +203,7 @@ struct _MigraineSender: MigraineSender {
             for await userInfo in session.failedUserInfo {
                 let retry = tries[userInfo, default: 0]
                 guard retry < Self.resendLimit else {
-                    Self.logger.notice("A migraine's transfer kept failing; it waits for the next launch")
+                    Self.logGivingUp(on: userInfo)
                     continue
                 }
                 tries[userInfo] = retry + 1
@@ -219,7 +219,7 @@ struct _MigraineSender: MigraineSender {
             try await clock.sleep(for: delay)
             try await session.transferUserInfo(userInfo).execute()
         } catch {
-            Self.log(error, doing: "Sending a migraine to the iPhone again")
+            Self.log(error, doing: "Sending \(userInfo.transferContents) to the iPhone again")
         }
     }
 
@@ -242,6 +242,17 @@ struct _MigraineSender: MigraineSender {
         }
     }
 
+    // The failed transfers are the watch's every kind, migraines and the recorder's batches of
+    // readings alike, so the words say which, and what becomes of it.
+    /// Logs that the transfer of `userInfo` is sent no more this launch.
+    private static func logGivingUp(on userInfo: [String: Data]) {
+        if PressureReadingBatch.isBatch(userInfo) {
+            logger.notice("A transfer of barometer readings kept failing; the readings are dropped")
+        } else {
+            logger.notice("A migraine's transfer kept failing; it waits for the next launch")
+        }
+    }
+
     /// Logs why `what` failed. The errors thrown here are payload-free, so they name the failure and
     /// carry nothing the person recorded.
     private static func log(_ error: any Error, doing what: String) {
@@ -258,6 +269,13 @@ struct _MigraineSender: MigraineSender {
             // Nothing else is thrown, but an error of unknown shape could carry a value.
             logger.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .private)")
         }
+    }
+}
+
+extension [String: Data] {
+    /// What a transfer of this user info carries, as the logs name it.
+    fileprivate var transferContents: String {
+        PressureReadingBatch.isBatch(self) ? "barometer readings" : "a migraine"
     }
 }
 

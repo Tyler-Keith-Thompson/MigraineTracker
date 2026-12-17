@@ -35,6 +35,34 @@ struct WatchSessionStandInTests {
         }
     }
 
+    @Test func updatingTheContextThrowsUnsupported() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            sut.activate()
+
+            await #expect(throws: WatchSessionError.unsupported) {
+                try await sut.updateApplicationContext(["pressure": Data()]).execute()
+            }
+        }
+    }
+
+    @Test func noContextArrives() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+            let expected: [[String: Data]] = []
+
+            let sut = Container.watchSession()
+            var actual: [[String: Data]] = []
+            for await context in sut.receivedApplicationContext {
+                actual.append(context)
+            }
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test func nothingArrivesAndNothingFails() async {
         await withTestContainer {
             Container.watchSession.useProduction()

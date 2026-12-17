@@ -7,8 +7,8 @@ import Testing
 // the run, registered on the preference's defaults seam, and removed when the test ends: defaults
 // are shared by every process on the Mac, so a fixed name would let a parallel run of the same tests
 // (two checkouts, or `just mutate`) clear or overwrite this one's pick. No test reads another's pick
-// or the machine's own defaults.
-@Suite
+// or the machine's own defaults. A test that reads the picks as they are made bounds its wait.
+@Suite(.timeLimit(.minutes(1)))
 struct PressureUnitPreferenceTests {
     @Test func aPersonWhoHasNotPickedAUnitSeesInchesOfMercury() throws {
         let suiteName = "PressureUnitPreferenceTests.notPicked.\(UUID().uuidString)"
@@ -78,7 +78,8 @@ struct PressureUnitPreferenceTests {
             Container.pressureUnitPreference.useProduction()
             Container.pressureUnitPreference().setUnit(.hectopascals)
             Container.pressureUnitDefaults.register { reopened }
-            let sut = Container.pressureUnitPreference()
+            // Made directly: the factory caches the first preference, which holds the first defaults.
+            let sut = _PressureUnitPreference()
             let expected = PressureUnit.hectopascals
 
             let actual = sut.unit
@@ -139,6 +140,89 @@ struct PressureUnitPreferenceTests {
 
             let actual = sut.unit
 
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func aPickReachesAReaderOfTheUpdatesAtOnce() async throws {
+        let suiteName = "PressureUnitPreferenceTests.update.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        await withTestContainer {
+            Container.pressureUnitDefaults.register { defaults }
+            Container.pressureUnitPreference.useProduction()
+            let sut = Container.pressureUnitPreference()
+            var updates = sut.unitUpdates().makeAsyncIterator()
+            let expected = PressureUnit.hectopascals
+
+            sut.setUnit(.hectopascals)
+
+            let actual = await updates.next()
+            #expect(actual == expected)
+        }
+    }
+
+    // The settings screen sets the unit through the preference it resolves, and whatever reads the
+    // picks through one it resolves apart.
+    @Test func aPickThroughOneResolutionReachesTheUpdatesOfAnother() async throws {
+        let suiteName = "PressureUnitPreferenceTests.shared.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        await withTestContainer {
+            Container.pressureUnitDefaults.register { defaults }
+            Container.pressureUnitPreference.useProduction()
+            let sut = Container.pressureUnitPreference()
+            var updates = sut.unitUpdates().makeAsyncIterator()
+            let settings = Container.pressureUnitPreference()
+            let expected = PressureUnit.hectopascals
+
+            settings.setUnit(.hectopascals)
+
+            let actual = await updates.next()
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func aPickMadeBeforeTheUpdatesWereAskedForDoesNotArrive() async throws {
+        let suiteName = "PressureUnitPreferenceTests.earlier.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        await withTestContainer {
+            Container.pressureUnitDefaults.register { defaults }
+            Container.pressureUnitPreference.useProduction()
+            let sut = Container.pressureUnitPreference()
+            sut.setUnit(.hectopascals)
+            var updates = sut.unitUpdates().makeAsyncIterator()
+            let expected = PressureUnit.inchesOfMercury
+
+            sut.setUnit(.inchesOfMercury)
+
+            let actual = await updates.next()
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func theSameUnitPickedAgainArrivesAgain() async throws {
+        let suiteName = "PressureUnitPreferenceTests.again.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        await withTestContainer {
+            Container.pressureUnitDefaults.register { defaults }
+            Container.pressureUnitPreference.useProduction()
+            let sut = Container.pressureUnitPreference()
+            var updates = sut.unitUpdates().makeAsyncIterator()
+            let expected: [PressureUnit?] = [.hectopascals, .hectopascals]
+
+            sut.setUnit(.hectopascals)
+            sut.setUnit(.hectopascals)
+
+            let first = await updates.next()
+            let second = await updates.next()
+            let actual = [first, second]
             #expect(actual == expected)
         }
     }

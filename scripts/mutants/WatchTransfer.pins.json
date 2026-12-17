@@ -105,11 +105,6 @@
       "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()"
     ]
   },
-  "receivernotactivating": {
-    "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineReceiverTests/runningActivatesTheSessionOnce()"
-    ]
-  },
   "deliverydropped": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
@@ -399,6 +394,11 @@
       "ActivationGateTests/aWaitThrowsWhyActivationFailed(_:)"
     ]
   },
+  "standinupdates": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/updatingTheContextThrowsUnsupported()"
+    ]
+  },
   "standinsends": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "WatchSessionStandInTests/sendingThrowsUnsupported()"
@@ -407,6 +407,323 @@
   "standinoutstanding": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "WatchSessionStandInTests/readingTheOutstandingTransfersThrowsUnsupported()"
+    ]
+  },
+  "doublelittleendian": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/anyBatchTravelsThroughItsUserInfoUnchanged()",
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()",
+      "PressureReadingBatchTests/aPressureInAnotherUnitTravelsInKilopascals()",
+      "PressureReadingBatchTests/aReadingCarriesItsKilopascalsThenItsSeconds()",
+      "PressureReadingBatchTests/readingsTravelInTheOrderTheyWereTaken()",
+      "PressureReportReceiverTests/aContextThatHoldsNoReportLeavesTheNewestAsItWas()",
+      "PressureReportReceiverTests/aScreenReadingAlreadyGetsEachReportAsItArrives()",
+      "PressureReportReceiverTests/aScreenThatAppearsGetsTheNewestReportFirst()",
+      "PressureReportTests/aReportCarriesItsPressureTimeChangeAndUnit()",
+      "PressureReportTests/aReportWithNoChangeCarriesNone()",
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()"
+    ]
+  },
+  "doubleanylength": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aNumberThatIsntEightBytesOrIsntFiniteThrowsMalformedUserInfo(field:bytes:)"
+    ]
+  },
+  "doubleinfinite": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReadingBatchTests/aPressureOrATimeThatIsntFiniteThrowsMalformedUserInfo(bytes:)",
+      "PressureReportTests/aNumberThatIsntEightBytesOrIsntFiniteThrowsMalformedUserInfo(field:bytes:)"
+    ]
+  },
+  "batchkeepsunit": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReadingBatchTests/aPressureInAnotherUnitTravelsInKilopascals()"
+    ]
+  },
+  "batchkeepssource": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReadingBatchTests/aReadingIsKeptAsTheBarometersWithNoLocation()"
+    ]
+  },
+  "batchtimeaspressure": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/anyBatchTravelsThroughItsUserInfoUnchanged()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()",
+      "PressureReadingBatchTests/aPressureOrATimeThatIsntFiniteThrowsMalformedUserInfo(bytes:)",
+      "PressureReadingBatchTests/userInfoLaidOutByHandReadsBackAsItsReadings()",
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()"
+    ]
+  },
+  "batchwrongepoch": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/anyBatchTravelsThroughItsUserInfoUnchanged()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()",
+      "PressureReadingBatchTests/keysOtherThanTheBatchsAreIgnored()",
+      "PressureReadingBatchTests/userInfoLaidOutByHandReadsBackAsItsReadings()",
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()"
+    ]
+  },
+  "batchdropslast": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/anyBatchTravelsThroughItsUserInfoUnchanged()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()",
+      "PressureReadingBatchTests/aPressureOrATimeThatIsntFiniteThrowsMalformedUserInfo(bytes:)",
+      "PressureReadingBatchTests/keysOtherThanTheBatchsAreIgnored()",
+      "PressureReadingBatchTests/userInfoLaidOutByHandReadsBackAsItsReadings()",
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()"
+    ]
+  },
+  "isbatchalways": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReadingBatchTests/userInfoWithTheBatchsKeyIsABatchWhetherOrNotItReads()",
+      "WatchInboxTests/aBatchThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn()",
+      "WatchInboxTests/aMigraineGoesToTheMigraineReceiverAlone()",
+      "WatchInboxTests/deliveriesAreHandedOnInTheOrderTheyArrived()",
+      "WatchInboxTests/userInfoThatHoldsNeitherGoesToTheMigraineReceiver()"
+    ]
+  },
+  "reportoldest": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/aReportOfAnyReadingsIsTheNewestWeatherReadingAndItsChange()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()",
+      "PressureReportTests/aReportOfReadingsIsTheNewestWeatherReadingWithItsThreeHourChange()",
+      "PressureReportTests/ofWeatherReadingsAtTheNewestMomentTheLowestIsReported()"
+    ]
+  },
+  "reporttiehighest": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/aReportOfAnyReadingsIsTheNewestWeatherReadingAndItsChange()",
+      "PressureReportTests/ofWeatherReadingsAtTheNewestMomentTheLowestIsReported()"
+    ]
+  },
+  "reportnochange": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/aReportOfAnyReadingsIsTheNewestWeatherReadingAndItsChange()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()",
+      "PressureReportTests/aReportOfReadingsIsTheNewestWeatherReadingWithItsThreeHourChange()"
+    ]
+  },
+  "reportkeepsunit": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aNewUnitSendsTheReportAgainInIt()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()",
+      "PressureReportTests/aPressureAndAChangeInOtherUnitsAreKeptInHectopascals()",
+      "PressureReportTests/aReportWithNoChangeCarriesNone()"
+    ]
+  },
+  "reportchangekeepsunit": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aPressureAndAChangeInOtherUnitsAreKeptInHectopascals()"
+    ]
+  },
+  "reportbadchangeignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aNumberThatIsntEightBytesOrIsntFiniteThrowsMalformedUserInfo(field:bytes:)"
+    ]
+  },
+  "reportunitdefault": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aUnitThisVersionDoesntKnowOrNoneReadsAsInchesOfMercury(unit:)"
+    ]
+  },
+  "reportchangenotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressureReportTests/aReportCarriesItsPressureTimeChangeAndUnit()"
+    ]
+  },
+  "reporttrendless": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/theTrendComesFromTheThreeHourChange(hectopascals:expected:)"
+    ]
+  },
+  "recordereveryreading": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()"
+    ]
+  },
+  "recorderbigbatches": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/aTransferThatFailsDoesNotStopTheNextBatch()",
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()"
+    ]
+  },
+  "recordernotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/aTransferThatFailsDoesNotStopTheNextBatch()",
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()"
+    ]
+  },
+  "recorderdetached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/aTransferThatFailsDoesNotStopTheNextBatch()",
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()"
+    ]
+  },
+  "recordernotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/twoRecordingsInTheSameMinuteSendOneReadingOfIt()"
+    ]
+  },
+  "readingsnotappended": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyBatchesKeepEachDistinctReadingOnce()",
+      "PressureReadingReceiverTests/aBatchThatOverlapsOneKeptBeforeAddsOnlyItsNewReadings()",
+      "PressureReadingReceiverTests/aBatchTheHistoryCouldNotKeepDoesNotStopTheNextOne()",
+      "PressureReadingReceiverTests/aReadingTwiceInOneBatchIsKeptOnce()",
+      "PressureReadingReceiverTests/otherReadingsAtTheSameMomentDontHideTheWatchs()",
+      "PressureReadingReceiverTests/theSameBatchSentTwiceIsKeptOnce()",
+      "PressureReadingReceiverTests/theWatchsReadingsReachTheHistory()"
+    ]
+  },
+  "readingsduplicateskept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyBatchesKeepEachDistinctReadingOnce()",
+      "PressureReadingReceiverTests/aReadingTwiceInOneBatchIsKeptOnce()"
+    ]
+  },
+  "readingsspanlatest": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyBatchesKeepEachDistinctReadingOnce()",
+      "PressureReadingReceiverTests/aBatchThatOverlapsOneKeptBeforeAddsOnlyItsNewReadings()",
+      "PressureReadingReceiverTests/theHistoryIsReadOverTheBatchsSpan()",
+      "PressureReadingReceiverTests/theSameBatchSentTwiceIsKeptOnce()"
+    ]
+  },
+  "readingsspanearliest": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyBatchesKeepEachDistinctReadingOnce()",
+      "PressureReadingReceiverTests/theHistoryIsReadOverTheBatchsSpan()",
+      "PressureReadingReceiverTests/theSameBatchSentTwiceIsKeptOnce()"
+    ]
+  },
+  "inboxnotactivating": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/runningActivatesTheSessionOnce()"
+    ]
+  },
+  "inboxallreadings": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/aBatchThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn()",
+      "WatchInboxTests/aMigraineGoesToTheMigraineReceiverAlone()",
+      "WatchInboxTests/deliveriesAreHandedOnInTheOrderTheyArrived()",
+      "WatchInboxTests/userInfoThatHoldsNeitherGoesToTheMigraineReceiver()"
+    ]
+  },
+  "inboxreadingsdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
+      "WatchInboxTests/deliveriesAreHandedOnInTheOrderTheyArrived()"
+    ]
+  },
+  "inboxnotwaiting": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
+      "WatchInboxTests/deliveriesAreHandedOnInTheOrderTheyArrived()",
+      "WatchInboxTests/eachDeliveryWaitsUntilTheOneBeforeItIsKept()"
+    ]
+  },
+  "sendernotfirst": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aNewUnitSendsTheReportAgainInIt()",
+      "PressureReportSenderTests/aReadThatFailsIsTriedAgainAtTheNextFill()",
+      "PressureReportSenderTests/aReportThatFailedToSendIsSentAgainAtTheNextFill()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/theHistoryIsReadOverThe25HoursBeforeNow()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()"
+    ]
+  },
+  "sendernotafterfill": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aNewUnitSendsTheReportAgainInIt()",
+      "PressureReportSenderTests/aReadThatFailsIsTriedAgainAtTheNextFill()",
+      "PressureReportSenderTests/aReportThatFailedToSendIsSentAgainAtTheNextFill()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()"
+    ]
+  },
+  "senderresendssame": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aFillThatLeavesTheReportAsItWasSendsNothingMore()"
+    ]
+  },
+  "sendernotremembering": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aFillThatLeavesTheReportAsItWasSendsNothingMore()"
+    ]
+  },
+  "sendershortspan": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/theHistoryIsReadOverThe25HoursBeforeNow()"
+    ]
+  },
+  "senderfuturespan": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/theHistoryIsReadOverThe25HoursBeforeNow()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()"
+    ]
+  },
+  "sendernotsending": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aFillThatLeavesTheReportAsItWasSendsNothingMore()",
+      "PressureReportSenderTests/aNewUnitSendsTheReportAgainInIt()",
+      "PressureReportSenderTests/aReadThatFailsIsTriedAgainAtTheNextFill()",
+      "PressureReportSenderTests/aReportThatFailedToSendIsSentAgainAtTheNextFill()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()"
+    ]
+  },
+  "sendernopicks": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aRunWaitingForTheNextFillEndsWhenCancelled()",
+      "PressureReportSenderTests/pickingAUnitSendsTheReportInItAtOnce()"
+    ]
+  },
+  "reportsnotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/aContextThatHoldsNoReportLeavesTheNewestAsItWas()",
+      "PressureReportReceiverTests/aScreenReadingAlreadyGetsEachReportAsItArrives()",
+      "PressureReportReceiverTests/aScreenThatAppearsGetsTheNewestReportFirst()"
+    ]
+  },
+  "reportsneverend": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/nothingArrivesBeforeTheFirstReportAndTheReportsEndWithTheDeliveries()"
+    ]
+  },
+  "reportsnil": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/aContextThatHoldsNoReportLeavesTheNewestAsItWas()",
+      "PressureReportReceiverTests/aScreenReadingAlreadyGetsEachReportAsItArrives()",
+      "PressureReportReceiverTests/aScreenThatAppearsGetsTheNewestReportFirst()"
+    ]
+  },
+  "reportreceivernotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/theReceiverTheAppRunsIsTheOneTheScreenReads()"
     ]
   }
 }

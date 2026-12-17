@@ -279,6 +279,27 @@
       "PressureUnitPreferenceTests/aPickKeptUnderPressureUnitIsRead()"
     ]
   },
+  "pickuntold": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureUnitPreferenceTests/aPickMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "PressureUnitPreferenceTests/aPickReachesAReaderOfTheUpdatesAtOnce()",
+      "PressureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "PressureUnitPreferenceTests/theSameUnitPickedAgainArrivesAgain()"
+    ]
+  },
+  "updatesdropped": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureUnitPreferenceTests/aPickMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "PressureUnitPreferenceTests/aPickReachesAReaderOfTheUpdatesAtOnce()",
+      "PressureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "PressureUnitPreferenceTests/theSameUnitPickedAgainArrivesAgain()"
+    ]
+  },
+  "preferencenotcached": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "PressureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()"
+    ]
+  },
   "notstandarddefaults": {
     "//Tests/PressureUnitsTests:PressureUnitsTests": [
       "PressureUnitPreferenceTests/theAppsPreferenceIsKeptInItsStandardDefaults()"

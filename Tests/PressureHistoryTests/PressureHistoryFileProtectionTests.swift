@@ -1,3 +1,7 @@
+// The watch simulator keeps no Data Protection class (a file's attributes have no protection key),
+// so the suite runs on the Mac and builds for watch devices, but not in the watch simulator. The
+// watch keeps no pressure history; it uses only OncePerMinute from this module.
+#if !(os(watchOS) && targetEnvironment(simulator))
 import Afluent
 import BarometerService
 import DependencyInjection
@@ -134,3 +138,4 @@ struct PressureHistoryFileProtectionTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 }
+#endif

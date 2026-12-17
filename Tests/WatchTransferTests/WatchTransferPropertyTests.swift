@@ -75,19 +75,14 @@ struct WatchTransferPropertyTests {
                 Container.migraineReceiver.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.receivedMigraineIDs.useProduction()
-                let (received, delivery) = AsyncStream<[String: Data]>.makeStream()
-                for userInfo in deliveries {
-                    delivery.yield(userInfo)
-                }
-                delivery.finish()
                 let session = MockWatchSession()
-                given(session).activate().willReturn()
-                given(session).receivedUserInfo.willReturn(received)
                 given(session).transferUserInfo(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                 Container.watchSession.register { session }
 
                 let sut = Container.migraineReceiver()
-                await sut.run()
+                for userInfo in deliveries {
+                    await sut.receive(userInfo)
+                }
                 let everything = DateInterval(start: .distantPast, end: .distantFuture)
                 let actual = (try? await Container.migraineLogStore().entries(in: everything).execute()) ?? []
 

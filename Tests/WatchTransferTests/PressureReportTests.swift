@@ -1,0 +1,240 @@
+import BarometerService
+import Foundation
+import PressureTrend
+import PressureUnits
+import Testing
+@testable import WatchTransfer
+
+// What a report's context holds, worked out by hand: the hectopascals, the seconds since 2001 and the
+// three-hour change in hectopascals, each the bits of its Double, most significant byte first, and
+// the unit's name in UTF-8. 1000.0 is 40 8F 40 00 …, 1.0 is 3F F0 …, -2.5 is C0 04 ….
+@Suite
+struct PressureReportTests {
+    @Test func aReportCarriesItsPressureTimeChangeAndUnit() {
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+            unit: .hectopascals
+        )
+        let expected: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "threeHourChange": Data([0xC0, 0x04, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+
+        let actual = report.applicationContext
+
+        #expect(actual == expected)
+    }
+
+    @Test func aReportWithNoChangeCarriesNone() {
+        let report = PressureReport(
+            pressure: Measurement(value: 100, unit: .kilopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: nil,
+            unit: .inchesOfMercury
+        )
+        let expected: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("inchesOfMercury".utf8)
+        ]
+
+        let actual = report.applicationContext
+
+        #expect(actual == expected)
+    }
+
+    @Test func aContextLaidOutByHandReadsBackAsItsReport() throws {
+        let context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "threeHourChange": Data([0xC0, 0x04, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8),
+            "later": Data([1])
+        ]
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+            unit: .hectopascals
+        )
+
+        let actual = try PressureReport(applicationContext: context)
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [Data("millibars".utf8), nil])
+    func aUnitThisVersionDoesntKnowOrNoneReadsAsInchesOfMercury(unit: Data?) throws {
+        var context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0])
+        ]
+        context["unit"] = unit
+        let expected = PressureUnit.inchesOfMercury
+
+        let actual = try PressureReport(applicationContext: context).unit
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: ["pressure", "time"])
+    func aContextWithoutThePressureOrTheTimeThrowsMalformedUserInfo(missing: String) {
+        var context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+        context[missing] = nil
+
+        #expect(throws: MalformedUserInfo()) {
+            try PressureReport(applicationContext: context)
+        }
+    }
+
+    // Seven bytes, and a NaN (7F F8 …), in each numeric field.
+    @Test(arguments: ["pressure", "time", "threeHourChange"], [Data([0x40, 0x8F, 0x40, 0, 0, 0, 0]), Data([0x7F, 0xF8, 0, 0, 0, 0, 0, 0])])
+    func aNumberThatIsntEightBytesOrIsntFiniteThrowsMalformedUserInfo(field: String, bytes: Data) {
+        var context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+        context[field] = bytes
+
+        #expect(throws: MalformedUserInfo()) {
+            try PressureReport(applicationContext: context)
+        }
+    }
+
+    @Test func aPressureAndAChangeInOtherUnitsAreKeptInHectopascals() {
+        let report = PressureReport(
+            pressure: Measurement(value: 101.3, unit: .kilopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 0),
+            threeHourChange: Measurement(value: -0.25, unit: .kilopascals),
+            unit: .hectopascals
+        )
+        let expectedPressure = UnitPressure.hectopascals
+        let expectedChange = UnitPressure.hectopascals
+
+        let actualPressure = report.pressure.unit
+        let actualChange = report.threeHourChange?.unit
+
+        #expect(actualPressure == expectedPressure)
+        #expect(actualChange == expectedChange)
+    }
+
+    @Test(arguments: [(-2.0, PressureTendency.Trend.fallingFast), (-1.5, .falling), (0.5, .steady), (1.0, .rising)])
+    func theTrendComesFromTheThreeHourChange(hectopascals: Double, expected: PressureTendency.Trend) {
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 0),
+            threeHourChange: Measurement(value: hectopascals, unit: .hectopascals),
+            unit: .hectopascals
+        )
+
+        let actual = report.trend
+
+        #expect(actual == expected)
+    }
+
+    @Test func aReportWithNoChangeHasNoTrend() {
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 0),
+            threeHourChange: nil,
+            unit: .hectopascals
+        )
+        let expected = PressureTendency.Trend.unknown
+
+        let actual = report.trend
+
+        #expect(actual == expected)
+    }
+
+    // Hourly weather readings, 1020 hPa three hours before 1017.5 hPa: a fall of 2.5 hPa.
+    @Test func aReportOfReadingsIsTheNewestWeatherReadingWithItsThreeHourChange() {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let readings = [
+            PressureReading(
+                pressure: Measurement(value: 1_020, unit: .hectopascals),
+                timestamp: hour.addingTimeInterval(-3 * 3_600),
+                source: .weather
+            ),
+            PressureReading(
+                pressure: Measurement(value: 1_019, unit: .hectopascals),
+                timestamp: hour.addingTimeInterval(-2 * 3_600),
+                source: .weather
+            ),
+            PressureReading(pressure: Measurement(value: 1_017.5, unit: .hectopascals), timestamp: hour, source: .weather)
+        ]
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+            unit: .inchesOfMercury
+        )
+
+        let actual = PressureReport(readings: readings, unit: .inchesOfMercury)
+
+        #expect(actual == expected)
+    }
+
+    @Test func theBarometersReadingsAreLeftOutOfAReport() {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let readings = [
+            PressureReading(
+                pressure: Measurement(value: 1_020, unit: .hectopascals),
+                timestamp: hour.addingTimeInterval(-3 * 3_600),
+                source: .barometer
+            ),
+            PressureReading(pressure: Measurement(value: 1_017.5, unit: .hectopascals), timestamp: hour, source: .weather),
+            PressureReading(pressure: Measurement(value: 843, unit: .hectopascals), timestamp: hour.addingTimeInterval(60), source: .barometer)
+        ]
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: nil,
+            unit: .hectopascals
+        )
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals)
+
+        #expect(actual == expected)
+    }
+
+    @Test func ofWeatherReadingsAtTheNewestMomentTheLowestIsReported() {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let readings = [
+            PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather),
+            PressureReading(pressure: Measurement(value: 1_016, unit: .hectopascals), timestamp: hour, source: .weather),
+            PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: hour.addingTimeInterval(-60), source: .weather)
+        ]
+        let expected = Measurement(value: 1_016, unit: UnitPressure.hectopascals)
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals)?.pressure
+
+        #expect(actual == expected)
+    }
+
+    @Test func readingsWithNoWeatherReadingMakeNoReport() {
+        let readings = [
+            PressureReading(pressure: Measurement(value: 843, unit: .hectopascals), timestamp: Date(timeIntervalSince1970: 0), source: .barometer)
+        ]
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals)
+
+        #expect(actual == nil)
+    }
+
+    @Test func noReadingsMakeNoReport() {
+        let readings: [PressureReading] = []
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals)
+
+        #expect(actual == nil)
+    }
+}

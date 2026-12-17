@@ -82,5 +82,8 @@ MUTANTS = [
     Mutant("pickignored", P, "        defaults.set(unit.rawValue, forKey: Self.key)", "", mode="stmt"),
     Mutant("pickunread", P, "defaults.string(forKey: Self.key).flatMap(PressureUnit.init(rawValue:))", "PressureUnit?.none"),
     Mutant("keyrenamed", P, "\"pressureUnit\"", "\"unit\""),
+    Mutant("pickuntold", P, "        picks.send(unit)", "", mode="stmt"),
+    Mutant("updatesdropped", P, "AsyncStream(unfolding: { try? await subscription.next() })", "AsyncStream<PressureUnit> { $0.finish() }"),
+    Mutant("preferencenotcached", P, ".cached", "Scope.unique as Scope"),
     Mutant("notstandarddefaults", P, "Factory { UserDefaults.standard }", "Factory { UserDefaults(suiteName: \"PressureUnitsMutant\") ?? .standard }"),
 ]

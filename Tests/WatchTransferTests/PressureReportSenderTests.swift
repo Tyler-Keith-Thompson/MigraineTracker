@@ -1,0 +1,412 @@
+import Afluent
+import BarometerService
+import DependencyInjection
+import Foundation
+import MigraineLog
+import Mockable
+import PressureHistory
+import PressureUnits
+import Testing
+import WatchTransfer
+
+// The iPhone's report sender against the real pressure history, kept in memory, or a mocked one where
+// a test steers a failure, with the session and the clock mocked, and the unit mocked with picks that
+// end at once, or real, in defaults of the test's own, where a test picks one. Each test sends what
+// the fills stored through a subject and finishes it, so `run` returns once it has answered every
+// fill, or cancels the run once it has seen what it waits for.
+@Suite(.timeLimit(.minutes(1)))
+struct PressureReportSenderTests {
+    // 1020 hPa at 12:00 and 1017.5 hPa at 15:00, read at 15:20.
+    @Test func theReportTheHistoryHoldsGoesToTheWatchAtOnce() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            try await Container.pressureHistoryStore().append([
+                PressureReading(
+                    pressure: Measurement(value: 1_020, unit: .hectopascals),
+                    timestamp: hour.addingTimeInterval(-3 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(pressure: Measurement(value: 1_017.5, unit: .hectopascals), timestamp: hour, source: .weather)
+            ]).execute()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour.addingTimeInterval(20 * 60))
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send(completion: .finished)
+            let expected = PressureReport(
+                pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+                unit: .hectopascals
+            ).applicationContext
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.value(expected)).called(.once)
+            verify(session).updateApplicationContext(.any).called(.once)
+        }
+    }
+
+    @Test func eachFillThatChangesTheReportSendsTheNewOne() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let first = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            let second = PressureReading(
+                pressure: Measurement(value: 1_016, unit: .hectopascals),
+                timestamp: hour.addingTimeInterval(3_600),
+                source: .weather
+            )
+            try await Container.pressureHistoryStore().append([first]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let expected = [
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
+                PressureReport(
+                    pressure: second.pressure,
+                    timestamp: second.timestamp,
+                    threeHourChange: nil,
+                    unit: .inchesOfMercury
+                ).applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored) }
+            var reports = sent.makeAsyncIterator()
+            let actualFirst = await reports.next()
+            try await Container.pressureHistoryStore().append([second]).execute()
+            fills.send([second])
+            let actualSecond = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect([actualFirst, actualSecond] == expected)
+        }
+    }
+
+    @Test func aFillThatLeavesTheReportAsItWasSendsNothingMore() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send([reading])
+            fills.send([reading])
+            fills.send(completion: .finished)
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.any).called(.once)
+        }
+    }
+
+    @Test func aNewUnitSendsTheReportAgainInIt() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send([reading])
+            fills.send(completion: .finished)
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.any).called(.exactly(2))
+            verify(session).updateApplicationContext(.value(expected)).called(.once)
+        }
+    }
+
+    @Test func aHistoryWithNoWeatherReadingSendsNothing() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            try await Container.pressureHistoryStore().append([
+                PressureReading(pressure: Measurement(value: 843, unit: .hectopascals), timestamp: hour, source: .barometer)
+            ]).execute()
+            let session = MockWatchSession()
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send(completion: .finished)
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.any).called(.never)
+        }
+    }
+
+    @Test func theHistoryIsReadOverThe25HoursBeforeNow() async {
+        await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            let now = Date(timeIntervalSince1970: 1_797_346_800)
+            let history = MockPressureHistoryStore()
+            given(history).readings(in: .any).willProduce { _ in DeferredTask { [] }.eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { history }
+            Container.watchSession.register { MockWatchSession() }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send(completion: .finished)
+            let expected = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(history).readings(in: .value(expected)).called(.once)
+        }
+    }
+
+    // A reading taken in the hours the read leaves out can't be the newest.
+    @Test func aReadingFromBeforeThe25HoursIsLeftOut() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let now = Date(timeIntervalSince1970: 1_797_346_800)
+            try await Container.pressureHistoryStore().append([
+                PressureReading(
+                    pressure: Measurement(value: 1_018, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-25 * 3_600 - 1),
+                    source: .weather
+                )
+            ]).execute()
+            let session = MockWatchSession()
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send(completion: .finished)
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.any).called(.never)
+        }
+    }
+
+    @Test func aReadThatFailsIsTriedAgainAtTheNextFill() async {
+        await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            let history = MockPressureHistoryStore()
+            given(history).readings(in: .any)
+                .willProduce { _ in DeferredTask<[PressureReading]> { throw PressureHistoryError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
+                .readings(in: .any)
+                .willProduce { _ in DeferredTask { [reading] }.eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { history }
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send([reading])
+            fills.send(completion: .finished)
+            let expected = PressureReport(
+                pressure: reading.pressure,
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .inchesOfMercury
+            ).applicationContext
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.value(expected)).called(.once)
+        }
+    }
+
+    @Test func aReportThatFailedToSendIsSentAgainAtTheNextFill() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask { throw WatchSessionError.contextNotUpdated }.eraseToAnyUnitOfWork() }
+                .updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send([reading])
+            fills.send(completion: .finished)
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored)
+
+            verify(session).updateApplicationContext(.any).called(.exactly(2))
+        }
+    }
+
+    // Settings sets the unit through the preference it resolves; no fill need follow.
+    @Test func pickingAUnitSendsTheReportInItAtOnce() async throws {
+        let suiteName = "PressureReportSenderTests.pick.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            Container.pressureUnitPreference.useProduction()
+            Container.pressureUnitDefaults.register { defaults }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let expected = [
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored) }
+            var reports = sent.makeAsyncIterator()
+            let actualFirst = await reports.next()
+            Container.pressureUnitPreference().setUnit(.hectopascals)
+            let actualSecond = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect([actualFirst, actualSecond] == expected)
+        }
+    }
+
+    // The pick's read shows the run is in the loop that waits for the next fill or pick.
+    @Test func aRunWaitingForTheNextFillEndsWhenCancelled() async {
+        await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            let (read, reads) = AsyncStream<Void>.makeStream()
+            let history = MockPressureHistoryStore()
+            given(history).readings(in: .any).willProduce { _ in
+                DeferredTask {
+                    reads.yield()
+                    return []
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.pressureHistoryStore.register { history }
+            Container.watchSession.register { MockWatchSession() }
+            let (picks, pick) = AsyncStream<PressureUnit>.makeStream()
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.inchesOfMercury)
+            given(unit).unitUpdates().willReturn(picks)
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_346_800))
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored) }
+            var readsMade = read.makeAsyncIterator()
+            _ = await readsMade.next()
+            pick.yield(.hectopascals)
+            _ = await readsMade.next()
+            running.cancel()
+            await running.value
+
+            verify(history).readings(in: .any).called(.exactly(2))
+        }
+    }
+}

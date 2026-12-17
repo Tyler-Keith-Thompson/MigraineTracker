@@ -49,14 +49,24 @@ struct MigraineTrackerApp: App {
             Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
         }
 
-        // Migraines logged on the Apple Watch, kept in the log registered above, each once however
-        // often it arrives, with a receipt back to the watch once kept. Made after the stores on disk
+        // What the Apple Watch sends: migraines, kept in the log registered above, each once however
+        // often it arrives, with a receipt back to the watch once kept, and the watch barometer's
+        // readings, kept in the history registered above, each once. Made after the stores on disk
         // are registered, as it resolves them as it is made, and started before the app finishes
         // launching, as WatchConnectivity hands over what arrived while the app wasn't running as soon
         // as the session activates. It runs for as long as the app does, so nothing cancels it.
-        // Health gets each one when the home screen next copies the log there.
-        let watchReceiver = Container.migraineReceiver()
-        Task { await watchReceiver.run() }
+        // Health gets each migraine when the home screen next copies the log there.
+        let watchInbox = Container.watchInbox()
+        Task { await watchInbox.run() }
+
+        // The weather's newest sea-level pressure and its trend, sent to the watch now, after each fill
+        // and each time the person picks a unit. It runs apart from the background refresh task, so
+        // the report after a background fill leaves only if the app is still running once the fill
+        // has stored; otherwise it leaves the next time the app runs. Subscribed here, before the
+        // sender reads the history, so a fill that lands meanwhile isn't missed.
+        let reportSender = Container.pressureReportSender()
+        let storedReadings = Container.storedWeatherReadings().subscription()
+        Task { await reportSender.run(after: storedReadings) }
 
         // The system calls a background task's handler only when it was registered before the app
         // finished launching.

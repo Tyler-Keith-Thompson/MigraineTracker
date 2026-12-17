@@ -1,7 +1,7 @@
 load("@rules_apple//apple:watchos.bzl", "watchos_application")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The watch app's own code: its composition root and its one screen.
+# The watch app's own code: its composition root.
 swift_library(
     name = "MigraineTrackerWatchAppLibrary",
     srcs = glob(["**/*.swift"]),
@@ -10,8 +10,10 @@ swift_library(
     deps = [
         # The watch's own migraine log on disk, registered in MigraineTrackerWatchApp.swift.
         "//Sources/MigraineLog",
-        # Logging a migraine with Undo, and sending it to the iPhone (WatchHomeView.swift).
+        # The migraine sender and the report receiver, started in MigraineTrackerWatchApp.swift.
         "//Sources/WatchTransfer",
+        # The one screen: the pressure, and the log button with Undo.
+        "//Sources/WatchHomeFeature",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
     ],
 )

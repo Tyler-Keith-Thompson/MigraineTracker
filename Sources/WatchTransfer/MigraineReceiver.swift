@@ -10,19 +10,21 @@ import os
 /// receipt goes back to the watch once it is kept.
 @Mockable
 public protocol MigraineReceiver: Sendable {
-    /// Activates the watch session, then keeps each migraine the watch sends in the migraine log and
-    /// sends the watch a ``MigraineReceipt`` for it, until the session's deliveries end.
+    /// Keeps the migraine `userInfo` holds in the migraine log and sends the watch a
+    /// ``MigraineReceipt`` for it.
     ///
     /// A migraine received before, kept or deleted since, isn't kept again, but gets its receipt
     /// again. User info that holds no migraine is dropped. A migraine the log couldn't keep gets no
     /// receipt, after the failure is logged, so the watch keeps it and sends it again.
     ///
-    /// Call it once, as the app launches; it returns only when the session's deliveries end.
-    func run() async
+    /// ``WatchInbox`` hands it each delivery that isn't a batch of readings, one at a time.
+    ///
+    /// - Parameter userInfo: User info the watch sent.
+    func receive(_ userInfo: [String: Data]) async
 }
 
-// One delivery at a time, each checked and kept before the next is read, so two copies of a
-// migraine that arrive together can't both find the log without it. The app runs one receiver.
+// Each delivery is checked and kept before the next is handed over (WatchInbox), so two copies of a
+// migraine that arrive together can't both find the log without it.
 // Health gets a migraine from the watch as it gets every other: the home screen writes every
 // migraine in the log to Health each time it loads, once the person has let it.
 struct _MigraineReceiver: MigraineReceiver {
@@ -31,11 +33,8 @@ struct _MigraineReceiver: MigraineReceiver {
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.receivedMigraineIDs) private var receivedIDs: ReceivedMigraineIDs
 
-    func run() async {
-        session.activate()
-        for await userInfo in session.receivedUserInfo {
-            await keep(userInfo)
-        }
+    func receive(_ userInfo: [String: Data]) async {
+        await keep(userInfo)
     }
 
     // The receipt goes only once the log holds the migraine and its identifier is kept, the log

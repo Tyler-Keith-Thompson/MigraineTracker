@@ -1,0 +1,119 @@
+import BarometerService
+import Foundation
+import PressureTrend
+import PressureUnits
+
+// The context holds a key per field: the pressure and the time as their Doubles' bits
+// (Double+Bytes.swift), the change likewise when there is one, and the unit by name. A unit this
+// version doesn't know, from a later iPhone app, reads as no pick, as the iPhone's own preference
+// does, and keys it doesn't know are ignored. The three-hour change travels rather than the trend, so
+// the watch words the change in the person's unit and the trend can't disagree with it; the
+// twenty-four-hour change stays on the iPhone, as the watch has no room for it.
+/// What the iPhone tells the watch to show of the weather: its newest sea-level pressure, when that
+/// was, the change over the three hours before it, and the unit the person shows pressure in.
+public struct PressureReport: Sendable, Hashable {
+    /// The weather source's newest sea-level pressure, in hectopascals.
+    public let pressure: Measurement<UnitPressure>
+    /// When that pressure was for.
+    public let timestamp: Date
+    /// The change over the three hours before ``timestamp``, in hectopascals, or `nil` when the
+    /// readings can't tell.
+    public let threeHourChange: Measurement<UnitPressure>?
+    /// The unit the person picked on the iPhone.
+    public let unit: PressureUnit
+
+    /// Whether the pressure is rising, steady or falling, from ``threeHourChange``.
+    public var trend: PressureTendency.Trend {
+        PressureTendency.Trend(threeHourChange: threeHourChange?.value)
+    }
+
+    /// A report of `pressure` at `timestamp`, changed by `threeHourChange` over the three hours
+    /// before, for a person who shows pressure in `unit`.
+    ///
+    /// - Parameters:
+    ///   - pressure: The sea-level pressure, in any unit of pressure.
+    ///   - timestamp: When the pressure was for.
+    ///   - threeHourChange: The change over the three hours before, in any unit of pressure, or `nil`
+    ///     when it isn't known.
+    ///   - unit: The unit the person shows pressure in.
+    public init(
+        pressure: Measurement<UnitPressure>,
+        timestamp: Date,
+        threeHourChange: Measurement<UnitPressure>?,
+        unit: PressureUnit
+    ) {
+        self.pressure = pressure.converted(to: .hectopascals)
+        self.timestamp = timestamp
+        self.threeHourChange = threeHourChange?.converted(to: .hectopascals)
+        self.unit = unit
+    }
+
+    // Of several readings at the newest moment, the lowest, as the history keeps when it thins them
+    // (PressureHistoryStore.compact(now:)).
+    /// The report `readings` make: the weather source's newest, with the change PressureTendency
+    /// finds over the three hours before it, or `nil` when none of them is the weather source's.
+    ///
+    /// - Parameters:
+    ///   - readings: Readings of any source, in any order; only the weather source's count.
+    ///   - unit: The unit the person shows pressure in.
+    /// - Complexity: O(*n* log *n*) for *n* readings.
+    public init?(readings: some Sequence<PressureReading>, unit: PressureUnit) {
+        let weather = readings.filter { $0.source == .weather }
+        guard let newest = weather.min(by: { ($1.timestamp, $0.pressure) < ($0.timestamp, $1.pressure) }) else {
+            return nil
+        }
+        self.init(
+            pressure: newest.pressure,
+            timestamp: newest.timestamp,
+            threeHourChange: PressureTendency(readings: weather, at: newest.timestamp).threeHourChange,
+            unit: unit
+        )
+    }
+
+    /// The report `context` holds, as ``applicationContext`` wrote it.
+    ///
+    /// A unit this version doesn't know, or none, reads as inches of mercury, and keys it doesn't
+    /// know are ignored.
+    ///
+    /// - Parameter context: The context a watch session received.
+    /// - Throws: ``MalformedUserInfo`` when `context` lacks the pressure or the time, or holds a
+    ///   number that isn't 8 bytes or isn't finite.
+    public init(applicationContext context: [String: Data]) throws(MalformedUserInfo) {
+        guard let hectopascals = context[Key.pressure].flatMap(Double.init(bigEndianBytes:)),
+              let seconds = context[Key.time].flatMap(Double.init(bigEndianBytes:))
+        else { throw MalformedUserInfo() }
+        let change: Measurement<UnitPressure>?
+        if let bytes = context[Key.threeHourChange] {
+            guard let value = Double(bigEndianBytes: bytes) else { throw MalformedUserInfo() }
+            change = Measurement(value: value, unit: .hectopascals)
+        } else {
+            change = nil
+        }
+        self.init(
+            pressure: Measurement(value: hectopascals, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: seconds),
+            threeHourChange: change,
+            unit: context[Key.unit].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(PressureUnit.init(rawValue:)) ?? .inchesOfMercury
+        )
+    }
+
+    /// The context that carries this report to the watch: the pressure, the time, the unit, and the
+    /// change when it is known.
+    public var applicationContext: [String: Data] {
+        var context = [
+            Key.pressure: pressure.value.bigEndianBytes,
+            Key.time: timestamp.timeIntervalSinceReferenceDate.bigEndianBytes,
+            Key.unit: Data(unit.rawValue.utf8)
+        ]
+        context[Key.threeHourChange] = threeHourChange?.value.bigEndianBytes
+        return context
+    }
+
+    /// The keys a report's context holds each field under.
+    private enum Key {
+        static let pressure = "pressure"
+        static let time = "time"
+        static let threeHourChange = "threeHourChange"
+        static let unit = "unit"
+    }
+}

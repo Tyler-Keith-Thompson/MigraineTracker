@@ -21,6 +21,10 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
+        "//Sources/PressureTrend",
+        "//Sources/PressureUnits",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",
@@ -71,6 +75,10 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
+        "//Sources/PressureTrend",
+        "//Sources/PressureUnits",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",
@@ -121,6 +129,10 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/BarometerService",
+        "//Sources/PressureHistory",
+        "//Sources/PressureTrend",
+        "//Sources/PressureUnits",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",

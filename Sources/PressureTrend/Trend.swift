@@ -20,7 +20,10 @@ extension PressureTendency {
         // fast from 2 hPa, about 0.06 inHg, the fall the US National Weather Service's observers
         // note as "falling rapidly" when it comes within an hour.
         /// The trend a three-hour change of `hectopascals` makes, or ``unknown`` when it is `nil`.
-        init(threeHourChange hectopascals: Double?) {
+        ///
+        /// - Parameter hectopascals: The change over three hours, in hectopascals: negative when the
+        ///   pressure fell, or `nil` when the readings can't tell.
+        public init(threeHourChange hectopascals: Double?) {
             guard let change = hectopascals else {
                 self = .unknown
                 return

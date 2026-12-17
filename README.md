@@ -51,10 +51,15 @@ never the team's wildcard one. A profile made before the app used HealthKit lack
   shows the marks. Under the charts, every migraine logged, newest first, each with a Delete
   button.
 - Settings: inches of mercury, the default, or hectopascals.
-- Apple Watch: one screen with a big "I have a migraine" button, and Undo for ten seconds after.
-  Once Undo is gone the migraine goes to the iPhone's log, and from there to Health. It stays on
-  the watch until the iPhone says it has saved it, and is sent again if a transfer fails or when
-  the watch app next opens. A migraine deleted on the iPhone doesn't come back from the watch.
+- Apple Watch: one screen. At the top is the weather's sea-level pressure from the iPhone, in
+  large type and the unit picked in Settings, with the time it's for and whether it's rising,
+  steady or falling over three hours. Once that figure is more than three hours old, the screen
+  says how old it is. Under it is the watch's own barometer reading. Until the iPhone has sent a
+  figure, the barometer's reading takes the top line, and before either there is "--". Under the
+  figures is a big "I have a migraine" button, with Undo for ten seconds after. Once Undo is gone
+  the migraine goes to the iPhone's log, and from there to Health. It stays on the watch until the
+  iPhone says it has saved it, and is sent again if a transfer fails or when the watch app next
+  opens. A migraine deleted on the iPhone doesn't come back from the watch.
 
 ## Where the pressure comes from
 
@@ -65,8 +70,10 @@ Two sources, kept apart:
   The first time the app knows the location it fetches the last 90 days, then fills in missing
   hours when it opens, every 15 minutes while it's open, and in background refresh. This is what
   follows weather fronts.
-- The iPhone's barometer: the pressure right where the iPhone is, which also moves with height
-  (stairs, hills, a lift). It records only while the app is open, at most one reading a minute.
+- The barometer: the pressure right where the person is, which also moves with height (stairs,
+  hills, a lift). The iPhone's records only while the app is open, at most one reading a minute.
+  The Apple Watch's does the same while its app is open, and its readings join the iPhone's in the
+  history.
 
 Barometer readings older than 90 days are kept as one summary an hour (average, lowest, highest).
 
@@ -93,6 +100,9 @@ analytics and no ads.
   and severity once the app records them. The iPhone answers with the identifier alone, and keeps
   the identifiers it has received (random numbers that say nothing about the migraine), protected
   like the log, so a migraine deleted on the iPhone isn't saved again.
+- The watch's barometer readings (a pressure and a time each, no location) go to the iPhone over
+  the same connection, and are never stored on the watch. The iPhone sends the watch only the
+  newest sea-level figure, its time, its three-hour change and the unit.
 - The app's logs never contain a pressure, a location or a migraine.
 
 ## Modules
@@ -100,7 +110,7 @@ analytics and no ads.
 | Module | Holds |
 |---|---|
 | `BarometerService` | The air pressure where the person is, read from the iPhone's barometer as `PressureReadings` |
-| `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, and how every screen writes a pressure or a change in it |
+| `PressureUnits` | The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time they pick one, and how every screen writes a pressure or a change in it |
 | `PressureTrend` | Whether the air pressure is rising, steady or falling, from its change over the last three and twenty-four hours, as `PressureTendency` |
 | `PressureHistogramModule` | How often the pressure stood in each range, from one source's readings: hourly for the weather, by the minute for the barometer, as `PressureHistogram` |
 | `PressureTimelineModule` | One source's pressure over time for a line chart, as `PressureTimeline`: the mean in each stretch of time, at most 500 points, with a gap wherever the history has one |
@@ -108,7 +118,8 @@ analytics and no ads.
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
 | `HealthService` | Every migraine logged, saved to the Health app as a headache with its time and severity and deleted from it with the migraine, and the headaches other apps saved there read back, all of it optional |
-| `WatchTransfer` | Migraines logged on the Apple Watch, carried to the iPhone's log: on the watch, `MigraineSender` keeps each in the watch's own sealed log, offers Undo for ten seconds, sends it once Undo is gone, sends a failed transfer again, and removes it once the iPhone's receipt arrives; on the iPhone, `MigraineReceiver` keeps each once however often it arrives, even after it was deleted, and sends the receipt |
+| `WatchTransfer` | What travels between the Apple Watch and the iPhone. Migraines: on the watch, `MigraineSender` keeps each in the watch's own sealed log, offers Undo for ten seconds, sends it once Undo is gone, sends a failed transfer again, and removes it once the iPhone's receipt arrives; on the iPhone, `MigraineReceiver` keeps each once however often it arrives, even after it was deleted, and sends the receipt. Pressure: on the watch, `BarometerRecorder` sends the barometer's first reading of each minute, ten to a transfer, and `PressureReportReceiver` keeps the newest `PressureReport` the iPhone sent; on the iPhone, `WatchInbox` hands each delivery to the receiver it's for, `PressureReadingReceiver` keeps each watch reading in the history once, and `PressureReportSender` sends the weather's newest sea-level pressure and trend after each fill and each time the person picks a unit |
+| `WatchHomeFeature` | The Apple Watch's one screen, `WatchHomeView`: the sea-level pressure and trend the iPhone sent, the watch barometer's reading under it, and the log button with Undo |
 | `TrainingSetModule` | The examples the migraine model learns from, as `TrainingSet`: one for each hour with a weather reading, holding the weather's and the barometer's pressure and how it changed over the last 1, 3, 6, 12 and 24 hours, and whether a migraine started in the day after |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `WeatherHistory` | The weather's hourly sea-level pressure at a rough location, from Open-Meteo's forecast and historical archive, and which hours to ask it for (`WeatherGaps`, `BackfillPlan`) |
