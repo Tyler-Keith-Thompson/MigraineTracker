@@ -10,6 +10,7 @@ import MigraineLog
 import PressureHistory
 import RootFeature
 import SwiftUI
+import WatchTransfer
 
 // Debug builds alone link it (BUILD.bazel), so a release binary holds none of the sample data.
 #if DEBUG
@@ -41,6 +42,21 @@ struct MigraineTrackerApp: App {
         Container.migraineLogStore.register {
             Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
         }
+
+        // The identifiers of the migraines received from the watch, so one deleted in History doesn't
+        // come back when the watch sends it again; beside the log, protected as it is.
+        Container.receivedMigraineIDs.register {
+            Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
+        }
+
+        // Migraines logged on the Apple Watch, kept in the log registered above, each once however
+        // often it arrives, with a receipt back to the watch once kept. Made after the stores on disk
+        // are registered, as it resolves them as it is made, and started before the app finishes
+        // launching, as WatchConnectivity hands over what arrived while the app wasn't running as soon
+        // as the session activates. It runs for as long as the app does, so nothing cancels it.
+        // Health gets each one when the home screen next copies the log there.
+        let watchReceiver = Container.migraineReceiver()
+        Task { await watchReceiver.run() }
 
         // The system calls a background task's handler only when it was registered before the app
         // finished launching.

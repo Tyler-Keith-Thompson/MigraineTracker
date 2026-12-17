@@ -1,0 +1,286 @@
+import Afluent
+import Clocks
+import DependencyInjection
+import Foundation
+import MigraineLog
+import Mockable
+import os
+
+/// The watch's side of logging a migraine: each one is kept in the watch's own sealed log, offered
+/// for Undo, and sent to the iPhone once Undo's time runs out; the watch's copy is removed once the
+/// iPhone's ``MigraineReceipt`` says it kept it.
+///
+/// The watch's log is where a migraine waits until the iPhone confirms it, so one the app closed on
+/// before it was sent, one whose transfer failed, and one the iPhone couldn't keep all go again the
+/// next time the app launches.
+@Mockable
+public protocol MigraineSender: Sendable {
+    /// The state a tap of the log button in `state` leads to: a new migraine, starting now, being
+    /// saved. A migraine Undo was still offered for, or whose time just ran out, is sent to the iPhone
+    /// as the new one takes its place. While an entry is being saved or removed, the tap does nothing.
+    ///
+    /// - Parameter state: The state the screen shows when the button is tapped.
+    /// - Returns: The state the screen shows next.
+    func log(after state: WatchLogState) -> WatchLogState
+
+    /// The work `state` starts, ending in the state the screen shows after it, or nil when it ends in
+    /// none: saving keeps the entry in the watch's log, a logged entry waits out Undo's time, a kept
+    /// one is sent, and a removal takes it out of the watch's log.
+    ///
+    /// Saves and removals run to the end even when the caller is cancelled, and then give back their
+    /// state; Undo's wait ends with nil when the caller is cancelled, as the screen cancels it when
+    /// Undo is tapped.
+    ///
+    /// - Parameter state: The state the screen shows.
+    /// - Returns: The state its work ended in, or nil when the screen stays as it is.
+    func next(after state: WatchLogState) async -> WatchLogState?
+
+    /// Activates the watch session, sends every migraine in the watch's log that started before now
+    /// and isn't on its way already, then removes each one from the watch's log as the iPhone's
+    /// receipt for it arrives, until the session's deliveries end.
+    ///
+    /// A transfer that fails is sent again 30 seconds later, then after a wait that doubles each time
+    /// it fails again, up to five times a launch; after that it waits in the watch's log for the next
+    /// launch.
+    ///
+    /// Call it once, as the app launches; it returns only when the session's deliveries end.
+    func run() async
+}
+
+struct _MigraineSender: MigraineSender {
+    private static let logger = Logger(subsystem: "WatchTransfer", category: "MigraineSender")
+    @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
+    @ConstructorInjected(Container.watchSession) private var session: WatchSession
+    @ConstructorInjected(Container.migraineLogClock) private var wallClock: WallClock
+    @ConstructorInjected(Container.watchTransferClock) private var clock: AnyClock<Duration>
+
+    /// How many times a launch sends a failed transfer again.
+    private static let resendLimit: UInt = 5
+
+    func log(after state: WatchLogState) -> WatchLogState {
+        guard !state.isBusy else { return state }
+        if let previous = state.sentByNextTap {
+            let sender = self
+            Task { await sender.send(previous) }
+        }
+        return .saving(MigraineEntry(start: wallClock.now))
+    }
+
+    func next(after state: WatchLogState) async -> WatchLogState? {
+        switch state {
+        case .saving(let entry):
+            return await save(entry)
+        case .logged(let entry):
+            do {
+                try await clock.sleep(for: WatchLogState.undoTime)
+            } catch {
+                // Cancelled: Undo was tapped, the button logged another, or the screen went away.
+                return nil
+            }
+            return Task.isCancelled ? nil : .kept(entry)
+        case .kept(let entry):
+            await send(entry)
+            return nil
+        case .removing(let entry):
+            return await remove(entry)
+        case .ready, .removed, .notRemoved, .failed:
+            return nil
+        }
+    }
+
+    // The cutoff is read before anything is awaited, so a migraine logged after the app launched,
+    // whose Undo may still show, isn't sent early; one already sent and sent again is kept once
+    // (MigraineReceiver).
+    func run() async {
+        let cutoff = wallClock.now
+        session.activate()
+        await withDiscardingTaskGroup { group in
+            group.addTask { await resendFailed() }
+            await sendUnsent(startedBefore: cutoff)
+            for await userInfo in session.receivedUserInfo {
+                await removeReceived(userInfo)
+            }
+        }
+    }
+
+    // In a task of its own: leaving the screen must not cancel a save the person tapped for.
+    // Awaiting a task's value doesn't cancel it.
+    /// Keeps `entry` in the watch's log, ending in the state the screen shows after it.
+    private func save(_ entry: MigraineEntry) async -> WatchLogState {
+        let migraineLog = migraineLog
+        return await Task {
+            do {
+                try await migraineLog.append(entry).execute()
+                return .logged(entry)
+            } catch {
+                Self.log(error, doing: "Logging a migraine")
+                return .failed
+            }
+        }.value
+    }
+
+    // In a task of its own for the reason `save` gives. An entry the log no longer holds is what
+    // Undo asked for, so it counts as removed.
+    /// Removes `entry` from the watch's log, ending in the state the screen shows after it.
+    private func remove(_ entry: MigraineEntry) async -> WatchLogState {
+        let migraineLog = migraineLog
+        return await Task {
+            do {
+                try await migraineLog.remove(entry).execute()
+                return .removed
+            } catch MigraineLogError.entryNotFound {
+                Self.logger.notice("The migraine to undo was no longer in the watch's log")
+                return .removed
+            } catch {
+                Self.log(error, doing: "Removing a migraine")
+                return .notRemoved
+            }
+        }.value
+    }
+
+    // In a task of its own for the reason `save` gives. A failure leaves the entry in the watch's
+    // log, so the next launch sends it.
+    /// Queues `entry` for the iPhone.
+    private func send(_ entry: MigraineEntry) async {
+        let session = session
+        await Task {
+            do {
+                try await session.transferUserInfo(entry.userInfo).execute()
+            } catch {
+                Self.log(error, doing: "Sending a migraine to the iPhone")
+            }
+        }.value
+    }
+
+    // A transfer an earlier launch queued is still WatchConnectivity's until it arrives or fails,
+    // so it isn't queued again. When they can't be read, every one goes: a copy is kept once.
+    /// Sends every migraine in the watch's log that started before `cutoff` and isn't on its way
+    /// already, earliest first.
+    private func sendUnsent(startedBefore cutoff: Date) async {
+        do {
+            let outstanding = await outstandingIDs()
+            let unsent = try await migraineLog.entries(in: DateInterval(start: .distantPast, end: cutoff)).execute()
+            for entry in unsent where entry.start < cutoff && !outstanding.contains(entry.id) {
+                await send(entry)
+            }
+        } catch {
+            Self.log(error, doing: "Reading the migraines to send")
+        }
+    }
+
+    /// The identifiers of the migraines whose transfers are still on their way, or none when they
+    /// can't be read.
+    private func outstandingIDs() async -> Set<UUID> {
+        do {
+            let outstanding = try await session.outstandingUserInfo().execute()
+            return Set(outstanding.compactMap { try? MigraineEntry(userInfo: $0).id })
+        } catch {
+            Self.log(error, doing: "Reading the transfers on their way")
+            return []
+        }
+    }
+
+    // Each failure waits in a task of its own, so a long wait doesn't hold up another's. The tries
+    // are counted by the user info, for this launch alone: the next one starts over, and sends
+    // whatever is still in the watch's log.
+    /// Sends each transfer that failed again, after a wait that grows with each failure of the same
+    /// user info, until ``resendLimit`` tries.
+    private func resendFailed() async {
+        // A transfer fails when the session can't reach the iPhone's for a while, so the first wait
+        // is long enough for that to pass, and the waits double from there: 30 seconds, then 1, 2, 4
+        // and 8 minutes. Five tries never reach a cap, so the schedule has none.
+        let backoff: ExponentialBackoffSchedule
+        do {
+            backoff = try ExponentialBackoffSchedule(initialDelay: .seconds(30), multiplier: 2)
+        } catch {
+            // Never taken: the initializer checks only that the delay isn't negative and the
+            // multiplier is at least 1, which these literals are.
+            Self.logger.error("The resend schedule was refused: \(String(describing: error), privacy: .public)")
+            return
+        }
+        var tries: [[String: Data]: UInt] = [:]
+        await withDiscardingTaskGroup { group in
+            for await userInfo in session.failedUserInfo {
+                let retry = tries[userInfo, default: 0]
+                guard retry < Self.resendLimit else {
+                    Self.logger.notice("A migraine's transfer kept failing; it waits for the next launch")
+                    continue
+                }
+                tries[userInfo] = retry + 1
+                let delay = backoff.delay(forRetry: retry)
+                group.addTask { await resend(userInfo, after: delay) }
+            }
+        }
+    }
+
+    /// Queues `userInfo` again once `delay` has passed.
+    private func resend(_ userInfo: [String: Data], after delay: Duration) async {
+        do {
+            try await clock.sleep(for: delay)
+            try await session.transferUserInfo(userInfo).execute()
+        } catch {
+            Self.log(error, doing: "Sending a migraine to the iPhone again")
+        }
+    }
+
+    // The watch's log holds only the migraines the iPhone hasn't confirmed, a handful at most, so
+    // reading it whole to find the one a receipt names costs little, and the receipt needn't carry
+    // the start the log files it by.
+    /// Removes the migraine the receipt in `userInfo` names from the watch's log.
+    private func removeReceived(_ userInfo: [String: Data]) async {
+        do {
+            let receipt = try MigraineReceipt(userInfo: userInfo)
+            let waiting = try await migraineLog.entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
+            guard let entry = waiting.first(where: { $0.id == receipt.id }) else {
+                // A receipt for a copy sent twice, or for one the last launch removed.
+                Self.logger.debug("A migraine the iPhone kept was no longer in the watch's log")
+                return
+            }
+            try await migraineLog.remove(entry).execute()
+        } catch {
+            Self.log(error, doing: "Removing a migraine the iPhone kept")
+        }
+    }
+
+    /// Logs why `what` failed. The errors thrown here are payload-free, so they name the failure and
+    /// carry nothing the person recorded.
+    private static func log(_ error: any Error, doing what: String) {
+        switch error {
+        case is CancellationError:
+            return
+        case let error as MigraineLogError:
+            logger.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        case let error as WatchSessionError:
+            logger.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        case let error as MalformedUserInfo:
+            logger.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        default:
+            // Nothing else is thrown, but an error of unknown shape could carry a value.
+            logger.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .private)")
+        }
+    }
+}
+
+extension WatchLogState {
+    // The migraine Undo was offered for is kept once another takes its place. One just kept is sent
+    // too: its own send starts only when SwiftUI next updates, which a tap may come before. Sent
+    // twice, it is kept once (MigraineReceiver).
+    /// The migraine a tap of the log button in this state sends to the iPhone, or nil when it sends
+    /// none.
+    fileprivate var sentByNextTap: MigraineEntry? {
+        switch self {
+        case .logged(let entry):
+            return entry
+        case .kept(let entry):
+            return entry
+        case .ready, .saving, .removing, .removed, .notRemoved, .failed:
+            return nil
+        }
+    }
+}
+
+extension Container {
+    // Unique: the sender holds nothing of its own; the log and the session it uses are cached.
+    /// The watch's side of logging a migraine.
+    public static let migraineSender = Factory { _MigraineSender() as MigraineSender }
+}

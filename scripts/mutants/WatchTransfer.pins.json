@@ -1,0 +1,412 @@
+{
+  "startkeyrenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
+      "MigraineEntryUserInfoTests/aMigraineWithNoEndOrSeverityCarriesItsIdentifierAndStartAlone()",
+      "MigraineEntryUserInfoTests/aTimeOfOtherThanEightBytesThrowsMalformedUserInfo(_:_:)",
+      "MigraineEntryUserInfoTests/aTimeThatIsNotFiniteThrowsMalformedUserInfo(_:_:)",
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "MigraineEntryUserInfoTests/userInfoWithoutAStartThrowsMalformedUserInfo()"
+    ]
+  },
+  "idcountloose": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/anIdentifierOfOtherThanSixteenBytesThrowsMalformedUserInfo(_:)"
+    ]
+  },
+  "datecountloose": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aTimeOfOtherThanEightBytesThrowsMalformedUserInfo(_:_:)"
+    ]
+  },
+  "infiniteaccepted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aTimeThatIsNotFiniteThrowsMalformedUserInfo(_:_:)"
+    ]
+  },
+  "enddropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "endnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "severitynotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
+      "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "severitynotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "severitymisnamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
+      "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "littleendian": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
+      "MigraineEntryUserInfoTests/aMigraineWithNoEndOrSeverityCarriesItsIdentifierAndStartAlone()",
+      "MigraineEntryUserInfoTests/aSeverityThisVersionDoesNotKnowReadsAsNone()",
+      "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
+      "MigraineEntryUserInfoTests/keysThisVersionDoesNotKnowAreIgnored()",
+      "MigraineEntryUserInfoTests/theLargestFiniteTimeIsKept()",
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsIsNotLoggedAgain()",
+      "MigraineReceiverTests/aMigraineTheLogCouldNotKeepDoesNotStopTheNextOne()",
+      "MigraineReceiverTests/theSameMigraineSentTwiceIsLoggedOnce()",
+      "MigraineReceiverTests/twoMigrainesThatStartedAtTheSameMomentAreBothLogged()",
+      "MigraineReceiverTests/userInfoThatHoldsNoMigraineIsDroppedAndTheNextOneIsStillLogged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "byteshiftwrong": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aSeverityThisVersionDoesNotKnowReadsAsNone()",
+      "MigraineEntryUserInfoTests/aTimeThatIsNotFiniteThrowsMalformedUserInfo(_:_:)",
+      "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
+      "MigraineEntryUserInfoTests/keysThisVersionDoesNotKnowAreIgnored()",
+      "MigraineEntryUserInfoTests/theLargestFiniteTimeIsKept()",
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsIsNotLoggedAgain()",
+      "MigraineReceiverTests/aMigraineTheLogCouldNotKeepDoesNotStopTheNextOne()",
+      "MigraineReceiverTests/theSameMigraineSentTwiceIsLoggedOnce()",
+      "MigraineReceiverTests/twoMigrainesThatStartedAtTheSameMomentAreBothLogged()",
+      "MigraineReceiverTests/userInfoThatHoldsNoMigraineIsDroppedAndTheNextOneIsStillLogged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "receiptkeyrenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiptTests/aMigrainesUserInfoIsNoReceipt()",
+      "MigraineReceiptTests/aReceiptCarriesTheMigrainesIdentifierUnderReceived()",
+      "MigraineReceiptTests/userInfoLaidOutByHandReadsBackAsItsReceipt()",
+      "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()"
+    ]
+  },
+  "receivernotactivating": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/runningActivatesTheSessionOnce()"
+    ]
+  },
+  "deliverydropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "MigraineReceiverTests/aMigraineTheLogCouldNotKeepDoesNotStopTheNextOne()",
+      "MigraineReceiverTests/theSameMigraineSentTwiceIsLoggedOnce()",
+      "MigraineReceiverTests/twoMigrainesThatStartedAtTheSameMomentAreBothLogged()",
+      "MigraineReceiverTests/userInfoThatHoldsNoMigraineIsDroppedAndTheNextOneIsStillLogged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()"
+    ]
+  },
+  "lookupelsewhere": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsIsNotLoggedAgain()"
+    ]
+  },
+  "anysamestartskips": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/twoMigrainesThatStartedAtTheSameMomentAreBothLogged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()"
+    ]
+  },
+  "receivednotappended": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
+      "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
+      "MigraineReceiverTests/aMigraineTheLogCouldNotKeepDoesNotStopTheNextOne()",
+      "MigraineReceiverTests/theSameMigraineSentTwiceIsLoggedOnce()",
+      "MigraineReceiverTests/twoMigrainesThatStartedAtTheSameMomentAreBothLogged()",
+      "MigraineReceiverTests/userInfoThatHoldsNoMigraineIsDroppedAndTheNextOneIsStillLogged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()"
+    ]
+  },
+  "appendfailureacked": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineThatFailedToKeepIsKeptAndAcknowledgedWhenItArrivesAgain()",
+      "MigraineReceiverTests/aMigraineTheLogCouldNotKeepGetsNoReceipt()"
+    ]
+  },
+  "idsnotinserted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineDeletedOnThePhoneIsNotKeptAgainWhenTheWatchSendsItAgainButIsAcknowledged()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsHasItsIdentifierKeptAndIsAcknowledged()",
+      "MigraineReceiverTests/aMigraineWhoseIdentifierCouldNotBeKeptGetsNoReceipt()"
+    ]
+  },
+  "insertfailureacked": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aMigraineWhoseIdentifierCouldNotBeKeptGetsNoReceipt()"
+    ]
+  },
+  "receiptnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aKeptMigraineIsAcknowledgedWithAReceiptOfItsIdentifier()",
+      "MigraineReceiverTests/aMigraineDeletedOnThePhoneIsNotKeptAgainWhenTheWatchSendsItAgainButIsAcknowledged()",
+      "MigraineReceiverTests/aMigraineReceivedBeforeIsNotLookedForInTheLogOrKeptAgain()",
+      "MigraineReceiverTests/aMigraineThatFailedToKeepIsKeptAndAcknowledgedWhenItArrivesAgain()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsHasItsIdentifierKeptAndIsAcknowledged()",
+      "MigraineReceiverTests/aReceiptThatCouldNotBeSentDoesNotStopTheNextMigraine()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()"
+    ]
+  },
+  "receiptwrongid": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineReceiverTests/aKeptMigraineIsAcknowledgedWithAReceiptOfItsIdentifier()",
+      "MigraineReceiverTests/aMigraineDeletedOnThePhoneIsNotKeptAgainWhenTheWatchSendsItAgainButIsAcknowledged()",
+      "MigraineReceiverTests/aMigraineReceivedBeforeIsNotLookedForInTheLogOrKeptAgain()",
+      "MigraineReceiverTests/aMigraineThatFailedToKeepIsKeptAndAcknowledgedWhenItArrivesAgain()",
+      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsHasItsIdentifierKeptAndIsAcknowledged()",
+      "WatchTransferPropertyTests/anyDeliveriesWithRepeatsLogEachMigraineOnce()"
+    ]
+  },
+  "idsnotwritten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ReceivedMigraineIDsFileProtectionTests/theFileIsProtectedUntilTheFirstUnlock()",
+      "ReceivedMigraineIDsTests/anIdentifierThatCannotBeWrittenThrowsCannotSaveAndIsNotContained()",
+      "ReceivedMigraineIDsTests/identifiersInsertedIntoTheFileAreContainedWhenTheFileIsReadAgain()",
+      "WatchTransferPropertyTests/theReceivedIdentifiersAnswerAsASetOfThoseInsertedWould()"
+    ]
+  },
+  "idsnotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ReceivedMigraineIDsTests/bytesPastTheLastWholeIdentifierAreIgnored()",
+      "ReceivedMigraineIDsTests/identifiersInsertedIntoTheFileAreContainedWhenTheFileIsReadAgain()",
+      "WatchTransferPropertyTests/theReceivedIdentifiersAnswerAsASetOfThoseInsertedWould()"
+    ]
+  },
+  "missingfileread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ReceivedMigraineIDsFileProtectionTests/theFileIsProtectedUntilTheFirstUnlock()",
+      "ReceivedMigraineIDsTests/aFileThatDoesNotExistYetHoldsNoIdentifiers()",
+      "ReceivedMigraineIDsTests/anIdentifierThatCannotBeWrittenThrowsCannotSaveAndIsNotContained()",
+      "ReceivedMigraineIDsTests/identifiersInsertedIntoTheFileAreContainedWhenTheFileIsReadAgain()",
+      "WatchTransferPropertyTests/theReceivedIdentifiersAnswerAsASetOfThoseInsertedWould()"
+    ]
+  },
+  "nodirectory": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ReceivedMigraineIDsTests/identifiersInsertedIntoTheFileAreContainedWhenTheFileIsReadAgain()",
+      "WatchTransferPropertyTests/theReceivedIdentifiersAnswerAsASetOfThoseInsertedWould()"
+    ]
+  },
+  "unprotected": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ReceivedMigraineIDsFileProtectionTests/theFileIsProtectedUntilTheFirstUnlock()"
+    ]
+  },
+  "previousnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aSecondTapWhileUndoShowsSendsTheFirstMigraine()"
+    ]
+  },
+  "loggednottapsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aSecondTapWhileUndoShowsSendsTheFirstMigraine()"
+    ]
+  },
+  "keptnottapsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aTapJustAfterUndosTimeRanOutSendsTheKeptMigraine()"
+    ]
+  },
+  "tapstartwrong": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aTapLogsAMigraineStartingNow()"
+    ]
+  },
+  "undowaitshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aLoggedMigraineIsStillUndoableAMillisecondBeforeTenSeconds()",
+      "MigraineSenderTests/undoWithinTenSecondsKeepsTheMigraineOffThePhone()"
+    ]
+  },
+  "cancelledwaitkeeps": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aLoggedMigraineIsStillUndoableAMillisecondBeforeTenSeconds()",
+      "MigraineSenderTests/undoWithinTenSecondsKeepsTheMigraineOffThePhone()"
+    ]
+  },
+  "keptnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aKeptMigraineIsSentToThePhone()"
+    ]
+  },
+  "unsentnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch()"
+    ]
+  },
+  "savenotappended": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineTheWatchCouldNotSaveFails()",
+      "MigraineSenderTests/aSavedMigraineIsLoggedOnTheWatchAndNotSent()"
+    ]
+  },
+  "savefailurelogged": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineTheWatchCouldNotSaveFails()"
+    ]
+  },
+  "removenotremoving": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/undoRemovesTheMigraineFromTheWatchsLog()",
+      "MigraineSenderTests/undoThatCouldNotRemoveTheMigraineSaysSo()",
+      "MigraineSenderTests/undoWithinTenSecondsKeepsTheMigraineOffThePhone()"
+    ]
+  },
+  "notfoundnotremoved": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/undoOfAMigraineTheWatchsLogNoLongerHoldsCountsAsRemoved()"
+    ]
+  },
+  "removefailureremoved": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/undoThatCouldNotRemoveTheMigraineSaysSo()"
+    ]
+  },
+  "transfernotmade": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aKeptMigraineIsSentToThePhone()",
+      "MigraineSenderTests/aSecondTapWhileUndoShowsSendsTheFirstMigraine()",
+      "MigraineSenderTests/runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch()"
+    ]
+  },
+  "sendernotactivating": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch()"
+    ]
+  },
+  "unsentskipped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch()"
+    ]
+  },
+  "launchentrysent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch()"
+    ]
+  },
+  "outstandingresent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineWhoseTransferIsStillOutstandingIsNotSentAgainAtLaunch()"
+    ]
+  },
+  "outstandingunread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineWhoseTransferIsStillOutstandingIsNotSentAgainAtLaunch()"
+    ]
+  },
+  "receiptignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()",
+      "MigraineSenderTests/receiptsAreStillReadWhenTheWatchsLogCannotBeReadAtLaunch()"
+    ]
+  },
+  "receiptnotremoving": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()",
+      "MigraineSenderTests/receiptsAreStillReadWhenTheWatchsLogCannotBeReadAtLaunch()"
+    ]
+  },
+  "receiptanyremoves": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()"
+    ]
+  },
+  "failuresunread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore()",
+      "MigraineSenderTests/aTransferIsSentAgainFiveTimesALaunchAtMost()",
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "resendnever": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore()",
+      "MigraineSenderTests/aTransferIsSentAgainFiveTimesALaunchAtMost()",
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "triesnotcounted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aTransferIsSentAgainFiveTimesALaunchAtMost()",
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "resendnowait": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore()",
+      "MigraineSenderTests/aTransferIsSentAgainFiveTimesALaunchAtMost()",
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "delayfixed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "firstdelayshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore()",
+      "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "undotimeshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aLoggedMigraineIsStillUndoableAMillisecondBeforeTenSeconds()",
+      "MigraineSenderTests/undoTimeIsTenSeconds()",
+      "MigraineSenderTests/undoWithinTenSecondsKeepsTheMigraineOffThePhone()"
+    ]
+  },
+  "exchangealways": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchLogStateTests/compareExchangeLeavesAnotherStateAlone()"
+    ]
+  },
+  "gatepassesactivating": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ActivationGateTests/aWaitWhileTheSessionActivatesAgainDoesNotPassUntilThatActivationEnds()",
+      "ActivationGateTests/aWaitWhileTheSessionActivatesDoesNotPass()"
+    ]
+  },
+  "gateignoresfailure": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "ActivationGateTests/aWaitAlreadyWaitingThrowsWhenActivationFails()",
+      "ActivationGateTests/aWaitThrowsWhyActivationFailed(_:)"
+    ]
+  },
+  "standinsends": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/sendingThrowsUnsupported()"
+    ]
+  },
+  "standinoutstanding": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/readingTheOutstandingTransfersThrowsUnsupported()"
+    ]
+  }
+}

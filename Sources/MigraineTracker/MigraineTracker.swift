@@ -15,3 +15,4 @@
 @_exported import LocationService
 @_exported import WeatherHistory
 @_exported import HistoryBackfill
+@_exported import WatchTransfer

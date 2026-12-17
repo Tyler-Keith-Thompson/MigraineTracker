@@ -11,6 +11,9 @@ import Testing
 // default, so each test starts the directory, and any store file, at another class. The test keeps
 // its store in a directory of its own under the temporary directory, removed in a `defer` however
 // the test ends, then checked gone.
+// Left out of the simulators' runs (the watch's, WATCH_SIMULATOR_TESTS): a simulator reports no
+// protection class for any file, so only the Mac, and a device, can show the one the store sets.
+#if !targetEnvironment(simulator)
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineLogFileProtectionTests {
     @Test func theStoresDirectoryAndFilesAreProtectedUntilTheFirstUnlock() async throws {
@@ -121,3 +124,4 @@ struct MigraineLogFileProtectionTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 }
+#endif

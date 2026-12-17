@@ -91,7 +91,7 @@ APPLE_ONLY_TESTS = []
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests"]
+SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests", "WatchTransferTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),
@@ -104,7 +104,7 @@ SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBack
 # !os(visionOS)`, as none of those has them. Needs tools/<platform> and tools/apple_simulator, which
 # --watchos, --tvos and --visionos ship. A target in PERFORMANCE_TESTS too takes only its debug
 # tests into the simulator.
-WATCH_SIMULATOR_TESTS = ["BarometerServiceTests"]
+WATCH_SIMULATOR_TESTS = ["BarometerServiceTests", "EnvelopeEncryptionTests", "MigraineLogTests", "WatchTransferTests"]
 TVOS_SIMULATOR_TESTS = []
 VISIONOS_SIMULATOR_TESTS = []
 # Of the test targets in WATCH_SIMULATOR_TESTS, TVOS_SIMULATOR_TESTS and VISIONOS_SIMULATOR_TESTS,
@@ -183,6 +183,7 @@ MODULES = [
     ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("WeatherHistory", "App", "The weather source's hourly sea-level pressure at a coarse location, from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.", ["BarometerService", "restservice/RESTServiceURLSession", "restservice/RESTServiceContent", "restservice/URLMacro", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("HistoryBackfill", "App", "Fills the pressure history with the weather source's hourly readings at the last known coarse location: on foreground, every fifteen minutes while the app is open, in background refresh, and ninety days back on the first run; and compacts the history after the first fill in the foreground and after each background one.", ["BarometerService", "PressureHistory", "LocationService", "WeatherHistory", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks"]),
+    ("WatchTransfer", "App", "Migraines logged on the Apple Watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back; over WatchConnectivity behind a mocked seam.", ["MigraineLog", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks"]),
     ("DesignSystem", "App", "Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.", []),
     ("HomeFeature", "App", "The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with the first barometer reading of each minute recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.", ["BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "HealthService", "LocationService", "PressureUnits", "HistoryBackfill", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
@@ -306,6 +307,7 @@ TEST_TARGETS = [
     ("TrainingSetModuleTests", ["TrainingSetModule", "PressureHistory", "BarometerService", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("MigraineLogTests", ["MigraineLog", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("HealthServiceTests", ["HealthService", "MigraineLog", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("WatchTransferTests", ["WatchTransfer", "MigraineLog", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "HealthService", "LocationService", "PressureUnits", "HistoryBackfill", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("LocationPermissionFeatureTests", ["LocationPermissionFeature", "LocationService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),

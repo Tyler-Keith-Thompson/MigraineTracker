@@ -18,6 +18,8 @@ swift_library(
         "//Sources/MigraineLog",
         # The weather fill's triggers: background refresh, and every 15 minutes in front.
         "//Sources/HistoryBackfill",
+        # The receiver of migraines logged on the Apple Watch, started in MigraineTrackerApp.swift.
+        "//Sources/WatchTransfer",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.

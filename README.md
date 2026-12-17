@@ -51,6 +51,10 @@ never the team's wildcard one. A profile made before the app used HealthKit lack
   shows the marks. Under the charts, every migraine logged, newest first, each with a Delete
   button.
 - Settings: inches of mercury, the default, or hectopascals.
+- Apple Watch: one screen with a big "I have a migraine" button, and Undo for ten seconds after.
+  Once Undo is gone the migraine goes to the iPhone's log, and from there to Health. It stays on
+  the watch until the iPhone says it has saved it, and is sent again if a transfer fails or when
+  the watch app next opens. A migraine deleted on the iPhone doesn't come back from the watch.
 
 ## Where the pressure comes from
 
@@ -68,8 +72,9 @@ Barometer readings older than 90 days are kept as one summary an hour (average, 
 
 ## Privacy
 
-The pressure history and the migraine log stay on the iPhone. Nothing is sent to us, there are no
-accounts, no analytics and no ads.
+The pressure history and the migraine log stay on the iPhone, and on the Apple Watch a migraine
+logged there stays only until the iPhone has saved it. Nothing is sent to us, there are no accounts, no
+analytics and no ads.
 
 - Every reading and every migraine is encrypted before it is stored (AES-256-GCM). The key lives in
   the iPhone's Keychain, wrapped with a post-quantum hybrid key (X-Wing), and the files also have
@@ -83,6 +88,11 @@ accounts, no analytics and no ads.
   Deleting it in the app deletes it from Health. The app also reads the headaches other apps have
   saved in Health, and they stay on the iPhone. Saying no, or a device without Health, changes
   nothing else in the app.
+- A migraine logged on the watch is encrypted on the watch the same way, and goes to the iPhone
+  over the paired devices' own encrypted connection: its identifier, when it started, and its end
+  and severity once the app records them. The iPhone answers with the identifier alone, and keeps
+  the identifiers it has received (random numbers that say nothing about the migraine), protected
+  like the log, so a migraine deleted on the iPhone isn't saved again.
 - The app's logs never contain a pressure, a location or a migraine.
 
 ## Modules
@@ -98,6 +108,7 @@ accounts, no analytics and no ads.
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
 | `HealthService` | Every migraine logged, saved to the Health app as a headache with its time and severity and deleted from it with the migraine, and the headaches other apps saved there read back, all of it optional |
+| `WatchTransfer` | Migraines logged on the Apple Watch, carried to the iPhone's log: on the watch, `MigraineSender` keeps each in the watch's own sealed log, offers Undo for ten seconds, sends it once Undo is gone, sends a failed transfer again, and removes it once the iPhone's receipt arrives; on the iPhone, `MigraineReceiver` keeps each once however often it arrives, even after it was deleted, and sends the receipt |
 | `TrainingSetModule` | The examples the migraine model learns from, as `TrainingSet`: one for each hour with a weather reading, holding the weather's and the barometer's pressure and how it changed over the last 1, 3, 6, 12 and 24 hours, and whether a migraine started in the day after |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `WeatherHistory` | The weather's hourly sea-level pressure at a rough location, from Open-Meteo's forecast and historical archive, and which hours to ask it for (`WeatherGaps`, `BackfillPlan`) |

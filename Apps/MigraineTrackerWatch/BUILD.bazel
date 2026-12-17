@@ -7,6 +7,13 @@ swift_library(
     srcs = glob(["**/*.swift"]),
     module_name = "MigraineTrackerWatchApp",
     target_compatible_with = ["@platforms//os:watchos"],
+    deps = [
+        # The watch's own migraine log on disk, registered in MigraineTrackerWatchApp.swift.
+        "//Sources/MigraineLog",
+        # Logging a migraine with Undo, and sending it to the iPhone (WatchHomeView.swift).
+        "//Sources/WatchTransfer",
+        "@swiftpkg_dependencyinjection//:DependencyInjection",
+    ],
 )
 
 # The Apple Watch app the iPhone app embeds (Apps/MigraineTracker's `watch_application`), and installs on
@@ -17,6 +24,14 @@ swift_library(
 watchos_application(
     name = "MigraineTrackerWatch",
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp",
+    # The watch simulator refuses an app the Keychain (errSecMissingEntitlement) unless it names its
+    # application identifier and Keychain group, which the iPhone simulator doesn't ask for; without
+    # them the watch's migraine log has no data key, and no migraine can be saved. A device build
+    # takes both from its provisioning profile, so it gets none of these.
+    entitlements = select({
+        "@build_bazel_apple_support//constraints:device": None,
+        "//conditions:default": "Simulator.entitlements",
+    }),
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned. A device build signs with the team's wildcard profile even
