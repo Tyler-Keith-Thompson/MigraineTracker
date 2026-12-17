@@ -1,0 +1,271 @@
+import BazelSnapshotTesting
+import Foundation
+import MigrainePrediction
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import WatchTransfer
+@testable import PressureWidgetFeature
+
+// The circular, rectangular and inline faces, drawn in the iOS simulator, as swift-snapshot-testing
+// draws no images on watchOS: a fresh report with a high risk, a report four hours old, and none yet,
+// each in light and dark, at the smallest text size and the largest accessibility one. Each face is
+// drawn over the background of its color scheme, at the size the watch simulator's face asks of it
+// on a 46 mm Apple Watch Series 11: 51 by 51 points for the circular face, 194 by 80.5 for the
+// rectangular one. The inline face takes a line as wide as the rectangular one, 20 points high.
+// Each sets the color scheme and the text size, or the image takes the simulator's own settings.
+// Every entry is for 2026-12-15T15:00Z, 1_797_346_800, in US English in UTC; PressureFaceViewTests pins
+// the corner face, the watch's alone, in the watch simulator.
+@MainActor
+@Suite(.serialized)
+struct PressureWidgetSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func circularFace(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 3_600),
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureCircularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 51, height: 51)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func circularFaceOfAnOldReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 4 * 3_600),
+            threeHourChange: Measurement(value: 1.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .moderate
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureCircularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 51, height: 51)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func circularFaceBeforeAnyReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: nil)
+        let sut = PressureCircularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 51, height: 51)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func rectangularFace(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 3_600),
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureRectangularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 80.5)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func rectangularFaceOfAnOldReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 4 * 3_600),
+            threeHourChange: Measurement(value: 1.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .moderate
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureRectangularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 80.5)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func rectangularFaceBeforeAnyReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: nil)
+        let sut = PressureRectangularView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 80.5)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func inlineFace(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 3_600),
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureInlineView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 20)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func inlineFaceOfAnOldReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_346_800 - 4 * 3_600),
+            threeHourChange: Measurement(value: 1.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .moderate
+        )
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
+        let sut = PressureInlineView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 20)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func inlineFaceBeforeAnyReport(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: nil)
+        let sut = PressureInlineView(label: PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar))
+            .frame(width: 194, height: 20)
+            .background(Color(uiColor: .systemBackground))
+
+        assertBazelSnapshot(
+            of: sut,
+            as: .image(
+                perceptualPrecision: 0.98,
+                layout: .sizeThatFits,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+}

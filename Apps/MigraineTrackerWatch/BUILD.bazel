@@ -10,7 +10,8 @@ swift_library(
     deps = [
         # The watch's own migraine log on disk, registered in MigraineTrackerWatchApp.swift.
         "//Sources/MigraineLog",
-        # The migraine sender and the report receiver, started in MigraineTrackerWatchApp.swift.
+        # The migraine sender, the report receiver and the report keeper, started in
+        # MigraineTrackerWatchApp.swift, and the report's Keychain store registered there.
         "//Sources/WatchTransfer",
         # The one screen: the pressure, and the log button with Undo.
         "//Sources/WatchHomeFeature",
@@ -26,19 +27,26 @@ swift_library(
 watchos_application(
     name = "MigraineTrackerWatch",
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp",
+    # The complications and the Smart Stack widget.
+    extensions = ["//Apps/MigraineTrackerWatchWidget"],
     # The watch simulator refuses an app the Keychain (errSecMissingEntitlement) unless it names its
-    # application identifier and Keychain group, which the iPhone simulator doesn't ask for; without
-    # them the watch's migraine log has no data key, and no migraine can be saved. A device build
-    # takes both from its provisioning profile, so it gets none of these.
+    # application identifier and Keychain groups, which the iPhone simulator doesn't ask for; without
+    # them the watch's migraine log has no data key, and no migraine can be saved. The second group
+    # is the one it shares with its widget extension, where it keeps the report the complications
+    # show (WatchTransfer's _SharedKeychain). The simulator's build names them with `SIMULATOR.`; a
+    # device build's are named with the team's prefix, which rules_apple substitutes for
+    # `$(AppIdentifierPrefix)` from the provisioning profile. Each process's own group stays first:
+    # it is the default the data key is kept in.
     entitlements = select({
-        "@build_bazel_apple_support//constraints:device": None,
+        "@build_bazel_apple_support//constraints:device": "Device.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned. A device build signs with the team's wildcard profile even
     # when the iPhone app takes its own: the watch app has no capability (HealthKit is the iPhone
-    # app's alone), so the wildcard covers it and no second profile has to be made (PT-182).
+    # app's alone, and the wildcard's `<prefix>.*` Keychain groups cover the shared one), so the
+    # wildcard covers it and no second profile has to be made (PT-182).
     provisioning_profile = select({
         "@build_bazel_apple_support//constraints:device": "//Apps/MigraineTracker:wildcard_provisioning_profile",
         "//conditions:default": None,

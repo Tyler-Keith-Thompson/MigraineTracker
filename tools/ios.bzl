@@ -14,6 +14,7 @@ IOS_PACKAGES = [
 # The test packages run in the simulator: each holds one ios_unit_test, named after the package,
 # which Xcode runs too.
 SIMULATOR_TEST_PACKAGES = [
+    "Tests/PressureWidgetFeatureSnapshotTests",
     "Tests/HomeFeatureTests",
     "Tests/LocationPermissionFeatureTests",
     "Tests/HistoryFeatureTests",

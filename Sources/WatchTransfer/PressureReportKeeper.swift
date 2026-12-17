@@ -1,0 +1,51 @@
+import DependencyInjection
+import Mockable
+import os
+
+/// The watch's complications' side of the pressure report: each report the iPhone sends is kept where
+/// the widget extension reads it, and the complications are asked to draw it.
+@Mockable
+public protocol PressureReportKeeper: Sendable {
+    /// Keeps the newest report the receiver holds, then each newer one as it arrives, and asks the
+    /// complications for a new timeline after each. It goes on until ``PressureReportReceiver/run()``
+    /// ends or the task calling it is cancelled.
+    ///
+    /// A report that couldn't be kept is logged and dropped, and the complications aren't asked
+    /// again: they still show the one kept before. The next report is kept as usual.
+    ///
+    /// Call it once, as the app launches.
+    func run() async
+}
+
+// Apart from the receiver: the receiver serves the screen, which reads only while it is in front, and
+// this serves the complications for as long as the app runs. It reads the receiver's reports rather
+// than the session, so the session keeps the one reader the receiver is.
+struct _PressureReportKeeper: PressureReportKeeper {
+    private static let logger = Logger(subsystem: "WatchTransfer", category: "PressureReportKeeper")
+    @ConstructorInjected(Container.pressureReportReceiver) private var receiver: PressureReportReceiver
+    @ConstructorInjected(Container.pressureReportStore) private var store: PressureReportStore
+    @ConstructorInjected(Container.watchTransferTimelineReloader) private var timelines: TimelineReloader
+
+    func run() async {
+        for await report in receiver.reports() {
+            do {
+                try await store.keep(report).execute()
+            } catch is CancellationError {
+                return
+            } catch {
+                // Not retried: the iPhone sends a newer report after its next fill, which replaces this
+                // one, and a retry would need a clock and could hold that newer report back.
+                // Nothing of the report is logged: it holds a pressure and a migraine risk.
+                Self.logger.error("Couldn't keep the newest report for the complications")
+                continue
+            }
+            timelines.reloadAllTimelines()
+        }
+    }
+}
+
+extension Container {
+    // Unique: the keeper holds nothing of its own, and the app runs one for as long as it runs.
+    /// What keeps each report the iPhone sends for the watch's complications.
+    public static let pressureReportKeeper = Factory { _PressureReportKeeper() as PressureReportKeeper }
+}

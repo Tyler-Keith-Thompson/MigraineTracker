@@ -1,0 +1,49 @@
+load("@rules_apple//apple:watchos.bzl", "watchos_extension")
+load("//tools:swift_rules.bzl", "swift_library")
+
+# The widget extension's own code: its composition root.
+swift_library(
+    name = "MigraineTrackerWatchWidgetLibrary",
+    srcs = glob(["**/*.swift"]),
+    module_name = "MigraineTrackerWatchWidget",
+    target_compatible_with = ["@platforms//os:watchos"],
+    deps = [
+        # The complications and the Smart Stack widget.
+        "//Sources/PressureWidgetFeature",
+        # The report the watch app keeps for them in the shared Keychain group, registered in
+        # MigraineTrackerWatchWidget.swift.
+        "//Sources/WatchTransfer",
+        "@swiftpkg_dependencyinjection//:DependencyInjection",
+    ],
+)
+
+# The Apple Watch app's WidgetKit extension (Apps/MigraineTrackerWatch's `extensions`): the
+# complications and the Smart Stack widget. An app extension, so it links to `_NSExtensionMain`, which
+# runs the bundle's `@main`. Keep bundle_id the watch app's with `.widget` after it, and
+# minimum_os_version equal to WATCHOS_MINIMUM in scripts/modules.py (`just modules` checks).
+watchos_extension(
+    name = "MigraineTrackerWatchWidget",
+    application_extension = True,
+    bundle_id = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp.widget",
+    # Its application identifier and the Keychain groups: its own first, then the one the watch app
+    # keeps the report in for the complications. The simulator's are named with `SIMULATOR.`; a device
+    # build's with the team's prefix, which rules_apple substitutes for `$(AppIdentifierPrefix)` from
+    # the wildcard profile, whose `<prefix>.*` groups cover the shared one.
+    entitlements = select({
+        "@build_bazel_apple_support//constraints:device": "Device.entitlements",
+        "//conditions:default": "Simulator.entitlements",
+    }),
+    infoplists = ["Info.plist"],
+    minimum_os_version = "26.0",
+    # The simulator runs it unsigned; a device build signs with the team's wildcard profile, as the
+    # watch app does (PT-182).
+    provisioning_profile = select({
+        "@build_bazel_apple_support//constraints:device": "//Apps/MigraineTracker:wildcard_provisioning_profile",
+        "//conditions:default": None,
+    }),
+    visibility = [
+        "//Apps/MigraineTrackerWatch:__pkg__",
+        "@rules_xcodeproj//xcodeproj:generated",
+    ],
+    deps = [":MigraineTrackerWatchWidgetLibrary"],
+)

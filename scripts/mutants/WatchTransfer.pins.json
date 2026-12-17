@@ -764,6 +764,226 @@
       "PressureReportSenderTests/aRiskThatCouldNotBeWorkedOutLeavesTheLastLevel()"
     ]
   },
+  "reportnotheld": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()",
+      "PressureReportStorePropertyTests/theStoreReadsBackTheLastReportKept()",
+      "PressureReportStoreTests/theNewestReportKeptReplacesTheOneBefore()"
+    ]
+  },
+  "reportreadnone": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()",
+      "PressureReportStorePropertyTests/theStoreReadsBackTheLastReportKept()",
+      "PressureReportStoreTests/theNewestReportKeptReplacesTheOneBefore()"
+    ]
+  },
+  "reportstorenotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()"
+    ]
+  },
+  "reportnotsetinkeychain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStorePropertyTests/theStoreReadsBackTheLastReportKept()",
+      "PressureReportStoreTests/aKeychainThatCantBeWrittenThrowsCannotSave(_:)",
+      "PressureReportStoreTests/aReportKeptInTheKeychainReadsBackFromAnotherStoreOverIt()",
+      "PressureReportStoreTests/aReportThatCantBeWrittenLeavesTheOneBefore()",
+      "PressureReportStoreTests/theKeychainStoreReplacesTheReportKeptBefore()",
+      "PressureReportStoreTests/theReportIsKeptUnderOneAccount()"
+    ]
+  },
+  "reportreadasnone": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStorePropertyTests/theStoreReadsBackTheLastReportKept()",
+      "PressureReportStoreTests/aPropertyListWithoutAPressureThrowsCannotRead()",
+      "PressureReportStoreTests/aReportKeptInTheKeychainReadsBackFromAnotherStoreOverIt()",
+      "PressureReportStoreTests/aReportThatCantBeWrittenLeavesTheOneBefore()",
+      "PressureReportStoreTests/theKeychainStoreReplacesTheReportKeptBefore()"
+    ]
+  },
+  "missingitemthrows": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStoreTests/aKeychainWithoutTheItemHoldsNoReport()"
+    ]
+  },
+  "reportsaveerror": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStoreTests/aKeychainThatCantBeWrittenThrowsCannotSave(_:)"
+    ]
+  },
+  "reportreaderror": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStoreTests/aKeychainThatCantBeReadThrowsCannotRead(_:)",
+      "PressureReportStoreTests/aPropertyListWithoutAPressureThrowsCannotRead()",
+      "PressureReportStoreTests/anItemThatHoldsNoPropertyListThrowsCannotRead()"
+    ]
+  },
+  "reportaccountrenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportStoreTests/theReportIsKeptUnderOneAccount()"
+    ]
+  },
+  "sharedservicerenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()",
+      "SharedKeychainQueryTests/anItemIsReplacedByItsNameInTheSharedGroup()",
+      "SharedKeychainQueryTests/theProbeIsAddedToTheDefaultGroupAfterFirstUnlockOnThisDeviceOnlyWithItsAttributes()",
+      "SharedKeychainQueryTests/theProbeIsFoundInAnyGroupWithItsAttributes()"
+    ]
+  },
+  "sharedgrouprenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theSharedGroupIsNamedWithThePrefix()"
+    ]
+  },
+  "sharedgroupunprefixed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theSharedGroupIsNamedWithThePrefix()"
+    ]
+  },
+  "sharedgroupomitted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()",
+      "SharedKeychainQueryTests/anItemIsReplacedByItsNameInTheSharedGroup()"
+    ]
+  },
+  "sharedwhenunlocked": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/aReplacedItemTakesTheNewDataAfterFirstUnlockOnThisDeviceOnly()",
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()"
+    ]
+  },
+  "sharedbackedup": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/aReplacedItemTakesTheNewDataAfterFirstUnlockOnThisDeviceOnly()",
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()"
+    ]
+  },
+  "probewhenunlocked": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theProbeIsAddedToTheDefaultGroupAfterFirstUnlockOnThisDeviceOnlyWithItsAttributes()"
+    ]
+  },
+  "sharedsynced": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()",
+      "SharedKeychainQueryTests/anItemIsReplacedByItsNameInTheSharedGroup()"
+    ]
+  },
+  "probesynced": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theProbeIsAddedToTheDefaultGroupAfterFirstUnlockOnThisDeviceOnlyWithItsAttributes()",
+      "SharedKeychainQueryTests/theProbeIsFoundInAnyGroupWithItsAttributes()"
+    ]
+  },
+  "sharedfilekeychain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()",
+      "SharedKeychainQueryTests/anItemIsReplacedByItsNameInTheSharedGroup()"
+    ]
+  },
+  "readmatchesall": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "readreturnsnodata": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsReadFromTheSharedGroupUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
+    ]
+  },
+  "probefindsnoattributes": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theProbeIsFoundInAnyGroupWithItsAttributes()"
+    ]
+  },
+  "probeaddsnoattributes": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theProbeIsAddedToTheDefaultGroupAfterFirstUnlockOnThisDeviceOnlyWithItsAttributes()"
+    ]
+  },
+  "probeaccountrenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/theProbeIsAddedToTheDefaultGroupAfterFirstUnlockOnThisDeviceOnlyWithItsAttributes()",
+      "SharedKeychainQueryTests/theProbeIsFoundInAnyGroupWithItsAttributes()"
+    ]
+  },
+  "additionwithoutdata": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainQueryTests/anItemIsAddedToTheSharedGroupAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()"
+    ]
+  },
+  "prefixatstart": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainPropertyTests/thePrefixIsTheFirstComponentBeforeADot()",
+      "SharedKeychainQueryTests/aNameWithNoPrefixHasNone(_:)"
+    ]
+  },
+  "prefixwithdot": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainPropertyTests/thePrefixIsTheFirstComponentBeforeADot()",
+      "SharedKeychainQueryTests/thePrefixIsTheNameBeforeItsFirstDot(_:_:)"
+    ]
+  },
+  "prefixlastdot": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainPropertyTests/thePrefixIsTheFirstComponentBeforeADot()",
+      "SharedKeychainQueryTests/aNameWithNoPrefixHasNone(_:)",
+      "SharedKeychainQueryTests/thePrefixIsTheNameBeforeItsFirstDot(_:_:)"
+    ]
+  },
+  "lockedstatusasfailure": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainErrorTests/anInteractionNotAllowedStatusIsInteractionNotAllowed()"
+    ]
+  },
+  "entitlementstatusasfailure": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainErrorTests/aMissingEntitlementStatusIsMissingEntitlement()"
+    ]
+  },
+  "otherstatusasentitlement": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "SharedKeychainErrorTests/anyOtherStatusIsFailure(_:)"
+    ]
+  },
+  "reportnotkeptforfaces": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/aReportThatCantBeKeptAsksNoReloadAndTheNextIsKept()",
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()",
+      "PressureReportKeeperTests/theComplicationsReloadOnlyOnceTheReportIsKept()"
+    ]
+  },
+  "facesnotreloaded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/aReportThatCantBeKeptAsksNoReloadAndTheNextIsKept()",
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()",
+      "PressureReportKeeperTests/theComplicationsReloadOnlyOnceTheReportIsKept()"
+    ]
+  },
+  "reloadbeforekeep": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/aKeeperCancelledWhileItKeepsAReportEndsWithoutAReload()",
+      "PressureReportKeeperTests/aReportThatCantBeKeptAsksNoReloadAndTheNextIsKept()",
+      "PressureReportKeeperTests/eachReportTheIPhoneSendsIsKeptForTheComplications()",
+      "PressureReportKeeperTests/theComplicationsReloadOnlyOnceTheReportIsKept()"
+    ]
+  },
+  "reloadaftercancel": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/aKeeperCancelledWhileItKeepsAReportEndsWithoutAReload()"
+    ]
+  },
+  "reloadafterfailure": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportKeeperTests/aReportThatCantBeKeptAsksNoReloadAndTheNextIsKept()"
+    ]
+  },
   "riskssentwithout": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",

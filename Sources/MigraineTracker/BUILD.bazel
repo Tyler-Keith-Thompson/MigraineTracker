@@ -53,6 +53,7 @@ docc_archive(
         "//Sources/WatchTransfer:WatchTransferDocumentation",
         "//Sources/SampleData:SampleDataDocumentation",
         "//Sources/WatchHomeFeature:WatchHomeFeatureDocumentation",
+        "//Sources/PressureWidgetFeature:PressureWidgetFeatureDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

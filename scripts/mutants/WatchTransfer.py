@@ -34,6 +34,19 @@
 # mapping an end to it). Every sender test that doesn't cancel ends its run by finishing the fills,
 # so a mutant there would only hang each one until its time limit; `run` returning at all pins it.
 #
+# Not planted: the Keychain store's factory being unique (the store holds nothing, so a cached one
+# reads the same), and the binary property-list format (a plain one reads back the same). Nor the
+# SecItem calls in _SharedKeychain.swift (`data`, `set` with its add and retry, and finding the
+# default group): the Keychain refuses an unsigned test process, so no test reaches them; the watch
+# app's launch check (Apps/MigraineTrackerWatchLaunchTests, `just watch-smoke`) shows its build can
+# keep an item in the shared group, and the dictionaries the calls pass and the prefix they read are
+# planted below. Nor TimelineReloader.swift, which only calls WidgetKit.
+#
+# Not planted: the keeper's `return` on cancellation turned into `continue`. Once the keeper's task is
+# cancelled, the receiver's reports() ends (its subscription's next() throws, which ends the stream),
+# so the loop ends either way and run() returns. Dropping the `return` is planted
+# (`reloadaftercancel`): the cancelled keep would then fall through to the reload.
+#
 # WatchTransfer.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -57,6 +70,11 @@ K = "PressureReadingReceiver.swift"
 N = "WatchInbox.swift"
 O = "PressureReportSender.swift"
 Q = "PressureReportReceiver.swift"
+E = "PressureReportStore.swift"
+F = "PressureReportKeeper.swift"
+H = "KeychainPressureReportStore.swift"
+Y = "_SharedKeychain.swift"
+Z = "SharedKeychainError.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -225,6 +243,51 @@ MUTANTS = [
     Mutant("riskkey", T, "\"risk\"", "\"level\""),
     Mutant("risknotkept", O, "risk = level", "_ = level", mode="stmt"),
     Mutant("unavailableclears", O, "guard assessment != .unavailable else { return nil }", "", mode="stmt"),
+    # The report kept for the complications: in memory.
+    Mutant("reportnotheld", E, "kept = report", "", mode="stmt"),
+    Mutant("reportreadnone", E, "await self.kept", "PressureReport?.none"),
+    Mutant("reportstorenotcached", E, ".cached", "Scope.unique as Scope"),
+    # In the shared Keychain group.
+    Mutant("reportnotsetinkeychain", H, "try keychain.set(bytes, account: account)", "", mode="stmt"),
+    Mutant("reportreadasnone", H, "return try PressureReport(applicationContext: context)", "return nil", mode="stmt"),
+    Mutant("missingitemthrows", H, "return nil", "throw PressureReportStoreError.cannotRead", mode="stmt", nth=0),
+    Mutant("reportsaveerror", H, "throw .cannotSave", "throw PressureReportStoreError.cannotRead", mode="stmt"),
+    Mutant("reportreaderror", H, "throw .cannotRead", "throw PressureReportStoreError.cannotSave", mode="stmt"),
+    Mutant("reportaccountrenamed", H, '"pressureReport"', '"report"'),
+    # The shared Keychain seam's dictionaries and the group's name.
+    Mutant("sharedservicerenamed", Y, '"WatchTransfer"', '"WatchTransferShared"', nth=1),
+    Mutant("sharedgrouprenamed", Y, '"io.github.tyler-keith-thompson.migrainetracker.shared"', '"io.github.tyler-keith-thompson.migrainetracker"'),
+    Mutant("sharedgroupunprefixed", Y, '"\\(prefix).\\(sharedGroupIdentifier)"', "sharedGroupIdentifier"),
+    Mutant("sharedgroupomitted", Y, "kSecAttrAccessGroup", "kSecAttrLabel", nth=1),
+    Mutant("sharedwhenunlocked", Y, "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly", "kSecAttrAccessibleWhenUnlockedThisDeviceOnly", nth=0),
+    Mutant("sharedbackedup", Y, "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly", "kSecAttrAccessibleAfterFirstUnlock", nth=0),
+    Mutant("probewhenunlocked", Y, "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly", "kSecAttrAccessibleWhenUnlocked", nth=1),
+    Mutant("sharedsynced", Y, "false", "true", nth=0),
+    Mutant("probesynced", Y, "false", "true", nth=1),
+    Mutant("sharedfilekeychain", Y, "kSecUseDataProtectionKeychain", "kSecAttrIsInvisible", nth=0),
+    Mutant("readmatchesall", Y, "kSecMatchLimitOne", "kSecMatchLimitAll", nth=0),
+    Mutant("readreturnsnodata", Y, "kSecReturnData", "kSecReturnRef"),
+    Mutant("probefindsnoattributes", Y, "kSecReturnAttributes", "kSecReturnRef", nth=0),
+    Mutant("probeaddsnoattributes", Y, "kSecReturnAttributes", "kSecReturnRef", nth=1),
+    Mutant("probeaccountrenamed", Y, '"accessGroupProbe"', '"pressureReport"'),
+    Mutant("additionwithoutdata", Y,
+           "item(account: account, accessGroup: accessGroup).merging(update(to: data)) { $1 }",
+           "item(account: account, accessGroup: accessGroup)"),
+    Mutant("prefixatstart", Y, "dot != group.startIndex", "true"),
+    Mutant("prefixwithdot", Y, "group[..<dot]", "group[...dot]"),
+    Mutant("prefixlastdot", Y, 'group.firstIndex(of: ".")', 'group.lastIndex(of: ".")'),
+    Mutant("lockedstatusasfailure", Z, "self = .interactionNotAllowed", "self = .failure", mode="stmt"),
+    Mutant("entitlementstatusasfailure", Z, "self = .missingEntitlement", "self = .failure", mode="stmt"),
+    Mutant("otherstatusasentitlement", Z, "self = .failure", "self = .missingEntitlement", mode="stmt", nth=2),
+    # The keeper.
+    Mutant("reportnotkeptforfaces", F, "try await store.keep(report).execute()", "", mode="stmt"),
+    Mutant("facesnotreloaded", F, "timelines.reloadAllTimelines()", "", mode="stmt"),
+    Mutant("reloadbeforekeep", F,
+           "try await store.keep(report).execute()",
+           "timelines.reloadAllTimelines()\n                try await store.keep(report).execute()",
+           mode="stmt"),
+    Mutant("reloadaftercancel", F, "return", "", mode="stmt"),
+    Mutant("reloadafterfailure", F, "continue", "", mode="stmt"),
     Mutant("riskssentwithout", O, "sent = await sendIfNew(after: sent, risk: risk)", "sent = await sendIfNew(after: sent, risk: nil)", mode="stmt", nth=1),
 ]
 

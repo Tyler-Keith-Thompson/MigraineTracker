@@ -16,7 +16,10 @@ struct MigraineTrackerWatchApp: App {
             Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
         }
 
-        // Made after the store on disk is registered: the sender resolves it as it is made. It runs
+        // The report the complications show, kept in the Keychain group the widget extension shares.
+        Container.pressureReportStore.register { Container.pressureReportKeychainStore() }
+
+        // Made after the stores are registered: the sender resolves the log as it is made. It runs
         // for as long as the app does, so nothing cancels it; it activates the session, sends what
         // the last launch didn't or the iPhone hasn't confirmed, sends again what fails, and empties
         // the watch's log as the iPhone's receipt for each migraine arrives.
@@ -29,6 +32,11 @@ struct MigraineTrackerWatchApp: App {
         // app does, so nothing cancels it.
         let reports = Container.pressureReportReceiver()
         Task { await reports.run() }
+
+        // The keeper keeps each report the receiver above holds for the complications, and asks them to
+        // draw it, for as long as the app runs, so nothing cancels it.
+        let keeper = Container.pressureReportKeeper()
+        Task { await keeper.run() }
     }
 
     var body: some Scene {

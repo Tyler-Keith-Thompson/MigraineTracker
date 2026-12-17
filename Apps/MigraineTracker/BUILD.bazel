@@ -100,7 +100,10 @@ local_provisioning_profile(
     name = "wildcard_provisioning_profile",
     profile_name = "iOS Team Provisioning Profile: *",
     tags = ["manual"],
-    visibility = ["//Apps/MigraineTrackerWatch:__pkg__"],
+    visibility = [
+        "//Apps/MigraineTrackerWatch:__pkg__",
+        "//Apps/MigraineTrackerWatchWidget:__pkg__",
+    ],
 )
 
 # A device build given --define=signing_profile=wildcard. It specializes the device constraint, so
