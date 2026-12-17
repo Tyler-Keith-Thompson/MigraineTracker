@@ -9,10 +9,14 @@ import SwiftUI
 /// the start of each migraine logged in the period while the marks are shown, or, under the same
 /// title, a sentence saying the period holds no reading of the source.
 ///
-/// The line breaks where the history has a gap, and a point with no neighbor shows as a dot.
+/// The line breaks where the history has a gap, and a point with no neighbor shows as a dot. A
+/// finger dragged along the chart selects the moment under it, which a solid upright line marks on
+/// this chart and the screen's other line alike; lifting the finger keeps it selected.
+///
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
 /// how many migraines are marked, that they're hidden, or that they can't be shown when the log
-/// isn't read.
+/// isn't read; or, once a moment is selected, the moment. Swiping up or down steps the selection
+/// a moment on or back, and the chart plays as an Audio Graph.
 struct PressureTimelinePanel: View {
     /// The line to draw.
     let timeline: PressureTimeline
@@ -25,6 +29,12 @@ struct PressureTimelinePanel: View {
     let migraines: [Date]?
     /// Whether the migraines are marked.
     let showsMigraines: Bool
+    /// The moment selected on the screen's lines, or nil while none is.
+    let selected: PressureMoment?
+    /// How VoiceOver says the moment selected.
+    let formatter: MomentFormatter
+    /// Moves the selection by what the person did on the chart.
+    let scrub: (TimelineScrub.Action) -> Void
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -90,8 +100,16 @@ struct PressureTimelinePanel: View {
                     .foregroundStyle(Color.chartMarker)
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
             }
+            // At the moment's start, where its point stands. Solid, wider and in the text's shade,
+            // so it reads apart from the blue line and the dashed red migraines.
+            if let selected {
+                RuleMark(x: .value("Selected", selected.interval.start))
+                    .foregroundStyle(Color.textPrimary)
+                    .lineStyle(StrokeStyle(lineWidth: 3))
+            }
         }
         .chartXScale(domain: domain)
+        .chartXSelection(value: selection)
         .chartYScale(domain: .automatic(includesZero: false))
         // Aligned, so the first and last labels sit inside the chart rather than cut off at its
         // edges. At the accessibility sizes even two dates don't fit under the line, so the chart's
@@ -125,8 +143,30 @@ struct PressureTimelinePanel: View {
         .frame(height: chartHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(timeline.source.spokenName) over time, \(period.span)")
-        .accessibilityValue(summary)
+        .accessibilityValue(selected.map(formatter.spoken) ?? summary)
+        .accessibilityAdjustableAction(adjust)
+        .accessibilityChartDescriptor(self)
         .accessibilityIdentifier(timeline.source.timelineIdentifier)
+    }
+
+    /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
+    func adjust(_ direction: AccessibilityAdjustmentDirection) {
+        switch direction {
+        case .increment: scrub(.step(1))
+        case .decrement: scrub(.step(-1))
+        @unknown default: break
+        }
+    }
+
+    // The chart reports the time under the finger while it's down and nil once it lifts, which
+    // keeps the moment rather than dropping it; the moment's start is what it reads back.
+    /// The time the chart's selection stands at, which a drag moves.
+    private var selection: Binding<Date?> {
+        Binding {
+            selected?.interval.start
+        } set: { date in
+            scrub(date.map(TimelineScrub.Action.drag) ?? .lift)
+        }
     }
 
     /// What the chart draws, in words under its title: the unit, and the marks while there are any.
@@ -206,6 +246,45 @@ struct PressureTimelinePanel: View {
         case (true, 1): "1 migraine marked."
         case (true, let count): "\(count) migraines marked."
         }
+    }
+}
+
+extension PressureTimelinePanel: @MainActor AXChartDescriptorRepresentable {
+    /// The chart as an Audio Graph: time across, pressure up, and the line's points as one series.
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let points = timeline.segments.flatMap(\.points)
+        let times = points.map(\.time.timeIntervalSinceReferenceDate)
+        let pressures = points.map(\.pressure.value)
+        let timeStyle = timeStyle
+        let style = style
+        let unit = timeline.unit.dimension
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Time",
+            range: (times.min() ?? 0) ... (times.max() ?? 0),
+            gridlinePositions: []
+        ) { time in
+            Date(timeIntervalSinceReferenceDate: time).formatted(timeStyle)
+        }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Pressure",
+            range: (pressures.min() ?? 0) ... (pressures.max() ?? 0),
+            gridlinePositions: []
+        ) { pressure in
+            Measurement(value: pressure, unit: unit).formatted(style).spoken
+        }
+        let series = AXDataSeriesDescriptor(
+            name: timeline.source.spokenName,
+            isContinuous: true,
+            dataPoints: zip(times, pressures).map { AXDataPoint(x: $0, y: $1) }
+        )
+        return AXChartDescriptor(
+            title: "\(timeline.source.spokenName) over time, \(period.span)",
+            summary: summary,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [series]
+        )
     }
 }
 

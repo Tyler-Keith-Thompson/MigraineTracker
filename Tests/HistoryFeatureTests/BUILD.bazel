@@ -19,6 +19,7 @@ swift_library(
         "//Sources/MigraineLog",
         "//Sources/HealthService",
         "//Sources/PressureHistory",
+        "//Sources/PressureTimelineModule",
         "//Sources/PressureUnits",
         "//Sources/BarometerService",
         "@swiftpkg_afluent//:Afluent",

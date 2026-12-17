@@ -188,5 +188,310 @@
       "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
       "PressureTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()"
     ]
+  },
+  "widthnarrowest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()"
+    ]
+  },
+  "widthfromempty": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aTimelineWithNoPointLeavesTheWidthToTheOthersAndReadsNothing()",
+      "PressureMomentsTests/withNoPointThereAreNoMomentsEvenWithMigraines()",
+      "TimelineScrubTests/withNoMomentsADragOrAStepChangesNothing()"
+    ]
+  },
+  "spannomigraines": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()"
+    ]
+  },
+  "spanlatestnomigraines": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()"
+    ]
+  },
+  "spanshort": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aDateOutsideTheMomentsTakesTheNearestEnd()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()",
+      "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()",
+      "PressureMomentsTests/aMomentsMigrainesRunOldestFirstWhateverTheOrderGiven()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()",
+      "PressureMomentsTests/oneBucketMakesOneMomentWhateverTheDate()",
+      "PressureMomentsTests/pressuresAndChangesAreInTheTimelinesUnit()",
+      "PressureMomentsTests/theChangeIsThePressureLessTheOneThreeHoursEarlier()",
+      "PressureMomentsTests/thereIsNoChangeWithoutAPointThreeHoursEarlierOrWithoutOneNow()",
+      "TimelineScrubTests/aStepFromNothingHoldsTheFirstMomentForwardAndTheLastBack()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()"
+    ]
+  },
+  "noclamplow": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aDateOutsideTheMomentsTakesTheNearestEnd()",
+      "PressureMomentsTests/oneBucketMakesOneMomentWhateverTheDate()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()"
+    ]
+  },
+  "noclamphigh": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aDateOutsideTheMomentsTakesTheNearestEnd()",
+      "PressureMomentsTests/oneBucketMakesOneMomentWhateverTheDate()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()"
+    ]
+  },
+  "clamptoend": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aDateOutsideTheMomentsTakesTheNearestEnd()",
+      "PressureMomentsTests/oneBucketMakesOneMomentWhateverTheDate()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()"
+    ]
+  },
+  "startrounded": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aDateAtAMomentsEndFallsInTheNextAndOneJustBeforeItInThatMoment()",
+      "TimelineScrubTests/slidingWithinTheMomentKeepsThePulse()"
+    ]
+  },
+  "holdsend": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()",
+      "PressureMomentsTests/aMomentOfExactlyThreeHoursHasAChange()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()",
+      "PressureMomentsTests/pressuresAndChangesAreInTheTimelinesUnit()",
+      "PressureMomentsTests/theChangeIsThePressureLessTheOneThreeHoursEarlier()",
+      "PressureMomentsTests/thereIsNoChangeWithoutAPointThreeHoursEarlierOrWithoutOneNow()"
+    ]
+  },
+  "holdsnostart": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()",
+      "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()",
+      "PressureMomentsTests/aMomentLongerThanThreeHoursHasNoChange()",
+      "PressureMomentsTests/aMomentOfExactlyThreeHoursHasAChange()",
+      "PressureMomentsTests/aTimelineWithNoPointLeavesTheWidthToTheOthersAndReadsNothing()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()",
+      "PressureMomentsTests/pressuresAndChangesAreInTheTimelinesUnit()",
+      "PressureMomentsTests/theChangeIsThePressureLessTheOneThreeHoursEarlier()",
+      "PressureMomentsTests/thereIsNoChangeWithoutAPointThreeHoursEarlierOrWithoutOneNow()"
+    ]
+  },
+  "earlierhour": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentOfExactlyThreeHoursHasAChange()",
+      "PressureMomentsTests/pressuresAndChangesAreInTheTimelinesUnit()",
+      "PressureMomentsTests/theChangeIsThePressureLessTheOneThreeHoursEarlier()",
+      "PressureMomentsTests/thereIsNoChangeWithoutAPointThreeHoursEarlierOrWithoutOneNow()"
+    ]
+  },
+  "changeanywidth": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentLongerThanThreeHoursHasNoChange()"
+    ]
+  },
+  "changestrict": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsTests/aMomentOfExactlyThreeHoursHasAChange()"
+    ]
+  },
+  "changereversed": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentOfExactlyThreeHoursHasAChange()",
+      "PressureMomentsTests/pressuresAndChangesAreInTheTimelinesUnit()",
+      "PressureMomentsTests/theChangeIsThePressureLessTheOneThreeHoursEarlier()",
+      "PressureMomentsTests/thereIsNoChangeWithoutAPointThreeHoursEarlierOrWithoutOneNow()"
+    ]
+  },
+  "meanfirst": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()"
+    ]
+  },
+  "meansum": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()"
+    ]
+  },
+  "allmigraines": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/migrainesStretchTheMomentsAndEachShowsInTheMomentItStartedIn()",
+      "TimelineScrubTests/aFingerTouchingDownScrubsTheMomentUnderItAndCallsForASelection()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()"
+    ]
+  },
+  "unsortedmigraines": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentsMigrainesRunOldestFirstWhateverTheOrderGiven()"
+    ]
+  },
+  "noedges": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()"
+    ]
+  },
+  "edgeanywhere": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()"
+    ]
+  },
+  "lineopensedge": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()"
+    ]
+  },
+  "lineclosesedge": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()"
+    ]
+  },
+  "nostartedge": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
+      "PressureMomentsTests/aLonePointBetweenTwoGapsIsAGapEdge()",
+      "PressureMomentsTests/aMomentHoldingASegmentsEndAtAGapIsAGapEdgeAndTheLinesOwnEndsAreNot()"
+    ]
+  },
+  "migrainenoimpact": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsTests/aMomentCallsForAnImpactWithAMigraineOrAGapEdgeAndASelectionOtherwise()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()"
+    ]
+  },
+  "edgenoimpact": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "PressureMomentsTests/aMomentCallsForAnImpactWithAMigraineOrAGapEdgeAndASelectionOtherwise()"
+    ]
+  },
+  "pulseeverydrag": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/slidingWithinTheMomentKeepsThePulse()",
+      "TimelineScrubTests/touchingDownOnTheHeldMomentCallsForNothingAndOnAnotherCallsForOne()"
+    ]
+  },
+  "pulsenever": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aFingerTouchingDownScrubsTheMomentUnderItAndCallsForASelection()",
+      "TimelineScrubTests/clearingSelectsNothingAndKeepsThePulseSoTheNextTouchCallsForOneAgain()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()",
+      "TimelineScrubTests/touchingDownOnTheHeldMomentCallsForNothingAndOnAnotherCallsForOne()"
+    ]
+  },
+  "pulsenocount": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aFingerTouchingDownScrubsTheMomentUnderItAndCallsForASelection()",
+      "TimelineScrubTests/clearingSelectsNothingAndKeepsThePulseSoTheNextTouchCallsForOneAgain()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()",
+      "TimelineScrubTests/touchingDownOnTheHeldMomentCallsForNothingAndOnAnotherCallsForOne()"
+    ]
+  },
+  "pulseselection": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()"
+    ]
+  },
+  "dragheld": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aFingerTouchingDownScrubsTheMomentUnderItAndCallsForASelection()",
+      "TimelineScrubTests/slidingIntoAnotherMomentAdvancesThePulseAndIntoAMigrainesCallsForAnImpact()",
+      "TimelineScrubTests/touchingDownOnTheHeldMomentCallsForNothingAndOnAnotherCallsForOne()"
+    ]
+  },
+  "liftclears": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()",
+      "TimelineScrubTests/liftingTheFingerHoldsTheMomentAndKeepsThePulse()",
+      "TimelineScrubTests/theSelectedMomentIsTheOneTheMomentsHoldNow()",
+      "TimelineScrubTests/touchingDownOnTheHeldMomentCallsForNothingAndOnAnotherCallsForOne()",
+      "TimelineScrubTests/withNoMomentsADragOrAStepChangesNothing()"
+    ]
+  },
+  "steppulses": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aStepFromNothingHoldsTheFirstMomentForwardAndTheLastBack()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()",
+      "TimelineScrubTests/aStepWhileScrubbingHoldsTheMomentSteppedTo()"
+    ]
+  },
+  "clearresetspulse": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/clearingSelectsNothingAndKeepsThePulseSoTheNextTouchCallsForOneAgain()"
+    ]
+  },
+  "stepfromsecond": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aStepFromNothingHoldsTheFirstMomentForwardAndTheLastBack()"
+    ]
+  },
+  "stepbackfromlast": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aStepFromNothingHoldsTheFirstMomentForwardAndTheLastBack()"
+    ]
+  },
+  "stepzero": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()"
+    ]
+  },
+  "stepreversed": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsPropertyTests/anyActionsMatchTheReference()",
+      "TimelineScrubTests/aStepMovesTheHeldMomentThatManyOnStoppingAtTheEndsAndCallsForNothing()",
+      "TimelineScrubTests/aStepWhileScrubbingHoldsTheMomentSteppedTo()"
+    ]
   }
 }

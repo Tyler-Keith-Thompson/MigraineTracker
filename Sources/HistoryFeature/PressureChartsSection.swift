@@ -1,5 +1,6 @@
 import DesignSystem
 import Foundation
+import PressureTimelineModule
 import SwiftUI
 
 /// The history screen's pressure charts: each source's pressure over time, the weather's then the
@@ -10,6 +11,9 @@ import SwiftUI
 /// A source with no readings in the period says so in place of its line and has no histogram; the
 /// heading shows only while a histogram does. The button shows only while a line has a point to
 /// draw and the migraines are known.
+///
+/// Between the two lines, while either has a point, the readout of the moment selected on them:
+/// both lines select the same moment, so dragging along either moves the mark on both.
 struct PressureChartsSection: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
@@ -18,13 +22,27 @@ struct PressureChartsSection: View {
     let migraineStarts: [Date]?
     /// Whether the line charts mark the migraines.
     @Binding var showsMigraines: Bool
+    /// Moves the selection on the lines by what the person did.
+    let scrub: (TimelineScrub.Action) -> Void
+    @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
 
     var body: some View {
         switch pressure {
         case .loading:
             // The history is read in a moment; nothing to show meanwhile.
             EmptyView()
-        case .loaded(let charts):
+        case .loaded(let charts, let selection):
+            let moments = charts.moments(migraines: migraineStarts)
+            let moment = selection.moment(in: moments)
+            let formatter = MomentFormatter(
+                unit: charts.weatherTimeline.unit,
+                knowsMigraines: migraineStarts != nil,
+                locale: locale,
+                calendar: calendar,
+                timeZone: timeZone
+            )
             // The lines first: where the pressure went around each migraine is what people read the
             // screen for, and the bars, which drop the time, are harder to read.
             if migraineStarts != nil, !(charts.weatherTimeline.segments.isEmpty && charts.barometerTimeline.segments.isEmpty) {
@@ -35,14 +53,32 @@ struct PressureChartsSection: View {
                 period: charts.period,
                 interval: charts.interval,
                 migraines: migraineStarts?.filter(charts.interval.contains),
-                showsMigraines: showsMigraines
+                showsMigraines: showsMigraines,
+                selected: moment,
+                formatter: formatter,
+                scrub: scrub
             )
+            // Between the lines rather than under both, so it stands next to each: above the
+            // barometer's, which a hand dragging along it doesn't cover.
+            if moments.span != nil {
+                MomentReadout(
+                    moment: moment,
+                    sources: [.weather, .barometer],
+                    pulse: selection.pulse,
+                    formatter: formatter
+                ) {
+                    scrub(.clear)
+                }
+            }
             PressureTimelinePanel(
                 timeline: charts.barometerTimeline,
                 period: charts.period,
                 interval: charts.interval,
                 migraines: migraineStarts?.filter(charts.interval.contains),
-                showsMigraines: showsMigraines
+                showsMigraines: showsMigraines,
+                selected: moment,
+                formatter: formatter,
+                scrub: scrub
             )
             // Each line says when its source has nothing for the period, and an empty histogram
             // draws nothing, so with both empty the heading would stand over nothing.

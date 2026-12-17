@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The history screen: line charts of the weather source's sea-level pressure and the phone barometer's pressure over the past day, week, month or all of the history, picked with large buttons, each marking the migraines logged in it behind a large button that hides or shows them, then a histogram of each, and every migraine logged, newest first, each with a large button that deletes it.
+# The history screen: line charts of the weather source's sea-level pressure and the phone barometer's pressure over the past day, week, month or all of the history, picked with large buttons, each marking the migraines logged in it behind a large button that hides or shows them, scrubbed with a finger (with haptics) or VoiceOver to a moment that a readout between them shows in large type, then a histogram of each, and every migraine logged, newest first, each with a large button that deletes it.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(

@@ -6,6 +6,7 @@ import HealthService
 import MigraineLog
 import os
 import PressureHistory
+import PressureTimelineModule
 import PressureUnits
 import SwiftUI
 
@@ -20,6 +21,14 @@ import SwiftUI
 /// full-width button above the lines hides or shows again; they show to start with. VoiceOver reads
 /// each line as one element: its name, its period, its range of pressures and how many migraines it
 /// marks. While the log can't be read, they mark nothing, the button is gone, and VoiceOver says so.
+///
+/// A finger dragged along either line selects the moment under it on both, a solid upright line on
+/// each, with a light haptic each time it moves into another moment and a stronger one for a moment
+/// holding a migraine or a break in a line. A readout between the lines shows the moment in large
+/// type: when it was, each source's pressure there and its change over the three hours before, and
+/// any migraine that started in it. Lifting the finger keeps the moment until "Clear the time" or
+/// another period. VoiceOver steps the moment with a swipe up or down on either line and reads it as
+/// the line's value; each line also plays as an Audio Graph.
 ///
 /// Under both lines, the heading "How often the pressure stood in each range" and two histograms,
 /// each with its own title and axes: the weather's in hours, then the barometer's in minutes (an
@@ -92,7 +101,7 @@ public struct HistoryView: View {
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 HistoryPeriodPicker(selection: $period)
-                PressureChartsSection(pressure: pressure, migraineStarts: migraineStarts, showsMigraines: $showsMigraines)
+                PressureChartsSection(pressure: pressure, migraineStarts: migraineStarts, showsMigraines: $showsMigraines, scrub: scrub)
                 // The list's own header, which VoiceOver goes to after a deletion, so it lands by the
                 // list rather than back above the charts.
                 Text("Migraines")
@@ -288,7 +297,7 @@ public struct HistoryView: View {
         let newState: PressureState
         do {
             let entries = try await historyStore.entries(in: interval).execute()
-            newState = .loaded(await PressureCharts.charting(entries, over: period, in: interval, unit: unit))
+            newState = .loaded(await PressureCharts.charting(entries, over: period, in: interval, unit: unit), TimelineScrub())
         } catch is CancellationError {
             return
         } catch let error as PressureHistoryError {
@@ -302,6 +311,13 @@ public struct HistoryView: View {
         }
         guard !Task.isCancelled else { return }
         pressure = newState
+    }
+
+    // The one place a selection changes after the charts load, which come with none.
+    /// Moves the selection on the line charts by what the person did, over the moments they show.
+    private func scrub(_ action: TimelineScrub.Action) {
+        guard case .loaded(let charts, let selection) = pressure else { return }
+        pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: migraineStarts)))
     }
 
     // The list is read again before the deletion's state changes, which would cancel this task.
@@ -362,30 +378,6 @@ extension HistoryView {
         case entries([MigraineEntry])
         /// The log couldn't be read.
         case failed
-    }
-}
-
-extension HistoryView {
-    /// Where deleting a migraine stands.
-    private enum Deletion: Hashable {
-        /// Nothing being deleted; the Delete buttons are on.
-        case idle
-        /// The person tapped Delete on the entry and is being asked whether to delete it.
-        case confirming(MigraineEntry)
-        /// The entry is being removed; the Delete buttons are off.
-        case deleting(MigraineEntry)
-        /// The last entry the person confirmed couldn't be removed; the screen says so.
-        case failed
-
-        /// The entry the person is being asked about, or nil when nothing is asked.
-        var confirming: MigraineEntry? {
-            if case .confirming(let entry) = self { entry } else { nil }
-        }
-
-        /// Whether an entry is being removed.
-        var isDeleting: Bool {
-            if case .deleting = self { true } else { false }
-        }
     }
 }
 

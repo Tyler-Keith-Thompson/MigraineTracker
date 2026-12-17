@@ -1,0 +1,714 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import HealthService
+import MigraineLog
+import Mockable
+import PressureHistory
+import PressureTimelineModule
+import PressureUnits
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import HistoryFeature
+
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
+//
+// The pressure history and the log are the real ones, in memory. The wall clock is a mock at
+// Tuesday, December 15, 2026, 3:52 PM UTC, and the screen writes times in UTC for en_US. A finger on
+// a chart is what Swift Charts' selection would report, sent through the panel's own scrub; the
+// readout is read back through its texts, in order. The list and the charts are read apart after
+// the screen appears, so the test inspects until both show.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HistoryViewScrubTests {
+    @Test func aSelectedMomentShowsItsTimeEachSourcesPressureAndItsChangeOrADash() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expected = [
+                    "Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM",
+                    "Weather, sea level", "1010 hPa", "Change over 3 hours: -3.0 hPa",
+                    "Your phone's barometer", "No reading", "Change over 3 hours: —",
+                    "No migraine started",
+                    "Clear the time"
+                ]
+                var actual: [String]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    @Test func aMomentWithNoWeatherReadingSaysSoAndNamesTheMigraineThatStartedInIt() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expected = [
+                    "Dec 15, 2026, 3:00\u{2009}–\u{2009}4:00\u{202F}PM",
+                    "Weather, sea level", "No reading", "Change over 3 hours: —",
+                    "Your phone's barometer", "1001 hPa", "Change over 3 hours: —",
+                    "Migraine started at 3:30\u{202F}PM",
+                    "Clear the time"
+                ]
+                var actual: [String]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_600 + 2_000)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    @Test func bothLineChartsMarkAndSayTheSameSelectedMoment() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expectedStart = twoPM
+                let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
+                    + "change over 3 hours -3.0 hectopascals. Phone barometer pressure, no reading. No migraine started."
+                var actualStarts: [Date?]?
+                var actualValues: [String]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(59)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualStarts = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                        actualValues = try ["weatherTimeline", "barometerTimeline"].map {
+                            try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string()
+                        }
+                    }
+                }
+
+                #expect(actualStarts == [expectedStart, expectedStart])
+                #expect(actualValues == [expectedValue, expectedValue])
+            }
+        }
+    }
+
+    @Test func withNoMomentSelectedTheReadoutSaysHowToPickOneAndItsClearButtonIsOff() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let expected = [
+                    "Touch and slide along a chart to see any time",
+                    "Weather, sea level", "—", "Change over 3 hours: —",
+                    "Your phone's barometer", "—", "Change over 3 hours: —",
+                    "Migraines: —",
+                    "Clear the time"
+                ]
+                let expectedValue = "From 1010 to 1015 hectopascals. 1 migraine marked."
+                var actual: [String]?
+                var actualDisabled: Bool?
+                var actualValue: String?
+                var actualMarks: [Bool]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualDisabled = try view.find(viewWithAccessibilityIdentifier: "clearMoment").button().isDisabled()
+                        actualValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
+                        actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected == nil }
+                    }
+                }
+
+                #expect(actual == expected)
+                #expect(actualDisabled == true)
+                #expect(actualValue == expectedValue)
+                #expect(actualMarks == [true, true])
+            }
+        }
+    }
+
+    // The pulse is the value the readout's sensoryFeedback watches: each change plays one haptic.
+    @Test func theFeedbackPulseChangesOnANewMomentAndOnAMigrainesAndNotOtherwise() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let elevenAM = twoPM.addingTimeInterval(-3 * 3_600)
+                let expectedCounts = [0, 1, 1, 1, 2, 3, 3, 3]
+                let expectedFeedback: [PressureMoment.Feedback?] = [nil, .selection, .selection, .selection, .selection, .impact, .impact, .impact]
+                var pulses: [TimelineScrub.Pulse] = []
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(600)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_000)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(elevenAM))
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_600 + 60)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        // What the chart's adjustable action calls: ViewInspector can't call one on iOS 16 or later.
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().adjust(.decrement)
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Clear the time").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                    }
+                }
+
+                #expect(pulses.map(\.count) == expectedCounts)
+                #expect(pulses.map(\.feedback) == expectedFeedback)
+            }
+        }
+    }
+
+    @Test func liftingTheFingerKeepsTheMomentUntilClearIsTapped() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expectedHeld = twoPM
+                let hint = "Touch and slide along a chart to see any time"
+                var actualHeld: Date?
+                var actualHeldTitle: String?
+                var actualClearedTitle: String?
+                var actualCleared: [Date?]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(600)))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualHeld = try view.find(PressureTimelinePanel.self).actualView().selected?.interval.start
+                        actualHeldTitle = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        try view.find(button: "Clear the time").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualClearedTitle = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        actualCleared = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                    }
+                }
+
+                #expect(actualHeld == expectedHeld)
+                #expect(actualHeldTitle != hint)
+                #expect(actualClearedTitle == hint)
+                #expect(actualCleared == [nil, nil])
+            }
+        }
+    }
+
+    @Test func changingThePeriodClearsTheSelectedMoment() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let hint = "Touch and slide along a chart to see any time"
+                let dayLabel = "Weather sea-level pressure over time, past day"
+                var actualBefore: String?
+                var actualAfter: String?
+                var actualSelected: [Date?]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBefore = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        try view.find(button: "Day").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityLabel: dayLabel)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualAfter = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        actualSelected = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                    }
+                }
+
+                #expect(actualBefore != hint)
+                #expect(actualAfter == hint)
+                #expect(actualSelected == [nil, nil])
+            }
+        }
+    }
+
+    @Test func voiceOverStepsTheSelectionAMomentAtATimeAndHearsIt() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
+                Container.migraineLogClock.register { clock }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let nineAM = twoPM.addingTimeInterval(-5 * 3_600)
+                let expectedFirst = "December 15, 2026, 9:00\u{2009}–\u{2009}10:00\u{202F}AM. Weather sea-level pressure 1015 hectopascals, "
+                    + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. No migraine started."
+                let expectedStarts = [nineAM, nineAM + 3_600, nineAM]
+                var actualStarts: [Date?] = []
+                var actualFirst: String?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    for direction in [AccessibilityAdjustmentDirection.increment, .increment, .decrement] {
+                        try await sut.inspection.inspect { view in
+                            // What the chart's adjustable action calls: ViewInspector can't call one on iOS 16 or later.
+                            let panels = view.findAll(PressureTimelinePanel.self)
+                            let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
+                            try panel.actualView().adjust(direction)
+                        }
+                        try await sut.inspection.inspect { view in
+                            actualStarts.append(try view.find(PressureTimelinePanel.self).actualView().selected?.interval.start)
+                            if actualFirst == nil {
+                                actualFirst = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
+                            }
+                        }
+                    }
+                }
+
+                #expect(actualStarts == expectedStarts)
+                #expect(actualFirst == expectedFirst)
+            }
+        }
+    }
+}

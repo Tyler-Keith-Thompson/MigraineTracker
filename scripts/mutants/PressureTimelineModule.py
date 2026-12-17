@@ -14,6 +14,9 @@
 TESTS = ["PressureTimelineModuleTests"]
 
 T = "PressureTimeline.swift"
+M = "PressureMoments.swift"
+O = "PressureMoment.swift"
+S = "TimelineScrub.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -57,4 +60,50 @@ MUTANTS = [
     # The range.
     Mutant("rangefromhighest", T, "lowest ... highest", "highest ... highest"),
     Mutant("rangetolowest", T, "lowest ... highest", "lowest ... lowest"),
+    # The moments: their width and span.
+    Mutant("widthnarrowest", M, r"drawn.map(\.bucketWidth).max()", r"drawn.map(\.bucketWidth).min()"),
+    Mutant("widthfromempty", M, "timelines.filter { !$0.segments.isEmpty }", "timelines"),
+    Mutant("spannomigraines", M, "(times + self.migraines).min()", "times.min()"),
+    Mutant("spanlatestnomigraines", M, "(times + self.migraines).max()", "times.max()"),
+    Mutant("spanshort", M, "latest.bucketStart(width: width) + width", "latest.bucketStart(width: width)"),
+    # Which moment a date falls in.
+    Mutant("noclamplow", M, "min(max(date, span.start), span.end - width)", "min(date, span.end - width)"),
+    Mutant("noclamphigh", M, "min(max(date, span.start), span.end - width)", "max(date, span.start)"),
+    Mutant("clamptoend", M, "min(max(date, span.start), span.end - width)", "min(max(date, span.start), span.end)"),
+    Mutant("startrounded", M, "(timeIntervalSinceReferenceDate / width).rounded(.down) * width", "(timeIntervalSinceReferenceDate / width).rounded() * width"),
+    Mutant("holdsend", M, "start <= date && date < end", "start <= date && date <= end"),
+    Mutant("holdsnostart", M, "start <= date && date < end", "start < date && date < end"),
+    # The readings.
+    Mutant("earlierhour", M, "start - Self.threeHours", "start - 3_600"),
+    Mutant("changeanywidth", M, "width <= Self.threeHours ? series.mean(in: earlier) : nil", "series.mean(in: earlier)"),
+    Mutant("changestrict", M, "width <= Self.threeHours", "width < Self.threeHours"),
+    Mutant("changereversed", M, "now - $0", "$0 - now"),
+    Mutant("meanfirst", M, "inside.reduce(0, +) / Double(inside.count)", "inside[0]"),
+    Mutant("meansum", M, "inside.reduce(0, +) / Double(inside.count)", "inside.reduce(0, +)"),
+    Mutant("allmigraines", M, "migraines.filter(interval.holds)", "migraines"),
+    Mutant("unsortedmigraines", M, "migraines.sorted()", "migraines"),
+    # Gap edges.
+    Mutant("noedges", M, "edge && interval.holds(time)", "false"),
+    Mutant("edgeanywhere", M, "edge && interval.holds(time)", "edge"),
+    Mutant("lineopensedge", M, "(position == 0 && index > 0)", "(position == 0)"),
+    Mutant("lineclosesedge", M, "index < segments.count - 1", "true"),
+    Mutant("nostartedge", M, "(position == 0 && index > 0)", "false"),
+    # The haptic a moment calls for.
+    Mutant("migrainenoimpact", O, "migraines.isEmpty && !isGapEdge", "!isGapEdge"),
+    Mutant("edgenoimpact", O, "migraines.isEmpty && !isGapEdge", "migraines.isEmpty"),
+    # The scrub.
+    Mutant("pulseeverydrag", S, "start == selected", "false"),
+    Mutant("pulsenever", S, "start == selected", "true"),
+    Mutant("pulsenocount", S, "pulse.count + 1", "pulse.count"),
+    Mutant("pulseselection", S, "moment.feedback", "PressureMoment.Feedback.selection"),
+    Mutant("dragheld", S, ".scrubbing(start)", "Phase.held(start)"),
+    # The lift's, which follows dragheld's new text.
+    Mutant("liftclears", S, ".held(start)", "Phase.idle", nth=1),
+    Mutant("steppulses", S, "return TimelineScrub(phase: .held(moment.interval.start), pulse: pulse)",
+           "return TimelineScrub(phase: .held(moment.interval.start), pulse: Pulse(count: pulse.count + 1, feedback: moment.feedback))", mode="stmt"),
+    Mutant("clearresetspulse", S, "return TimelineScrub(phase: .idle, pulse: pulse)", "return TimelineScrub()", mode="stmt"),
+    Mutant("stepfromsecond", S, "span.start - width", "span.start"),
+    Mutant("stepbackfromlast", S, "span.end", "span.end - width"),
+    Mutant("stepzero", S, "steps != 0", "true"),
+    Mutant("stepreversed", S, "start + Double(steps) * width", "start - Double(steps) * width"),
 ]

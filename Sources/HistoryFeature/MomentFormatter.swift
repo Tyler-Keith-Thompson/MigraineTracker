@@ -1,0 +1,116 @@
+import BarometerService
+import Foundation
+import PressureTimelineModule
+import PressureUnits
+
+/// How the history screen writes and says a moment selected on its line charts, in the screen's
+/// locale, calendar and time zone and the person's unit.
+///
+/// The readout between the lines shows the words, and each line's VoiceOver value says them,
+/// so what a person reads and hears is the same.
+struct MomentFormatter {
+    /// The unit the pressures are written in.
+    let unit: PressureUnit
+    /// Whether the migraines are known; while they aren't, the words say so instead of "none".
+    let knowsMigraines: Bool
+    let locale: Locale
+    let calendar: Calendar
+    let timeZone: TimeZone
+
+    // A span rather than its start alone: a point stands for all of its bucket, which may be a
+    // minute or several days, and its length says how precise the readout is.
+    /// When `moment` starts and ends: "Dec 15, 2026, 3:00 – 4:00 PM", or the days alone for a
+    /// moment of a day or more: "Dec 13 – 14, 2026".
+    func time(of moment: PressureMoment, spoken: Bool = false) -> String {
+        let interval = moment.interval
+        let dates: Date.FormatStyle.DateStyle = spoken ? .long : .abbreviated
+        guard interval.duration < 86_400 else {
+            // The last day the moment covers rather than the day after it ends.
+            let lastDay = interval.end.addingTimeInterval(-1)
+            let style = Date.IntervalFormatStyle(date: dates, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
+            return (interval.start ..< max(interval.start, lastDay)).formatted(style)
+        }
+        let style = Date.IntervalFormatStyle(date: dates, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+        return (interval.start ..< interval.end).formatted(style)
+    }
+
+    /// A source's pressure in the moment with its unit, "1013 hPa", or "No reading".
+    func pressure(of reading: PressureMoment.Reading) -> String {
+        guard let pressure = reading.pressure?.formatted(pressureStyle) else {
+            return "No reading"
+        }
+        return "\(pressure.digits) \(pressure.symbol)"
+    }
+
+    /// A source's change over the three hours before the moment: "Change over 3 hours: +1.2 hPa",
+    /// or a dash when there aren't the readings to tell.
+    func change(of reading: PressureMoment.Reading) -> String {
+        guard let change = reading.threeHourChange?.formatted(changeStyle) else {
+            return "Change over 3 hours: —"
+        }
+        return "Change over 3 hours: \(change.digits) \(change.symbol)"
+    }
+
+    /// The migraines that started in the moment: "Migraine started at 3:12 PM", "2 migraines
+    /// started", "No migraine started", or that they can't be shown.
+    func migraines(of moment: PressureMoment) -> String {
+        guard knowsMigraines else {
+            return "Migraines can't be shown right now."
+        }
+        return switch moment.migraines.count {
+        case 0: "No migraine started"
+        case 1: "Migraine started at \(moment.migraines[0].formatted(timeOfDay))"
+        case let count: "\(count) migraines started"
+        }
+    }
+
+    /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
+    /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
+    /// pressure, no reading. No migraine started."
+    func spoken(_ moment: PressureMoment) -> String {
+        let readings = moment.readings.map { reading in
+            guard let pressure = reading.pressure?.formatted(pressureStyle) else {
+                return "\(reading.source.spokenName), no reading."
+            }
+            guard let change = reading.threeHourChange?.formatted(changeStyle) else {
+                return "\(reading.source.spokenName) \(pressure.spoken), not enough readings for a change over 3 hours."
+            }
+            return "\(reading.source.spokenName) \(pressure.spoken), change over 3 hours \(change.spoken)."
+        }
+        let migraines = migraines(of: moment)
+        let ending = migraines.hasSuffix(".") ? migraines : "\(migraines)."
+        return ([time(of: moment, spoken: true) + "."] + readings + [ending]).joined(separator: " ")
+    }
+
+    private var pressureStyle: PressureFormatStyle {
+        .pressure(in: unit).locale(locale)
+    }
+
+    private var changeStyle: PressureChangeFormatStyle {
+        .pressureChange(in: unit).locale(locale)
+    }
+
+    private var timeOfDay: Date.FormatStyle {
+        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+}
+
+extension PressureSource {
+    // The panels' names, written again here rather than shared, since each view's words are its own
+    // to change.
+    /// The source as the readout titles it: "Weather, sea level" or "Your phone's barometer".
+    var readoutTitle: String {
+        switch self {
+        case .weather: "Weather, sea level"
+        case .barometer: "Your phone's barometer"
+        }
+    }
+
+    /// The source as VoiceOver names it: "Weather sea-level pressure" or "Phone barometer pressure".
+    fileprivate var spokenName: String {
+        switch self {
+        case .weather: "Weather sea-level pressure"
+        case .barometer: "Phone barometer pressure"
+        }
+    }
+}

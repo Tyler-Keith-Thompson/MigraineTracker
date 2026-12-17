@@ -9,8 +9,10 @@ extension HistoryView {
     enum PressureState: Equatable {
         /// Nothing yet, while the history is read.
         case loading
-        /// The charts of a period's readings.
-        case loaded(PressureCharts)
+        // The selection rides with the charts it was made on, so new charts, of another period,
+        // come with none, and a selection can't outlive the charts it points into.
+        /// The charts of a period's readings, and the moment selected on their lines.
+        case loaded(PressureCharts, TimelineScrub)
         /// The history couldn't be read.
         case failed
     }
@@ -31,6 +33,17 @@ struct PressureCharts: Equatable {
     let weatherTimeline: PressureTimeline
     /// The phone barometer's pressure over time.
     let barometerTimeline: PressureTimeline
+
+    // The migraines are passed in rather than kept, since the list can lose one to a deletion while
+    // the charts stay.
+    /// The moments a person can select on both lines, holding those of `migraines` in the period.
+    ///
+    /// - Parameter migraines: When each migraine the person logged started, or nil while they
+    ///   aren't known.
+    /// - Returns: The moments of the weather's line and the barometer's, in that order.
+    func moments(migraines: [Date]?) -> PressureMoments {
+        PressureMoments(timelines: [weatherTimeline, barometerTimeline], migraines: migraines?.filter(interval.contains) ?? [])
+    }
 
     // Off the main actor: a month of the barometer's readings, one a minute while the app was open,
     // is too many to count between frames.
