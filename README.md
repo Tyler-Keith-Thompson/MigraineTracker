@@ -9,35 +9,68 @@ shows the history as a histogram and the pressure around them on a map.
 
 ## Running
 
-MigraineTracker is an iOS app in SwiftUI and requires Xcode with Swift 6.4 and an iOS 18 simulator.
+MigraineTracker is an iOS app in SwiftUI. It needs Xcode with Swift 6.4 and runs on iOS 26 or
+later.
 
 ```sh
 just run          # the app, in the simulator .bazelrc names
 just test         # lint, then every test, the view and snapshot tests in the simulator
 just smoke        # the XCUITest smoke test against the built app
 just generate     # an Xcode project in xcode/, for the debugger and previews
-just phone-provision   # once per new iPhone: Xcode registers it and makes the signing profile
-just phone-install     # a debug build on the connected iPhone, waiting for it to be unlocked
 ```
 
-The first time it opens, the app explains why it would like your location and asks only if you
-say yes. After that it opens on the sea-level air pressure for your area, in very large type, with
-the time it was read, and under it the pressure right where your iPhone is, by its barometer.
-Until the weather data arrives, the barometer's reading is the large figure. It shows inches of
-mercury unless you pick hectopascals in Settings, and the app
-remembers your pick. While it's open it reads the iPhone's barometer and keeps every reading in the
-history, with the rough area you were in if you allowed it. A large "I have a migraine" button at
-the bottom of the screen logs a migraine that starts now, and the screen says what time it was
-logged, with an Undo button for ten seconds in case you tapped by mistake. History charts how often
-the pressure stood at each level over the past day, week or month, or all of the history, in two
-separate histograms: the weather's sea-level pressure and your iPhone barometer's. Under them it
-lists every migraine you've logged, newest first, each with a Delete button.
+To put it on a family member's iPhone, turn on Developer Mode on that iPhone and connect it to the
+Mac once so the Mac is trusted. Then:
 
-The history also keeps the weather's hourly sea-level pressure for your area, from
-[Open-Meteo](https://open-meteo.com). The first time the app has your location it fetches the last
-90 days. After that it fills in missing hours when it opens, every 15 minutes while it's open, and
-in background refresh. The only things sent to Open-Meteo are your location rounded to about a
-kilometer (two decimal places) and the dates wanted, over TLS 1.3. Nothing else about you is sent.
+```sh
+just phone-provision   # once per iPhone: Xcode registers it and makes the signing profile
+just phone-install     # a debug build, installed and opened once the iPhone is unlocked
+just phone-install-release   # the same, optimized and without the debug drawer
+```
+
+## Screens
+
+- Location: the first time it opens, the app explains why it would like the iPhone's rough
+  location and asks only if the person says yes. It works without it, with the iPhone's barometer
+  alone.
+- Home: the sea-level air pressure for the person's area in very large type, with when it was
+  read and whether it is rising, steady or falling. Under it is the pressure right where the iPhone
+  is, from its barometer; until the weather data arrives, that is the large figure. A big "I have a
+  migraine" button logs a migraine that starts now, with Undo for ten seconds.
+- History: Day, Week, Month and All buttons over two sets of charts, one for the weather's
+  sea-level pressure and one for the iPhone's barometer: a histogram of how long the pressure stood
+  at each level, and a line of the pressure over time with each migraine marked. A button hides or
+  shows the marks. Under the charts, every migraine logged, newest first, each with a Delete
+  button.
+- Settings: inches of mercury, the default, or hectopascals.
+
+## Where the pressure comes from
+
+Two sources, kept apart:
+
+- The weather: hourly sea-level pressure for the person's area from
+  [Open-Meteo](https://open-meteo.com), which serves the national weather models (NOAA's in the US).
+  The first time the app knows the location it fetches the last 90 days, then fills in missing
+  hours when it opens, every 15 minutes while it's open, and in background refresh. This is what
+  follows weather fronts.
+- The iPhone's barometer: the pressure right where the iPhone is, which also moves with height
+  (stairs, hills, a lift). It records only while the app is open, at most one reading a minute.
+
+Barometer readings older than 90 days are kept as one summary an hour (average, lowest, highest).
+
+## Privacy
+
+The pressure history and the migraine log stay on the iPhone. Nothing is sent to us, there are no
+accounts, no analytics and no ads.
+
+- Every reading and every migraine is encrypted before it is stored (AES-256-GCM). The key lives in
+  the iPhone's Keychain, wrapped with a post-quantum hybrid key (X-Wing), and the files also have
+  the iPhone's own data protection.
+- The only thing that leaves the iPhone is the request for weather data: the location rounded to
+  about a kilometer (two decimal places) and the dates wanted, sent to Open-Meteo over TLS 1.3.
+  Nothing else about the person goes with it.
+- Location is used only while the app is in use, and only if the person allows it.
+- The app's logs never contain a pressure, a location or a migraine.
 
 ## Modules
 
