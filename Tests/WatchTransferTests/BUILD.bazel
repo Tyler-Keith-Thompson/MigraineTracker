@@ -21,6 +21,7 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/MigrainePrediction",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
@@ -75,6 +76,7 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/MigrainePrediction",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
@@ -129,6 +131,7 @@ swift_library(
     deps = [
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
+        "//Sources/MigrainePrediction",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",

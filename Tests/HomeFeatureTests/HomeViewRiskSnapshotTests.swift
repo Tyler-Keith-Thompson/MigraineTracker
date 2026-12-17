@@ -1,0 +1,173 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import BazelSnapshotTesting
+import Clocks
+import DependencyInjection
+import Foundation
+import HealthService
+import HistoryBackfill
+import LocationService
+import MigraineLog
+import MigrainePrediction
+import MigraineRiskService
+import Mockable
+import PressureHistory
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import ViewInspector
+@testable import HomeFeature
+
+// The migraine risk under the trend, in light and dark, at the smallest text size and the largest
+// accessibility one: on the whole screen, and on its own in each state. See HomeViewSnapshotTests.swift
+// for the traits each sets and why these need no serial executor.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HomeViewRiskSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewShowingAHighRiskTheGeneralRuleDecides(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_349_320)
+            let history = [
+                PressureReading(
+                    pressure: Measurement(value: 1_020.0, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-24 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 1_015.0, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-3 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(pressure: Measurement(value: 1_013.25, unit: .hectopascals), timestamp: now, source: .weather)
+            ]
+            let reading = PressureReading(pressure: Measurement(value: 101.325, unit: .kilopascals), timestamp: now, source: .barometer)
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.migraineLogClock.register { MockWallClock() }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce {
+                AsyncStream { continuation in
+                    continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 2)))
+                    continuation.finish()
+                }
+            }
+            given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            // The trend shows once the history is read, and the risk and its offer once the service and
+            // the permission answer, each apart from the readings.
+            let inspection = sut.inspection
+            try await wait(
+                until: (try? await inspection.inspect { view in
+                    _ = try view.find(text: "Falling")
+                    _ = try view.find(viewWithAccessibilityIdentifier: "notifyMe")
+                }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    // The risk on its own, at the width it has on an iPhone 13 and the height it needs, so the largest
+    // text size shows all of it rather than what fits above the fold.
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func theRiskInEachState(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+        let states: [String: MigraineRiskView] = [
+            "ruleWithOffer": MigraineRiskView(
+                label: MigraineRiskLabel(
+                    MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 2),
+                    in: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
+                offer: .shown
+            ) {},
+            "model": MigraineRiskView(
+                label: MigraineRiskLabel(
+                    MigraineRisk(level: .low, basis: .logisticRegression(probability: 0.2), migrainesLogged: 8),
+                    in: .hectopascals,
+                    locale: Locale(identifier: "en_US")
+                ),
+                offer: .none
+            ) {},
+            "noRecentWeather": MigraineRiskView(label: .noRecentWeather, offer: .none) {}
+        ]
+
+        for name in states.keys.sorted() {
+            let sut = try #require(states[name])
+                .frame(width: 358)
+                .padding(16)
+                .background(Color(uiColor: .systemBackground))
+                .environment(\.colorScheme, colorScheme)
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+
+            assertBazelSnapshot(
+                of: sut,
+                as: .image(
+                    perceptualPrecision: 0.98,
+                    layout: .sizeThatFits,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(name)-\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

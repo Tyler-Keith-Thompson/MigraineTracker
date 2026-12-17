@@ -8,6 +8,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -52,6 +53,10 @@ struct RootViewTests {
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -107,6 +112,10 @@ struct RootViewTests {
                 Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -157,6 +166,10 @@ struct RootViewTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

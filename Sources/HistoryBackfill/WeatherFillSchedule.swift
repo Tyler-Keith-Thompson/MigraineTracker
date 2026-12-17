@@ -11,25 +11,30 @@ import PressureHistory
 /// compaction after it, once each time the app comes to the front and in each background refresh.
 @Mockable
 public protocol WeatherFillSchedule: Sendable {
-    /// Has the system run the fill in each background refresh for `identifier`, and asks for the
-    /// first.
+    /// Has the system run the fill in each background refresh for `identifier`, then the work
+    /// `afterFill` makes, and asks for the first.
     ///
-    /// Each refresh asks for the next before it fills, no sooner than an hour on, then compacts the
-    /// history (``/PressureHistory/PressureHistoryStore/compact(now:)``), and tells the system
-    /// whether the fill succeeded. When its time runs out the fill or the compaction is cancelled,
-    /// the system is told the refresh failed, the history keeps what it held, and the next refresh
-    /// asks for the same hours again.
+    /// Each refresh asks for the next before it fills, no sooner than an hour on, then runs a new
+    /// unit of `afterFill`'s work and waits for it, then compacts the history
+    /// (``/PressureHistory/PressureHistoryStore/compact(now:)``), and only then tells the system
+    /// whether the fill succeeded. When its time runs out the fill, the work after it or the
+    /// compaction is cancelled, the system is told the refresh failed, the history keeps what it
+    /// held, and the next refresh asks for the same hours again. The work after the fill runs
+    /// whatever the fill did; its failure is logged and doesn't fail the refresh.
     ///
     /// Call it once, before the app finishes launching, as the system requires.
     ///
-    /// - Parameter identifier: An identifier the app's Info.plist lists under
-    ///   `BGTaskSchedulerPermittedIdentifiers`.
-    func registerBackgroundFill(identifier: String)
+    /// - Parameters:
+    ///   - identifier: An identifier the app's Info.plist lists under
+    ///     `BGTaskSchedulerPermittedIdentifiers`.
+    ///   - afterFill: Makes the work each refresh does with what its fill stored before the system
+    ///     may suspend the app, such as notifying the person; called once a refresh.
+    func registerBackgroundFill(identifier: String, afterFill: @escaping @Sendable () -> any AsynchronousUnitOfWork<Void>)
 
     /// Asks the system for a background refresh for `identifier`, no sooner than an hour from now,
     /// in place of any asked for before; for when the app goes to the background.
     ///
-    /// - Parameter identifier: The identifier given to ``registerBackgroundFill(identifier:)``.
+    /// - Parameter identifier: The identifier given to ``registerBackgroundFill(identifier:afterFill:)``.
     func scheduleBackgroundFill(identifier: String)
 
     /// Fills at once, then again every fifteen minutes, until the task is cancelled; for while the
@@ -60,7 +65,7 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
     /// The least time between background refreshes: one weather reading lands each hour.
     static let backgroundInterval = Duration.seconds(60 * 60)
 
-    func registerBackgroundFill(identifier: String) {
+    func registerBackgroundFill(identifier: String, afterFill: @escaping @Sendable () -> any AsynchronousUnitOfWork<Void>) {
         let weatherFill = weatherFill
         let scheduler = scheduler
         let historyStore = historyStore
@@ -72,12 +77,17 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
             let fill = Task {
                 // The time it runs, which is when the system chose to start it.
                 let result = try? await weatherFill.fill(until: Date()).execute()
+                // Awaited before the system is told the refresh is done, which may suspend the app
+                // before the work's notification goes out; ahead of the compaction, which can wait.
+                if !Task.isCancelled {
+                    await Self.run(afterFill)
+                }
                 // After the fill, so the weather's hours come first when time is short.
                 if !Task.isCancelled {
                     await Self.compact(historyStore)
                 }
-                // The fill's result, unless the time ran out, during the fill or the compaction
-                // after it: a refresh cut short didn't finish what it was for.
+                // The fill's result, unless the time ran out, during the fill or what came after
+                // it: a refresh cut short didn't finish what it was for.
                 task.setTaskCompleted(success: result != nil && !Task.isCancelled)
             }
             task.setExpirationHandler { fill.cancel() }
@@ -125,6 +135,20 @@ struct _WeatherFillSchedule: WeatherFillSchedule {
             } catch {
                 return
             }
+        }
+    }
+
+    // The work is the caller's, so its failure is logged and the refresh goes on: the fill it follows
+    // did what the refresh was for.
+    /// Runs a new unit of `afterFill`'s work, logging a failure.
+    private static func run(_ afterFill: @Sendable () -> any AsynchronousUnitOfWork<Void>) async {
+        do {
+            try await afterFill().execute()
+        } catch is CancellationError {
+            logger.debug("The work after a background fill was cancelled")
+        } catch {
+            // An error of unknown shape could carry a value.
+            logger.error("The work after a background fill failed: \(String(describing: error), privacy: .private)")
         }
     }
 

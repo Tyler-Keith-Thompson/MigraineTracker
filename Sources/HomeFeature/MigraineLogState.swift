@@ -26,6 +26,14 @@ enum MigraineLogState: Hashable {
     /// The entry couldn't be saved; the screen says so, and the button is on to try again.
     case failed
 
+    /// Whether this state follows a tap that changed the log: a migraine logged, or one removed.
+    var changesTheLog: Bool {
+        switch self {
+        case .logged, .removed: true
+        case .ready, .saving, .kept, .removing, .notRemoved, .failed: false
+        }
+    }
+
     /// Whether an entry is being saved or removed, which turns the buttons off.
     var isBusy: Bool {
         switch self {

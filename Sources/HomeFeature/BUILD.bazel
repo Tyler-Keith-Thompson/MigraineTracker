@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with the first barometer reading of each minute recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs a migraine, with an Undo button for a few seconds after.
+# The home screen: the weather source's sea-level pressure now, in large type and the person's preferred unit, with the phone barometer's under it (the barometer's alone until the weather's arrives), whether it is rising, steady or falling, with the first barometer reading of each minute recorded into the history, with roughly where it was taken, while it shows, the migraine risk for the next 24 hours in large type, saying when the general rule decides, with an offer to notify the person when it turns high, and the one large button that logs a migraine, with an Undo button for a few seconds after.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -14,6 +14,8 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
+        "//Sources/MigrainePrediction",
+        "//Sources/MigraineRiskService",
         "//Sources/HealthService",
         "//Sources/LocationService",
         "//Sources/PressureUnits",

@@ -3,6 +3,7 @@ import BarometerService
 import DependencyInjection
 import Foundation
 import MigraineLog
+import MigrainePrediction
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -51,7 +52,7 @@ struct PressureReportSenderTests {
             ).applicationContext
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.value(expected)).called(.once)
             verify(session).updateApplicationContext(.any).called(.once)
@@ -96,7 +97,7 @@ struct PressureReportSenderTests {
             ]
 
             let sut = Container.pressureReportSender()
-            let running = Task { await sut.run(after: stored) }
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
             var reports = sent.makeAsyncIterator()
             let actualFirst = await reports.next()
             try await Container.pressureHistoryStore().append([second]).execute()
@@ -133,7 +134,7 @@ struct PressureReportSenderTests {
             fills.send(completion: .finished)
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.any).called(.once)
         }
@@ -163,7 +164,7 @@ struct PressureReportSenderTests {
             let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.any).called(.exactly(2))
             verify(session).updateApplicationContext(.value(expected)).called(.once)
@@ -192,7 +193,7 @@ struct PressureReportSenderTests {
             fills.send(completion: .finished)
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.any).called(.never)
         }
@@ -219,7 +220,7 @@ struct PressureReportSenderTests {
             let expected = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(history).readings(in: .value(expected)).called(.once)
         }
@@ -252,7 +253,7 @@ struct PressureReportSenderTests {
             fills.send(completion: .finished)
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.any).called(.never)
         }
@@ -291,7 +292,7 @@ struct PressureReportSenderTests {
             ).applicationContext
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.value(expected)).called(.once)
         }
@@ -323,7 +324,7 @@ struct PressureReportSenderTests {
             fills.send(completion: .finished)
 
             let sut = Container.pressureReportSender()
-            await sut.run(after: stored)
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
 
             verify(session).updateApplicationContext(.any).called(.exactly(2))
         }
@@ -360,7 +361,7 @@ struct PressureReportSenderTests {
             ]
 
             let sut = Container.pressureReportSender()
-            let running = Task { await sut.run(after: stored) }
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
             var reports = sent.makeAsyncIterator()
             let actualFirst = await reports.next()
             Container.pressureUnitPreference().setUnit(.hectopascals)
@@ -398,7 +399,7 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
 
             let sut = Container.pressureReportSender()
-            let running = Task { await sut.run(after: stored) }
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
             var readsMade = read.makeAsyncIterator()
             _ = await readsMade.next()
             pick.yield(.hectopascals)
@@ -407,6 +408,163 @@ struct PressureReportSenderTests {
             await running.value
 
             verify(history).readings(in: .any).called(.exactly(2))
+        }
+    }
+
+    // The report goes out at once with no risk, then with each risk's level as it is worked out, and
+    // with none again when there's none to tell; a fill after a risk keeps its level.
+    @Test func eachRiskWorkedOutSendsTheReportWithItsLevel() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let first = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            let second = PressureReading(
+                pressure: Measurement(value: 1_016, unit: .hectopascals),
+                timestamp: hour.addingTimeInterval(3_600),
+                source: .weather
+            )
+            try await Container.pressureHistoryStore().append([first]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let (risks, risk) = AsyncStream<RiskAssessment>.makeStream()
+            let expected = [
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high).applicationContext,
+                PressureReport(pressure: second.pressure, timestamp: second.timestamp, threeHourChange: nil, unit: .hectopascals, risk: .high)
+                    .applicationContext,
+                PressureReport(pressure: second.pressure, timestamp: second.timestamp, threeHourChange: nil, unit: .hectopascals).applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: risks) }
+            var reports = sent.makeAsyncIterator()
+            var actual = [await reports.next()]
+            risk.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 1)))
+            actual.append(await reports.next())
+            try await Container.pressureHistoryStore().append([second]).execute()
+            fills.send([second])
+            actual.append(await reports.next())
+            risk.yield(.noRecentWeather)
+            actual.append(await reports.next())
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect(actual == expected)
+        }
+    }
+
+    // A risk that couldn't be worked out says nothing new: no report goes out for it, so the watch
+    // keeps the high level, and the next report is the moderate risk after it. The risks come in one
+    // stream, so they are taken in order.
+    @Test func aRiskThatCouldNotBeWorkedOutLeavesTheLastLevel() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let (risks, risk) = AsyncStream<RiskAssessment>.makeStream()
+            let expected = [
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
+                    .applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .moderate)
+                    .applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: risks) }
+            var reports = sent.makeAsyncIterator()
+            var actual = [await reports.next()]
+            risk.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 1)))
+            actual.append(await reports.next())
+            risk.yield(.unavailable)
+            risk.yield(.risk(MigraineRisk(level: .moderate, basis: .logisticRegression(probability: 0.6), migrainesLogged: 6)))
+            actual.append(await reports.next())
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect(actual == expected)
+        }
+    }
+
+    // Each risk reads the history once; the fourth read shows the run has taken every risk, and the
+    // fills end after it.
+    @Test func aRiskOfTheLevelSentAlreadySendsNothingMore() async {
+        await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            let (read, reads) = AsyncStream<Void>.makeStream()
+            let history = MockPressureHistoryStore()
+            given(history).readings(in: .any).willProduce { _ in
+                DeferredTask {
+                    reads.yield()
+                    return [reading]
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.pressureHistoryStore.register { history }
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let (risks, risk) = AsyncStream<RiskAssessment>.makeStream()
+            let low = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0))
+            risk.yield(low)
+            risk.yield(low)
+            risk.yield(.risk(MigraineRisk(level: .low, basis: .logisticRegression(probability: 0.25), migrainesLogged: 6)))
+            risk.finish()
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .low)
+                .applicationContext
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: risks) }
+            var readsMade = read.makeAsyncIterator()
+            for _ in 0 ..< 4 {
+                _ = await readsMade.next()
+            }
+            fills.send(completion: .finished)
+            await running.value
+
+            verify(session).updateApplicationContext(.value(expected)).called(.once)
+            verify(session).updateApplicationContext(.any).called(.exactly(2))
         }
     }
 }

@@ -21,6 +21,11 @@ swift_library(
         # What the Apple Watch sends, and the pressure report sent to it, started in
         # MigraineTrackerApp.swift.
         "//Sources/WatchTransfer",
+        # The migraine model's sealed file store, registered in MigraineTrackerApp.swift, and the risk
+        # service started there.
+        "//Sources/MigraineRiskService",
+        # The risk's work, which each background refresh runs after its fill (MigraineTrackerApp.swift).
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.

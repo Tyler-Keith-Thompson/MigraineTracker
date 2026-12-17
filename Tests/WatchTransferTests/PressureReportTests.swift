@@ -1,5 +1,6 @@
 import BarometerService
 import Foundation
+import MigrainePrediction
 import PressureTrend
 import PressureUnits
 import Testing
@@ -236,5 +237,77 @@ struct PressureReportTests {
         let actual = PressureReport(readings: readings, unit: .hectopascals)
 
         #expect(actual == nil)
+    }
+
+    @Test func aReportWithARiskCarriesItsLevelByName() {
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: nil,
+            unit: .hectopascals,
+            risk: .moderate
+        )
+        let expected: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8),
+            "risk": Data("moderate".utf8)
+        ]
+
+        let actual = report.applicationContext
+
+        #expect(actual == expected)
+    }
+
+    @Test func aContextWithARiskReadsBackWithIt() throws {
+        let context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8),
+            "risk": Data("high".utf8)
+        ]
+        let expected = RiskLevel.high
+
+        let actual = try PressureReport(applicationContext: context).risk
+
+        #expect(actual == expected)
+    }
+
+    // An iPhone app from before the risk sends no risk; one from later may send a level this version
+    // doesn't know. Neither is an error.
+    @Test(arguments: [Data("extreme".utf8), Data([0xFF]), nil])
+    func aContextWithNoRiskOrOneThisVersionDoesNotKnowReadsAsNoRisk(risk: Data?) throws {
+        var context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+        context["risk"] = risk
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: nil,
+            unit: .hectopascals
+        )
+
+        let actual = try PressureReport(applicationContext: context)
+
+        #expect(actual == expected)
+        #expect(actual.risk == nil)
+    }
+
+    @Test func aReportOfReadingsCarriesTheRiskGiven() {
+        let readings = [
+            PressureReading(
+                pressure: Measurement(value: 1_012, unit: .hectopascals),
+                timestamp: Date(timeIntervalSinceReferenceDate: 3_600),
+                source: .weather
+            )
+        ]
+        let expected = RiskLevel.low
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals, risk: .low)?.risk
+
+        #expect(actual == expected)
     }
 }

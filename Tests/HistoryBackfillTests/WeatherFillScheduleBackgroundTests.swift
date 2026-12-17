@@ -23,7 +23,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 
-            sut.registerBackgroundFill(identifier: identifier)
+            sut.registerBackgroundFill(identifier: identifier) { DeferredTask {}.eraseToAnyUnitOfWork() }
 
             verify(scheduler).register(.value(identifier), handler: .any).called(.once)
             verify(scheduler).submit(.value(identifier), after: .value(.seconds(3_600))).called(.once)
@@ -41,7 +41,7 @@ struct WeatherFillScheduleBackgroundTests {
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
 
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
 
             verify(scheduler).submit(.any, after: .any).called(.never)
         }
@@ -69,7 +69,7 @@ struct WeatherFillScheduleBackgroundTests {
             given(task).setExpirationHandler(.any).willReturn()
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: identifier)
+            sut.registerBackgroundFill(identifier: identifier) { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
 
             refresh(task)
@@ -78,6 +78,84 @@ struct WeatherFillScheduleBackgroundTests {
             #expect(actual)
             verify(weatherFill).fill(until: .any).called(.once)
             verify(scheduler).submit(.value(identifier), after: .value(.seconds(3_600))).called(2)
+        }
+    }
+
+    // The work after the fill waits on a gate the test opens: until then the system isn't told the
+    // refresh is done, so the app isn't suspended before the work's notification goes out.
+    @Test func aBackgroundRefreshTellsTheSystemItIsDoneOnlyOnceTheWorkAfterItsFillIsDone() async throws {
+        try await withTestContainer {
+            let registered = SingleValueSubject<@Sendable (any BackgroundRefreshTask) -> Void>()
+            let started = SingleValueSubject<Void>()
+            let release = SingleValueSubject<Void>()
+            let completed = SingleValueSubject<Bool>()
+            let scheduler = MockBackgroundTaskScheduler()
+            given(scheduler).register(.any, handler: .any).willProduce { _, handler in
+                try? registered.send(handler)
+                return true
+            }
+            given(scheduler).submit(.any, after: .any).willReturn()
+            Container.backgroundTaskScheduler.register { scheduler }
+            let weatherFill = MockWeatherFill()
+            given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.filled(hours: 3) }.eraseToAnyUnitOfWork() }
+            Container.weatherFill.register { weatherFill }
+            Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
+            Container.weatherFillSchedule.useProduction()
+            let task = MockBackgroundRefreshTask()
+            given(task).setExpirationHandler(.any).willReturn()
+            given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
+            let sut = Container.weatherFillSchedule()
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") {
+                DeferredTask {
+                    try? started.send()
+                    try await release.execute()
+                }
+                .eraseToAnyUnitOfWork()
+            }
+            let refresh = try await registered.execute()
+
+            refresh(task)
+            try await started.execute()
+            verify(weatherFill).fill(until: .any).called(.once)
+            verify(task).setTaskCompleted(success: .any).called(.never)
+            try release.send()
+
+            let actual = try await completed.execute()
+            #expect(actual)
+        }
+    }
+
+    @Test func workAfterTheFillThatFailsLeavesTheRefreshSucceeded() async throws {
+        try await withTestContainer {
+            let registered = SingleValueSubject<@Sendable (any BackgroundRefreshTask) -> Void>()
+            let completed = SingleValueSubject<Bool>()
+            let scheduler = MockBackgroundTaskScheduler()
+            given(scheduler).register(.any, handler: .any).willProduce { _, handler in
+                try? registered.send(handler)
+                return true
+            }
+            given(scheduler).submit(.any, after: .any).willReturn()
+            Container.backgroundTaskScheduler.register { scheduler }
+            let weatherFill = MockWeatherFill()
+            given(weatherFill).fill(until: .any).willProduce { _ in DeferredTask { WeatherFillResult.filled(hours: 3) }.eraseToAnyUnitOfWork() }
+            Container.weatherFill.register { weatherFill }
+            Container.historyBackfillClock.register { AnyClock(ImmediateClock()) }
+            Container.pressureHistoryStore.useProduction()
+            Container.weatherFillSchedule.useProduction()
+            let task = MockBackgroundRefreshTask()
+            given(task).setExpirationHandler(.any).willReturn()
+            given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
+            let sut = Container.weatherFillSchedule()
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") {
+                DeferredTask { throw CocoaError(.fileReadUnknown) }.eraseToAnyUnitOfWork()
+            }
+            let refresh = try await registered.execute()
+
+            refresh(task)
+
+            let actual = try await completed.execute()
+            #expect(actual)
         }
     }
 
@@ -104,7 +182,7 @@ struct WeatherFillScheduleBackgroundTests {
             given(task).setExpirationHandler(.any).willReturn()
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
 
             refresh(task)
@@ -114,7 +192,8 @@ struct WeatherFillScheduleBackgroundTests {
         }
     }
 
-    // The fill waits on a gate nothing opens; only the expiration ends it.
+    // The fill waits on a gate nothing opens; only the expiration ends it, and the work after it
+    // doesn't run once the time is up.
     @Test func whenARefreshsTimeRunsOutTheFillIsCancelledAndTheSystemToldItDidNotSucceed() async throws {
         try await withTestContainer {
             let registered = SingleValueSubject<@Sendable (any BackgroundRefreshTask) -> Void>()
@@ -122,6 +201,7 @@ struct WeatherFillScheduleBackgroundTests {
             let started = SingleValueSubject<Void>()
             let neverAnswered = SingleValueSubject<WeatherFillResult>()
             let completed = SingleValueSubject<Bool>()
+            let ranAfterFill = SingleValueSubject<Void>()
             let scheduler = MockBackgroundTaskScheduler()
             given(scheduler).register(.any, handler: .any).willProduce { _, handler in
                 try? registered.send(handler)
@@ -145,7 +225,9 @@ struct WeatherFillScheduleBackgroundTests {
             given(task).setExpirationHandler(.any).willProduce { handler in try? expiring.send(handler) }
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") {
+                DeferredTask { try? ranAfterFill.send() }.eraseToAnyUnitOfWork()
+            }
             let refresh = try await registered.execute()
             refresh(task)
             let expire = try await expiring.execute()
@@ -155,6 +237,7 @@ struct WeatherFillScheduleBackgroundTests {
 
             let actual = try await completed.execute()
             #expect(!actual)
+            #expect(!ranAfterFill.isCompleted)
             verify(task).setTaskCompleted(success: .any).called(.once)
         }
     }

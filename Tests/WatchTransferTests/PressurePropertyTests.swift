@@ -9,6 +9,7 @@ import Afluent
 import BarometerService
 import DependencyInjection
 import Foundation
+import MigrainePrediction
 import Generators
 import MigraineTrackerTestSupport
 import Mockable
@@ -68,7 +69,8 @@ struct PressurePropertyTests {
                 pressure: Measurement(value: number(), unit: .hectopascals),
                 timestamp: Date(timeIntervalSinceReferenceDate: number()),
                 threeHourChange: generator.bernoulli(0.5) ? Measurement(value: number(), unit: .hectopascals) : nil,
-                unit: generator.bernoulli(0.5) ? .hectopascals : .inchesOfMercury
+                unit: generator.bernoulli(0.5) ? .hectopascals : .inchesOfMercury,
+                risk: generator.element(in: [RiskLevel?.none, .low, .moderate, .high]) ?? nil
             )
 
             let actual = try? PressureReport(applicationContext: expected.applicationContext)

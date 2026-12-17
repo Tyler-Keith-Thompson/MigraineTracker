@@ -4,9 +4,11 @@ import DebugDrawerConsolePlugin
 import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
+import Afluent
 import Foundation
 import HistoryBackfill
 import MigraineLog
+import MigraineRiskService
 import PressureHistory
 import RootFeature
 import SwiftUI
@@ -43,6 +45,12 @@ struct MigraineTrackerApp: App {
             Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
         }
 
+        // The migraine model fitted to the person's history, beside the log, sealed under the same
+        // data key: it is health data too.
+        Container.migraineModelStore.register {
+            Container.migraineModelFileStore(.applicationSupportDirectory.appending(path: "MigraineRisk.model"))
+        }
+
         // The identifiers of the migraines received from the watch, so one deleted in History doesn't
         // come back when the watch sends it again; beside the log, protected as it is.
         Container.receivedMigraineIDs.register {
@@ -59,18 +67,31 @@ struct MigraineTrackerApp: App {
         let watchInbox = Container.watchInbox()
         Task { await watchInbox.run() }
 
-        // The weather's newest sea-level pressure and its trend, sent to the watch now, after each fill
-        // and each time the person picks a unit. It runs apart from the background refresh task, so
-        // the report after a background fill leaves only if the app is still running once the fill
-        // has stored; otherwise it leaves the next time the app runs. Subscribed here, before the
-        // sender reads the history, so a fill that lands meanwhile isn't missed.
+        // The weather's newest sea-level pressure, its trend and the migraine risk, sent to the watch
+        // now, after each fill, each time the person picks a unit and each time the risk is worked
+        // out. It runs apart from the background refresh task, so the report after a background fill
+        // leaves only if the app is still running once the fill has stored; otherwise it leaves the
+        // next time the app runs. Subscribed here, before the sender reads the history, so a fill
+        // that lands meanwhile isn't missed.
+        //
+        // The migraine risk works itself out again at once and after each fill, notifying the person
+        // when it turns high, and the report carries each risk's level. Both subscribe here, before
+        // either reads the history, for the same reason.
+        let riskService = Container.migraineRiskService()
         let reportSender = Container.pressureReportSender()
+        let fillsForRisk = Container.storedWeatherReadings().subscription()
         let storedReadings = Container.storedWeatherReadings().subscription()
-        Task { await reportSender.run(after: storedReadings) }
+        let risks = riskService.risks()
+        Task { await riskService.run(after: fillsForRisk) }
+        Task { await reportSender.run(after: storedReadings, risks: risks) }
 
         // The system calls a background task's handler only when it was registered before the app
-        // finished launching.
-        weatherFillSchedule.registerBackgroundFill(identifier: Self.weatherFillTask)
+        // finished launching. Each background refresh works the risk out after its fill and waits
+        // for it, so a notification of a high risk goes out before the system suspends the app,
+        // rather than at the next launch.
+        weatherFillSchedule.registerBackgroundFill(identifier: Self.weatherFillTask) {
+            riskService.assessment().eraseToAnyUnitOfWork().map { _ in }
+        }
 
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API
         // compiles to no-ops there.

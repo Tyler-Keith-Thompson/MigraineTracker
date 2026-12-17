@@ -9,6 +9,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -54,6 +55,10 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -116,6 +121,10 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

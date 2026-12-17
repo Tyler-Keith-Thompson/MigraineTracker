@@ -54,4 +54,14 @@ struct MigraineLogStateTests {
         #expect(!actualExchanged)
         #expect(sut == expectedState)
     }
+
+    @Test func onlyALoggedOrRemovedMigraineChangesTheLog() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let expected = [false, false, true, false, false, true, false, false]
+
+        let actual = states.map(\.changesTheLog)
+
+        #expect(actual == expected)
+    }
 }

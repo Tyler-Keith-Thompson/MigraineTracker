@@ -200,8 +200,8 @@ MUTANTS = [
            "let batch = try PressureReadingBatch(userInfo: userInfo)\n                Task { await readings.receive(batch) }", mode="stmt"),
 
     # The iPhone's sending of the report.
-    Mutant("sendernotfirst", O, "sent = await sendIfNew(after: sent)", "", mode="stmt", nth=0),
-    Mutant("sendernotafterfill", O, "sent = await sendIfNew(after: sent)", "", mode="stmt", nth=1),
+    Mutant("sendernotfirst", O, "sent = await sendIfNew(after: sent, risk: risk)", "", mode="stmt", nth=0),
+    Mutant("sendernotafterfill", O, "sent = await sendIfNew(after: sent, risk: risk)", "", mode="stmt", nth=1),
     Mutant("senderresendssame", O, "report != sent", "true"),
     Mutant("sendernotremembering", O, "return report", "return sent", mode="stmt"),
     Mutant("sendershortspan", O, "25 * 60 * 60", "24 * 60 * 60"),
@@ -214,4 +214,17 @@ MUTANTS = [
     Mutant("reportsneverend", Q, "newest.send(completion: .finished)", "", mode="stmt"),
     Mutant("reportsnil", Q, "return report", "", mode="stmt"),
     Mutant("reportreceivernotcached", Q, ".cached", "Scope.unique as Scope"),
+    # The migraine risk the report carries.
+    Mutant("risknotinit", T, "self.risk = risk", "self.risk = nil", mode="stmt"),
+    Mutant(
+        "risknotread", T,
+        "context[Key.risk].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(RiskLevel.init(rawValue:))",
+        "RiskLevel?.none",
+    ),
+    Mutant("risknotwritten", T, "context[Key.risk] = risk.map { Data($0.rawValue.utf8) }", "", mode="stmt"),
+    Mutant("riskkey", T, "\"risk\"", "\"level\""),
+    Mutant("risknotkept", O, "risk = level", "_ = level", mode="stmt"),
+    Mutant("unavailableclears", O, "guard assessment != .unavailable else { return nil }", "", mode="stmt"),
+    Mutant("riskssentwithout", O, "sent = await sendIfNew(after: sent, risk: risk)", "sent = await sendIfNew(after: sent, risk: nil)", mode="stmt", nth=1),
 ]
+

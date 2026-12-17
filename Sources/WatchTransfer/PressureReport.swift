@@ -1,5 +1,6 @@
 import BarometerService
 import Foundation
+import MigrainePrediction
 import PressureTrend
 import PressureUnits
 
@@ -8,9 +9,12 @@ import PressureUnits
 // version doesn't know, from a later iPhone app, reads as no pick, as the iPhone's own preference
 // does, and keys it doesn't know are ignored. The three-hour change travels rather than the trend, so
 // the watch words the change in the person's unit and the trend can't disagree with it; the
-// twenty-four-hour change stays on the iPhone, as the watch has no room for it.
+// twenty-four-hour change stays on the iPhone, as the watch has no room for it. The migraine risk
+// travels by its level's name, and a report without one, from an iPhone app before the risk, or a
+// name this version doesn't know, reads as no risk.
 /// What the iPhone tells the watch to show of the weather: its newest sea-level pressure, when that
-/// was, the change over the three hours before it, and the unit the person shows pressure in.
+/// was, the change over the three hours before it, the unit the person shows pressure in, and the
+/// migraine risk for the next 24 hours.
 public struct PressureReport: Sendable, Hashable {
     /// The weather source's newest sea-level pressure, in hectopascals.
     public let pressure: Measurement<UnitPressure>
@@ -21,6 +25,8 @@ public struct PressureReport: Sendable, Hashable {
     public let threeHourChange: Measurement<UnitPressure>?
     /// The unit the person picked on the iPhone.
     public let unit: PressureUnit
+    /// The migraine risk for the next 24 hours, or `nil` when the iPhone has none to tell.
+    public let risk: RiskLevel?
 
     /// Whether the pressure is rising, steady or falling, from ``threeHourChange``.
     public var trend: PressureTendency.Trend {
@@ -28,7 +34,7 @@ public struct PressureReport: Sendable, Hashable {
     }
 
     /// A report of `pressure` at `timestamp`, changed by `threeHourChange` over the three hours
-    /// before, for a person who shows pressure in `unit`.
+    /// before, for a person who shows pressure in `unit`, with a migraine risk of `risk`.
     ///
     /// - Parameters:
     ///   - pressure: The sea-level pressure, in any unit of pressure.
@@ -36,16 +42,19 @@ public struct PressureReport: Sendable, Hashable {
     ///   - threeHourChange: The change over the three hours before, in any unit of pressure, or `nil`
     ///     when it isn't known.
     ///   - unit: The unit the person shows pressure in.
+    ///   - risk: The migraine risk for the next 24 hours; none unless given.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
         threeHourChange: Measurement<UnitPressure>?,
-        unit: PressureUnit
+        unit: PressureUnit,
+        risk: RiskLevel? = nil
     ) {
         self.pressure = pressure.converted(to: .hectopascals)
         self.timestamp = timestamp
         self.threeHourChange = threeHourChange?.converted(to: .hectopascals)
         self.unit = unit
+        self.risk = risk
     }
 
     // Of several readings at the newest moment, the lowest, as the history keeps when it thins them
@@ -56,8 +65,9 @@ public struct PressureReport: Sendable, Hashable {
     /// - Parameters:
     ///   - readings: Readings of any source, in any order; only the weather source's count.
     ///   - unit: The unit the person shows pressure in.
+    ///   - risk: The migraine risk for the next 24 hours; none unless given.
     /// - Complexity: O(*n* log *n*) for *n* readings.
-    public init?(readings: some Sequence<PressureReading>, unit: PressureUnit) {
+    public init?(readings: some Sequence<PressureReading>, unit: PressureUnit, risk: RiskLevel? = nil) {
         let weather = readings.filter { $0.source == .weather }
         guard let newest = weather.min(by: { ($1.timestamp, $0.pressure) < ($0.timestamp, $1.pressure) }) else {
             return nil
@@ -66,14 +76,15 @@ public struct PressureReport: Sendable, Hashable {
             pressure: newest.pressure,
             timestamp: newest.timestamp,
             threeHourChange: PressureTendency(readings: weather, at: newest.timestamp).threeHourChange,
-            unit: unit
+            unit: unit,
+            risk: risk
         )
     }
 
     /// The report `context` holds, as ``applicationContext`` wrote it.
     ///
-    /// A unit this version doesn't know, or none, reads as inches of mercury, and keys it doesn't
-    /// know are ignored.
+    /// A unit this version doesn't know, or none, reads as inches of mercury, a risk this version
+    /// doesn't know, or none, as no risk, and keys it doesn't know are ignored.
     ///
     /// - Parameter context: The context a watch session received.
     /// - Throws: ``MalformedUserInfo`` when `context` lacks the pressure or the time, or holds a
@@ -93,12 +104,13 @@ public struct PressureReport: Sendable, Hashable {
             pressure: Measurement(value: hectopascals, unit: .hectopascals),
             timestamp: Date(timeIntervalSinceReferenceDate: seconds),
             threeHourChange: change,
-            unit: context[Key.unit].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(PressureUnit.init(rawValue:)) ?? .inchesOfMercury
+            unit: context[Key.unit].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(PressureUnit.init(rawValue:)) ?? .inchesOfMercury,
+            risk: context[Key.risk].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(RiskLevel.init(rawValue:))
         )
     }
 
     /// The context that carries this report to the watch: the pressure, the time, the unit, and the
-    /// change when it is known.
+    /// change and the risk when they are known.
     public var applicationContext: [String: Data] {
         var context = [
             Key.pressure: pressure.value.bigEndianBytes,
@@ -106,6 +118,7 @@ public struct PressureReport: Sendable, Hashable {
             Key.unit: Data(unit.rawValue.utf8)
         ]
         context[Key.threeHourChange] = threeHourChange?.value.bigEndianBytes
+        context[Key.risk] = risk.map { Data($0.rawValue.utf8) }
         return context
     }
 
@@ -115,5 +128,6 @@ public struct PressureReport: Sendable, Hashable {
         static let time = "time"
         static let threeHourChange = "threeHourChange"
         static let unit = "unit"
+        static let risk = "risk"
     }
 }

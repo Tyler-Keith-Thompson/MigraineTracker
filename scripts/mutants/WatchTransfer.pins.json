@@ -641,7 +641,6 @@
   },
   "inboxnotwaiting": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
       "WatchInboxTests/deliveriesAreHandedOnInTheOrderTheyArrived()",
       "WatchInboxTests/eachDeliveryWaitsUntilTheOneBeforeItIsKept()"
     ]
@@ -724,6 +723,51 @@
   "reportreceivernotcached": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportReceiverTests/theReceiverTheAppRunsIsTheOneTheScreenReads()"
+    ]
+  },
+  "risknotinit": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
+      "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()",
+      "PressureReportTests/aContextWithARiskReadsBackWithIt()",
+      "PressureReportTests/aReportOfReadingsCarriesTheRiskGiven()",
+      "PressureReportTests/aReportWithARiskCarriesItsLevelByName()"
+    ]
+  },
+  "risknotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressureReportTests/aContextWithARiskReadsBackWithIt()"
+    ]
+  },
+  "risknotwritten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
+      "PressureReportTests/aReportWithARiskCarriesItsLevelByName()"
+    ]
+  },
+  "riskkey": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aContextWithARiskReadsBackWithIt()",
+      "PressureReportTests/aReportWithARiskCarriesItsLevelByName()"
+    ]
+  },
+  "risknotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
+      "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()"
+    ]
+  },
+  "unavailableclears": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aRiskThatCouldNotBeWorkedOutLeavesTheLastLevel()"
+    ]
+  },
+  "riskssentwithout": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
+      "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()"
     ]
   }
 }

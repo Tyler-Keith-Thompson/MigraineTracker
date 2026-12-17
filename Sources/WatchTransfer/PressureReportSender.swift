@@ -4,30 +4,35 @@ import BarometerService
 import DependencyInjection
 import Foundation
 import MigraineLog
+import MigrainePrediction
 import Mockable
 import os
 import PressureHistory
 import PressureUnits
 
 /// The iPhone's side of the pressure the watch shows: a ``PressureReport`` of the history's weather
-/// readings, sent as the session's context each time the weather fill stores more or the person
-/// picks a unit.
+/// readings and the migraine risk, sent as the session's context each time the weather fill stores
+/// more, the person picks a unit, or the risk is worked out again.
 @Mockable
 public protocol PressureReportSender: Sendable {
     /// Sends the watch the report the history holds now, then again each time `stored` gives the
-    /// readings a fill stored or the person picks a unit, until `stored` ends or the task is
-    /// cancelled.
+    /// readings a fill stored, the person picks a unit, or `risks` gives a risk, until `stored` ends
+    /// or the task is cancelled.
     ///
     /// Each report is made from the weather source's readings of the 25 hours before now, by the
-    /// migraine log's clock, in the unit the person picked. A report equal to the last one sent
+    /// migraine log's clock, in the unit the person picked, with the level of the last risk `risks`
+    /// gave, none before the first or when it had none to tell; a risk that couldn't be worked out
+    /// leaves the level as it was. A report equal to the last one sent
     /// isn't sent again. With no weather reading in those hours nothing is sent, and a read or a send
     /// that fails is logged and tried again the next time.
     ///
     /// Call it once, as the app launches, with a subscription made before it; it returns only when
     /// the subscription ends or the task is cancelled.
     ///
-    /// - Parameter stored: The readings each weather fill stores.
-    func run(after stored: SubjectSubscription<[PressureReading]>) async
+    /// - Parameters:
+    ///   - stored: The readings each weather fill stores.
+    ///   - risks: The migraine risks, as they are worked out; when it ends, the last level stays.
+    func run(after stored: SubjectSubscription<[PressureReading]>, risks: AsyncStream<RiskAssessment>) async
 }
 
 // The history is read again after each fill rather than the stored readings added up in memory: a
@@ -49,32 +54,37 @@ struct _PressureReportSender: PressureReportSender {
     static let span: TimeInterval = 25 * 60 * 60
 
     // The picks are subscribed to before the history is first read, so a pick made meanwhile is in
-    // that report or sends another. Both come to one loop, which sends one report at a time, so an
-    // older report can't replace a newer one on the way.
-    func run(after stored: SubjectSubscription<[PressureReading]>) async {
+    // that report or sends another. All three come to one loop, which sends one report at a time, so
+    // an older report can't replace a newer one on the way.
+    func run(after stored: SubjectSubscription<[PressureReading]>, risks: AsyncStream<RiskAssessment>) async {
         let picks = unitPreference.unitUpdates()
         var sent: PressureReport?
-        sent = await sendIfNew(after: sent)
+        var risk: RiskLevel?
+        sent = await sendIfNew(after: sent, risk: risk)
         let fills = AsyncIteratorSequence(stored).materialize().map(Cause.init(fill:))
         do {
-            for try await cause in merge(fills, picks.map { _ in Cause.pick }) {
-                guard cause != .fillsEnded else { return }
-                sent = await sendIfNew(after: sent)
+            for try await cause in merge(fills, picks.map { _ in Cause.pick }, risks.compactMap(Cause.init(assessment:))) {
+                switch cause {
+                case .fillsEnded: return
+                case .risk(let level): risk = level
+                case .fill, .pick: break
+                }
+                sent = await sendIfNew(after: sent, risk: risk)
             }
         } catch {
-            // The fills end as an event of their own and the picks never throw, so only a
+            // The fills end as an event of their own and the picks and risks never throw, so only a
             // cancellation ends here.
             Self.logger.debug("Sending the watch reports was cancelled")
         }
     }
 
-    /// Sends the report the history holds now unless it equals `sent`, the last one sent, and gives
-    /// back the last one sent after it.
-    private func sendIfNew(after sent: PressureReport?) async -> PressureReport? {
+    /// Sends the report the history holds now, with `risk`, unless it equals `sent`, the last one
+    /// sent, and gives back the last one sent after it.
+    private func sendIfNew(after sent: PressureReport?, risk: RiskLevel?) async -> PressureReport? {
         let now = clock.now
         do {
             let readings = try await history.readings(in: DateInterval(start: now.addingTimeInterval(-Self.span), end: now)).execute()
-            guard let report = PressureReport(readings: readings, unit: unitPreference.unit), report != sent else {
+            guard let report = PressureReport(readings: readings, unit: unitPreference.unit, risk: risk), report != sent else {
                 return sent
             }
             try await session.updateApplicationContext(report.applicationContext).execute()
@@ -100,8 +110,19 @@ private enum Cause: Equatable, Sendable {
     case fill
     /// The person picked a unit.
     case pick
+    /// A risk was worked out, of this level, or none to tell.
+    case risk(RiskLevel?)
     /// The fills ended, which ends the sending.
     case fillsEnded
+
+    // A risk that couldn't be worked out says nothing of the risk, so the watch keeps the last one it
+    // was sent; no recent weather means there is none to tell, and the watch shows none.
+    /// The cause a risk worked out is: its level, none when there was none to tell, and no cause
+    /// when it couldn't be worked out.
+    init?(assessment: RiskAssessment) {
+        guard assessment != .unavailable else { return nil }
+        self = .risk(assessment.level)
+    }
 
     /// The cause an event of the fills is: a fill for each one, and the end for their end, whether
     /// they finished or failed.

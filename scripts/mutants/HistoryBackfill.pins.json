@@ -73,6 +73,11 @@
       "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()"
     ]
   },
+  "afterfillskipped": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/aBackgroundRefreshTellsTheSystemItIsDoneOnlyOnceTheWorkAfterItsFillIsDone()"
+    ]
+  },
   "activeintervalshort": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()",

@@ -151,7 +151,7 @@ struct WeatherFillScheduleCompactionTests {
             given(task).setExpirationHandler(.any).willReturn()
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
             let expected = ["fill", "compact"]
 
@@ -202,7 +202,7 @@ struct WeatherFillScheduleCompactionTests {
             given(task).setExpirationHandler(.any).willProduce { handler in try? expiring.send(handler) }
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
             refresh(task)
             let expire = try await expiring.execute()
@@ -250,7 +250,7 @@ struct WeatherFillScheduleCompactionTests {
             given(task).setExpirationHandler(.any).willProduce { handler in try? expiring.send(handler) }
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
             refresh(task)
             let expire = try await expiring.execute()
@@ -335,7 +335,7 @@ struct WeatherFillScheduleCompactionTests {
             given(task).setExpirationHandler(.any).willReturn()
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill")
+            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
             let refresh = try await registered.execute()
             // One of each, at a time between the two read around the run.
             let expected = [true]

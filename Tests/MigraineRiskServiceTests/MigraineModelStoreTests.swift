@@ -1,0 +1,400 @@
+import Afluent
+import DependencyInjection
+import EnvelopeEncryption
+import Foundation
+import MigrainePrediction
+import Mockable
+import Testing
+@testable import MigraineRiskService
+
+// The store in memory and in a file, each resolved through its factory. Each file test keeps its
+// store in a directory of its own under the temporary directory, removed in a `defer` however the
+// test ends. A model whose weights are whole quarters, so their bytes and their text are known.
+@Suite(.timeLimit(.minutes(1)))
+struct MigraineModelStoreTests {
+    @Test func aStoreInMemoryHoldsNothingAtFirstAndThenTheModelKept() async throws {
+        try await withTestContainer {
+            Container.migraineModelStore.useProduction()
+            let model = StoredMigraineModel(
+                predictor: .pressureDropRule,
+                trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+                migrainesLogged: 3,
+                alert: HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+            )
+            let sut = Container.migraineModelStore()
+
+            let actualFirst = try await sut.model().execute()
+            try await sut.keep(model).execute()
+            let actual = try await sut.model().execute()
+
+            #expect(actualFirst == nil)
+            #expect(actual == model)
+        }
+    }
+
+    @Test func aModelKeptInAFileReadsBackFromAnotherStoreOverTheFile() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let key = DataKey()
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 1,
+            alert: HighRiskAlert()
+        )
+
+        let actual = try await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(key)
+            Container.dataKeyStore.register { dataKeys }
+            // Built directly: two stores over one file, as two launches make, where the factory gives one.
+            try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).keep(model).execute()
+            return try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).model().execute()
+        }
+
+        #expect(actual == model)
+    }
+
+    @Test func aStoreOverNoFileHoldsNoModel() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "MigraineRisk.model")
+
+        let actual = try await withTestContainer {
+            Container.migraineModelFileStore.useProduction()
+            Container.dataKeyStore.register { MockDataKeyStore() }
+            return try await Container.migraineModelFileStore(url).model().execute()
+        }
+
+        #expect(actual == nil)
+    }
+
+    // MT-35: the fitted model is health data, so no weight, mean or field name is in the file in the
+    // clear, as text or as a double's bytes in either order.
+    @Test func theFileHoldsTheModelSealedSoNoWeightOrMeanIsInItsBytes() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let weight = -2.75
+        let mean = 1_013.25
+        var weights = [Double](repeating: 0.5, count: 24)
+        weights[2] = weight
+        let model = StoredMigraineModel(
+            predictor: .logisticRegression(try JSONDecoder().decode(
+                LogisticRegression.self,
+                from: JSONSerialization.data(withJSONObject: [
+                    "means": [mean] + [Double](repeating: 0.25, count: 11),
+                    "deviations": [Double](repeating: 1.5, count: 12),
+                    "weights": weights,
+                    "bias": -0.125
+                ])
+            )),
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 7,
+            alert: HighRiskAlert()
+        )
+        let known = [
+            Data("2.75".utf8), Data("1013.25".utf8), Data("means".utf8), Data("weights".utf8), Data("logisticRegression".utf8),
+            withUnsafeBytes(of: weight.bitPattern.bigEndian) { Data($0) }, withUnsafeBytes(of: weight.bitPattern.littleEndian) { Data($0) },
+            withUnsafeBytes(of: mean.bitPattern.bigEndian) { Data($0) }, withUnsafeBytes(of: mean.bitPattern.littleEndian) { Data($0) }
+        ]
+
+        let actual = try await withTestContainer {
+            Container.migraineModelFileStore.useProduction()
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(DataKey())
+            Container.dataKeyStore.register { dataKeys }
+            let sut = Container.migraineModelFileStore(url)
+            try await sut.keep(model).execute()
+            return (bytes: try Data(contentsOf: url), model: try await sut.model().execute())
+        }
+
+        #expect(actual.model == model)
+        #expect(known.allSatisfy { actual.bytes.range(of: $0) == nil })
+    }
+
+    @Test func aModelSealedUnderAnotherKeyThrowsWrongDataKey() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        try await withTestContainer {
+            Container.migraineModelFileStore.useProduction()
+            // The key the model is sealed under, then another, as after the Keychain lost the first.
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys)
+                .dataKey().willReturn(DataKey())
+                .dataKey().willReturn(DataKey())
+            Container.dataKeyStore.register { dataKeys }
+            let sut = Container.migraineModelFileStore(url)
+            try await sut.keep(model).execute()
+
+            await #expect(throws: MigraineModelStoreError.wrongDataKey) {
+                try await sut.model().execute()
+            }
+        }
+    }
+
+    @Test func aModelChangedAfterItWasSealedThrowsDamaged() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        try await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(DataKey())
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+            try await sut.keep(model).execute()
+            var bytes = try Data(contentsOf: url)
+            bytes[bytes.count - 1] ^= 1
+            try bytes.write(to: url)
+
+            await #expect(throws: MigraineModelStoreError.damaged) {
+                try await sut.model().execute()
+            }
+        }
+    }
+
+    // Sixteen bytes are too short to be anything sealed, whichever key they name: damaged, before the
+    // key is compared.
+    @Test func aFileHoldingNoMoreThanAKeysIdentifierThrowsDamaged() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let key = DataKey()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try DataKey().identifier.write(to: url)
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(key)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.damaged) {
+                try await sut.model().execute()
+            }
+        }
+    }
+
+    // A new key over a model sealed under a lost one would leave the history and the log beside it
+    // sealed under a key no store has.
+    @Test func aModelKeptWithNoDataKeyThrowsMissingDataKeyAndMakesNone() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(repeating: 7, count: 64).write(to: url)
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willThrow(DataKeyError.missing)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.missingDataKey) {
+                try await sut.model().execute()
+            }
+            verify(dataKeys).makeDataKey().called(.never)
+        }
+    }
+
+    @Test func theFirstModelKeptWithNoDataKeyMakesOne() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let key = DataKey()
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        let actual = try await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willThrow(DataKeyError.missing)
+            given(dataKeys).makeDataKey().willReturn(key)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            try await Container.migraineModelFileStore(url).keep(model).execute()
+            verify(dataKeys).makeDataKey().called(.once)
+            return try Data(contentsOf: url).prefix(16)
+        }
+
+        #expect(actual == key.identifier)
+    }
+
+    // Another store made the key between this one's read and its make: it is the one key.
+    @Test func aKeyMadeByAnotherStoreMeanwhileIsTheOneUsed() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let key = DataKey()
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        let actual = try await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys)
+                .dataKey().willThrow(DataKeyError.missing)
+                .dataKey().willReturn(key)
+                .makeDataKey().willThrow(DataKeyError.alreadyExists)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            try await Container.migraineModelFileStore(url).keep(model).execute()
+            return try Data(contentsOf: url).prefix(16)
+        }
+
+        #expect(actual == key.identifier)
+    }
+
+    @Test func aDataKeyThatWillNotUnwrapThrowsCannotUnwrapDataKey() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willThrow(DataKeyError.cannotUnwrap)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.cannotUnwrapDataKey) {
+                try await sut.keep(model).execute()
+            }
+        }
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test func aLockedKeychainThrowsDataKeyUnavailable() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willThrow(DataKeyError.locked)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.dataKeyUnavailable) {
+                try await sut.keep(model).execute()
+            }
+        }
+    }
+
+    @Test func aFileThatCannotBeReadThrowsCannotRead() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // A directory where the file goes: it exists, and reading it as a file fails.
+        let url = directory.appending(path: "MigraineRisk.model")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(DataKey())
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.cannotRead) {
+                try await sut.model().execute()
+            }
+        }
+    }
+
+    @Test func aFileThatCannotBeWrittenThrowsCannotSave() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // A file where the directory goes, so the directory can't be made.
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data().write(to: directory.appending(path: "blocked"))
+        let url = directory.appending(path: "blocked/MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .pressureDropRule,
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+
+        await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(DataKey())
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            let sut = Container.migraineModelFileStore(url)
+
+            await #expect(throws: MigraineModelStoreError.cannotSave) {
+                try await sut.keep(model).execute()
+            }
+        }
+    }
+
+    // macOS keeps and reports the protection class as iOS does, and gives a new file its directory's
+    // class, so the directory starts at another one; a simulator reports none.
+    #if !targetEnvironment(simulator)
+        @Test func theFileIsProtectedUntilTheFirstUnlockAndLeftOutOfBackups() async throws {
+            let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let url = directory.appending(path: "MigraineRisk.model")
+            let model = StoredMigraineModel(
+                predictor: .pressureDropRule,
+                trainedThrough: Date(timeIntervalSince1970: 0),
+                migrainesLogged: 0,
+                alert: HighRiskAlert()
+            )
+            let expectedProtection = FileProtectionType.completeUntilFirstUserAuthentication
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true,
+                attributes: [.protectionKey: FileProtectionType.completeUnlessOpen]
+            )
+
+            try await withTestContainer {
+                let dataKeys = MockDataKeyStore()
+                given(dataKeys).dataKey().willReturn(DataKey())
+                Container.dataKeyStore.register { dataKeys }
+                Container.migraineModelFileStore.useProduction()
+                try await Container.migraineModelFileStore(url).keep(model).execute()
+            }
+            let actualProtection = try FileManager.default.attributesOfItem(atPath: url.path)[.protectionKey] as? FileProtectionType
+            let actualExcluded = try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+
+            #expect(actualProtection == expectedProtection)
+            #expect(actualExcluded == true)
+        }
+    #endif
+}

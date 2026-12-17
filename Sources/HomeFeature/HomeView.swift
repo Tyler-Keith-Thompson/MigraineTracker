@@ -7,6 +7,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineRiskService
 import PressureHistory
 import PressureTrend
 import PressureUnits
@@ -28,6 +29,9 @@ import UIKit
 /// about three hours before the newest reading, the screen says so instead.
 ///
 /// The unit is the one the person picked in Settings, read again each time the screen appears.
+///
+/// Under the trend is the risk of a migraine in the next 24 hours, in large type (see
+/// `MigraineRiskModel`), worked out again each time a migraine is logged or removed here.
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person has let the app use their
@@ -63,10 +67,12 @@ public struct HomeView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
+    @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
     @State private var logState = MigraineLogState.ready
+    @State private var riskModel = MigraineRiskModel()
     // An input to how a reading renders rather than a state of its own. The preference isn't
     // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
@@ -88,7 +94,8 @@ public struct HomeView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
-    /// unit preference, migraine log and clock, Health service and queue, and home clock.
+    /// unit preference, migraine log and clock, Health service and queue, home clock, and migraine
+    /// risk service.
     public init() {
         // Through the macro's stored resolver, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -104,6 +111,7 @@ public struct HomeView: View {
                     VStack(spacing: sectionSpacing) {
                         migraineLogAnswer
                         content
+                        riskModel.view(in: unit, locale: locale)
                     }
                     .padding(margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -145,6 +153,7 @@ public struct HomeView: View {
         .task(id: logState) {
             await advance(from: logState)
         }
+        .followingMigraineRisk(riskModel, from: riskService)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -351,6 +360,7 @@ public struct HomeView: View {
         // As for Undo's time: the state the work was started for may have changed before SwiftUI
         // cancels this task, and the newer one is what the person asked for last.
         guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else { return }
+        if result.changesTheLog { riskModel.logChanged() }
         // VoiceOver says the words that appear, which a person who can't see them would otherwise
         // have to go looking for after the tap.
         if let words = logWords(for: result) {
