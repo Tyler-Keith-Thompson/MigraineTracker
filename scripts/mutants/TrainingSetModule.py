@@ -1,0 +1,82 @@
+# Planted bugs for TrainingSetModule; run with `just mutate TrainingSetModule`. See scripts/mutate.py.
+#
+# Each mutant is Mutant(name, file, old, new), where `old` occurs once in
+# Sources/TrainingSetModule/<file> (or `nth=` picks one), and mode="stmt" replaces whole statements
+# rather than an expression. Every mutant must be caught; one that survives needs a test, or a note
+# here saying why it is equivalent to the original.
+#
+# Known equivalent mutants (they survive by design): none planted.
+#
+# Not planted: the migraine starts' date filter swapped for `isFinite`. A finite start past
+# `Date.distantFuture` is later than any hour plus any horizon (at most Int.max hours, about 3e22
+# seconds, against 1e300), so it labels nothing either way; only NaN, which the filter drops, can
+# break the sort.
+#
+# TrainingSetModule.pins.json beside this file names the tests that caught each mutant; `just mutate`
+# writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
+# mutant before it counts as caught (120 by default).
+
+TESTS = ["TrainingSetModuleTests"]
+
+T = "TrainingSet.swift"
+H = "HourlyLevels.swift"
+F = "SeriesFeatures.swift"
+
+EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
+STARTS = "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()"
+
+MUTANTS = [
+    # The horizon.
+    Mutant("horizonzero", T, "horizonInHours > 0", "horizonInHours >= 0"),
+    Mutant("horizonnegative", T, "horizonInHours > 0", "true"),
+    # Before horizonexclusive, which rewrites part of its text.
+    Mutant("nolabel", T, "nextStart < starts.endIndex && starts[nextStart] <= time + horizon", "false"),
+    Mutant("horizonexclusive", T, "starts[nextStart] <= time + horizon", "starts[nextStart] < time + horizon"),
+    Mutant("horizonhourlong", T, "Double(horizonInHours) * HourlyLevels.secondsPerHour", "HourlyLevels.secondsPerHour"),
+    # Which starts count, and in what order.
+    # The while loop's comparison comes before the label's, which holds the same text.
+    Mutant("startatthehour", T, "starts[nextStart] <= time", "starts[nextStart] < time", nth=0),
+    Mutant("startsunsorted", T, STARTS, "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.contains)"),
+    Mutant("startsunfiltered", T, STARTS, "migraineStarts.map(\\.timeIntervalSince1970).sorted()"),
+    # The hours.
+    Mutant("hoursunsorted", T, EXAMPLE_HOURS, "Array(weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) })"),
+    # After hoursunsorted, the range check appears in its mutant and in the original; the second is live.
+    Mutant("anyhour", T, "hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0)))", "true", nth=1),
+    Mutant("hourlength", H, "3_600", "3_000"),
+    # The series.
+    Mutant("weatheranysource", T, "$0.source == .weather", "true"),
+    Mutant("barometeranysource", T, "$0.source == .barometer", "true"),
+    Mutant("nobarometer", T, "TrainingExample.SeriesFeatures(levels: barometer, at: hour)", "nil"),
+    Mutant("barometerfromweather", T, "TrainingExample.SeriesFeatures(levels: barometer, at: hour)", "TrainingExample.SeriesFeatures(levels: weather, at: hour)"),
+    Mutant("weathertolerancewide", T, "30 * 60", "31 * 60"),
+    Mutant("weathertolerancenarrow", T, "30 * 60", "29 * 60"),
+    Mutant("barometertolerancewide", T, "5 * 60", "6 * 60"),
+    Mutant("barometertolerancenarrow", T, "5 * 60", "4 * 60"),
+    # The pressure at an hour.
+    Mutant("afterhourcounts", H, "(sample.time / Self.secondsPerHour).rounded(.up)", "(sample.time / Self.secondsPerHour).rounded()"),
+    Mutant("toleranceexclusive", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "Self.time(ofHour: hour) - sample.time < tolerance"),
+    Mutant("notolerance", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "true"),
+    Mutant("tiehighest", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "(kept.time, kept.hectopascals) >= (sample.time, sample.hectopascals)"),
+    Mutant("earliestcounts", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "(kept.time, kept.hectopascals) <= (sample.time, sample.hectopascals)"),
+    Mutant("firstcounts", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "true"),
+    # Which entries count.
+    Mutant("summaryatstart", H, "hourly.start.addingTimeInterval(HourlyLevels.secondsPerHour)", "hourly.start"),
+    Mutant("emptysummary", H, "hourly.count > 0", "hourly.count >= 0"),
+    Mutant("anysummary", H, "hourly.count > 0", "true"),
+    Mutant("damagedpressures", H, "Self.pressures.contains(hectopascals)", "true"),
+    Mutant("zeropressure", H, "Double(0).nextUp ..< 2_000", "0 ..< 2_000"),
+    Mutant("ceilingopen", H, "Double(0).nextUp ..< 2_000", "Double(0).nextUp ..< 2_001"),
+    Mutant("unconverted", H, "pressure.converted(to: .hectopascals).value", "pressure.value"),
+    Mutant("damageddates", H, "Self.dates.contains(time)", "time.isFinite"),
+    # The features.
+    Mutant("ratetwohours", F, "levels[hour - 1]", "levels[hour - 2]"),
+    Mutant("threefourhours", F, "levels[hour - 3]", "levels[hour - 4]"),
+    Mutant("sixfivehours", F, "levels[hour - 6]", "levels[hour - 5]"),
+    Mutant("twelvehours", F, "levels[hour - 12]", "levels[hour - 11]"),
+    Mutant("twentyfourhours", F, "levels[hour - 24]", "levels[hour - 23]"),
+    Mutant("ratereversed", F, "level - $0", "$0 - level", nth=0),
+    Mutant("threereversed", F, "level - $0", "$0 - level", nth=1),
+    Mutant("sixreversed", F, "level - $0", "$0 - level", nth=2),
+    Mutant("twelvereversed", F, "level - $0", "$0 - level", nth=3),
+    Mutant("twentyfourreversed", F, "level - $0", "$0 - level", nth=4),
+]

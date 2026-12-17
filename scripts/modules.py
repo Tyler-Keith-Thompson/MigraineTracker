@@ -40,7 +40,7 @@ PACKAGES = [
     # Tests only: property checks with shrinking, for Swift Testing.
     ("swift-property-based", "https://github.com/x-sheep/swift-property-based", "2.0.1"),
     # Tests only: seeded generators and draws that reproduce on every platform.
-    ("swiftprng", "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", "minor:0.0.1"),
+    ("swiftprng", "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", "minor:0.0.15"),
     # Mocks generated from protocols (`@Mockable`). Uncomment when a module first needs one; see
     # MOCKING below.
     # ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
@@ -176,6 +176,7 @@ MODULES = [
     ("PressureTrend", "App", "Whether the air pressure is rising, steady or falling, worked out from the readings of the last three and twenty-four hours.", ["BarometerService"]),
     ("PressureHistogramModule", "App", "How often the air pressure stood in each range over a span of one source's readings, as a histogram: hourly for the weather source, by the minute for the phone's barometer, in the person's unit.", ["BarometerService", "PressureUnits"]),
     ("PressureTimelineModule", "App", "One source's pressure over time as a line chart draws it: the mean in each stretch of time that held a reading, at most 500 points, broken where the history has a gap, in the person's unit.", ["BarometerService", "PressureHistory", "PressureUnits"]),
+    ("TrainingSetModule", "App", "The examples the migraine model learns from: one per whole hour that has a weather reading, with the weather's and the barometer's pressure level and its changes over the hours before, in hectopascals, labelled with whether a migraine started within the hours after.", ["BarometerService", "PressureHistory"]),
     ("MigraineLog", "App", "Every migraine the person has logged, sealed and kept on the device, read back by time range and removed when logged by mistake, and the wall clock a migraine's start is read from.", ["EnvelopeEncryption", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("LocationService", "App", "Roughly where the person is, from the iPhone's location services behind a mocked seam, once they allow it.", ["afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("WeatherHistory", "App", "The weather source's hourly sea-level pressure at a coarse location, from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.", ["BarometerService", "restservice/RESTServiceURLSession", "restservice/RESTServiceContent", "restservice/URLMacro", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
@@ -297,6 +298,7 @@ TEST_TARGETS = [
     ("PressureTrendTests", ["PressureTrend", "BarometerService", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureHistogramModuleTests", ["PressureHistogramModule", "BarometerService", "PressureUnits", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureTimelineModuleTests", ["PressureTimelineModule", "PressureHistory", "BarometerService", "PressureUnits", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("TrainingSetModuleTests", ["TrainingSetModule", "PressureHistory", "BarometerService", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("MigraineLogTests", ["MigraineLog", "EnvelopeEncryption", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("HomeFeatureTests", ["HomeFeature", "BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "LocationService", "PressureUnits", "HistoryBackfill", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
     ("LocationServiceTests", ["LocationService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),

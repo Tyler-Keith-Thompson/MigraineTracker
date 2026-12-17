@@ -51,6 +51,7 @@ kilometer (two decimal places) and the dates wanted, over TLS 1.3. Nothing else 
 | `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
+| `TrainingSetModule` | The examples the migraine model learns from, as `TrainingSet`: one for each hour with a weather reading, holding the weather's and the barometer's pressure and how it changed over the last 1, 3, 6, 12 and 24 hours, and whether a migraine started in the day after |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `WeatherHistory` | The weather's hourly sea-level pressure at a rough location, from Open-Meteo's forecast and historical archive, and which hours to ask it for (`WeatherGaps`, `BackfillPlan`) |
 | `HistoryBackfill` | Fills the history's missing hours from the weather source: 90 days back the first time, then when the app opens, every 15 minutes while it's open, and in background refresh, compacting the history after |
