@@ -248,7 +248,8 @@ struct HomeViewMigraineLogTests {
 
     // The screen is hosted in a view that takes it away while the save waits at its gate, as the bar
     // does when the person goes to History. The gate opens once the screen is gone, and the save the
-    // tap started still runs to the end.
+    // tap started still runs to the end; with no Undo shown for it, the migraine is kept and copied
+    // to Health.
     @Test func aMigraineTappedForIsKeptWhenTheScreenGoesAwayBeforeItIsSaved() async throws {
         final class Presence: ObservableObject {
             @Published var isShown = true
@@ -271,6 +272,7 @@ struct HomeViewMigraineLogTests {
                 let asked = SingleValueSubject<Void>()
                 let release = SingleValueSubject<Void>()
                 let kept = SingleValueSubject<MigraineEntry>()
+                let saved = SingleValueSubject<MigraineEntry>()
                 let (disappearances, disappeared) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
@@ -289,11 +291,12 @@ struct HomeViewMigraineLogTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
-                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every
+                // write, opening a gate the test waits on, since the screen that would show Undo is gone.
                 let healthService = MockHealthService()
                 given(healthService)
                     .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
-                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -326,9 +329,16 @@ struct HomeViewMigraineLogTests {
                 }
                 try await wait(until: kept.isCompleted, timeout: .seconds(5))
                 let actual = try await kept.execute()
+                // No Undo was offered for it, so it is copied to Health once its save lands.
+                try await wait(until: saved.isCompleted, timeout: .seconds(5))
+                // A write to Health asked for before this job would have run by the time it does.
+                try await Container.healthWriteQueue().enqueue { }
+                let actualUnkept = Container.unkeptMigraines().contains(actual.id)
 
                 #expect(actual.start == expectedStart)
+                #expect(!actualUnkept)
                 verify(migraineLog).append(.any).called(.once)
+                verify(healthService).save(.matching { $0.start == expectedStart }).called(.once)
             }
         }
     }

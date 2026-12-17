@@ -14,6 +14,12 @@ import os
 // home screen and the history screen both write here, so a migraine logged or deleted on either
 // reaches Health the same way.
 //
+// A kept migraine leaves the record when its own job runs rather than when the job is queued, and
+// only the job that takes it out writes it. So it is written once however many ways it is handed
+// over (Undo's time running out, a later migraine logged, the screen going away), a catch-up that
+// runs before its job leaves it to that job, and one removed from the log meanwhile, which a
+// removal takes out of the record before it queues the removal from Health, isn't written at all.
+//
 // Each job is given the service, log, clock and record it uses: it runs in the queue's own task,
 // which sees the container current when the queue was made rather than the one the screen was
 // built in.
@@ -23,10 +29,10 @@ public enum HealthSync {
 
     // Asked once Undo's time has run out rather than as the migraine is saved: HealthKit's sheet
     // covers the screen, Undo included, for as long as the person reads it.
-    /// Records `entry`, whose Undo time ran out, as kept in `unkept`, and writes it to Health. When
-    /// the person hasn't been asked for access yet, asks first and then writes every migraine in
-    /// `migraineLog`, those logged while waiting for the first answer included, other than the ones
-    /// `unkept` holds once the log is read.
+    /// Records `entry`, whose Undo time ran out, as kept in `unkept`, and writes it to Health, once
+    /// the job runs and only if `unkept` still holds it then. When the person hasn't been asked for
+    /// access yet, asks first and then writes every migraine in `migraineLog`, those logged while
+    /// waiting for the first answer included, other than the ones `unkept` holds once the log is read.
     public nonisolated static func keep(
         _ entry: MigraineEntry,
         migraineLog: MigraineLogStore,
@@ -34,8 +40,8 @@ public enum HealthSync {
         unkept: UnkeptMigraines,
         on queue: SerialTaskQueue
     ) {
-        unkept.remove(entry)
         queue.enqueueWithoutWaiting {
+            guard unkept.remove(entry) else { return }
             await run(writing: "a migraine") {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
@@ -48,19 +54,21 @@ public enum HealthSync {
         }
     }
 
-    // A later migraine logged during this one's Undo time takes Undo away from it, so it is kept
-    // without its time running out. It never asks: the sheet would cover the new migraine's Undo,
-    // and the first migraine whose time does run out asks and writes this one with the rest.
-    /// Records `entry`, kept because another migraine was logged before its Undo time ran out, as kept
-    /// in `unkept`, and writes it to Health, unless the person hasn't been asked for access yet.
+    // A later migraine logged during this one's Undo time takes Undo away from it, and so does the
+    // screen going away, so it is kept without its time running out. It never asks: the sheet would
+    // cover the new migraine's Undo, or the screen the person went to, and the first migraine whose
+    // time does run out asks and writes this one with the rest.
+    /// Records `entry`, kept before its Undo time ran out, as kept in `unkept`, and writes it to
+    /// Health, once the job runs and only if `unkept` still holds it then, unless the person hasn't
+    /// been asked for access yet.
     public nonisolated static func save(
         _ entry: MigraineEntry,
         to health: HealthService,
         unkept: UnkeptMigraines,
         on queue: SerialTaskQueue
     ) {
-        unkept.remove(entry)
         queue.enqueueWithoutWaiting {
+            guard unkept.remove(entry) else { return }
             await run(writing: "a migraine") {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
@@ -80,11 +88,12 @@ public enum HealthSync {
     // when the job is queued: the job can wait behind a slow write while any screen, not only the one
     // that queued it, logs or adds one, and History adds migraines that started before any cutoff.
     // Every screen records a migraine as not kept before it appends it to the log, and as kept only
-    // once Undo can no longer take it back, so every migraine the read holds is kept by the time the
-    // record is read, or is in it, or was removed since, whose removal from Health is queued behind
-    // this job. Rejected: a cutoff taken when the job is queued, which a backdated start precedes;
-    // the log's identifiers read when it is queued, which a read before queuing races the same way;
-    // and each screen naming its own migraine, which a catch-up queued by another screen can't see.
+    // once Undo can no longer take it back and the job that writes it runs, so every migraine the
+    // read holds is kept by the time the record is read, or is in it (its write still to come), or
+    // was removed since, whose removal from Health is queued behind this job. Rejected: a cutoff
+    // taken when the job is queued, which a backdated start precedes; the log's identifiers read when
+    // it is queued, which a read before queuing races the same way; and each screen naming its own
+    // migraine, which a catch-up queued by another screen can't see.
     /// Writes to Health every migraine in `migraineLog` that started before `clock`'s time when the
     /// job runs, other than the ones `unkept` holds once the log is read (those Undo can still take
     /// back, on any screen), once the person has let the app write there.

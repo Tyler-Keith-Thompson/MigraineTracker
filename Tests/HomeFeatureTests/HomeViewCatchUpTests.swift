@@ -79,6 +79,8 @@ struct HomeViewCatchUpTests {
                 Container.pressureUnitPreference.register { unitPreference }
                 let queue = Container.healthWriteQueue()
                 let record = Container.unkeptMigraines()
+                // Kept on another screen, which recorded it as not kept before it saved it.
+                record.insert(noon)
                 HealthSync.save(noon, to: healthService, unkept: record, on: queue)
                 HealthSync.catchUp(migraineLog: Container.migraineLogStore(), health: healthService, clock: laterClock, unkept: record, on: queue)
                 let words = "Migraine logged at 3:42\u{202F}PM"
@@ -121,9 +123,9 @@ struct HomeViewCatchUpTests {
         }
     }
 
-    // Undo goes with the screen, so the migraine it was offered for is kept, and the next catch-up,
-    // on any screen, copies it to Health.
-    @Test func aMigraineWhoseUndoHomeLeftDuringGoesToHealthWithTheNextCatchUp() async throws {
+    // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health at
+    // once, with no catch-up after.
+    @Test func aMigraineWhoseUndoHomeLeftDuringGoesToHealthAtOnce() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -132,8 +134,6 @@ struct HomeViewCatchUpTests {
                 let now = Date(timeIntervalSince1970: 1_797_349_320)
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
-                let laterClock = MockWallClock()
-                given(laterClock).now.willReturn(now.addingTimeInterval(60))
                 let undoClock = TestClock()
                 let saves = Mutex<[Date]>([])
                 let healthService = MockHealthService()
@@ -186,14 +186,14 @@ struct HomeViewCatchUpTests {
                     .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
                     .execute()
                 let entry = try #require(logged.first)
-                // Hosting ends by taking the screen out of its window, which SwiftUI tells it of soon after.
+                // Hosting ends by taking the screen out of its window, which SwiftUI tells it of soon
+                // after; the save it queues then takes the migraine out of the record as it runs.
                 try await wait(until: !record.contains(entry.id), timeout: .seconds(5))
-
-                HealthSync.catchUp(migraineLog: Container.migraineLogStore(), health: healthService, clock: laterClock, unkept: record, on: queue)
 
                 try await queue.enqueue { }
                 let actualSaves = saves.withLock { $0 }
                 #expect(actualSaves == expectedSaves)
+                verify(healthService).save(.any).called(.once)
             }
         }
     }

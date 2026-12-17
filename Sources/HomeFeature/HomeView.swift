@@ -155,10 +155,10 @@ public struct HomeView: View {
         .task(id: logState) {
             await advance(from: logState)
         }
-        // Undo goes with the screen, so the migraine it was offered for is kept, and the next
-        // catch-up, on this screen or History, copies it to Health.
+        // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
+        // now, and the screen comes back without it.
         .onDisappear {
-            logState.release(from: unkept)
+            logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
         }
         .followingMigraineRisk(riskModel, from: riskService)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -349,8 +349,11 @@ public struct HomeView: View {
     private func answer(_ result: MigraineLogState, to started: MigraineLogState) {
         // A tap can change the state after the work ends and before SwiftUI cancels this task, so
         // the work ends only the state it was started for, never a newer one: that is what the
-        // person asked for last.
-        guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else { return }
+        // person asked for last. An end the screen doesn't show offers no Undo, so it is kept.
+        guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else {
+            result.abandon(health: healthService, unkept: unkept, queue: healthQueue)
+            return
+        }
         if result.changesTheLog { riskModel.logChanged() }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for. Not when Undo's time runs out, which changes no words.

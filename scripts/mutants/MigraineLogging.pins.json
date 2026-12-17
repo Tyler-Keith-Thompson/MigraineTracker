@@ -5,17 +5,6 @@
       "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()"
     ]
   },
-  "cancelledsavekeepsrecord": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryInTheLogAndTakesItOutOfTheRecord()"
-    ]
-  },
-  "everysavekeptatonce": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/aCatchUpQueuedOnOneScreenLeavesOutAMigraineAnotherScreenOffersUndoFor()",
-      "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()"
-    ]
-  },
   "refusedsavekeepsrecord": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "MigraineLogStateRecordTests/aSaveTheLogRefusesTakesTheEntryOutOfTheRecord()"
@@ -36,19 +25,52 @@
       "MigraineLogStateRecordTests/undoOfAnEntryTheLogNoLongerHoldsTakesItOutOfTheRecord()"
     ]
   },
-  "refusedremovalkeepsrecord": {
+  "refusedremovalcopiesnothing": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/undoTheLogFailsTakesTheEntryOutOfTheRecord()"
+      "MigraineLogStateRecordTests/undoTheLogFailsKeepsTheEntryAndCopiesItToHealthOnce()"
     ]
   },
-  "failedremovalkeepsrecord": {
+  "failedremovalcopiesnothing": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/undoFailingWithAnErrorOfAnotherKindTakesTheEntryOutOfTheRecord()"
+      "MigraineLogStateRecordTests/undoFailingWithAnErrorOfAnotherKindKeepsTheEntryAndCopiesItToHealthOnce()"
     ]
   },
-  "releasesnothing": {
+  "refusedremovalonlyrecords": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/aScreenGoingAwayTakesTheMigraineItWasSavingOfferingUndoForOrKeepingOutOfTheRecord()"
+      "MigraineLogStateRecordTests/undoTheLogFailsKeepsTheEntryAndCopiesItToHealthOnce()"
+    ]
+  },
+  "failedremovalonlyrecords": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/undoFailingWithAnErrorOfAnotherKindKeepsTheEntryAndCopiesItToHealthOnce()"
+    ]
+  },
+  "leavecopiesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady()",
+      "MigraineLogStateRecordTests/noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway()"
+    ]
+  },
+  "abandoncopiesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryAndIsCopiedToHealthOnceItsAppendSucceeds()",
+      "MigraineLogStateRecordTests/noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway()"
+    ]
+  },
+  "leavedropsremoval": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing()"
+    ]
+  },
+  "leavekeepsundo": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady()"
+    ]
+  },
+  "leavekeepsothers": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryAndIsCopiedToHealthOnceItsAppendSucceeds()",
+      "MigraineLogStateRecordTests/aScreenGoingAwayInAnyOtherStateComesBackReadyAndWritesNothing(state:)"
     ]
   },
   "changesnever": {

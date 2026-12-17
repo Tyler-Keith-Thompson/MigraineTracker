@@ -34,11 +34,14 @@ extension HistoryView {
         // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is
         // what the person asked for, so it counts as deleted. A migraine just added stays in the record
         // of those not kept until the log no longer holds it, so no catch-up copies it to Health
-        // meanwhile; once the deletion ends, either way, no Undo is offered for it any more.
+        // meanwhile; once the deletion ends, either way, no Undo is offered for it any more, so one
+        // the log couldn't remove is kept, and copied to Health by the job that takes it out of the
+        // record. One that was never in the record is in Health already, and that job writes nothing.
         /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
-        /// in where the deletion stands after it. Once removed, the entry is removed from `health` too, on
-        /// `queue` after any earlier write there, which the deletion doesn't wait for (``HealthSync``).
-        /// Either way it ends, `entry` is taken out of `unkept`.
+        /// in where the deletion stands after it. Once removed, the entry is taken out of `unkept` and
+        /// removed from `health` too, on `queue` after any earlier write there, which the deletion
+        /// doesn't wait for (``HealthSync``). One the log couldn't remove stays in the log, and if
+        /// `unkept` holds it, it is kept and copied to Health with ``HealthSync/save(_:to:unkept:on:)``.
         static func removing(
             _ entry: MigraineEntry,
             from log: MigraineLogStore,
@@ -60,15 +63,23 @@ extension HistoryView {
                 } catch let error as MigraineLogError {
                     // Payload-free, so it names the failure and carries nothing the person recorded.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")
-                    unkept.remove(entry)
+                    HealthSync.save(entry, to: health, unkept: unkept, on: queue)
                     return .failed
                 } catch {
                     // The store throws nothing else, but an error of unknown shape could carry a value.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .private)")
-                    unkept.remove(entry)
+                    HealthSync.save(entry, to: health, unkept: unkept, on: queue)
                     return .failed
                 }
             }
         }
+    }
+}
+
+// Here rather than in the screen's file, so that one stays short; the screen alone uses it.
+extension MigraineLogState {
+    /// Whether `entry` is the migraine being saved, whose Delete is off until the save ends.
+    func isSaving(_ entry: MigraineEntry) -> Bool {
+        if case .saving(let saving) = self { saving.id == entry.id } else { false }
     }
 }

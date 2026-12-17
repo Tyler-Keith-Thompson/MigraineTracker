@@ -69,8 +69,9 @@ struct MigraineLogStateRecordTests {
         #expect(!record.contains(entry.id))
     }
 
-    // A screen that went away mid-save writes nothing after it, so no Undo is offered.
-    @Test func aSaveWhoseScreenWentAwayKeepsTheEntryInTheLogAndTakesItOutOfTheRecord() async throws {
+    // A screen that went away mid-save shows nothing after it, so no Undo is offered: it abandons
+    // the save's end, which keeps the migraine and copies it to Health.
+    @Test func aSaveWhoseScreenWentAwayKeepsTheEntryAndIsCopiedToHealthOnceItsAppendSucceeds() async throws {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let appending = SingleValueSubject<Void>()
         let release = SingleValueSubject<Void>()
@@ -83,21 +84,75 @@ struct MigraineLogStateRecordTests {
                 appended.withLock { $0.append(entry) }
             }.eraseToAnyUnitOfWork()
         }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
         let record = UnkeptMigraines()
+        let queue = SerialTaskQueue()
         let expectedAppended = [entry]
+        let expectedSaves = [entry]
+        let saving = MigraineLogState.saving(entry)
         let sut = Task {
-            await MigraineLogState.saving(entry)
-                .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            await saving.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
         }
         try await appending.execute()
 
+        let shownOnReturn = saving.leave(health: health, unkept: record, queue: queue)
         sut.cancel()
+        try await queue.enqueue { }
+        let savesBeforeAppended = saves.withLock { $0 }
         try release.send()
-        _ = await sut.value
+        let result = try #require(await sut.value)
+        result.abandon(health: health, unkept: record, queue: queue)
+        try await queue.enqueue { }
 
         let actualAppended = appended.withLock { $0 }
+        let actualSaves = saves.withLock { $0 }
+        #expect(shownOnReturn == .ready)
+        #expect(savesBeforeAppended.isEmpty)
         #expect(actualAppended == expectedAppended)
+        #expect(actualSaves == expectedSaves)
         #expect(!record.contains(entry.id))
+    }
+
+    @Test func aSaveWhoseScreenWentAwayIsNotCopiedToHealthWhenItsAppendFails() async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let appending = SingleValueSubject<Void>()
+        let release = SingleValueSubject<Void>()
+        let log = MockMigraineLogStore()
+        given(log).append(.any).willProduce { _ in
+            DeferredTask {
+                try? appending.send()
+                try await release.execute()
+                throw MigraineLogError.cannotSave
+            }.eraseToAnyUnitOfWork()
+        }
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        let queue = SerialTaskQueue()
+        let saving = MigraineLogState.saving(entry)
+        let sut = Task {
+            await saving.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+        }
+        try await appending.execute()
+
+        _ = saving.leave(health: health, unkept: record, queue: queue)
+        sut.cancel()
+        try release.send()
+        let result = try #require(await sut.value)
+        result.abandon(health: health, unkept: record, queue: queue)
+        try await queue.enqueue { }
+
+        #expect(result == .failed)
+        #expect(!record.contains(entry.id))
+        verify(health)
+            .needsAuthorization().called(.never)
+            .save(.any).called(.never)
     }
 
     // Left in the record while the removal runs, so no catch-up copies what Undo is taking back.
@@ -154,72 +209,207 @@ struct MigraineLogStateRecordTests {
         #expect(!record.contains(entry.id))
     }
 
-    // Undo is gone and the log still holds it, so it is kept, and the next catch-up copies it.
-    @Test func undoTheLogFailsTakesTheEntryOutOfTheRecord() async throws {
+    // Undo is gone and the log still holds it, so it is kept, and copied to Health at once, by the job
+    // that takes it out of the record, rather than at a catch-up a screen away.
+    @Test func undoTheLogFailsKeepsTheEntryAndCopiesItToHealthOnce() async throws {
         let log = MockMigraineLogStore()
         given(log).remove(.any).willProduce { _ in
             DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork()
         }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
         record.insert(entry)
+        let queue = SerialTaskQueue()
         let expectedState = MigraineLogState.notRemoved
+        let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
-            .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
 
+        try await queue.enqueue { }
+        let actualSaves = saves.withLock { $0 }
         #expect(actual == expectedState)
+        #expect(actualSaves == expectedSaves)
         #expect(!record.contains(entry.id))
+        verify(health).delete(.any).called(.never)
     }
 
-    @Test func undoFailingWithAnErrorOfAnotherKindTakesTheEntryOutOfTheRecord() async throws {
+    @Test func undoFailingWithAnErrorOfAnotherKindKeepsTheEntryAndCopiesItToHealthOnce() async throws {
         struct Unexpected: Error {}
         let log = MockMigraineLogStore()
         given(log).remove(.any).willProduce { _ in
             DeferredTask { throw Unexpected() }.eraseToAnyUnitOfWork()
         }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
         record.insert(entry)
+        let queue = SerialTaskQueue()
         let expectedState = MigraineLogState.notRemoved
+        let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
-            .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
 
+        try await queue.enqueue { }
+        let actualSaves = saves.withLock { $0 }
         #expect(actual == expectedState)
+        #expect(actualSaves == expectedSaves)
         #expect(!record.contains(entry.id))
+        verify(health).delete(.any).called(.never)
     }
 
-    // Undo can't be tapped on a screen that is gone, so the next catch-up copies each to Health.
-    @Test func aScreenGoingAwayTakesTheMigraineItWasSavingOfferingUndoForOrKeepingOutOfTheRecord() {
-        let saving = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+    // Undo can't be tapped on a screen that is gone, so each is kept and copied to Health at once,
+    // and the screen comes back ready.
+    @Test func aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady() async throws {
         let logged = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_380))
         let kept = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_440))
         let other = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
         let record = UnkeptMigraines()
-        for entry in [saving, logged, kept, other] {
+        for entry in [logged, kept, other] {
             record.insert(entry)
         }
+        let queue = SerialTaskQueue()
+        let expectedSaves = [logged, kept]
 
-        MigraineLogState.saving(saving).release(from: record)
-        MigraineLogState.logged(logged).release(from: record)
-        MigraineLogState.kept(kept).release(from: record)
+        let actualLogged = MigraineLogState.logged(logged).leave(health: health, unkept: record, queue: queue)
+        let actualKept = MigraineLogState.kept(kept).leave(health: health, unkept: record, queue: queue)
 
-        #expect(!record.contains(saving.id))
+        try await queue.enqueue { }
+        let actualSaves = saves.withLock { $0 }
+        #expect(actualLogged == .ready)
+        #expect(actualKept == .ready)
+        #expect(actualSaves == expectedSaves)
         #expect(!record.contains(logged.id))
         #expect(!record.contains(kept.id))
         #expect(record.contains(other.id))
+        verify(health).requestAuthorization().called(.never)
     }
 
-    // The removal still running takes it out once the log no longer holds it.
-    @Test func aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecord() {
+    // The removal still running takes it out once the log no longer holds it, and its words stay.
+    @Test func aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing() async throws {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
         record.insert(entry)
+        let health = MockHealthService()
+        let queue = SerialTaskQueue()
+        let expected = MigraineLogState.removing(entry)
 
-        MigraineLogState.removing(entry).release(from: record)
+        let actual = expected.leave(health: health, unkept: record, queue: queue)
 
+        try await queue.enqueue { }
+        #expect(actual == expected)
         #expect(record.contains(entry.id))
+        verify(health).save(.any).called(.never)
+    }
+
+    // A save under way is left to its own task, whose end the screen abandons.
+    @Test(arguments: [
+        MigraineLogState.ready, .saving(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))), .removed, .notRemoved, .failed
+    ])
+    func aScreenGoingAwayInAnyOtherStateComesBackReadyAndWritesNothing(state: MigraineLogState) async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let record = UnkeptMigraines()
+        record.insert(entry)
+        let health = MockHealthService()
+        let queue = SerialTaskQueue()
+
+        let actual = state.leave(health: health, unkept: record, queue: queue)
+
+        try await queue.enqueue { }
+        #expect(actual == .ready)
+        #expect(record.contains(entry.id))
+        verify(health)
+            .needsAuthorization().called(.never)
+            .save(.any).called(.never)
+    }
+
+    // Only a save's end holds a migraine nobody else keeps: Undo's time running out and a removal's
+    // end are let go of by whatever moved the screen on.
+    @Test(arguments: [
+        MigraineLogState.ready, .saving(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .kept(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .removing(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))), .removed, .notRemoved, .failed
+    ])
+    func abandoningAnEndOtherThanASavesWritesNothing(state: MigraineLogState) async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let record = UnkeptMigraines()
+        record.insert(entry)
+        let health = MockHealthService()
+        let queue = SerialTaskQueue()
+
+        state.abandon(health: health, unkept: record, queue: queue)
+
+        try await queue.enqueue { }
+        #expect(record.contains(entry.id))
+        verify(health)
+            .needsAuthorization().called(.never)
+            .save(.any).called(.never)
+    }
+
+    // Whatever the screen was doing when it went away, the work it left ends with the migraine out
+    // of the record, each kept one copied to Health once and none other copied.
+    @Test func noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway() async throws {
+        let savingThenLogged = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let savingThenFailed = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_380))
+        let logged = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_440))
+        let keptAndCopied = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let keptNotYetCopied = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_560))
+        let removing = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_620))
+        let log = MockMigraineLogStore()
+        given(log)
+            .append(.any).willProduce { entry in
+                DeferredTask {
+                    if entry.id == savingThenFailed.id {
+                        throw MigraineLogError.cannotSave
+                    }
+                }.eraseToAnyUnitOfWork()
+            }
+            .remove(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+            .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        for entry in [logged, keptAndCopied, keptNotYetCopied, removing] {
+            record.insert(entry)
+        }
+        let queue = SerialTaskQueue()
+        let undoClock = AnyClock(TestClock())
+        let all = [savingThenLogged, savingThenFailed, logged, keptAndCopied, keptNotYetCopied, removing]
+        let expectedSaves = [logged, keptNotYetCopied, keptAndCopied, savingThenLogged].map(\.id).sorted { $0.uuidString < $1.uuidString }
+
+        _ = await MigraineLogState.kept(keptAndCopied).outcome(log: log, health: health, unkept: record, queue: queue, undoClock: undoClock)
+        for state: MigraineLogState in [.logged(logged), .kept(keptAndCopied), .kept(keptNotYetCopied)] {
+            _ = state.leave(health: health, unkept: record, queue: queue)
+        }
+        for state: MigraineLogState in [.saving(savingThenLogged), .saving(savingThenFailed), .removing(removing)] {
+            _ = state.leave(health: health, unkept: record, queue: queue)
+            let result = await state.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: undoClock)
+            result?.abandon(health: health, unkept: record, queue: queue)
+        }
+        try await queue.enqueue { }
+
+        let actualSaves = saves.withLock { $0 }.map(\.id).sorted { $0.uuidString < $1.uuidString }
+        let actualRecorded = all.filter { record.contains($0.id) }
+        #expect(actualRecorded.isEmpty)
+        #expect(actualSaves == expectedSaves)
     }
 
     // History's catch-up waits behind a slow write to Health while Home logs a migraine: the record

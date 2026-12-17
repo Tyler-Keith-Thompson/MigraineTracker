@@ -1116,11 +1116,13 @@ struct HistoryViewAddMigraineTests {
                 // already logged, which the test waits for before adding another.
                 let caughtUp = SingleValueSubject<Void>()
                 let saved = SingleValueSubject<MigraineEntry>()
+                let saves = Mutex<[Date]>([])
                 let healthService = MockHealthService()
                 given(healthService)
                     .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                     .save(.any).willProduce { entry in
                         DeferredTask {
+                            saves.withLock { $0.append(entry.start) }
                             if entry.start == twoPM {
                                 try? saved.send(entry)
                             } else {
@@ -1148,6 +1150,7 @@ struct HistoryViewAddMigraineTests {
                 let secondWords = "Migraine added for Dec 15, 2026 at 1:00\u{202F}PM"
                 var actualFirstWordsAfter: Bool?
                 var actualUndoAfter: Bool?
+                var actualSecondSavedWhileShown: Bool?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -1196,6 +1199,9 @@ struct HistoryViewAddMigraineTests {
                         actualFirstWordsAfter = (try? view.find(text: firstWords)) != nil
                         actualUndoAfter = (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil
                     }
+                    // A save asked for before this job would have run by the time it does.
+                    try await Container.healthWriteQueue().enqueue { }
+                    actualSecondSavedWhileShown = saves.withLock { $0 }.contains(onePM)
                 }
                 let actualSaved = try await saved.execute()
                 try await Container.healthWriteQueue().enqueue { }
@@ -1203,8 +1209,8 @@ struct HistoryViewAddMigraineTests {
                 #expect(actualFirstWordsAfter == false)
                 #expect(actualUndoAfter == true)
                 #expect(actualSaved.start == twoPM)
+                #expect(actualSecondSavedWhileShown == false)
                 verify(healthService).save(.matching { $0.start == twoPM }).called(.once)
-                verify(healthService).save(.matching { $0.start == onePM }).called(.never)
             }
         }
     }
@@ -1342,10 +1348,9 @@ struct HistoryViewAddMigraineTests {
         }
     }
 
-    // The list is read again once the save ends and before the screen moves on from it, so a
-    // migraine still being saved can be listed, here by deleting the 3:30 PM one meanwhile, and
-    // deleted. Its save ending must then leave it out of Undo, and so out of Health.
-    @Test func deletingAMigraineWhileItIsStillBeingSavedNeverSendsItToHealth() async throws {
+    // Delete takes Undo away from the migraine just added, so one the log then can't delete is kept,
+    // listed, and copied to Health at once, never twice, rather than left for a catch-up.
+    @Test func aMigraineJustAddedThatTheLogCantDeleteIsKeptAndSentToHealthOnce() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -1357,16 +1362,155 @@ struct HistoryViewAddMigraineTests {
                     )
                 }
                 let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
-                let reads = Mutex(0)
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { entry in
+                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                    }
+                    .remove(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                // The person has been asked, so the screen showing first copies the 3:30 PM migraine
+                // already logged, which the test waits for before adding another; the one added opens a
+                // gate of its own.
+                let caughtUp = SingleValueSubject<Void>()
+                let saved = SingleValueSubject<MigraineEntry>()
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { entry in
+                        DeferredTask {
+                            if entry.start == twoPM {
+                                try? saved.send(entry)
+                            } else {
+                                try? caughtUp.send()
+                            }
+                        }.eraseToAnyUnitOfWork()
+                    }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                let undoClock = TestClock()
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.migraineLogStore.register { migraineLog }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(undoClock) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                let label = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
+                let failure = "That migraine wasn't deleted. Try again."
+                let expectedLabels = [
+                    "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM",
+                    "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
+                ]
+                var actualUndoAfter: Bool?
+                var actualLabels: [String]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await wait(until: caughtUp.isCompleted, timeout: .seconds(5))
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")
+                            _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label })
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label }).tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: failure) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    // Undo's ten seconds would have run out by now, had the deletion left them running.
+                    await undoClock.advance(by: .seconds(10))
+                    try await sut.inspection.inspect { view in
+                        actualUndoAfter = (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil
+                        actualLabels = try view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
+                            .map { try $0.accessibilityLabel().string() }
+                    }
+                }
+                try await wait(until: saved.isCompleted, timeout: .seconds(5))
+                let actualSaved = try await saved.execute()
+                // A write to Health asked for before this job would have run by the time it does.
+                try await Container.healthWriteQueue().enqueue { }
+                let actualUnkept = Container.unkeptMigraines().contains(actualSaved.id)
+
+                #expect(actualUndoAfter == false)
+                #expect(actualLabels == expectedLabels)
+                #expect(actualSaved.start == twoPM)
+                #expect(!actualUnkept)
+                verify(healthService).save(.matching { $0.start == twoPM }).called(.once)
+                verify(healthService).delete(.any).called(.never)
+            }
+        }
+    }
+
+    // The list is read again once the save ends and before the screen moves on from it, so a
+    // migraine still being saved can be listed, here by deleting the 3:30 PM one meanwhile. Its Delete
+    // is off until the save ends, since the save's end is kept whether or not the screen shows it;
+    // once it ends, deleting it while Undo shows never sends it to Health.
+    @Test func aMigraineStillBeingSavedCantBeDeletedUntilItsSavedAndThenNeverGoesToHealth() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
                 let saveStarted = SingleValueSubject<Void>()
                 let releaseSave = SingleValueSubject<Void>()
                 let saveDone = SingleValueSubject<Void>()
                 let migraineLog = MockMigraineLogStore()
                 given(migraineLog)
-                    .entries(in: .any).willProduce { _ in
-                        reads.withLock { $0 += 1 }
-                        return DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork()
-                    }
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
                     // In the log at once, then held at a gate the test opens, as a write the disk is slow
                     // to confirm.
                     .append(.any).willProduce { entry in
@@ -1408,7 +1552,10 @@ struct HistoryViewAddMigraineTests {
                 let earlierLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM"
                 let addedLabel = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let emptyLog = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
-                var actualAnswerAfter: Bool?
+                let expectedHintWhileSaving = "It can be deleted once it's saved."
+                var actualDisabledWhileSaving: Bool?
+                var actualHintWhileSaving: String?
+                var actualDisabledOnceSaved: Bool?
                 var actualUndoAfter: Bool?
 
                 let sut = HistoryView()
@@ -1446,50 +1593,65 @@ struct HistoryViewAddMigraineTests {
                         try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await saveStarted.execute()
-                    for label in [earlierLabel, addedLabel] {
-                        try await wait(
-                            until: (try? await inspection.inspect { view in
-                                _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label })
-                            }) != nil,
-                            timeout: .seconds(5)
-                        )
-                        try await sut.inspection.inspect { view in
-                            try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label }).tap()
-                        }
-                        try await sut.inspection.inspect { view in
-                            try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
-                        }
-                        // Once the 3:30 PM one is deleted, the list read again holds the one being saved.
-                        try await wait(
-                            until: (try? await inspection.inspect { view in
-                                if (try? view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label })) != nil {
-                                    throw InspectionError.notSupported("The list hasn't been read again yet")
-                                }
-                            }) != nil,
-                            timeout: .seconds(5)
-                        )
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == earlierLabel })
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == earlierLabel }).tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    // Once the 3:30 PM one is deleted, the list read again holds the one being saved.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            if (try? view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == earlierLabel })) != nil {
+                                throw InspectionError.notSupported("The list hasn't been read again yet")
+                            }
+                            _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == addedLabel })
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let button = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == addedLabel })
+                        actualDisabledWhileSaving = button.isDisabled()
+                        actualHintWhileSaving = try button.accessibilityHint().string()
+                    }
+                    try releaseSave.send()
+                    try await saveDone.execute()
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let button = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == addedLabel })
+                        actualDisabledOnceSaved = button.isDisabled()
+                        try button.tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: emptyLog) }) != nil,
                         timeout: .seconds(5)
                     )
-                    let readsBeforeRelease = reads.withLock { $0 }
-                    try releaseSave.send()
-                    try await saveDone.execute()
-                    // The list is read again once the save ends, before the screen moves on from it.
-                    try await wait(until: reads.withLock { $0 } > readsBeforeRelease, timeout: .seconds(5))
-                    try await sut.inspection.inspect { _ in }
                     try await sut.inspection.inspect { view in
-                        actualAnswerAfter = (try? view.find(viewWithAccessibilityIdentifier: "addedMigraine")) != nil
                         actualUndoAfter = (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil
                     }
-                    // Undo's ten seconds would have run out by now, had the save's end offered it.
+                    // Undo's ten seconds would have run out by now, had the deletion left them running.
                     await undoClock.advance(by: .seconds(10))
                 }
                 // A write to Health asked for before this job would have run by the time it does.
                 try await Container.healthWriteQueue().enqueue { }
 
-                #expect(actualAnswerAfter == false)
+                #expect(actualDisabledWhileSaving == true)
+                #expect(actualHintWhileSaving == expectedHintWhileSaving)
+                #expect(actualDisabledOnceSaved == false)
                 #expect(actualUndoAfter == false)
                 verify(migraineLog).remove(.matching { $0.start == twoPM }).called(.once)
                 verify(healthService).delete(.matching { $0.start == twoPM }).called(.once)
@@ -1540,9 +1702,21 @@ struct HistoryViewAddMigraineTests {
                             try? saveDone.send()
                         }.eraseToAnyUnitOfWork()
                     }
-                // Not asked yet, so the screen showing writes nothing to Health.
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                // The person has been asked, so the screen showing first copies the 3:30 PM migraine
+                // already logged; the one added opens a gate the test waits on, since the screen that
+                // would show Undo for it is gone.
+                let saved = SingleValueSubject<MigraineEntry>()
                 let healthService = MockHealthService()
-                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { entry in
+                        DeferredTask {
+                            if entry.start == twoPM {
+                                try? saved.send(entry)
+                            }
+                        }.eraseToAnyUnitOfWork()
+                    }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
                 let unitPreference = MockPressureUnitPreference()
@@ -1558,7 +1732,6 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedStarts = [twoPM, Date(timeIntervalSince1970: 1_797_348_600)]
                 let presence = Presence()
 
@@ -1604,17 +1777,25 @@ struct HistoryViewAddMigraineTests {
                 try await wait(until: saveDone.isCompleted, timeout: .seconds(5))
                 let actualSaved = saveDone.isCompleted
                 let actualStarts = logged.withLock { $0 }.map(\.start)
+                // No Undo was offered for it, so it is copied to Health once its save lands.
+                try await wait(until: saved.isCompleted, timeout: .seconds(5))
+                let actualCopied = try await saved.execute()
+                // A write to Health asked for before this job would have run by the time it does.
+                try await Container.healthWriteQueue().enqueue { }
+                let actualUnkept = Container.unkeptMigraines().contains(actualCopied.id)
 
                 #expect(actualSaved)
                 #expect(actualStarts == expectedStarts)
+                #expect(!actualUnkept)
                 verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
+                verify(healthService).save(.matching { $0.start == twoPM }).called(.once)
             }
         }
     }
 
-    // Leaving the screen ends Undo's wait, so its ten seconds never run out there; the screen showing
-    // again copies to Health what it doesn't have yet, the migraine Undo was offered for included.
-    @Test func aMigraineWhoseUndoTheScreenLeftDuringGoesToHealthTheNextTimeItShows() async throws {
+    // Leaving the screen ends Undo's wait, so its ten seconds never run out there; the migraine Undo
+    // was offered for is kept and copied to Health as the screen goes, not at the next catch-up.
+    @Test func aMigraineWhoseUndoTheScreenLeftDuringGoesToHealthAtOnce() async throws {
         final class Presence: ObservableObject {
             @Published var isShown = true
         }
@@ -1683,7 +1864,6 @@ struct HistoryViewAddMigraineTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
                 let presence = Presence()
-                var actualSavedBeforeReturning: Bool?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -1731,15 +1911,12 @@ struct HistoryViewAddMigraineTests {
                     presence.isShown = false
                     try #require(await disappearancesIterator.next())
                     try await Container.healthWriteQueue().enqueue { }
-                    actualSavedBeforeReturning = saved.isCompleted
-                    presence.isShown = true
-                    try await wait(until: saved.isCompleted, timeout: .seconds(5))
                 }
                 let actualSaved = try await saved.execute()
                 try await Container.healthWriteQueue().enqueue { }
 
-                #expect(actualSavedBeforeReturning == false)
                 #expect(actualSaved.start == twoPM)
+                #expect(!Container.unkeptMigraines().contains(actualSaved.id))
                 verify(healthService).save(.matching { $0.start == twoPM }).called(.once)
             }
         }

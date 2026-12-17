@@ -201,10 +201,12 @@ struct MigraineLogStateOutcomeTests {
             .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
+        let record = UnkeptMigraines()
+        record.insert(entry)
         let expectedSaved = entry
 
         let actual = await MigraineLogState.kept(entry)
-            .outcome(log: MockMigraineLogStore(), health: health, unkept: UnkeptMigraines(), queue: queue, undoClock: AnyClock(TestClock()))
+            .outcome(log: MockMigraineLogStore(), health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
 
         try await queue.enqueue { }
         let actualSaved = try await saved.execute()

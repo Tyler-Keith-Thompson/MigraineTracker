@@ -8,7 +8,8 @@ import Synchronization
 // the state that offers Undo changes, and a job on the Health queue reads it, so an actor's hop would
 // let a catch-up read it between a tap and its write. Switch to an actor if a write ever has to await.
 /// The migraines that aren't kept yet, on every screen: being saved, or offered for Undo, which can
-/// still take them back. ``HealthSync`` writes none of them to Health.
+/// still take them back, and those kept whose write to Health hasn't run yet. ``HealthSync``'s
+/// catch-ups write none of them; the job that takes a kept one out writes it.
 public final class UnkeptMigraines: Sendable {
     private let identifiers = Mutex<Set<MigraineEntry.ID>>([])
 
@@ -21,8 +22,11 @@ public final class UnkeptMigraines: Sendable {
     }
 
     /// Records `entry` as kept, or as gone from the log. Does nothing when it wasn't recorded.
-    public func remove(_ entry: MigraineEntry) {
-        _ = identifiers.withLock { $0.remove(entry.id) }
+    ///
+    /// - Returns: Whether `entry` was recorded, so of several callers only one takes it out.
+    @discardableResult
+    public func remove(_ entry: MigraineEntry) -> Bool {
+        identifiers.withLock { $0.remove(entry.id) != nil }
     }
 
     /// Whether the migraine with identifier `id` isn't kept yet.

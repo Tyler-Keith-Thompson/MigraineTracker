@@ -1,3 +1,4 @@
+import Foundation
 import MigraineLog
 
 // Its own file, so the screen's stays short; the screen alone uses them.
@@ -12,6 +13,18 @@ extension HistoryView {
         case entries([MigraineEntry])
         /// The log couldn't be read.
         case failed
+
+        // From the list rather than a read of their own, so a migraine deleted from the list leaves
+        // the charts with it. Unknown rather than none while the log is read or after it failed, so
+        // the charts don't claim a period free of migraines they couldn't see.
+        /// When each migraine the list holds started, or nil while the log isn't read.
+        var migraineStarts: [Date]? {
+            switch self {
+            case .entries(let entries): entries.map(\.start)
+            case .empty: []
+            case .loading, .failed: nil
+            }
+        }
     }
 }
 

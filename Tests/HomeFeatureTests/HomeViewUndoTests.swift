@@ -576,6 +576,111 @@ struct HomeViewUndoTests {
         }
     }
 
+    // A tab keeps the screen while another shows, so it comes back as it was left. The migraine Undo
+    // was offered for was kept and copied to Health as the screen went, so Undo mustn't show for it.
+    @Test func homeShownAgainAfterLeavingDuringUndoOffersNoUndoForTheMigraineItKept() async throws {
+        final class Selection: ObservableObject {
+            @Published var tab = 0
+        }
+        struct Host: View {
+            let screen: HomeView
+            @ObservedObject var selection: Selection
+            let onAppear: () -> Void
+            let onDisappear: () -> Void
+
+            var body: some View {
+                TabView(selection: $selection.tab) {
+                    screen
+                        .onAppear(perform: onAppear)
+                        .onDisappear(perform: onDisappear)
+                        .tag(0)
+                    Text("Elsewhere").tag(1)
+                }
+            }
+        }
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let saved = SingleValueSubject<MigraineEntry>()
+                let (appearances, appeared) = AsyncStream.makeStream(of: Void.self)
+                let (disappearances, disappeared) = AsyncStream.makeStream(of: Void.self)
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { migraineLog }
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                // Never advanced, so Undo's time never runs out.
+                let undoClock = TestClock()
+                Container.homeClock.register { AnyClock(undoClock) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let selection = Selection()
+                let words = "Migraine logged at 3:42\u{202F}PM"
+                var actualUndo: Bool?
+                var actualWords: Bool?
+                var actualButton: Bool?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let host = Host(screen: sut, selection: selection, onAppear: { appeared.yield() }, onDisappear: { disappeared.yield() })
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                try await ViewHosting.host(host) {
+                    var appearancesIterator = appearances.makeAsyncIterator()
+                    var disappearancesIterator = disappearances.makeAsyncIterator()
+                    try #require(await appearancesIterator.next())
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    selection.tab = 1
+                    try #require(await disappearancesIterator.next())
+                    _ = try await saved.execute()
+                    selection.tab = 0
+                    try #require(await appearancesIterator.next())
+                    try await sut.inspection.inspect { _ in }
+                    try await sut.inspection.inspect { view in
+                        actualUndo = (try? view.find(button: "Undo")) != nil
+                        actualWords = (try? view.find(text: words)) != nil
+                        actualButton = (try? view.find(button: "I have a migraine")) != nil
+                    }
+                }
+                try await Container.healthWriteQueue().enqueue { }
+
+                #expect(actualUndo == false)
+                #expect(actualWords == false)
+                #expect(actualButton == true)
+                verify(healthService).save(.any).called(.once)
+            }
+        }
+    }
+
     @Test func undoSaysWhatItIsForToVoiceOver() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {

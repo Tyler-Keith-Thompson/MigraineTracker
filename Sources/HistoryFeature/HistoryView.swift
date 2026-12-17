@@ -57,6 +57,8 @@ import SwiftUI
 /// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
 /// the migraine is removed from Apple Health too, after any earlier write there, without waiting: the
 /// screen shows the log alone, and Health being refused, missing or failing changes nothing it says.
+/// A migraine just added can't be deleted while it is still being saved; its button comes on once
+/// the save ends. One added that the log couldn't delete is kept, and goes to Apple Health.
 ///
 /// With nothing logged yet, the screen says how to log a migraine; when the log can't be read, or a
 /// migraine couldn't be deleted, it says so in plain words.
@@ -125,7 +127,7 @@ public struct HistoryView: View {
                 HistoryPeriodPicker(selection: $period)
                 PressureChartsSection(
                     pressure: pressure,
-                    migraineStarts: migraineStarts,
+                    migraineStarts: state.migraineStarts,
                     showsMigraines: $showsMigraines,
                     scrub: scrub,
                     addMigraine: migraineAdder
@@ -157,8 +159,10 @@ public struct HistoryView: View {
             presenting: deletion.confirming
         ) { entry in
             Button("Delete", role: .destructive) {
-                // A save still running (the list is read again before it ends) or Undo's time running
-                // out would copy the migraine to Health after this removes it there, so let go of it.
+                // Undo's time running out, or the end of a removal Undo started, would keep the
+                // migraine after this removes it, so let go of it. A save still running can't be let go
+                // of this way, as its end is kept even when the screen doesn't show it, so the row's
+                // Delete is off until the save ends (`deleteButton`).
                 if addition.unkept?.id == entry.id {
                     addition = .ready
                 }
@@ -170,8 +174,8 @@ public struct HistoryView: View {
                 focus = .deleteButton(entry.id)
             }
         }
-        // As Home does, Health gets here what it missed: a migraine whose Undo the person left the
-        // screen during, or one kept while Health had no access or a write to it failed.
+        // As Home does, Health gets here what it missed: a migraine whose Undo time the app closing
+        // cut short, or one kept while Health had no access or a write to it failed.
         .task {
             HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
             await load()
@@ -186,9 +190,9 @@ public struct HistoryView: View {
         // so a tap while the work runs finds the buttons off. A new state ends the last one's wait, so
         // Undo's time stops when it is tapped.
         .task(id: addition) { await adding.advance(from: addition) }
-        // Undo goes with the screen, so the migraine it was offered for is kept, and the next
-        // catch-up, on this screen or Home, copies it to Health.
-        .onDisappear { addition.release(from: unkept) }
+        // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
+        // now, and the screen comes back without it.
+        .onDisappear { addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue) }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -207,18 +211,6 @@ public struct HistoryView: View {
             }
         case .failed:
             sentence("Your migraines can't be shown right now. Try again later.")
-        }
-    }
-
-    // From the list rather than a read of their own, so a migraine deleted from the list leaves
-    // the charts with it. Unknown rather than none while the log is read or after it failed, so the
-    // charts don't claim a period free of migraines they couldn't see.
-    /// When each migraine the list holds started, or nil while the log isn't read.
-    private var migraineStarts: [Date]? {
-        switch state {
-        case .entries(let entries): entries.map(\.start)
-        case .empty: []
-        case .loading, .failed: nil
         }
     }
 
@@ -270,9 +262,14 @@ public struct HistoryView: View {
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .disabled(deletion.isDeleting)
-        // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes.
+        // Off while the migraine just added is still being saved (the list is read again before the
+        // save ends, so it can show): the save's end is kept whether or not the screen shows it, and
+        // its copy to Health could land after this deletion removed it there.
+        .disabled(deletion.isDeleting || addition.isSaving(entry))
+        // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes,
+        // and, while it's off for the save, why ("dimmed" alone wouldn't say).
         .accessibilityLabel("Delete the migraine of \(entry.start.formatted(day)) at \(entry.start.formatted(timeOfDay))")
+        .accessibilityHint(addition.isSaving(entry) ? "It can be deleted once it's saved." : "")
         .accessibilityIdentifier("deleteMigraine")
         .accessibilityFocused($focus, equals: .deleteButton(entry.id))
     }
@@ -360,7 +357,7 @@ public struct HistoryView: View {
     /// Moves the selection on the line charts by what the person did, over the moments they show.
     private func scrub(_ action: TimelineScrub.Action) {
         guard case .loaded(let charts, let selection) = pressure else { return }
-        pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: migraineStarts)))
+        pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: state.migraineStarts)))
     }
 
     /// The day and time a migraine added started at, in the screen's locale, calendar and time zone.
@@ -380,7 +377,7 @@ public struct HistoryView: View {
     /// Adding a migraine at a moment, with the screen's services and settings.
     private var adding: MigraineAddition {
         MigraineAddition(
-            addition: $addition, backdate: $backdate, migraineStarts: migraineStarts,
+            addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dayAndTime,
             reload: load, calendar: calendar
         )

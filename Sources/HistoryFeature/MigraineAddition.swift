@@ -92,8 +92,12 @@ struct MigraineAddition {
             await reload()
         }
         // A tap can change the state after the work ends and before SwiftUI cancels this task, so
-        // the work ends only the state it was started for, never a newer one.
-        guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else { return }
+        // the work ends only the state it was started for, never a newer one. An end the screen
+        // doesn't show offers no Undo, so it is kept.
+        guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else {
+            result.abandon(health: health, unkept: unkept, queue: queue)
+            return
+        }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for.
         if result.answersATap, let words = result.additionWords(dayAndTime) {

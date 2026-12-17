@@ -6,9 +6,12 @@
 # here saying why it is equivalent to the original.
 #
 # Known equivalent mutants (they survive by design): none planted. Not planted: the log messages,
-# which tests don't pin; the case lists of `release(from:)`, which aren't expressions (its one
-# statement is planted); and reading UnkeptMigraines before the log rather than after, which the
-# record's API can't express: it answers `contains` alone, asked per migraine once the log is read.
+# which tests don't pin; the case lists of `leave` and the pattern of `abandon`'s guard, which aren't
+# expressions (their statements and returns are planted); reading UnkeptMigraines before the log
+# rather than after, which the record's API can't express: it answers `contains` alone, asked per
+# migraine once the log is read; and taking a kept migraine out of the record when its write is
+# queued rather than when the job runs, which moves a statement across a closure's edge
+# (HealthSyncTests' catch-up before a kept migraine's save pins it).
 #
 # The record's planted bugs come first and the statements they wrap are left whole, so the later
 # mutants find their text, and every `nth` counts occurrences in the file as written.
@@ -21,23 +24,36 @@ TESTS = ["MigraineLoggingTests"]
 
 S = "MigraineLogState.swift"
 H = "HealthSync.swift"
+U = "UnkeptMigraines.swift"
 
 # The branch values of each computed property, by occurrence in MigraineLogState.swift: a case
 # label isn't an expression, so each mutant flips what a whole set of cases gives. The new values
 # hold no `true`, `false` or `nil`, which would shift the occurrences the later mutants count.
 MUTANTS = [
-    # The record of migraines not kept, by occurrence of `unkept.remove(entry)`: a cancelled save (0),
-    # the save's two failures (1, 2), the removal's four ends (3 to 6), and a screen going away (7).
+    # The record of migraines not kept, by occurrence of `unkept.remove(entry)`: the save's two
+    # failures (0, 1) and the removal's two ends that leave the log without it (2, 3).
     Mutant("saverecordsnothing", S, "unkept.insert(entry)", "", mode="stmt"),
-    Mutant("cancelledsavekeepsrecord", S, "unkept.remove(entry)", "", nth=0, mode="stmt"),
-    Mutant("everysavekeptatonce", S, "Task.isCancelled", "0 == 0", nth=1),
-    Mutant("refusedsavekeepsrecord", S, "unkept.remove(entry)", "", nth=1, mode="stmt"),
-    Mutant("failedsavekeepsrecord", S, "unkept.remove(entry)", "", nth=2, mode="stmt"),
-    Mutant("removedkeepsrecord", S, "unkept.remove(entry)", "", nth=3, mode="stmt"),
-    Mutant("notfoundkeepsrecord", S, "unkept.remove(entry)", "", nth=4, mode="stmt"),
-    Mutant("refusedremovalkeepsrecord", S, "unkept.remove(entry)", "", nth=5, mode="stmt"),
-    Mutant("failedremovalkeepsrecord", S, "unkept.remove(entry)", "", nth=6, mode="stmt"),
-    Mutant("releasesnothing", S, "unkept.remove(entry)", "", nth=7, mode="stmt"),
+    Mutant("refusedsavekeepsrecord", S, "unkept.remove(entry)", "", nth=0, mode="stmt"),
+    Mutant("failedsavekeepsrecord", S, "unkept.remove(entry)", "", nth=1, mode="stmt"),
+    Mutant("removedkeepsrecord", S, "unkept.remove(entry)", "", nth=2, mode="stmt"),
+    Mutant("notfoundkeepsrecord", S, "unkept.remove(entry)", "", nth=3, mode="stmt"),
+    # By occurrence of the copy to Health: the removal's two failures, which keep the migraine (0, 1),
+    # a screen going away (2) and an end it doesn't show (3). A failure that only takes it out of the
+    # record, without the copy, leaves it for a catch-up a screen away.
+    Mutant("refusedremovalcopiesnothing", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "", nth=0, mode="stmt"),
+    Mutant("failedremovalcopiesnothing", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "", nth=1, mode="stmt"),
+    Mutant("refusedremovalonlyrecords", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "unkept.remove(entry)",
+           nth=0, mode="stmt"),
+    Mutant("failedremovalonlyrecords", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "unkept.remove(entry)",
+           nth=1, mode="stmt"),
+    Mutant("leavecopiesnothing", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "", nth=2, mode="stmt"),
+    Mutant("abandoncopiesnothing", S, "HealthSync.save(entry, to: health, unkept: unkept, on: queue)", "", nth=3, mode="stmt"),
+    # What the screen shows when it comes back: during a removal, then, by occurrence of `return
+    # .ready`, after Undo or a kept migraine (0) and after the rest (2). The removal's first, as the
+    # others' new text adds a `return self`; its own adds a `return .ready` between theirs (1).
+    Mutant("leavedropsremoval", S, "return self", "return .ready", mode="stmt"),
+    Mutant("leavekeepsundo", S, "return .ready", "return self", nth=0, mode="stmt"),
+    Mutant("leavekeepsothers", S, "return .ready", "return self", nth=2, mode="stmt"),
     # What each state shows.
     Mutant("changesnever", S, "true", "1 == 0", nth=0),
     Mutant("changesalways", S, "false", "0 == 0", nth=0),
@@ -64,9 +80,13 @@ MUTANTS = [
            nth=0, mode="stmt"),
     # nth=2: `readyremoves` adds a `return .removed` ahead of both of the removal's.
     Mutant("notfoundnotremoved", S, "return .removed", "return .notRemoved", nth=2, mode="stmt"),
-    # The copy in Health.
-    Mutant("keepkeepsrecord", H, "unkept.remove(entry)", "", nth=0, mode="stmt"),
-    Mutant("savekeepsrecord", H, "unkept.remove(entry)", "", nth=1, mode="stmt"),
+    # The copy in Health. Each write runs only for the job that takes its migraine out of the record:
+    # by occurrence of that guard, keeping (0) and saving (1).
+    Mutant("removereportsabsent", U, "$0.remove(entry.id) != nil", "$0.remove(entry.id) == nil"),
+    Mutant("keepkeepsrecord", H, "guard unkept.remove(entry) else { return }", "", nth=0, mode="stmt"),
+    Mutant("savekeepsrecord", H, "guard unkept.remove(entry) else { return }", "", nth=1, mode="stmt"),
+    Mutant("keepignoresrecord", H, "unkept.remove(entry)", "unkept.remove(entry) || 0 == 0", nth=0),
+    Mutant("saveignoresrecord", H, "unkept.remove(entry)", "unkept.remove(entry) || 0 == 0", nth=1),
     Mutant("keepasksalways", H, "guard needsAuthorization else { return health.save(entry).eraseToAnyUnitOfWork() }", "", mode="stmt"),
     Mutant("keepneverasks", H, "guard needsAuthorization else { return health.save(entry).eraseToAnyUnitOfWork() }",
            "return health.save(entry).eraseToAnyUnitOfWork()", mode="stmt"),
