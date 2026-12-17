@@ -24,7 +24,7 @@ TESTS = ["WeatherHistoryTests"]
 G = "WeatherGaps.swift"
 P = "BackfillPlan.swift"
 S = "WeatherHistoryService.swift"
-H = "HourlyPressure.swift"
+H = "HourlyWeather.swift"
 E = "WeatherHistoryEndpoint.swift"
 
 MUTANTS = [
@@ -50,7 +50,11 @@ MUTANTS = [
     Mutant("notcoarse", S, "location.coarse", "location"),
     Mutant("latitudeunrounded", S, "(latitude * 100).rounded() / 100", "latitude"),
     Mutant("longitudeunrounded", S, "(longitude * 100).rounded() / 100", "longitude"),
-    Mutant("stationpressure", S, 'URLQueryItem(name: "hourly", value: "pressure_msl")', 'URLQueryItem(name: "hourly", value: "surface_pressure")'),
+    Mutant("timerequested", H, "$0 != .time", "true"),
+    Mutant("stationpressure", H, "$0.rawValue", '$0 == .pressureMSL ? "surface_pressure" : $0.rawValue'),
+    Mutant("fahrenheit", S, 'URLQueryItem(name: "temperature_unit", value: "celsius")', 'URLQueryItem(name: "temperature_unit", value: "fahrenheit")'),
+    Mutant("milesanhour", S, 'URLQueryItem(name: "wind_speed_unit", value: "kmh")', 'URLQueryItem(name: "wind_speed_unit", value: "mph")'),
+    Mutant("inches", S, 'URLQueryItem(name: "precipitation_unit", value: "mm")', 'URLQueryItem(name: "precipitation_unit", value: "inch")'),
     Mutant("localtimezone", S, 'URLQueryItem(name: "timezone", value: "GMT")', 'URLQueryItem(name: "timezone", value: "auto")'),
     Mutant("enddayfromend", S, "interval.end.addingTimeInterval(-3_600)", "interval.end"),
     Mutant("startdayasend", S, "interval.start.formatted(Self.day)", "lastHour.formatted(Self.day)"),
@@ -62,7 +66,33 @@ MUTANTS = [
     Mutant("toomanyrequestsrejected", S, "refusal == .tooManyRequests", "false"),
     Mutant("decodingfailuretranslated", S, "error is ContentDecodingError", "false"),
     Mutant("acceptlanguagekept", S, 'request.headerFields.setValue(try AcceptLanguage("en"))', "", mode="stmt"),
-    Mutant("countunchecked", H, "hourly.time.count == hourly.pressureMSL.count", "true"),
+    Mutant("unitsunchecked", H, "hourlyUnits == .requested", "true"),
+    Mutant("alignmentunchecked", H, "hourly.isAligned", "true"),
+    Mutant("pressurealignmentunchecked", H,
+           "[pressureMSL, temperature, relativeHumidity, dewPoint, apparentTemperature, precipitation, cloudCover, windSpeed, windGusts]",
+           "[temperature, relativeHumidity, dewPoint, apparentTemperature, precipitation, cloudCover, windSpeed, windGusts]"),
+    # The mutant before this one leaves the list once, in its original branch.
+    Mutant("gustsalignmentunchecked", H,
+           "[pressureMSL, temperature, relativeHumidity, dewPoint, apparentTemperature, precipitation, cloudCover, windSpeed, windGusts]",
+           "[pressureMSL, temperature, relativeHumidity, dewPoint, apparentTemperature, precipitation, cloudCover, windSpeed]"),
+    Mutant("alignedwithpressure", H, "$0.count == time.count", "$0.count == pressureMSL.count"),
+    # Each value lost first, then the swaps and units, so each mutant's text is still there, once,
+    # when it is planted.
+    Mutant("dewpointlost", H, "dewPoint[index].map { Measurement(value: $0, unit: .celsius) }", "nil"),
+    Mutant("apparentlost", H, "apparentTemperature[index].map { Measurement(value: $0, unit: .celsius) }", "nil"),
+    Mutant("gustslost", H, "windGusts[index].map { Measurement(value: $0, unit: .kilometersPerHour) }", "nil"),
+    Mutant("precipitationlost", H, "precipitation[index].map { Measurement(value: $0, unit: .millimeters) }", "nil"),
+    Mutant("cloudlost", H, "cloudCover[index]", "nil"),
+    Mutant("temperatureasapparent", H, "temperature[index]", "apparentTemperature[index]"),
+    Mutant("humidityascloud", H, "relativeHumidity[index]", "cloudCover[index]"),
+    Mutant("windaswindgusts", H, "windSpeed[index]", "windGusts[index]"),
+    Mutant("conditionsinfahrenheit", H, "Measurement(value: $0, unit: .celsius)", "Measurement(value: $0, unit: UnitTemperature.fahrenheit)", nth=0),
+    Mutant("windinmeterspersecond", H, "Measurement(value: $0, unit: .kilometersPerHour)", "Measurement(value: $0, unit: UnitSpeed.metersPerSecond)", nth=0),
+    Mutant("precipitationininches", H, "Measurement(value: $0, unit: .millimeters)", "Measurement(value: $0, unit: UnitLength.inches)"),
+    # The requested units in order: hPa, then the temperature's °C, the dew point's and the
+    # apparent temperature's; km/h the wind's, then the gusts'.
+    Mutant("fahrenheitaccepted", H, '"°C"', '"°F"', nth=0),
+    Mutant("gustunitaccepted", H, '"km/h"', '"mp/h"', nth=1),
     Mutant("beforeintervalkept", H, "timestamp >= interval.start", "true"),
     Mutant("intervalendkept", H, "timestamp < interval.end", "timestamp <= interval.end"),
     Mutant("hourunparsed", H, 'Date("\\(text):00Z", strategy: .iso8601)', 'Date("2026-01-01T00:00:00Z", strategy: .iso8601)'),

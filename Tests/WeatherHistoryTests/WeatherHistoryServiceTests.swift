@@ -13,7 +13,7 @@ import WeatherHistory
 // in Fixtures/ (see its README). 1_797_206_400 is 2026-12-14T00:00Z.
 @Suite(.timeLimit(.minutes(1)))
 struct WeatherHistoryServiceTests {
-    @Test func theForecastsAnswerIsOneReadingAnHourMarkedAsTheWeatherSourcesAtTheLocationSent() async throws {
+    @Test func theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent() async throws {
         try await withTestContainer {
             let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
             let body = try Data(contentsOf: fixture)
@@ -34,17 +34,37 @@ struct WeatherHistoryServiceTests {
                 pressure: Measurement(value: 1_015.7, unit: .hectopascals),
                 timestamp: start,
                 source: .weather,
-                location: location
+                location: location,
+                conditions: WeatherConditions(
+                    temperature: Measurement(value: -0.5, unit: .celsius),
+                    relativeHumidity: 21,
+                    dewPoint: Measurement(value: -20.2, unit: .celsius),
+                    apparentTemperature: Measurement(value: -4.8, unit: .celsius),
+                    windSpeed: Measurement(value: 3.6, unit: .kilometersPerHour),
+                    windGusts: Measurement(value: 38.9, unit: .kilometersPerHour),
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 5
+                )
             )
             let expectedLast = PressureReading(
                 pressure: Measurement(value: 1_003.4, unit: .hectopascals),
                 timestamp: start.addingTimeInterval(47 * 3_600),
                 source: .weather,
-                location: location
+                location: location,
+                conditions: WeatherConditions(
+                    temperature: Measurement(value: 11.2, unit: .celsius),
+                    relativeHumidity: 24,
+                    dewPoint: Measurement(value: -8.6, unit: .celsius),
+                    apparentTemperature: Measurement(value: 6, unit: .celsius),
+                    windSpeed: Measurement(value: 14.5, unit: .kilometersPerHour),
+                    windGusts: Measurement(value: 26.6, unit: .kilometersPerHour),
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 0
+                )
             )
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: location,
                 in: DateInterval(start: start, duration: 48 * 3_600),
                 from: .forecast
@@ -57,7 +77,7 @@ struct WeatherHistoryServiceTests {
         }
     }
 
-    @Test func aForecastRequestAsksForTheSeaLevelPressureInGMTForEachDayTheHoursTouch() async throws {
+    @Test func aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch() async throws {
         try await withTestContainer {
             let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
             let body = try Data(contentsOf: fixture)
@@ -74,10 +94,13 @@ struct WeatherHistoryServiceTests {
             // 2026-12-14T22:00Z to 2026-12-15T02:00Z, which touches both days.
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_285_600), end: Date(timeIntervalSince1970: 1_797_300_000))
             let expectedPath = "/v1/forecast?latitude=39.74&longitude=-104.99"
-                + "&hourly=pressure_msl&timezone=GMT&start_date=2026-12-14&end_date=2026-12-15"
+                + "&hourly=pressure_msl,temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,"
+                + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
+                + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
+                + "&timezone=GMT&start_date=2026-12-14&end_date=2026-12-15"
             let sut = Container.weatherHistoryService()
 
-            _ = try await sut.hourlySeaLevelPressure(at: Coordinate(latitude: 39.74, longitude: -104.99), in: interval, from: .forecast).execute()
+            _ = try await sut.hourlyWeather(at: Coordinate(latitude: 39.74, longitude: -104.99), in: interval, from: .forecast).execute()
 
             verify(transport)
                 .send(
@@ -105,7 +128,7 @@ struct WeatherHistoryServiceTests {
             let expected = "en"
             let sut = Container.weatherHistoryService()
 
-            _ = try await sut.hourlySeaLevelPressure(
+            _ = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                 from: .forecast
@@ -132,17 +155,30 @@ struct WeatherHistoryServiceTests {
             // 2026-06-01T00:00Z, for the day.
             let start = Date(timeIntervalSince1970: 1_780_272_000)
             let expectedPath = "/v1/archive?latitude=39.74&longitude=-104.99"
-                + "&hourly=pressure_msl&timezone=GMT&start_date=2026-06-01&end_date=2026-06-01"
+                + "&hourly=pressure_msl,temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,"
+                + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
+                + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
+                + "&timezone=GMT&start_date=2026-06-01&end_date=2026-06-01"
             let expectedFirst = PressureReading(
                 pressure: Measurement(value: 1_007.7, unit: .hectopascals),
                 timestamp: start,
                 source: .weather,
-                location: Coordinate(latitude: 39.74, longitude: -104.99)
+                location: Coordinate(latitude: 39.74, longitude: -104.99),
+                conditions: WeatherConditions(
+                    temperature: Measurement(value: 26.8, unit: .celsius),
+                    relativeHumidity: 11,
+                    dewPoint: Measurement(value: -6.1, unit: .celsius),
+                    apparentTemperature: Measurement(value: 23.3, unit: .celsius),
+                    windSpeed: Measurement(value: 4.3, unit: .kilometersPerHour),
+                    windGusts: Measurement(value: 19.4, unit: .kilometersPerHour),
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 48
+                )
             )
             let expectedCount = 24
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: start, duration: 24 * 3_600),
                 from: .archive
@@ -175,7 +211,7 @@ struct WeatherHistoryServiceTests {
             let expectedQuery = "latitude=39.75&longitude=-104.99&"
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.745_1, longitude: -104.985_1),
                 in: DateInterval(start: start, duration: 3_600),
                 from: .forecast
@@ -205,7 +241,7 @@ struct WeatherHistoryServiceTests {
             let expectedQuery = "latitude=\(expected)&longitude=\(expected)&"
             let sut = Container.weatherHistoryService()
 
-            _ = try await sut.hourlySeaLevelPressure(
+            _ = try await sut.hourlyWeather(
                 at: Coordinate(latitude: degrees, longitude: degrees),
                 in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                 from: .forecast
@@ -236,7 +272,7 @@ struct WeatherHistoryServiceTests {
             let expected = [two, three]
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: two, duration: 2 * 3_600),
                 from: .forecast
@@ -265,7 +301,7 @@ struct WeatherHistoryServiceTests {
             let expectedCount = 24
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 24 * 3_600),
                 from: .forecast
@@ -297,13 +333,192 @@ struct WeatherHistoryServiceTests {
             let expected = [two, two.addingTimeInterval(3 * 3_600)]
             let sut = Container.weatherHistoryService()
 
-            let actual = try await sut.hourlySeaLevelPressure(
+            let actual = try await sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: two, duration: 4 * 3_600),
                 from: .forecast
             ).execute()
 
             #expect(actual.map(\.timestamp) == expected)
+        }
+    }
+
+    // In the fixture, 05:00 has no temperature or apparent temperature, 06:00 no gusts, and 07:00
+    // none of the rest at all; 02:00 has every value.
+    @Test func aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest() async throws {
+        try await withTestContainer {
+            let fixture = try #require(
+                Bundle.module.url(forResource: "forecast-2026-12-14-missing-hours", withExtension: "json", subdirectory: "Fixtures")
+            )
+            let body = try Data(contentsOf: fixture)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let two = Date(timeIntervalSince1970: 1_797_213_600)
+            let expected: [WeatherConditions?] = [
+                WeatherConditions(
+                    temperature: Measurement(value: -2.8, unit: .celsius),
+                    relativeHumidity: 28,
+                    dewPoint: Measurement(value: -18.8, unit: .celsius),
+                    apparentTemperature: Measurement(value: -8, unit: .celsius),
+                    windSpeed: Measurement(value: 10, unit: .kilometersPerHour),
+                    windGusts: Measurement(value: 23, unit: .kilometersPerHour),
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 69
+                ),
+                WeatherConditions(
+                    temperature: nil,
+                    relativeHumidity: 33,
+                    dewPoint: Measurement(value: -16.2, unit: .celsius),
+                    apparentTemperature: nil,
+                    windSpeed: Measurement(value: 6, unit: .kilometersPerHour),
+                    windGusts: Measurement(value: 34.6, unit: .kilometersPerHour),
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 99
+                ),
+                WeatherConditions(
+                    temperature: Measurement(value: -2.2, unit: .celsius),
+                    relativeHumidity: 33,
+                    dewPoint: Measurement(value: -16.3, unit: .celsius),
+                    apparentTemperature: Measurement(value: -7.9, unit: .celsius),
+                    windSpeed: Measurement(value: 13.8, unit: .kilometersPerHour),
+                    windGusts: nil,
+                    precipitation: Measurement(value: 0, unit: .millimeters),
+                    cloudCover: 98
+                ),
+                WeatherConditions()
+            ]
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(
+                at: Coordinate(latitude: 39.74, longitude: -104.99),
+                in: DateInterval(start: two, duration: 6 * 3_600),
+                from: .forecast
+            ).execute()
+
+            #expect(actual.map(\.conditions) == expected)
+        }
+    }
+
+    // The recorded answer with one series, or the hours, cut short by an hour, which the source
+    // never sends.
+    @Test(arguments: [
+        "time", "pressure_msl", "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
+        "precipitation", "cloud_cover", "wind_speed_10m", "wind_gusts_10m"
+    ])
+    func anAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series: String) async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            var hourly = try #require(answer["hourly"] as? [String: Any])
+            let values = try #require(hourly[series] as? [Any])
+            hourly[series] = Array(values.dropLast())
+            answer["hourly"] = hourly
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let sut = Container.weatherHistoryService()
+
+            func execute() async throws {
+                _ = try await sut.hourlyWeather(
+                    at: Coordinate(latitude: 39.74, longitude: -104.99),
+                    in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
+                    from: .forecast
+                ).execute()
+            }
+
+            await #expect(throws: WeatherHistoryError.malformedResponse) { try await execute() }
+        }
+    }
+
+    // The recorded answer without one series, or without the units of one.
+    @Test(arguments: [
+        "pressure_msl", "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
+        "precipitation", "cloud_cover", "wind_speed_10m", "wind_gusts_10m"
+    ], ["hourly", "hourly_units"])
+    func anAnswerMissingASeriesOrItsUnitThrowsMalformedResponse(series: String, part: String) async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            var section = try #require(answer[part] as? [String: Any])
+            section[series] = nil
+            answer[part] = section
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let sut = Container.weatherHistoryService()
+
+            func execute() async throws {
+                _ = try await sut.hourlyWeather(
+                    at: Coordinate(latitude: 39.74, longitude: -104.99),
+                    in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
+                    from: .forecast
+                ).execute()
+            }
+
+            await #expect(throws: WeatherHistoryError.malformedResponse) { try await execute() }
+        }
+    }
+
+    // The recorded answer saying one series is in another unit than the request named; its numbers
+    // would be kept as though they were in the one it named.
+    @Test(arguments: [
+        ("pressure_msl", "inHg"), ("temperature_2m", "°F"), ("relative_humidity_2m", "fraction"), ("dew_point_2m", "°F"),
+        ("apparent_temperature", "°F"), ("precipitation", "inch"), ("cloud_cover", "fraction"), ("wind_speed_10m", "mp/h"),
+        ("wind_gusts_10m", "m/s")
+    ])
+    func anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series: String, unit: String) async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            var units = try #require(answer["hourly_units"] as? [String: Any])
+            units[series] = unit
+            answer["hourly_units"] = units
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let sut = Container.weatherHistoryService()
+
+            func execute() async throws {
+                _ = try await sut.hourlyWeather(
+                    at: Coordinate(latitude: 39.74, longitude: -104.99),
+                    in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
+                    from: .forecast
+                ).execute()
+            }
+
+            await #expect(throws: WeatherHistoryError.malformedResponse) { try await execute() }
         }
     }
 
@@ -319,7 +534,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -346,7 +561,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -373,7 +588,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -393,7 +608,7 @@ struct WeatherHistoryServiceTests {
         #"{"hourly":{"time":["2026-12-14T00:00:00"],"pressure_msl":[1015.7]}}"#,
         #"{"hourly":{"time":["2026-12-14T00:00"],"pressure_msl":["high"]}}"#
     ])
-    func anAnswerThatIsNotHourlyPressureThrowsMalformedResponse(body: String) async throws {
+    func anAnswerThatIsNotHourlyWeatherThrowsMalformedResponse(body: String) async throws {
         await withTestContainer {
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
@@ -408,7 +623,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -435,7 +650,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -463,7 +678,7 @@ struct WeatherHistoryServiceTests {
             let sut = Container.weatherHistoryService()
 
             func execute() async throws {
-                _ = try await sut.hourlySeaLevelPressure(
+                _ = try await sut.hourlyWeather(
                     at: Coordinate(latitude: 39.74, longitude: -104.99),
                     in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                     from: .forecast
@@ -491,7 +706,7 @@ struct WeatherHistoryServiceTests {
             Container.weatherHistoryTransport.register { MockRESTServiceTransport() }
             Container.weatherHistoryService.useProduction()
             let sut = Container.weatherHistoryService()
-            let work = sut.hourlySeaLevelPressure(
+            let work = sut.hourlyWeather(
                 at: Coordinate(latitude: 39.74, longitude: -104.99),
                 in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
                 from: .forecast

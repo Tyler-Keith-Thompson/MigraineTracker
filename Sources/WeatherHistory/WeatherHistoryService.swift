@@ -8,24 +8,28 @@ import RESTServiceURLSession
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a WeatherHistoryError or, once cancelled, CancellationError.
-/// The weather source's hourly sea-level pressure at a place: Open-Meteo, which draws in the US on
-/// NOAA's own models (HRRR and GFS).
+/// The weather source's hourly weather at a place: the sea-level pressure, the temperature, the
+/// humidity, the dew point, the apparent temperature, the wind and its gusts, the precipitation and
+/// the cloud cover. Open-Meteo, which draws in the US on NOAA's own models (HRRR and GFS).
 ///
 /// A request carries only a coarse location, rounded to two decimal places of a degree (about a
 /// kilometer), and the days asked for, over TLS 1.3. It names English as its language whatever the
-/// person's settings, so nothing else about the person goes with it.
+/// person's settings, so nothing else about the person goes with it. It names the units it wants
+/// (hectopascals, degrees Celsius, percent, kilometers an hour and millimeters), so every reading
+/// comes back in the same ones whatever the source's defaults.
 @Mockable
 public protocol WeatherHistoryService: Sendable {
-    /// The pressure reduced to mean sea level at each hour of `interval` at `location`, as work that
-    /// runs when it is executed.
+    /// The weather at each hour of `interval` at `location`, as work that runs when it is executed.
     ///
     /// The source is asked for every whole GMT day the interval touches, and only the hours at or
-    /// after the interval's start and before its end come back. An hour the source has no value for
-    /// is left out. Each reading's source is ``/BarometerService/PressureSource/weather`` and its
-    /// location is `location` as sent.
+    /// after the interval's start and before its end come back. Each hour is one reading of the
+    /// pressure reduced to mean sea level, carrying the rest of the hour's weather as its
+    /// ``/BarometerService/PressureReading/conditions``. An hour the source has no pressure for is
+    /// left out; a value of the rest it has none for is `nil`. Each reading's source is
+    /// ``/BarometerService/PressureSource/weather`` and its location is `location` as sent.
     ///
     /// - Parameters:
-    ///   - location: Where to read the pressure; its latitude and longitude are rounded to two
+    ///   - location: Where to read the weather; its latitude and longitude are rounded to two
     ///     decimal places before they are sent.
     ///   - interval: The hours to read, its end left out. The caller keeps it within the days
     ///     `endpoint` holds, and out of the future, which the source fills with its forecast.
@@ -34,9 +38,9 @@ public protocol WeatherHistoryService: Sendable {
     ///   ``WeatherHistoryError/transportFailed`` when no answer came,
     ///   ``WeatherHistoryError/rejected`` when the source refused the request,
     ///   ``WeatherHistoryError/unavailable`` when it failed or was too busy to answer it,
-    ///   ``WeatherHistoryError/malformedResponse`` when the answer isn't hourly pressure, or
-    ///   `CancellationError` when it was cancelled.
-    func hourlySeaLevelPressure(
+    ///   ``WeatherHistoryError/malformedResponse`` when the answer isn't the hourly weather asked
+    ///   for, or `CancellationError` when it was cancelled.
+    func hourlyWeather(
         at location: Coordinate,
         in interval: DateInterval,
         from endpoint: WeatherHistoryEndpoint
@@ -56,7 +60,7 @@ struct _WeatherHistoryService: WeatherHistoryService {
     @ConstructorInjected(Container.RESTService, Self.configuration)
     private var restService: any RESTService
 
-    func hourlySeaLevelPressure(
+    func hourlyWeather(
         at location: Coordinate,
         in interval: DateInterval,
         from endpoint: WeatherHistoryEndpoint
@@ -69,13 +73,13 @@ struct _WeatherHistoryService: WeatherHistoryService {
             request.headerFields.setValue(try AcceptLanguage("en"))
             return request
         }
-            .decode(type: HourlyPressure.self, decoder: JSONDecoder())
+            .decode(type: HourlyWeather.self, decoder: JSONDecoder())
             .tryMap { try $0.readings(at: sent, in: interval) }
             .mapError(WeatherHistoryError.translating)
     }
 
-    /// The query asking for the hourly sea-level pressure at `location` for every GMT day `interval`
-    /// touches.
+    /// The query asking for the hourly weather at `location`, in fixed units, for every GMT day
+    /// `interval` touches.
     private static func query(at location: Coordinate, in interval: DateInterval) -> [URLQueryItem] {
         // The last day is the one holding the interval's last hour, which starts an hour before its
         // end; an interval shorter than an hour holds only its start.
@@ -83,7 +87,10 @@ struct _WeatherHistoryService: WeatherHistoryService {
         return [
             URLQueryItem(name: "latitude", value: String(format: "%.2f", location.latitude)),
             URLQueryItem(name: "longitude", value: String(format: "%.2f", location.longitude)),
-            URLQueryItem(name: "hourly", value: "pressure_msl"),
+            URLQueryItem(name: "hourly", value: HourlySeries.requestedVariables),
+            URLQueryItem(name: "temperature_unit", value: "celsius"),
+            URLQueryItem(name: "wind_speed_unit", value: "kmh"),
+            URLQueryItem(name: "precipitation_unit", value: "mm"),
             URLQueryItem(name: "timezone", value: "GMT"),
             URLQueryItem(name: "start_date", value: interval.start.formatted(Self.day)),
             URLQueryItem(name: "end_date", value: lastHour.formatted(Self.day))

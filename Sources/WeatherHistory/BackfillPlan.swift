@@ -17,7 +17,7 @@ public struct BackfillPlan: Hashable, Sendable {
 
     /// How far back the forecast API holds hours: 92 days before the start of today, in GMT.
     public static let forecastSpan: TimeInterval = 92 * 24 * 3_600
-    /// The longest span one request covers: 92 days, which keeps an answer under about 60 KB.
+    /// The longest span one request covers: 92 days, which keeps an answer under about 170 KB.
     public static let maximumSpan: TimeInterval = 92 * 24 * 3_600
 
     /// The requests that fetch `gaps`' hours, as of `now`.

@@ -64,6 +64,17 @@ struct SampleWeekTests {
         #expect(actual.readings == actual.weather + actual.barometer)
     }
 
+    @Test func everyWeatherReadingCarriesConditionsWithNoValuesAndNoBarometerReadingAny() {
+        let end = Date(timeIntervalSince1970: 1_797_379_200)
+        let expectedWeather: Set<WeatherConditions?> = [WeatherConditions()]
+        let expectedBarometer: Set<WeatherConditions?> = [nil]
+
+        let actual = SampleWeek(endingAt: end, seed: 7)
+
+        #expect(Set(actual.weather.map(\.conditions)) == expectedWeather)
+        #expect(Set(actual.barometer.map(\.conditions)) == expectedBarometer)
+    }
+
     @Test func theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop() throws {
         let end = Date(timeIntervalSince1970: 1_797_379_200)
         let minimumDrop = 8.0

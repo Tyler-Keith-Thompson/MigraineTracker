@@ -121,9 +121,12 @@ private struct Thinning {
 }
 
 extension [OpenedRecord<SealedPressureReading, PressureReading>] {
-    // Of readings taken at the same moment, the lower pressure is kept, as the histogram counts
-    // it; of those with the same pressure too, one with a location, then the lower latitude, then
-    // the lower longitude. So which one stays never hangs on the order the store returned them in.
+    // Of readings taken at the same moment, one with weather conditions is kept over one without,
+    // so a weather hour asked for again for its conditions keeps them; then the lower pressure, as
+    // the histogram counts it; of those with the same pressure too, one with a location, then the
+    // lower latitude, then the lower longitude, then each condition in turn, one that is there
+    // before one that isn't and the lower before the higher. So which one stays never hangs on the
+    // order the store returned them in.
     /// These readings split into the earliest of each source's minute, kept, and the rest.
     fileprivate var thinnedToEachSourcesMinute: Thinning {
         let ordered = sorted { $0.thinningOrder.precedes($1.thinningOrder) }
@@ -142,35 +145,41 @@ extension [OpenedRecord<SealedPressureReading, PressureReading>] {
 }
 
 extension OpenedRecord<SealedPressureReading, PressureReading> {
-    /// Where the reading falls among its minute's: by time, then pressure, then location.
+    /// Where the reading falls among its minute's: by time, then whether it has conditions, then
+    /// pressure, then location, then the conditions.
     fileprivate var thinningOrder: ThinningOrder {
         ThinningOrder(
             timestamp: value.timestamp.timeIntervalSinceReferenceDate,
             kilopascals: value.pressure.converted(to: .kilopascals).value,
-            location: value.location
+            location: value.location,
+            conditions: value.conditions?.sealedValues
         )
     }
 }
 
 // Not Comparable: its order is total over every bit pattern of the doubles, as IEEE's `<` isn't,
 // so `==` would have to differ from the doubles' own.
-/// A reading's time, then its pressure, then whether it has a location and where: the order
-/// thinning keeps the first of.
+/// A reading's time, then whether it has weather conditions, then its pressure, then whether it
+/// has a location and where, then its conditions: the order thinning keeps the first of.
 private struct ThinningOrder {
     /// Seconds since 2001, as `Date` keeps them.
     let timestamp: Double
     let kilopascals: Double
     let location: Coordinate?
+    /// Each condition in a fixed unit and order, or nil when the reading has none.
+    let conditions: [Double?]?
 
-    /// Whether this reading comes before `other`: the earlier time, then the lower pressure, then
-    /// one with a location, then the lower latitude, then the lower longitude.
+    /// Whether this reading comes before `other`: the earlier time, then one with conditions, then
+    /// the lower pressure, then one with a location, then the lower latitude, then the lower
+    /// longitude, then each condition, one that is there first, then the lower.
     func precedes(_ other: Self) -> Bool {
         keys.lexicographicallyPrecedes(other.keys) { $0.totallyPrecedes($1) }
     }
 
-    /// The fields in the order they decide, a location's absence after any location.
+    /// The fields in the order they decide, an absence after any value.
     private var keys: [Double] {
-        [timestamp, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0, location?.longitude ?? 0]
+        [timestamp, conditions == nil ? 1 : 0, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0, location?.longitude ?? 0]
+            + (conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }
     }
 }
 

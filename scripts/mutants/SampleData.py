@@ -16,7 +16,8 @@
 #
 # Not planted: each reading's source. `.weather` and `.barometer` are arguments after a label, which
 # no expression mutant can wrap alone, and `.barometer` is also part of `Self.barometerMinutes`.
-# SampleWeekTests pins both lists' sources.
+# SampleWeekTests pins both lists' sources. Nor the weather readings' empty conditions, an argument
+# after a label too; SampleWeekTests pins them.
 #
 # SampleData.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a

@@ -7,8 +7,7 @@
   "coordinateswapped": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
-      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
-      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()"
     ]
   },
   "savecancellable": {
@@ -21,8 +20,7 @@
       "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
       "WeatherFillTests/aFillAskedForWhileAnotherRunsSharesItsWorkAndItsResult()",
       "WeatherFillTests/aFillThatCannotWriteTheHistoryThrowsWhyAndTellsTheFeedNothing()",
-      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
-      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()"
     ]
   },
   "feednotsent": {
@@ -54,8 +52,7 @@
   },
   "firstspanshort": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
-      "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()",
-      "WeatherFillTests/theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack()"
+      "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()"
     ]
   },
   "newestignored": {
@@ -71,6 +68,12 @@
   "barometercounted": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()"
+    ]
+  },
+  "pressureonlycounted": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",
+      "WeatherFillConditionsTests/weatherHoursKeptWithOnlyTheirPressureAreAskedForAgainNinetyDaysBack()"
     ]
   },
   "afterfillskipped": {

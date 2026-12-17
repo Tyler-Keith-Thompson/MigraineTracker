@@ -10,18 +10,22 @@ import WeatherHistory
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a PressureHistoryError, a WeatherHistoryError or, once cancelled,
 // CancellationError.
-/// Fills the pressure history with the weather source's hourly sea-level pressure at the last known
-/// coarse location, for every hour it lacks one.
+/// Fills the pressure history with the weather source's hourly weather at the last known coarse
+/// location, for every hour it lacks it: the sea-level pressure, with the rest of the hour's weather
+/// as the reading's ``/BarometerService/PressureReading/conditions``.
 ///
-/// The first fill, when the history holds no weather reading from the last 90 days, goes back 90
-/// days. After that a fill looks at the last two days, and back to the newest weather reading
-/// beyond them when they hold none. Each reading is stored sealed, like the barometer's, with its
-/// source set to ``/BarometerService/PressureSource/weather``; barometer readings are kept beside
-/// them and never count as the hour's weather reading.
+/// Only a weather reading with conditions counts as the hour's weather reading. So the first fill,
+/// when the history holds none from the last 90 days, goes back 90 days, asking again for the hours
+/// it holds only the pressure for, which it kept before the app asked for more; compaction then
+/// keeps the reading with conditions of the two. After that a fill looks at the last two days, and
+/// back to the newest weather reading with conditions beyond them when they hold none. Each reading
+/// is stored sealed, like the barometer's, with its source set to
+/// ``/BarometerService/PressureSource/weather``; barometer readings are kept beside them and never
+/// count as the hour's weather reading.
 @Mockable
 public protocol WeatherFill: Sendable {
-    /// Fills the hours up to `now` that the history holds no weather reading for, as work that runs
-    /// when it is executed.
+    /// Fills the hours up to `now` that the history holds no weather reading with conditions for,
+    /// as work that runs when it is executed.
     ///
     /// The readings are stored all at once, after every request has answered, so a fill that fails
     /// leaves the history as it was, and the next one asks for the same hours again. A fill asked
@@ -76,7 +80,7 @@ struct _WeatherFill: WeatherFill {
             let gaps = WeatherGaps(in: window.interval, holding: window.held)
             var fetched: [PressureReading] = []
             for request in BackfillPlan(filling: gaps, now: now).requests {
-                fetched += try await weatherHistory.hourlySeaLevelPressure(at: location, in: request.interval, from: request.endpoint).execute()
+                fetched += try await weatherHistory.hourlyWeather(at: location, in: request.interval, from: request.endpoint).execute()
             }
             let readings = fetched.filter { gaps.contains($0.timestamp) }
             guard !readings.isEmpty else { return .filled(hours: 0) }
@@ -92,17 +96,23 @@ struct _WeatherFill: WeatherFill {
     }
 }
 
-/// The span a fill looks for missing hours in, and when the weather readings it already holds there
-/// were taken.
+/// The span a fill looks for missing hours in, and when the weather readings with conditions it
+/// already holds there were taken.
 private struct FillWindow {
     /// The span to fill.
     let interval: DateInterval
-    /// When each weather reading the history holds in ``interval`` was taken.
+    /// When each weather reading with conditions the history holds in ``interval`` was taken.
     let held: [Date]
 
     // The last two days first, which the history holds weather readings for in all but the first
     // fill and after a long time away; only then the 90 days before, for the newest one there.
     // Reading the 90 days every time would decrypt every barometer reading in them, every fill.
+    // A weather reading without conditions, kept before the app asked for them, is no reading here,
+    // so the first fill after the app began asking goes back 90 days once and asks for those hours
+    // again. Rejected: asking again only for the hours the fill would have looked at anyway, which
+    // would leave the 90 days before the update without conditions for good; and a mark kept apart
+    // from the history saying the hours were asked for again, which the history itself already
+    // says.
     /// The window of a fill up to `now`, read from `historyStore`.
     init(until now: Date, in historyStore: PressureHistoryStore) async throws {
         let recent = DateInterval(start: now.addingTimeInterval(-_WeatherFill.recentSpan), end: now)
@@ -120,9 +130,10 @@ private struct FillWindow {
 }
 
 extension [PressureReading] {
-    /// When each of these readings from the weather source was taken.
+    /// When each of these readings from the weather source that carries the hour's conditions was
+    /// taken.
     fileprivate var weatherTimestamps: [Date] {
-        filter { $0.source == .weather }.map(\.timestamp)
+        filter { $0.source == .weather && $0.conditions != nil }.map(\.timestamp)
     }
 }
 

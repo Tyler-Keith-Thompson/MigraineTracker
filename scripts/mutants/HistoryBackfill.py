@@ -66,6 +66,7 @@ MUTANTS = [
     Mutant("newestignored", F, "newest ?? earlier.start", "earlier.start"),
     Mutant("newestnotheld", F, "newest.map { [$0] } ?? []", "[]"),
     Mutant("barometercounted", F, "$0.source == .weather", "true"),
+    Mutant("pressureonlycounted", F, "$0.conditions != nil", "true"),
     Mutant("afterfillskipped", W, "await Self.run(afterFill)", "", mode="stmt"),
     Mutant("activeintervalshort", W, "Duration.seconds(15 * 60)", "Duration.seconds(14 * 60)"),
     Mutant("nolocationintervallong", W, "Duration.seconds(60)", "Duration.seconds(120)"),

@@ -16,7 +16,7 @@ import WeatherHistory
 // HTTP transport. `now` is 2026-12-16T15:20Z (1_797_434_400); 13:00 that day is 1_797_426_000.
 @Suite(.timeLimit(.minutes(1)))
 struct WeatherFillTests {
-    @Test func theFirstFillAsksTheForecastForNinetyDaysAtTheLastKnownLocationAndKeepsWhatComesBack() async throws {
+    @Test func theFirstFillAsksTheForecastForNinetyDaysOfWeatherAtTheLastKnownLocationAndKeepsEveryValueOfEachHour() async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_434_400)
             let thirteen = Date(timeIntervalSince1970: 1_797_426_000)
@@ -27,7 +27,16 @@ struct WeatherFillTests {
             Container.locationService.register { locationService }
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
-                data: Data(#"{"hourly":{"time":["2026-12-16T13:00","2026-12-16T14:00"],"pressure_msl":[1009.5,1008.8]}}"#.utf8),
+                data: Data(
+                    #"""
+                    {"hourly_units":{"time":"iso8601","pressure_msl":"hPa","temperature_2m":"°C","relative_humidity_2m":"%","dew_point_2m":"°C",
+                    "apparent_temperature":"°C","precipitation":"mm","cloud_cover":"%","wind_speed_10m":"km/h","wind_gusts_10m":"km/h"},
+                    "hourly":{"time":["2026-12-16T13:00","2026-12-16T14:00"],"pressure_msl":[1009.5,1008.8],
+                    "temperature_2m":[3.1,2.4],"relative_humidity_2m":[64,70],"dew_point_2m":[-3.2,-2.6],
+                    "apparent_temperature":[0.2,-0.9],"precipitation":[0.0,0.2],"cloud_cover":[100,95],
+                    "wind_speed_10m":[12.6,14.0],"wind_gusts_10m":[28.4,null]}}
+                    """#.utf8
+                ),
                 response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]),
                 url: #URL("https://api.open-meteo.com/v1/forecast")
             ))
@@ -44,18 +53,41 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_009.5, unit: .hectopascals),
                     timestamp: thirteen,
                     source: .weather,
-                    location: location
+                    location: location,
+                    conditions: WeatherConditions(
+                        temperature: Measurement(value: 3.1, unit: .celsius),
+                        relativeHumidity: 64,
+                        dewPoint: Measurement(value: -3.2, unit: .celsius),
+                        apparentTemperature: Measurement(value: 0.2, unit: .celsius),
+                        windSpeed: Measurement(value: 12.6, unit: .kilometersPerHour),
+                        windGusts: Measurement(value: 28.4, unit: .kilometersPerHour),
+                        precipitation: Measurement(value: 0, unit: .millimeters),
+                        cloudCover: 100
+                    )
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(3_600),
                     source: .weather,
-                    location: location
+                    location: location,
+                    conditions: WeatherConditions(
+                        temperature: Measurement(value: 2.4, unit: .celsius),
+                        relativeHumidity: 70,
+                        dewPoint: Measurement(value: -2.6, unit: .celsius),
+                        apparentTemperature: Measurement(value: -0.9, unit: .celsius),
+                        windSpeed: Measurement(value: 14, unit: .kilometersPerHour),
+                        windGusts: nil,
+                        precipitation: Measurement(value: 0.2, unit: .millimeters),
+                        cloudCover: 95
+                    )
                 )
             ]
             // 90 days before now is 2026-09-17T15:20Z; its first hour starts at 16:00.
             let expectedPath = "/v1/forecast?latitude=39.74&longitude=-104.99"
-                + "&hourly=pressure_msl&timezone=GMT&start_date=2026-09-17&end_date=2026-12-16"
+                + "&hourly=pressure_msl,temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,"
+                + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
+                + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
+                + "&timezone=GMT&start_date=2026-09-17&end_date=2026-12-16"
             let expectedResult = WeatherFillResult.filled(hours: 2)
             let sut = Container.weatherFill()
 
@@ -94,7 +126,7 @@ struct WeatherFillTests {
             ).execute()
             #expect(actualResult == expectedResult)
             #expect(actual == expected)
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(.never)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(.never)
         }
     }
 
@@ -111,7 +143,8 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: $0,
                     source: .weather,
-                    location: location
+                    location: location,
+                    conditions: WeatherConditions()
                 ) }
             Container.pressureHistoryStore.useProduction()
             try await Container.pressureHistoryStore().append(held).execute()
@@ -123,8 +156,20 @@ struct WeatherFillTests {
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
                 data: Data(
-                    (#"{"hourly":{"time":["2026-12-16T12:00","2026-12-16T13:00","2026-12-16T14:00","2026-12-16T15:00"],"#
-                        + #""pressure_msl":[1010.1,1009.5,1008.8,1008.0]}}"#).utf8
+                    #"""
+                    {"hourly_units":{"time":"iso8601","pressure_msl":"hPa","temperature_2m":"°C","relative_humidity_2m":"%","dew_point_2m":"°C",
+                    "apparent_temperature":"°C","precipitation":"mm","cloud_cover":"%","wind_speed_10m":"km/h","wind_gusts_10m":"km/h"},
+                    "hourly":{"time":["2026-12-16T12:00","2026-12-16T13:00","2026-12-16T14:00","2026-12-16T15:00"],
+                    "pressure_msl":[1010.1,1009.5,1008.8,1008.0],
+                    "temperature_2m":[null,null,null,null],
+                    "relative_humidity_2m":[null,null,null,null],
+                    "dew_point_2m":[null,null,null,null],
+                    "apparent_temperature":[null,null,null,null],
+                    "precipitation":[null,null,null,null],
+                    "cloud_cover":[null,null,null,null],
+                    "wind_speed_10m":[null,null,null,null],
+                    "wind_gusts_10m":[null,null,null,null]}}
+                    """#.utf8
                 ),
                 response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]),
                 url: #URL("https://api.open-meteo.com/v1/forecast")
@@ -140,17 +185,22 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_009.5, unit: .hectopascals),
                     timestamp: thirteen,
                     source: .weather,
-                    location: location
+                    location: location,
+                    conditions: WeatherConditions()
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(3_600),
                     source: .weather,
-                    location: location
+                    location: location,
+                    conditions: WeatherConditions()
                 )
             ]
             let expectedPath = "/v1/forecast?latitude=39.74&longitude=-104.99"
-                + "&hourly=pressure_msl&timezone=GMT&start_date=2026-12-16&end_date=2026-12-16"
+                + "&hourly=pressure_msl,temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,"
+                + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
+                + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
+                + "&timezone=GMT&start_date=2026-12-16&end_date=2026-12-16"
             let expectedResult = WeatherFillResult.filled(hours: 2)
             let sut = Container.weatherFill()
 
@@ -166,8 +216,9 @@ struct WeatherFillTests {
         }
     }
 
-    // A barometer reading every hour of the last two days: none of them is the hour's weather
-    // reading, so the fill is the first one and goes back 90 days.
+    // A barometer reading every hour of the last two days, each with conditions as a weather
+    // reading has: none of them is the hour's weather reading, so the fill is the first one and goes
+    // back 90 days.
     @Test func barometerReadingsNeverCountAsTheHoursWeatherReading() async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_434_400)
@@ -175,7 +226,8 @@ struct WeatherFillTests {
                 PressureReading(
                     pressure: Measurement(value: 840, unit: .hectopascals),
                     timestamp: now.addingTimeInterval(-Double($0) * 3_600),
-                    source: .barometer
+                    source: .barometer,
+                    conditions: WeatherConditions()
                 )
             }
             Container.pressureHistoryStore.useProduction()
@@ -186,7 +238,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
@@ -198,7 +250,7 @@ struct WeatherFillTests {
 
             _ = try await sut.fill(until: now).execute()
 
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .value(expected), from: .value(.forecast)).called(.once)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .value(expected), from: .value(.forecast)).called(.once)
         }
     }
 
@@ -213,9 +265,15 @@ struct WeatherFillTests {
                 PressureReading(
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: newest.addingTimeInterval(-86_400),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions()
                 ),
-                PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: newest, source: .weather)
+                PressureReading(
+                    pressure: Measurement(value: 1_013, unit: .hectopascals),
+                    timestamp: newest,
+                    source: .weather,
+                    conditions: WeatherConditions()
+                )
             ]
             Container.pressureHistoryStore.useProduction()
             try await Container.pressureHistoryStore().append(older).execute()
@@ -225,7 +283,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
@@ -236,7 +294,7 @@ struct WeatherFillTests {
 
             _ = try await sut.fill(until: now).execute()
 
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .value(expected), from: .value(.forecast)).called(.once)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .value(expected), from: .value(.forecast)).called(.once)
         }
     }
 
@@ -249,7 +307,8 @@ struct WeatherFillTests {
                 PressureReading(
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: fifteen.addingTimeInterval(-Double($0) * 3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions()
                 )
             }
             Container.pressureHistoryStore.useProduction()
@@ -269,7 +328,7 @@ struct WeatherFillTests {
             let actual = try await sut.fill(until: now).execute()
 
             #expect(actual == expected)
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(.never)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(.never)
         }
     }
 
@@ -284,7 +343,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { fetched }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
@@ -454,7 +513,16 @@ struct WeatherFillTests {
             given(transport)
                 .send(.any, body: .any).willThrow(TransportFailure.notSent)
                 .send(.any, body: .any).willReturn(RESTServiceResponse(
-                    data: Data(#"{"hourly":{"time":["2026-12-16T13:00"],"pressure_msl":[1009.5]}}"#.utf8),
+                    data: Data(
+                        #"""
+                        {"hourly_units":{"time":"iso8601","pressure_msl":"hPa","temperature_2m":"°C",
+                        "relative_humidity_2m":"%","dew_point_2m":"°C","apparent_temperature":"°C","precipitation":"mm",
+                        "cloud_cover":"%","wind_speed_10m":"km/h","wind_gusts_10m":"km/h"},
+                        "hourly":{"time":["2026-12-16T13:00"],"pressure_msl":[1009.5],
+                        "temperature_2m":[null],"relative_humidity_2m":[null],"dew_point_2m":[null],"apparent_temperature":[null],
+                        "precipitation":[null],"cloud_cover":[null],"wind_speed_10m":[null],"wind_gusts_10m":[null]}}
+                        """#.utf8
+                    ),
                     response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]),
                     url: #URL("https://api.open-meteo.com/v1/forecast")
                 ))
@@ -470,7 +538,8 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_009.5, unit: .hectopascals),
                     timestamp: thirteen,
                     source: .weather,
-                    location: BarometerService::Coordinate(latitude: 39.74, longitude: -104.99)
+                    location: BarometerService::Coordinate(latitude: 39.74, longitude: -104.99),
+                    conditions: WeatherConditions()
                 )
             ]
             let sut = Container.weatherFill()
@@ -500,7 +569,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { [
                     PressureReading(pressure: Measurement(value: 1_009.5, unit: .hectopascals), timestamp: thirteen, source: .weather)
                 ] }.eraseToAnyUnitOfWork()
@@ -548,7 +617,7 @@ struct WeatherFillTests {
             }
 
             await #expect(throws: PressureHistoryError.cannotFetch) { try await execute() }
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(.never)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(.never)
             verify(historyStore).append(.any).called(.never)
         }
     }
@@ -567,7 +636,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask {
                     try? asked.send()
                     return try await answer.execute()
@@ -593,7 +662,7 @@ struct WeatherFillTests {
             ).execute()
             #expect(actual == [expected, expected])
             #expect(kept.count == 1)
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(.once)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(.once)
         }
     }
 
@@ -608,7 +677,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask {
                     try? asked.send()
                     return try await answer.execute()
@@ -647,7 +716,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { [
                     PressureReading(pressure: Measurement(value: 1_009.5, unit: .hectopascals), timestamp: thirteen, source: .weather)
                 ] }.eraseToAnyUnitOfWork()
@@ -667,7 +736,7 @@ struct WeatherFillTests {
             let actual = try await sut.fill(until: now.addingTimeInterval(60)).execute()
 
             #expect(actual == expected)
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(.once)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(.once)
         }
     }
 
@@ -695,7 +764,7 @@ struct WeatherFillTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { fetched }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
@@ -734,10 +803,10 @@ struct WeatherFillTests {
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
             given(weatherHistory)
-                .hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                .hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                     DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
                 }
-                .hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                .hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                     DeferredTask {
                         try? asked.send()
                         return try await answer.execute()
@@ -761,7 +830,7 @@ struct WeatherFillTests {
             try answer.send([])
 
             _ = try await [thirdResult, fourthResult]
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(2)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(2)
         }
     }
 }

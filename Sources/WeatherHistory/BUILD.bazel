@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The weather source's hourly sea-level pressure at a coarse location, from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.
+# The weather source's hourly weather at a coarse location (sea-level pressure, temperature, humidity, dew point, apparent temperature, wind, gusts, precipitation and cloud cover, in fixed units), from Open-Meteo's forecast and historical archive, and the pure planning of which hours to ask it for.
 swift_library(
     name = "WeatherHistory",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

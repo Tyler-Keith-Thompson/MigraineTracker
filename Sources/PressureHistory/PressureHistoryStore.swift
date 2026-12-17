@@ -11,8 +11,13 @@ import Mockable
 /// Every pressure reading the app has taken, sealed and kept on the device, and read back by time
 /// range; the barometer's, once more than 90 days old, kept as hourly summaries.
 ///
+/// A reading from the weather source keeps the rest of the hour's weather with it
+/// (``/BarometerService/PressureReading/conditions``), and reads back with it; one kept before the
+/// app asked the source for more than the pressure reads back without.
+///
 /// Each reading and summary is sealed with AES-256-GCM under the data key before it reaches the
-/// store; only the hour it was taken in is kept in the clear, for range queries.
+/// store, its weather conditions included; only the hour it was taken in is kept in the clear, for
+/// range queries.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
@@ -72,8 +77,9 @@ public protocol PressureHistoryStore: Sendable {
     /// history is worked through a day of hours at a time, each day saved as it is done, so a run
     /// cancelled or failing part way keeps the days it finished. Damaged records are left as they
     /// are, and so are readings and summaries whose pressures aren't finite, which no summary takes
-    /// in. Of readings of one source taken at the same moment, the one kept has the lowest pressure,
-    /// then a location over none, then the lowest latitude, then the lowest longitude.
+    /// in. Of readings of one source taken at the same moment, the one kept has weather conditions
+    /// over none, then the lowest pressure, then a location over none, then the lowest latitude,
+    /// then the lowest longitude, then the lowest of each condition in turn, one over none.
     ///
     /// - Parameter now: The time the 90 days count back from.
     /// - Returns: Work that yields what the run changed, and throws

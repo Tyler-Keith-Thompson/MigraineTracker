@@ -21,14 +21,22 @@ struct WeatherFillHeldHoursTests {
             let thirteen = Date(timeIntervalSince1970: 1_797_426_000)
             let held = (0 ..< 48).map { thirteen.addingTimeInterval(Double(2 - $0) * 3_600) }
                 .filter { $0 != thirteen && $0 != thirteen.addingTimeInterval(3_600) }
-                .map { PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: $0, source: .weather) }
+                .map {
+                    PressureReading(
+                        pressure: Measurement(value: 1_012, unit: .hectopascals),
+                        timestamp: $0,
+                        source: .weather,
+                        conditions: WeatherConditions()
+                    )
+                }
             Container.pressureHistoryStore.useProduction()
             try await Container.pressureHistoryStore().append(held).execute()
             let answer = [-1, 0, 1, 2].map {
                 PressureReading(
                     pressure: Measurement(value: 1_009, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(Double($0) * 3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions()
                 )
             }
             let locationService = MockLocationService()
@@ -37,7 +45,7 @@ struct WeatherFillHeldHoursTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { answer }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
@@ -68,7 +76,8 @@ struct WeatherFillHeldHoursTests {
                 PressureReading(
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(-3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions()
                 )
             ]
             let historyStore = MockPressureHistoryStore()
@@ -80,7 +89,7 @@ struct WeatherFillHeldHoursTests {
             }
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
-            given(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask { held }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }

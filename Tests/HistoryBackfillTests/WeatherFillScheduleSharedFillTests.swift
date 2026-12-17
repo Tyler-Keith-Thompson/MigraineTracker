@@ -29,14 +29,14 @@ struct WeatherFillScheduleSharedFillTests {
             let neverAnswered = SingleValueSubject<[PressureReading]>()
             let weatherHistory = MockWeatherHistoryService()
             given(weatherHistory)
-                .hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                .hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                     DeferredTask {
                         try? asked.send()
                         return try await neverAnswered.execute()
                     }
                     .eraseToAnyUnitOfWork()
                 }
-                .hourlySeaLevelPressure(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                .hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
                     DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
                 }
             Container.weatherHistoryService.register { weatherHistory }
@@ -89,7 +89,7 @@ struct WeatherFillScheduleSharedFillTests {
             await clock.advance(by: .seconds(15 * 60))
 
             try await wait(until: (try? await clock.checkSuspension()) == nil, timeout: .seconds(5))
-            verify(weatherHistory).hourlySeaLevelPressure(at: .any, in: .any, from: .any).called(2)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).called(2)
             filling.cancel()
             await filling.value
         }

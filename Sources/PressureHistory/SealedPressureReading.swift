@@ -4,9 +4,10 @@ import Foundation
 import SwiftData
 
 // Everything about the reading is sealed together, the exact time included, under AES-256-GCM:
-// the pressure, the time, the source and the location. Only the hour stays in the clear, so a
-// range query is a predicate on an index rather than a decrypt of the whole history; the readings
-// of the hours at the range's ends are opened and filtered by their exact time. What the hour gives
+// the pressure, the time, the source, the location and, for the weather source's, the rest of the
+// hour's weather. Only the hour stays in the clear, so a range query is a predicate on an index
+// rather than a decrypt of the whole history; the readings of the hours at the range's ends are
+// opened and filtered by their exact time. What the hour gives
 // away is when the app was recording, to the hour, and nothing it recorded. Rejected: sealing the
 // time too and filtering after opening every reading, which makes each query read and decrypt the
 // whole history (years of readings, D10), and a clear exact time, which says to the second when
@@ -16,9 +17,16 @@ import SwiftData
 // The hour and a label are the authenticated data, so a sealed reading moved to another hour, or
 // another record sealed under the same key (a migraine, MT-5) passed off as a reading, won't open.
 // The label goes first with its length before it, so no other label and hour make the same bytes.
-// Every reading seals to the same length, with a location or without: the plaintext is a fixed
-// binary layout that always holds both coordinates, behind a flag that says whether they are
-// there, so the ciphertext's length tells nothing about the reading.
+// Every reading seals to the same length, with a location or without, from either source: the
+// plaintext is a fixed binary layout that always holds both coordinates and every weather
+// condition, behind flags that say which are there, so the ciphertext's length tells nothing about
+// the reading. That costs the barometer's readings 66 bytes each they don't use, which keeps a
+// reading's source out of the clear.
+// The weather conditions came with layout 2. Readings sealed in layout 1 before them still open,
+// with no conditions, so a store needs no migration for them: the layout byte, sealed with the rest,
+// says which one a reading is in. Rejected: an entity of the conditions' own beside the reading,
+// which a schema change and a join on every read would need, and whose rows would put which hours
+// the weather source filled in the clear.
 // The history will sync through the CloudKit private database (MT-20), which SwiftData supports
 // only for models with no unique attributes, no required relationships, and a default or an
 // optional for every property; this one has a default for each and no relationships.
@@ -79,13 +87,24 @@ final class SealedPressureReading {
 extension SealedPressureReading {
     // Big-endian fields at fixed offsets, the same for every reading:
     // layout (1) | kilopascals (8) | timestamp (8) | source (1) | has location (1) | latitude (8) |
-    // longitude (8). A reading with no location keeps zeros where the coordinates go.
+    // longitude (8) | has conditions (1) | conditions present (1) | temperature (8) |
+    // relative humidity (8) | dew point (8) | apparent temperature (8) | wind speed (8) |
+    // wind gusts (8) | precipitation (8) | cloud cover (8).
+    // A reading with no location keeps zeros where the coordinates go, and one with no conditions,
+    // or without one of them, zeros where they go. "Conditions present" has a bit for each, the
+    // first condition's the most significant. Temperatures in degrees Celsius, speeds in kilometers
+    // an hour, precipitation in millimeters, humidity and cloud cover in percent. Layout 1, which
+    // came before the conditions, ends after the longitude.
     /// The reading as it is sealed.
     fileprivate struct Plaintext {
         /// The layout this version writes, the first byte.
-        static let layout: UInt8 = 1
+        static let layout: UInt8 = 2
         /// The bytes every reading's plaintext takes.
-        static let byteCount = 35
+        static let byteCount = 101
+        /// The layout readings were sealed in before they carried weather conditions.
+        static let layoutWithoutConditions: UInt8 = 1
+        /// The bytes a plaintext in ``layoutWithoutConditions`` takes.
+        static let byteCountWithoutConditions = 35
 
         /// The air pressure, in kilopascals.
         var kilopascals: Double
@@ -96,6 +115,9 @@ extension SealedPressureReading {
         var source: UInt8
         /// Roughly where the person was, or nil when the reading has no location.
         var location: Coordinate?
+        /// The rest of the hour's weather, each in the unit the layout keeps it in, or nil when the
+        /// reading has none.
+        var conditions: [Double?]?
 
         /// What `reading` holds.
         init(_ reading: PressureReading) {
@@ -103,21 +125,25 @@ extension SealedPressureReading {
             timestamp = reading.timestamp.timeIntervalSinceReferenceDate
             source = reading.source.code
             location = reading.location
+            conditions = reading.conditions?.sealedValues
         }
 
-        /// The plaintext `bytes` lay out.
+        /// The plaintext `bytes` lay out, in this layout or the one before it.
         ///
         /// - Throws: ``SealedRecordError/damaged`` when they aren't laid out as ``bytes`` lays a
-        ///   plaintext out.
+        ///   plaintext out, or as layout 1 did.
         init(_ bytes: Data) throws(SealedRecordError) {
             let bytes = [UInt8](bytes)
-            guard bytes.count == Self.byteCount, bytes[0] == Self.layout, bytes[18] <= 1 else { throw .damaged }
+            let isCurrent = bytes.count == Self.byteCount && bytes.first == Self.layout
+            let isWithoutConditions = bytes.count == Self.byteCountWithoutConditions && bytes.first == Self.layoutWithoutConditions
+            guard isCurrent || isWithoutConditions, bytes[18] <= 1 else { throw .damaged }
             kilopascals = Double(bigEndian: bytes[1 ..< 9])
             timestamp = Double(bigEndian: bytes[9 ..< 17])
             source = bytes[17]
             location = bytes[18] == 1
                 ? Coordinate(latitude: Double(bigEndian: bytes[19 ..< 27]), longitude: Double(bigEndian: bytes[27 ..< 35]))
                 : nil
+            conditions = try isCurrent ? Self.conditions(bytes[35...]) : nil
         }
 
         /// The layout, then each field in turn.
@@ -128,6 +154,35 @@ extension SealedPressureReading {
                 + Data([source, location == nil ? 0 : 1])
                 + (location?.latitude ?? 0).bigEndianBytes
                 + (location?.longitude ?? 0).bigEndianBytes
+                + conditionBytes
+        }
+
+        /// The conditions' flag, which says whether there are any, the bit for each that is there,
+        /// then each in turn, zero where one isn't.
+        private var conditionBytes: Data {
+            let values: [Double?] = conditions ?? Array(repeating: nil, count: WeatherConditions.sealedCount)
+            let flags = Data([conditions == nil ? 0 : 1, Self.presence(of: values)])
+            return values.reduce(flags) { $0 + ($1 ?? 0).bigEndianBytes }
+        }
+
+        /// The bit for each of `values` that is there, the first one's the most significant.
+        private static func presence(of values: [Double?]) -> UInt8 {
+            values.enumerated().reduce(0) { $1.element == nil ? $0 : $0 | UInt8(0x80) >> $1.offset }
+        }
+
+        /// The conditions `bytes` lay out, from the "has conditions" flag on.
+        ///
+        /// - Throws: ``SealedRecordError/damaged`` when the flag isn't 0 or 1, or a reading with no
+        ///   conditions has one present.
+        private static func conditions(_ bytes: ArraySlice<UInt8>) throws(SealedRecordError) -> [Double?]? {
+            let flag = bytes[bytes.startIndex]
+            let presence = bytes[bytes.startIndex + 1]
+            guard flag <= 1, flag == 1 || presence == 0 else { throw .damaged }
+            guard flag == 1 else { return nil }
+            let values = bytes.startIndex + 2
+            return (0 ..< WeatherConditions.sealedCount).map { index in
+                presence & (UInt8(0x80) >> index) == 0 ? nil : Double(bigEndian: bytes[values + index * 8 ..< values + index * 8 + 8])
+            }
         }
     }
 
@@ -154,7 +209,45 @@ extension PressureReading {
             pressure: Measurement(value: plaintext.kilopascals, unit: UnitPressure.kilopascals),
             timestamp: Date(timeIntervalSinceReferenceDate: plaintext.timestamp),
             source: source,
-            location: plaintext.location
+            location: plaintext.location,
+            conditions: plaintext.conditions.map(WeatherConditions.init(sealedValues:))
+        )
+    }
+}
+
+extension WeatherConditions {
+    /// How many values a sealed reading keeps for the conditions.
+    fileprivate static let sealedCount = 8
+
+    // Compaction orders readings by these too, so it compares the conditions in the units they
+    // are kept in.
+    /// Each condition in the unit a sealed reading keeps it in, in the order the layout keeps them.
+    var sealedValues: [Double?] {
+        [
+            temperature?.converted(to: .celsius).value,
+            relativeHumidity,
+            dewPoint?.converted(to: .celsius).value,
+            apparentTemperature?.converted(to: .celsius).value,
+            windSpeed?.converted(to: .kilometersPerHour).value,
+            windGusts?.converted(to: .kilometersPerHour).value,
+            precipitation?.converted(to: .millimeters).value,
+            cloudCover
+        ]
+    }
+
+    /// The conditions `values` hold, in the order and units ``sealedValues`` gives them.
+    ///
+    /// - Parameter values: ``sealedCount`` values.
+    fileprivate init(sealedValues values: [Double?]) {
+        self.init(
+            temperature: values[0].map { Measurement(value: $0, unit: .celsius) },
+            relativeHumidity: values[1],
+            dewPoint: values[2].map { Measurement(value: $0, unit: .celsius) },
+            apparentTemperature: values[3].map { Measurement(value: $0, unit: .celsius) },
+            windSpeed: values[4].map { Measurement(value: $0, unit: .kilometersPerHour) },
+            windGusts: values[5].map { Measurement(value: $0, unit: .kilometersPerHour) },
+            precipitation: values[6].map { Measurement(value: $0, unit: .millimeters) },
+            cloudCover: values[7]
         )
     }
 }

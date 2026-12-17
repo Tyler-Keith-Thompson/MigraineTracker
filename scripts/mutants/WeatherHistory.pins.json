@@ -198,15 +198,37 @@
       "WeatherHistoryServiceTests/theCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
     ]
   },
+  "timerequested": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
+    ]
+  },
   "stationpressure": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/aForecastRequestAsksForTheSeaLevelPressureInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
+    ]
+  },
+  "fahrenheit": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
+    ]
+  },
+  "milesanhour": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
+    ]
+  },
+  "inches": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
       "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
     ]
   },
   "localtimezone": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/aForecastRequestAsksForTheSeaLevelPressureInGMTForEachDayTheHoursTouch()",
       "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
     ]
   },
@@ -218,7 +240,7 @@
   },
   "startdayasend": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/aForecastRequestAsksForTheSeaLevelPressureInGMTForEachDayTheHoursTouch()"
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()"
     ]
   },
   "rejectedasunavailable": {
@@ -233,7 +255,8 @@
   },
   "ownerrortranslated": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/anAnswerThatIsNotHourlyPressureThrowsMalformedResponse(body:)"
+      "WeatherHistoryServiceTests/anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series:unit:)",
+      "WeatherHistoryServiceTests/anAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
     ]
   },
   "toomanyrequestsrejected": {
@@ -243,7 +266,6 @@
   },
   "decodingfailuretranslated": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/anAnswerThatIsNotHourlyPressureThrowsMalformedResponse(body:)",
       "WeatherHistoryServiceTests/anAnswerThatIsNotJSONByItsContentTypeThrowsMalformedResponse()",
       "WeatherHistoryServiceTests/anAnswerWithNoBodyThrowsMalformedResponse(status:)"
     ]
@@ -253,9 +275,135 @@
       "WeatherHistoryServiceTests/aRequestNamesEnglishAsItsLanguageWhateverThePersonReads()"
     ]
   },
-  "countunchecked": {
+  "unitsunchecked": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/anAnswerThatIsNotHourlyPressureThrowsMalformedResponse(body:)"
+      "WeatherHistoryServiceTests/anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series:unit:)"
+    ]
+  },
+  "gustsalignmentunchecked": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/anAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
+    ]
+  },
+  "alignedwithpressure": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/anAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
+    ]
+  },
+  "dewpointlost": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "apparentlost": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "gustslost": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "precipitationlost": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "cloudlost": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "temperatureasapparent": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "humidityascloud": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "windaswindgusts": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "conditionsinfahrenheit": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "windinmeterspersecond": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "precipitationininches": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "fahrenheitaccepted": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/aRequestNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series:unit:)",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/anHourTheSourceHasNoValueForIsLeftOut()",
+      "WeatherHistoryServiceTests/eachDegreeSentIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "WeatherHistoryServiceTests/hoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "WeatherHistoryServiceTests/onlyTheHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "WeatherHistoryServiceTests/theCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "gustunitaccepted": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aForecastRequestAsksForEveryVariableInFixedUnitsInGMTForEachDayTheHoursTouch()",
+      "WeatherHistoryServiceTests/aRequestNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "WeatherHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndTheHourStillComesBackWithTheRest()",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/anHourTheSourceHasNoValueForIsLeftOut()",
+      "WeatherHistoryServiceTests/eachDegreeSentIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "WeatherHistoryServiceTests/hoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "WeatherHistoryServiceTests/onlyTheHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "WeatherHistoryServiceTests/theCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
     ]
   },
   "beforeintervalkept": {
@@ -274,19 +422,16 @@
   },
   "hourunparsed": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/anAnswerThatIsNotHourlyPressureThrowsMalformedResponse(body:)",
       "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
       "WeatherHistoryServiceTests/anHourTheSourceHasNoValueForIsLeftOut()",
       "WeatherHistoryServiceTests/hoursEndingAtMidnightAskForTheDayBeforeItAlone()",
       "WeatherHistoryServiceTests/onlyTheHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
-      "WeatherHistoryServiceTests/theCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()",
-      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourMarkedAsTheWeatherSourcesAtTheLocationSent()"
+      "WeatherHistoryServiceTests/theCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
     ]
   },
   "wrongsource": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
-      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourMarkedAsTheWeatherSourcesAtTheLocationSent()"
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
     ]
   },
   "archiveasforecast": {

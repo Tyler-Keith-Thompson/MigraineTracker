@@ -9,6 +9,7 @@ public enum WeatherHistoryError: Error, Sendable, Hashable {
     /// The weather source failed to answer it (a 5xx status) or was too busy to (429 Too Many
     /// Requests); it may answer later.
     case unavailable
-    /// The answer wasn't the hourly pressure asked for: not JSON, or JSON of another shape.
+    /// The answer wasn't the hourly weather asked for: not JSON, JSON of another shape, or
+    /// values in other units than the request named.
     case malformedResponse
 }

@@ -36,9 +36,10 @@
 # test can bring about without a hook added for tests; the states such a crash leaves are set up by
 # hand instead (aCopyCutShortMovingIntoPlaceIsMovedAgain, anUnfinishedCopyWhereNoStoreIsIsNeverPutInItsPlace).
 #
-# Not planted: the sealed plaintext's length, layout-byte and flag guards when it opens. The message
-# is authenticated and only this version's writer makes one, always 35 bytes, layout 1, flag 0 or 1,
-# so no test can reach a message that fails them; they keep a future layout from being misread.
+# Not planted: the sealed plaintext's location flag guard when it opens. The message is
+# authenticated and only the app's writers make one, always with a flag of 0 or 1. Its length,
+# layout-byte and conditions guards are planted: PressureHistoryWeatherConditionsTests seals layouts
+# no version writes by hand, as it seals layout 1's.
 #
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
@@ -162,7 +163,31 @@ MUTANTS = [
     Mutant("timestampnotsealed", R, "timestamp = reading.timestamp.timeIntervalSinceReferenceDate", "timestamp = 0", mode="stmt"),
     Mutant("sourcelost", R, "source = reading.source.code", "source = 0", mode="stmt"),
     Mutant("locationnotsealed", R, "location = reading.location", "location = nil", mode="stmt"),
-    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([2])"),
+    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([3])"),
+    Mutant("layoutonerefused", R, "isCurrent || isWithoutConditions", "isCurrent"),
+    Mutant("layoutonelengthunchecked", R, "bytes.count == Self.byteCountWithoutConditions", "true"),
+    Mutant("layoutonebyteunchecked", R, "bytes.first == Self.layoutWithoutConditions", "true"),
+    # The current layout's checks come first; their text is also the start of layout 1's.
+    Mutant("layouttwobyteunchecked", R, "bytes.first == Self.layout", "true", nth=0),
+    Mutant("layouttwolengthunchecked", R, "bytes.count == Self.byteCount", "true", nth=0),
+    Mutant("conditionsnotopened", R, "isCurrent ? Self.conditions(bytes[35...]) : nil", "nil"),
+    Mutant("conditionsflagunchecked", R, "flag <= 1", "true"),
+    Mutant("absentconditionspresent", R, "flag == 1 || presence == 0", "true"),
+    Mutant("conditionsnotsealed", R, "conditions = reading.conditions?.sealedValues", "conditions = nil", mode="stmt"),
+    Mutant("conditionsflagalwaysset", R, "conditions == nil ? 0 : 1", "1"),
+    Mutant("presencereversed", R, "$0 | UInt8(0x80) >> $1.offset", "$0 | UInt8(0x01) << $1.offset"),
+    Mutant("presenceignored", R, "presence & (UInt8(0x80) >> index) == 0", "false"),
+    Mutant("conditionvalueslost", R, "$0 + ($1 ?? 0).bigEndianBytes", "$0 + Double(0).bigEndianBytes"),
+    Mutant("conditionvalueoffset", R, "values + index * 8 ..< values + index * 8 + 8", "values + index * 8 + 1 ..< values + index * 8 + 9"),
+    Mutant("temperaturesealedasapparent", R, "temperature?.converted(to: .celsius).value", "apparentTemperature?.converted(to: .celsius).value"),
+    # The mutant before this one leaves the temperature's text once, in its original branch.
+    Mutant("temperaturesealedinfahrenheit", R, "temperature?.converted(to: .celsius).value", "temperature?.converted(to: .fahrenheit).value"),
+    Mutant("windsealedinmeterspersecond", R, "windSpeed?.converted(to: .kilometersPerHour).value", "windSpeed?.converted(to: .metersPerSecond).value"),
+    Mutant("precipitationsealedininches", R, "precipitation?.converted(to: .millimeters).value", "precipitation?.converted(to: .inches).value"),
+    Mutant("dewpointopenedastemperature", R, "values[2]", "values[0]"),
+    Mutant("gustsopenedaswind", R, "values[5]", "values[4]"),
+    Mutant("cloudopenedashumidity", R, "values[7]", "values[1]"),
+    Mutant("conditionsnotread", R, "plaintext.conditions.map(WeatherConditions.init(sealedValues:))", "nil"),
     Mutant("locationflagnotsealed", R, "location == nil ? 0 : 1", "0"),
     Mutant("latitudenotsealed", R, "(location?.latitude ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("longitudenotsealed", R, "(location?.longitude ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
@@ -262,6 +287,11 @@ MUTANTS = [
     Mutant("compactionsaveerrorasfetch", C, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
     Mutant("latestkept", C, "$0.thinningOrder.precedes($1.thinningOrder)", "$1.thinningOrder.precedes($0.thinningOrder)"),
     Mutant("unlocatedkeptfirst", C, "location == nil ? 1 : 0", "location == nil ? 0 : 1"),
+    Mutant("conditionsnotpreferred", C, "conditions == nil ? 1 : 0", "0"),
+    Mutant("conditionsunordered", C, "(conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }", "[]"),
+    # The mutant before this one leaves the pair once, in its original branch.
+    Mutant("absentconditionfirst", C, "[$0 == nil ? 1 : 0, $0 ?? 0]", "[0, $0 ?? 0]"),
+    Mutant("conditionsnotcompared", C, "value.conditions?.sealedValues", "nil"),
     Mutant("latitudetieignored", C, "location?.latitude ?? 0", "0"),
     Mutant("longitudetieignored", C, "location?.longitude ?? 0", "0"),
     Mutant("tiebreaknotstrict", C, "!other.isTotallyOrdered(belowOrEqualTo: self)", "true"),
