@@ -67,6 +67,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
+    @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
     @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @State private var state = ViewState.waiting
@@ -95,8 +96,8 @@ public struct HomeView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
-    /// unit preference, migraine log and clock, Health service and queue, home clock, and migraine
-    /// risk service.
+    /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
+    /// kept yet, home clock, and migraine risk service.
     public init() {
         // Through the macro's stored resolver, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -144,7 +145,7 @@ public struct HomeView: View {
         .animation(reduceMotion ? nil : .smooth, value: logState)
         .task {
             unit = unitPreference.unit
-            HealthSync.catchUp(excluding: logState.unkept, migraineLog: migraineLog, health: healthService, clock: clock, on: healthQueue)
+            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
             await showAndRecordReadings()
         }
         // Started by the tap through the state, as OnboardingView asks for each permission, so a
@@ -153,6 +154,11 @@ public struct HomeView: View {
         // tapped.
         .task(id: logState) {
             await advance(from: logState)
+        }
+        // Undo goes with the screen, so the migraine it was offered for is kept, and the next
+        // catch-up, on this screen or History, copies it to Health.
+        .onDisappear {
+            logState.release(from: unkept)
         }
         .followingMigraineRisk(riskModel, from: riskService)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -289,7 +295,7 @@ public struct HomeView: View {
         Button {
             // The migraine Undo was offered for is kept once another takes its place.
             if case .logged(let previous) = logState {
-                HealthSync.save(previous, to: healthService, on: healthQueue)
+                HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
             }
             logState = .saving(MigraineEntry(start: clock.now))
         } label: {
@@ -333,9 +339,8 @@ public struct HomeView: View {
     /// Does what `logState` waits on: the save or the removal a tap started, Undo's time, or the copy
     /// to Health once the migraine is kept; then shows what it ended in.
     private func advance(from logState: MigraineLogState) async {
-        guard let result = await logState.outcome(log: migraineLog, health: healthService, queue: healthQueue, undoClock: undoClock) else {
-            return
-        }
+        let outcome = await logState.outcome(log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock)
+        guard let result = outcome else { return }
         answer(result, to: logState)
     }
 

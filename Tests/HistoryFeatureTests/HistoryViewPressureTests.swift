@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigraineLogging
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -56,6 +57,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedWeek = DateInterval(start: now - 7 * 86_400, end: now)
@@ -143,6 +145,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
 
@@ -206,6 +209,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedLabel = "Weather sea-level pressure, past day"
@@ -302,6 +306,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let presence = Presence()
@@ -353,6 +358,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
@@ -420,6 +426,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(barometer).execute()
@@ -466,6 +473,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let expectedWeather = "No weather data for this period yet."
@@ -513,6 +521,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
@@ -556,6 +565,7 @@ struct HistoryViewPressureTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let expected = ["Day": false, "Week": true, "Month": false, "All": false]

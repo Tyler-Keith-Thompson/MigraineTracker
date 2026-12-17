@@ -24,6 +24,8 @@ struct MigraineAddition {
     let migraineStarts: [Date]?
     let log: MigraineLogStore
     let health: HealthService
+    /// The app's record of the migraines not kept yet.
+    let unkept: UnkeptMigraines
     let queue: SerialTaskQueue
     /// The clock Undo's ten seconds run on.
     let undoClock: AnyClock<Duration>
@@ -66,7 +68,7 @@ struct MigraineAddition {
         guard let backdate, !addition.isBusy else { return }
         // The migraine Undo was offered for is kept once another takes its place, as on Home.
         if case .logged(let previous) = addition {
-            HealthSync.save(previous, to: health, on: queue)
+            HealthSync.save(previous, to: health, unkept: unkept, on: queue)
         }
         self.backdate = nil
         addition = .saving(MigraineEntry(start: backdate.start))
@@ -83,7 +85,7 @@ struct MigraineAddition {
     /// Does what `addition` waits on: the save or the removal a tap started, Undo's time, or the copy
     /// to Health once the migraine is kept; then shows what it ended in.
     func advance(from addition: MigraineLogState) async {
-        guard let result = await addition.outcome(log: log, health: health, queue: queue, undoClock: undoClock) else {
+        guard let result = await addition.outcome(log: log, health: health, unkept: unkept, queue: queue, undoClock: undoClock) else {
             return
         }
         if result.changesTheLog {

@@ -50,6 +50,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -126,6 +127,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -199,6 +201,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -274,6 +277,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -370,6 +374,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -466,6 +471,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -525,6 +531,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -587,6 +594,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.
@@ -660,6 +668,7 @@ struct HomeViewHealthTests {
                 Container.migraineLogStore.register { migraineLog }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 // The risk is worked out apart from what this test pins, so it never arrives.

@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigraineLogging
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -59,6 +60,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
@@ -124,6 +126,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(readings).execute()
@@ -189,6 +192,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
@@ -244,6 +248,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(readings).execute()
@@ -309,6 +314,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(readings).execute()
@@ -373,6 +379,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(readings).execute()
@@ -434,6 +441,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(readings).execute()
@@ -498,6 +506,7 @@ struct HistoryViewTimelineTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let weather = "No weather data for this period yet."

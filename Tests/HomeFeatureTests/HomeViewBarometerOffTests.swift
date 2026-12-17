@@ -9,6 +9,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineLogging
 import MigraineRiskService
 import Mockable
 import PressureHistory
@@ -51,6 +52,7 @@ struct HomeViewBarometerOffTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
@@ -117,6 +119,7 @@ struct HomeViewBarometerOffTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }

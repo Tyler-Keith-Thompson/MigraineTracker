@@ -8,6 +8,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineLogging
 import MigraineRiskService
 import Mockable
 import Onboarding
@@ -50,6 +51,7 @@ struct RootViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
@@ -108,6 +110,7 @@ struct RootViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
@@ -179,6 +182,7 @@ struct RootViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -240,6 +244,7 @@ struct RootViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }

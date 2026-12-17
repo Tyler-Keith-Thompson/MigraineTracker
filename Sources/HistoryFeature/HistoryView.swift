@@ -66,6 +66,7 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
+    @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
@@ -109,9 +110,9 @@ public struct HistoryView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the migraine log and its clock, the Health service and queue, the
-    /// pressure history, the pressure unit preference and the history clock from the current
-    /// container.
+    /// The screen, resolving the migraine log and its clock, the Health service and queue, the record
+    /// of migraines not kept yet, the pressure history, the pressure unit preference and the history
+    /// clock from the current container.
     public init() { }
 
     public var body: some View {
@@ -172,7 +173,7 @@ public struct HistoryView: View {
         // As Home does, Health gets here what it missed: a migraine whose Undo the person left the
         // screen during, or one kept while Health had no access or a write to it failed.
         .task {
-            HealthSync.catchUp(excluding: addition.unkept, migraineLog: migraineLog, health: healthService, clock: clock, on: healthQueue)
+            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
             await load()
         }
         .task(id: period) {
@@ -180,15 +181,14 @@ public struct HistoryView: View {
         }
         // Started by the confirmation through the state, so a second tap while it runs finds the
         // buttons off. The removal itself runs apart from this task (`remove`).
-        .task(id: deletion) {
-            await advance(from: deletion)
-        }
+        .task(id: deletion) { await advance(from: deletion) }
         // Started by the panel's Add and by Undo through the state, as Home's button starts its own,
         // so a tap while the work runs finds the buttons off. A new state ends the last one's wait, so
         // Undo's time stops when it is tapped.
-        .task(id: addition) {
-            await adding.advance(from: addition)
-        }
+        .task(id: addition) { await adding.advance(from: addition) }
+        // Undo goes with the screen, so the migraine it was offered for is kept, and the next
+        // catch-up, on this screen or Home, copies it to Health.
+        .onDisappear { addition.release(from: unkept) }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -381,7 +381,7 @@ public struct HistoryView: View {
     private var adding: MigraineAddition {
         MigraineAddition(
             addition: $addition, backdate: $backdate, migraineStarts: migraineStarts,
-            log: migraineLog, health: healthService, queue: healthQueue, undoClock: undoClock, dayAndTime: dayAndTime,
+            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dayAndTime,
             reload: load, calendar: calendar
         )
     }
@@ -392,7 +392,7 @@ public struct HistoryView: View {
         guard case .deleting(let entry) = deletion else { return }
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
-        let result = await Deletion.removing(entry, from: migraineLog, health: healthService, queue: healthQueue).value
+        let result = await Deletion.removing(entry, from: migraineLog, health: healthService, unkept: unkept, queue: healthQueue).value
         await load()
         guard !Task.isCancelled else { return }
         self.deletion = result

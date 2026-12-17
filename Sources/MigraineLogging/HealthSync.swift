@@ -9,33 +9,39 @@ import os
 // failed write never holds up or changes what a screen says about the log, and like the log's own
 // writes it isn't cancelled when the screen goes away. The queue runs one job at a time, in order,
 // so Undo's removal can never land before a save of the same migraine. A migraine is written only
-// once it is kept, never while Undo could still take it back. The home screen and the history screen
-// both write here, so a migraine logged or deleted on either reaches Health the same way.
+// once it is kept, never while Undo could still take it back, on whichever screen offers it: the
+// record of the migraines not kept (Container.unkeptMigraines) is the app's, not a screen's. The
+// home screen and the history screen both write here, so a migraine logged or deleted on either
+// reaches Health the same way.
 //
-// Each job is given the service, log and clock it uses: it runs in the queue's own task, which
-// sees the container current when the queue was made rather than the one the screen was built in.
+// Each job is given the service, log, clock and record it uses: it runs in the queue's own task,
+// which sees the container current when the queue was made rather than the one the screen was
+// built in.
 /// The migraines the screens log and delete, copied into Apple Health.
 public enum HealthSync {
     private static let logger = Logger(subsystem: "MigraineLogging", category: "HealthSync")
 
     // Asked once Undo's time has run out rather than as the migraine is saved: HealthKit's sheet
     // covers the screen, Undo included, for as long as the person reads it.
-    /// Writes `entry`, whose Undo time ran out, to Health. When the person hasn't been asked for
-    /// access yet, asks first and then writes every migraine in `migraineLog`, those logged while
-    /// waiting for the first answer included.
+    /// Records `entry`, whose Undo time ran out, as kept in `unkept`, and writes it to Health. When
+    /// the person hasn't been asked for access yet, asks first and then writes every migraine in
+    /// `migraineLog`, those logged while waiting for the first answer included, other than the ones
+    /// `unkept` holds once the log is read.
     public nonisolated static func keep(
         _ entry: MigraineEntry,
         migraineLog: MigraineLogStore,
         health: HealthService,
+        unkept: UnkeptMigraines,
         on queue: SerialTaskQueue
     ) {
+        unkept.remove(entry)
         queue.enqueueWithoutWaiting {
             await run(writing: "a migraine") {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
                         guard needsAuthorization else { return health.save(entry).eraseToAnyUnitOfWork() }
                         return health.requestAuthorization()
-                            .flatMap { saveAll(from: migraineLog, to: health, startedBefore: .distantFuture, excluding: nil) }
+                            .flatMap { saveAll(from: migraineLog, to: health, startedBefore: .distantFuture, excluding: unkept) }
                             .eraseToAnyUnitOfWork()
                     }
             }
@@ -45,9 +51,15 @@ public enum HealthSync {
     // A later migraine logged during this one's Undo time takes Undo away from it, so it is kept
     // without its time running out. It never asks: the sheet would cover the new migraine's Undo,
     // and the first migraine whose time does run out asks and writes this one with the rest.
-    /// Writes `entry`, kept because another migraine was logged before its Undo time ran out, to
-    /// Health, unless the person hasn't been asked for access yet.
-    public nonisolated static func save(_ entry: MigraineEntry, to health: HealthService, on queue: SerialTaskQueue) {
+    /// Records `entry`, kept because another migraine was logged before its Undo time ran out, as kept
+    /// in `unkept`, and writes it to Health, unless the person hasn't been asked for access yet.
+    public nonisolated static func save(
+        _ entry: MigraineEntry,
+        to health: HealthService,
+        unkept: UnkeptMigraines,
+        on queue: SerialTaskQueue
+    ) {
+        unkept.remove(entry)
         queue.enqueueWithoutWaiting {
             await run(writing: "a migraine") {
                 health.needsAuthorization()
@@ -63,14 +75,31 @@ public enum HealthSync {
     // the screen loads. Saving one already there changes nothing: the headache carries the entry's
     // identifier and a version made from what it holds. The cutoff leaves out what is logged after
     // the screen loaded, which reaches Health once it is kept.
+    //
+    // The migraines not kept yet are read from the record once the log has been read rather than
+    // when the job is queued: the job can wait behind a slow write while any screen, not only the one
+    // that queued it, logs or adds one, and History adds migraines that started before any cutoff.
+    // Every screen records a migraine as not kept before it appends it to the log, and as kept only
+    // once Undo can no longer take it back, so every migraine the read holds is kept by the time the
+    // record is read, or is in it, or was removed since, whose removal from Health is queued behind
+    // this job. Rejected: a cutoff taken when the job is queued, which a backdated start precedes;
+    // the log's identifiers read when it is queued, which a read before queuing races the same way;
+    // and each screen naming its own migraine, which a catch-up queued by another screen can't see.
     /// Writes to Health every migraine in `migraineLog` that started before `clock`'s time when the
-    /// job runs, other than `excluded`, the one Undo can still take back, once the person has let the
-    /// app write there.
+    /// job runs, other than the ones `unkept` holds once the log is read (those Undo can still take
+    /// back, on any screen), once the person has let the app write there.
+    ///
+    /// - Parameters:
+    ///   - migraineLog: The log the migraines are read from.
+    ///   - health: Apple Health, which they are written to.
+    ///   - clock: The clock whose time, when the job runs, the migraines written started before.
+    ///   - unkept: The migraines not kept yet, read once the job has read the log.
+    ///   - queue: The shared queue every write to Health runs on, in order.
     public nonisolated static func catchUp(
-        excluding excluded: MigraineEntry?,
         migraineLog: MigraineLogStore,
         health: HealthService,
         clock: WallClock,
+        unkept: UnkeptMigraines,
         on queue: SerialTaskQueue
     ) {
         queue.enqueueWithoutWaiting {
@@ -78,7 +107,7 @@ public enum HealthSync {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
                         guard !needsAuthorization else { return nothing() }
-                        return saveAll(from: migraineLog, to: health, startedBefore: clock.now, excluding: excluded?.id)
+                        return saveAll(from: migraineLog, to: health, startedBefore: clock.now, excluding: unkept)
                     }
             }
         }
@@ -97,17 +126,17 @@ public enum HealthSync {
     // has is dropped rather than failed, and a failure of one migraine's save leaves the rest to be
     // tried. No access or no Health data ends it, since every save would fail the same way.
     /// The work of writing every migraine in `migraineLog` that started before `cutoff`, other than
-    /// `excluded`, to `health`, earliest first.
+    /// the ones `unkept` holds once the log is read, to `health`, earliest first.
     nonisolated private static func saveAll(
         from migraineLog: MigraineLogStore,
         to health: HealthService,
         startedBefore cutoff: Date,
-        excluding excluded: MigraineEntry.ID?
+        excluding unkept: UnkeptMigraines
     ) -> AnyAsynchronousUnitOfWork<Void> {
         migraineLog.entries(in: DateInterval(start: .distantPast, end: cutoff))
             .flatMap { entries in
                 DeferredTask {
-                    for entry in entries where entry.start < cutoff && entry.id != excluded {
+                    for entry in entries where entry.start < cutoff && !unkept.contains(entry.id) {
                         do {
                             try await health.save(entry).execute()
                         } catch HealthServiceError.cannotSave {

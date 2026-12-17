@@ -9,6 +9,7 @@ import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
+import MigraineLogging
 import MigrainePrediction
 import MigraineRiskService
 import Mockable
@@ -65,6 +66,7 @@ struct HomeViewRiskSnapshotTests {
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             let riskService = MockMigraineRiskService()

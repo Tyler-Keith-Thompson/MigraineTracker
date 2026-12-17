@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigraineLogging
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -43,6 +44,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -97,6 +99,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -149,6 +152,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -192,6 +196,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -236,6 +241,7 @@ struct HistoryViewTests {
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -275,6 +281,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -346,6 +353,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -393,6 +401,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -454,6 +463,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -537,6 +547,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -596,6 +607,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -647,6 +659,7 @@ struct HistoryViewTests {
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()

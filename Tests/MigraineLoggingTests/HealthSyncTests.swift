@@ -24,7 +24,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = entry
 
-        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, on: queue)
+        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         let actual = try await saved.execute()
@@ -48,12 +48,74 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [earlier, entry]
 
-        HealthSync.keep(entry, migraineLog: log, health: health, on: queue)
+        HealthSync.keep(entry, migraineLog: log, health: health, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
         #expect(actual == expected)
         verify(health).requestAuthorization().called(.once)
+    }
+
+    // Asking can wait behind a slow write while another screen logs a migraine; the save after the
+    // answer leaves out the ones still not kept when the log is read.
+    @Test func theFirstKeptMigraineLeavesOutTheMigrainesNotKeptOnAnyScreen() async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let elsewhere = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [entry, elsewhere] }.eraseToAnyUnitOfWork() }
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        record.insert(entry)
+        record.insert(elsewhere)
+        let queue = SerialTaskQueue()
+        let expected = [entry]
+
+        HealthSync.keep(entry, migraineLog: log, health: health, unkept: record, on: queue)
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+    }
+
+    @Test func keepingAMigraineTakesItOutOfTheRecordOfThoseNotKept() async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let other = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let record = UnkeptMigraines()
+        record.insert(entry)
+        record.insert(other)
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+
+        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: record, on: queue)
+
+        try await queue.enqueue { }
+        #expect(!record.contains(entry.id))
+        #expect(record.contains(other.id))
+    }
+
+    @Test func savingAMigraineAnotherTookThePlaceOfTakesItOutOfTheRecordOfThoseNotKept() async throws {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+        let other = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_500))
+        let record = UnkeptMigraines()
+        record.insert(entry)
+        record.insert(other)
+        let health = MockHealthService()
+        given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+        let queue = SerialTaskQueue()
+
+        HealthSync.save(entry, to: health, unkept: record, on: queue)
+
+        try await queue.enqueue { }
+        #expect(!record.contains(entry.id))
+        #expect(record.contains(other.id))
     }
 
     @Test func aMigraineKeptByAnotherTakingItsPlaceIsSavedOnceThePersonHasBeenAsked() async throws {
@@ -66,7 +128,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = entry
 
-        HealthSync.save(entry, to: health, on: queue)
+        HealthSync.save(entry, to: health, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         let actual = try await saved.execute()
@@ -79,7 +141,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
 
-        HealthSync.save(entry, to: health, on: queue)
+        HealthSync.save(entry, to: health, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         verify(health)
@@ -116,10 +178,77 @@ struct HealthSyncTests {
         given(health)
             .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
             .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        record.insert(unkept)
         let queue = SerialTaskQueue()
         let expected = [first]
 
-        HealthSync.catchUp(excluding: unkept, migraineLog: log, health: health, clock: clock, on: queue)
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+    }
+
+    // The job waits behind a write that holds the queue while a screen adds a migraine; the ones
+    // left out are those the record holds when the job runs, not when it was queued.
+    @Test func catchingUpLeavesOutTheMigraineNotKeptWhenTheJobRunsRatherThanWhenItIsQueued() async throws {
+        let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let added = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_300_000))
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in DeferredTask { [first, added] }.eraseToAnyUnitOfWork() }
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        let release = SingleValueSubject<Void>()
+        let queue = SerialTaskQueue()
+        queue.enqueueWithoutWaiting { try? await release.execute() }
+        let expected = [first]
+
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+        record.insert(added)
+        try release.send()
+
+        try await queue.enqueue { }
+        let actual = saves.withLock { $0 }
+        #expect(actual == expected)
+    }
+
+    // A migraine a screen adds while the job reads the log may be in what it reads, so the record is
+    // read once the read is done.
+    @Test func catchingUpAsksForTheMigraineNotKeptOnceTheLogIsRead() async throws {
+        let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
+        let added = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_300_000))
+        let reading = SingleValueSubject<Void>()
+        let release = SingleValueSubject<Void>()
+        let log = MockMigraineLogStore()
+        given(log).entries(in: .any).willProduce { _ in
+            DeferredTask {
+                try? reading.send()
+                try await release.execute()
+                return [first, added]
+            }.eraseToAnyUnitOfWork()
+        }
+        let clock = MockWallClock()
+        given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+        let saves = Mutex<[MigraineEntry]>([])
+        let health = MockHealthService()
+        given(health)
+            .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            .save(.any).willProduce { entry in DeferredTask { saves.withLock { $0.append(entry) } }.eraseToAnyUnitOfWork() }
+        let record = UnkeptMigraines()
+        let queue = SerialTaskQueue()
+        let expected = [first]
+
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+        try await reading.execute()
+        record.insert(added)
+        try release.send()
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -134,7 +263,7 @@ struct HealthSyncTests {
         given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         verify(log).entries(in: .any).called(.never)
@@ -160,7 +289,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [second]
 
-        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -181,7 +310,7 @@ struct HealthSyncTests {
             .save(.any).willProduce { _ in DeferredTask { throw HealthServiceError.notAuthorized }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.catchUp(excluding: nil, migraineLog: log, health: health, clock: clock, on: queue)
+        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
 
         try await queue.enqueue { }
         verify(health).save(.any).called(.once)

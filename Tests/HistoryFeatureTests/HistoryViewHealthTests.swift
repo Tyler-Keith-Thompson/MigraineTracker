@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigraineLogging
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -38,6 +39,7 @@ struct HistoryViewHealthTests {
                 }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -110,6 +112,7 @@ struct HistoryViewHealthTests {
                     }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -179,6 +182,7 @@ struct HistoryViewHealthTests {
                 }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()
@@ -235,6 +239,7 @@ struct HistoryViewHealthTests {
                 given(healthService).delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 let unitPreference = MockPressureUnitPreference()

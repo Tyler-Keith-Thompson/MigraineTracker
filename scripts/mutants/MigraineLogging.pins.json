@@ -1,4 +1,56 @@
 {
+  "saverecordsnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aCatchUpQueuedOnOneScreenLeavesOutAMigraineAnotherScreenOffersUndoFor()",
+      "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()"
+    ]
+  },
+  "cancelledsavekeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryInTheLogAndTakesItOutOfTheRecord()"
+    ]
+  },
+  "everysavekeptatonce": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aCatchUpQueuedOnOneScreenLeavesOutAMigraineAnotherScreenOffersUndoFor()",
+      "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()"
+    ]
+  },
+  "refusedsavekeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aSaveTheLogRefusesTakesTheEntryOutOfTheRecord()"
+    ]
+  },
+  "failedsavekeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aSaveFailingWithAnErrorOfAnotherKindTakesTheEntryOutOfTheRecord()"
+    ]
+  },
+  "removedkeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/undoLeavesTheEntryInTheRecordUntilTheLogNoLongerHoldsIt()"
+    ]
+  },
+  "notfoundkeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/undoOfAnEntryTheLogNoLongerHoldsTakesItOutOfTheRecord()"
+    ]
+  },
+  "refusedremovalkeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/undoTheLogFailsTakesTheEntryOutOfTheRecord()"
+    ]
+  },
+  "failedremovalkeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/undoFailingWithAnErrorOfAnotherKindTakesTheEntryOutOfTheRecord()"
+    ]
+  },
+  "releasesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateRecordTests/aScreenGoingAwayTakesTheMigraineItWasSavingOfferingUndoForOrKeepingOutOfTheRecord()"
+    ]
+  },
   "changesnever": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "MigraineLogStatePropertyTests/anyStatesMatchTheReference()",
@@ -86,14 +138,14 @@
       "MigraineLogStateOutcomeTests/aStateThatWaitsOnNothingEndsInNothingAndWritesNothing(state:)"
     ]
   },
-  "savefailedlogged": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateOutcomeTests/aSaveFailingWithAnErrorOfAnotherKindEndsFailed()"
-    ]
-  },
   "savelogerrorlogged": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "MigraineLogStateOutcomeTests/aSaveTheLogRefusesEndsFailedAndWritesNothingToHealth()"
+    ]
+  },
+  "savefailedlogged": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aSaveFailingWithAnErrorOfAnotherKindEndsFailed()"
     ]
   },
   "removedkeepshealth": {
@@ -106,9 +158,33 @@
       "MigraineLogStateOutcomeTests/undoOfAnEntryTheLogNoLongerHoldsEndsRemovedAndRemovesItFromHealth()"
     ]
   },
+  "keepkeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/keepingAMigraineTakesItOutOfTheRecordOfThoseNotKept()",
+      "HealthSyncTests/theFirstKeptMigraineLeavesOutTheMigrainesNotKeptOnAnyScreen()"
+    ]
+  },
+  "savekeepsrecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/savingAMigraineAnotherTookThePlaceOfTakesItOutOfTheRecordOfThoseNotKept()"
+    ]
+  },
   "keepneverasks": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "HealthSyncTests/theFirstKeptMigraineAsksAndThenSavesEveryMigraineInTheLog()"
+    ]
+  },
+  "keepsavesunkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/theFirstKeptMigraineLeavesOutTheMigrainesNotKeptOnAnyScreen()"
+    ]
+  },
+  "catchupnorecord": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncTests/catchingUpAsksForTheMigraineNotKeptOnceTheLogIsRead()",
+      "HealthSyncTests/catchingUpLeavesOutTheMigraineNotKeptWhenTheJobRunsRatherThanWhenItIsQueued()",
+      "HealthSyncTests/catchingUpSavesTheMigrainesLoggedBeforeNowButTheOneNotKept()",
+      "MigraineLogStateRecordTests/aCatchUpQueuedOnOneScreenLeavesOutAMigraineAnotherScreenOffersUndoFor()"
     ]
   },
   "catchupkeepsunkept": {

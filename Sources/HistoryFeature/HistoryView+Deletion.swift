@@ -32,32 +32,40 @@ extension HistoryView {
         // The removal runs in a task of its own rather than in the screen's: going to another screen
         // mid-removal cancels the screen's task, which would cancel the removal the person confirmed.
         // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is
-        // what the person asked for, so it counts as deleted.
+        // what the person asked for, so it counts as deleted. A migraine just added stays in the record
+        // of those not kept until the log no longer holds it, so no catch-up copies it to Health
+        // meanwhile; once the deletion ends, either way, no Undo is offered for it any more.
         /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
         /// in where the deletion stands after it. Once removed, the entry is removed from `health` too, on
         /// `queue` after any earlier write there, which the deletion doesn't wait for (``HealthSync``).
+        /// Either way it ends, `entry` is taken out of `unkept`.
         static func removing(
             _ entry: MigraineEntry,
             from log: MigraineLogStore,
             health: HealthService,
+            unkept: UnkeptMigraines,
             queue: SerialTaskQueue
         ) -> Task<Deletion, Never> {
             Task {
                 do {
                     try await log.remove(entry).execute()
+                    unkept.remove(entry)
                     HealthSync.delete(entry, from: health, on: queue)
                     return .idle
                 } catch MigraineLogError.entryNotFound {
                     logger.notice("The migraine to delete was no longer in the log")
+                    unkept.remove(entry)
                     HealthSync.delete(entry, from: health, on: queue)
                     return .idle
                 } catch let error as MigraineLogError {
                     // Payload-free, so it names the failure and carries nothing the person recorded.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")
+                    unkept.remove(entry)
                     return .failed
                 } catch {
                     // The store throws nothing else, but an error of unknown shape could carry a value.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .private)")
+                    unkept.remove(entry)
                     return .failed
                 }
             }
