@@ -26,7 +26,21 @@ swift_library(
         "@swiftpkg_debugdrawer//:DebugDrawerConsolePlugin",
         "@swiftpkg_debugdrawer//:DebugDrawerPerformancePlugin",
         "@swiftpkg_debugdrawer//:DebugDrawerUserDefaultsPlugin",
-    ],
+    ] + select({
+        # An optimized build links none of the app's own debug tools, which `#if DEBUG` leaves
+        # unused there, so a release binary holds none of their code (release_binary_test).
+        ":optimized": [],
+        "//conditions:default": [
+            # The drawer's Sample Data entries, installed in MigraineTrackerApp.swift.
+            "//Sources/SampleDataDrawer",
+        ],
+    }),
+)
+
+# `--config=release`, which builds optimized (.bazelrc).
+config_setting(
+    name = "optimized",
+    values = {"compilation_mode": "opt"},
 )
 
 # `just run` launches it in the simulator (.bazelrc picks the device); `just phone-install` on an
@@ -81,6 +95,20 @@ config_setting(
     name = "device_wildcard_profile",
     constraint_values = ["@build_bazel_apple_support//constraints:device"],
     define_values = {"signing_profile": "wildcard"},
+)
+
+# The app's own debug tools stay out of a release binary: an optimized build of the app holds no
+# symbol or name of SampleData or SampleDataDrawer, and a debug build does, which shows the check
+# finds them. `just test-release` runs it optimized, `just test` in debug.
+python_test(
+    name = "release_binary_test",
+    size = "small",
+    src = "release_binary_test.py",
+    args = select({
+        ":optimized": ["--absent"],
+        "//conditions:default": ["--present"],
+    }),
+    data = [":MigraineTracker"],
 )
 
 # The Info.plist keys the app can't work without, such as the reason Core Location shows when it

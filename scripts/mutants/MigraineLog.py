@@ -47,6 +47,7 @@ R = "SealedMigraineEntry.swift"
 K = "MigraineLogDataKeySource.swift"
 F = "FileProtection.swift"
 W = "WallClock.swift"
+V = "MigraineLogModelActor+RemoveAll.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -197,6 +198,11 @@ MUTANTS = [
     Mutant("deletedasopened", A, "matching.append(record)", "matching.append(record)\nmodelContext.delete(record)", mode="stmt"),
     # `try save()` occurs first in the append.
     Mutant("removalunsaved", A, "try save()", "", mode="stmt", nth=1),
+
+    # Removing every entry.
+    Mutant("removeallskipped", S, "try await handle.modelActor().removeAll()", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("removealldeletesnothing", V, "try modelContext.delete(model: SealedMigraineEntry.self)", "", mode="stmt"),
+    Mutant("removallerrorasfetch", V, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
 
     # The clock entries are dated by.
     Mutant("clockstopped", W, "Date()", "Date(timeIntervalSince1970: 0)"),

@@ -39,7 +39,8 @@ TEST_SUPPORT = f"{PROJECT}TestSupport"
 PACKAGES = [
     # Tests only: property checks with shrinking, for Swift Testing.
     ("swift-property-based", "https://github.com/x-sheep/swift-property-based", "2.0.1"),
-    # Tests only: seeded generators and draws that reproduce on every platform.
+    # Seeded generators and draws that reproduce on every platform: the tests' randomized inputs, and
+    # SampleData's synthetic week.
     ("swiftprng", "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", "minor:0.0.15"),
     # Mocks generated from protocols (`@Mockable`). Uncomment when a module first needs one; see
     # MOCKING below.
@@ -186,6 +187,8 @@ MODULES = [
     ("LocationPermissionFeature", "App", "The screen that explains why the app asks for the location, and asks for it.", ["LocationService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("HistoryFeature", "App", "The history screen: histograms and line charts of the weather source's sea-level pressure and the phone barometer's pressure over the past day, week, month or all of the history, picked with large buttons, each line chart marking the migraines logged in it behind a large button that hides or shows them, and every migraine logged, newest first, each with a large button that deletes it.", ["MigraineLog", "PressureHistory", "PressureHistogramModule", "PressureTimelineModule", "PressureUnits", "BarometerService", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection"]),
     ("SettingsFeature", "App", "The settings screen: the unit every pressure shows in, picked from two large rows.", ["PressureUnits", "DesignSystem", "dependencyinjection/DependencyInjection"]),
+    ("SampleData", "App", "A synthetic week of pressure and migraines for trying the screens by hand, drawn from a seed: the weather source's hourly sea-level pressure, dropping sharply over the last 12 hours, the phone barometer's by the minute over the last three hours, and three migraines, one as the drop starts.", ["BarometerService", "swiftprng/SeedTrees"]),
+    ("SampleDataDrawer", "App", "The debug drawer's Sample Data entries, in debug builds only: one that seeds the pressure history and the migraine log with a synthetic week and one that clears both, each after asking, and each running to the end whether or not the drawer stays open.", ["SampleData", "BarometerService", "PressureHistory", "MigraineLog", "afluent/Afluent", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
     ("RootFeature", "App", "The app's first view: the location permission screen while the person hasn't been asked, then the home, history and settings screens under a bar of three large buttons.", ["HomeFeature", "HistoryFeature", "SettingsFeature", "LocationPermissionFeature", "LocationService", "DesignSystem", "dependencyinjection/DependencyInjection"]),
 ]
 
@@ -193,7 +196,7 @@ MODULES = [
 # simulator; the umbrella and the docs leave them out, and a module that depends on one must be one
 # too. A test target that depends on one, or on a Bazel label (`//tools/...`), runs in the simulator
 # as an ios_unit_test.
-IOS_MODULES = ["DesignSystem", "HomeFeature", "HistoryFeature", "SettingsFeature", "LocationPermissionFeature", "RootFeature"]
+IOS_MODULES = ["DesignSystem", "HomeFeature", "HistoryFeature", "SettingsFeature", "LocationPermissionFeature", "RootFeature", "SampleDataDrawer"]
 IOS_MINIMUM = "26.0"
 # The watchOS, tvOS and visionOS simulator tests' deployment targets (WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS, VISIONOS_SIMULATOR_TESTS): PLATFORMS' .watchOS, .tvOS and .visionOS.
@@ -213,7 +216,8 @@ EXAMPLE_MODULES = []
 # ones an adopter imports on purpose rather than with `import MigraineTracker`, such as a test-support
 # back end (an in-memory store for their tests). Each keeps its library product, its DocC archive
 # and its place in the docs; only the generated umbrella doesn't import it.
-NON_UMBRELLA_MODULES = []
+# SampleData: the debug drawer's synthetic week, which an app has no use for outside it.
+NON_UMBRELLA_MODULES = ["SampleData"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -308,6 +312,8 @@ TEST_TARGETS = [
     ("WeatherHistoryTests", ["WeatherHistory", "BarometerService", TEST_SUPPORT, "restservice/RESTServiceURLSession", "restservice/URLMacro", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("WeatherHistoryLiveTests", ["WeatherHistory", "BarometerService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-log/Logging"]),
     ("HistoryBackfillTests", ["HistoryBackfill", "BarometerService", "PressureHistory", "LocationService", "WeatherHistory", TEST_SUPPORT, "restservice/RESTServiceURLSession", "restservice/URLMacro", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("SampleDataTests", ["SampleData", "BarometerService", "PressureTrend", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("SampleDataDrawerTests", ["SampleDataDrawer", "SampleData", "BarometerService", "PressureHistory", "MigraineLog", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector"]),
     ("RootFeatureTests", ["RootFeature", "BarometerService", "PressureHistory", "MigraineLog", "LocationService", "PressureUnits", "HistoryBackfill", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 

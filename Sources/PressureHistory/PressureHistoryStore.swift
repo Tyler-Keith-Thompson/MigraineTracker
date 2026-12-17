@@ -83,6 +83,24 @@ public protocol PressureHistoryStore: Sendable {
     ///   `CancellationError` when it was cancelled.
     /// - Complexity: O(*n*) for the *n* records kept.
     func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction>
+
+    /// Removes every reading and hourly summary kept, as work that runs when it is executed.
+    ///
+    /// No record is unsealed to be removed, so damaged records and those of a source this version
+    /// doesn't know go too. The store itself is still opened with its data key, so a store whose
+    /// key is missing or wrong can't be cleared: this throws as opening it does.
+    ///
+    /// - Returns: Work that removes every reading, then every summary, and throws
+    ///   ``PressureHistoryError/cannotOpenStore`` when the store couldn't be opened,
+    ///   ``PressureHistoryError/missingDataKey``, ``PressureHistoryError/wrongDataKey``,
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` or
+    ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had,
+    ///   ``PressureHistoryError/cannotSave`` when it couldn't be written, which keeps the summaries
+    ///   and, unless they were removed first, the readings, or `CancellationError` when it was
+    ///   cancelled. A `CancellationError` can arrive after the records were removed, so it doesn't
+    ///   mean they weren't.
+    /// - Complexity: O(*n*) for the *n* records kept.
+    func removeAll() -> any AsynchronousUnitOfWork<Void>
 }
 
 // SwiftData rather than SQLite (GRDB, or SQLite by hand): the history will sync through the
@@ -117,6 +135,11 @@ struct _PressureHistoryStore: PressureHistoryStore {
     func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction> {
         let handle = handle
         return DeferredTask { try await handle.modelActor().compact(now: now) }
+    }
+
+    func removeAll() -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().removeAll() }
     }
 }
 

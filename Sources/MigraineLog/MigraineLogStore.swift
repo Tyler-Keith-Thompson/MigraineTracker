@@ -47,6 +47,22 @@ public protocol MigraineLogStore: Sendable {
     ///   one of the store's errors; a `CancellationError` can arrive after the entry was removed.
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
 
+    /// Removes every entry kept, as work that runs when it is executed.
+    ///
+    /// No entry is unsealed to be removed, so damaged entries go too. The store itself is still
+    /// opened with its data key, so a store whose key is missing or wrong can't be cleared: this
+    /// throws as opening it does.
+    ///
+    /// - Returns: Work that removes every entry or none, and throws
+    ///   ``MigraineLogError/cannotOpenStore`` when the store couldn't be opened,
+    ///   ``MigraineLogError/missingDataKey``, ``MigraineLogError/wrongDataKey``,
+    ///   ``MigraineLogError/cannotUnwrapDataKey`` or ``MigraineLogError/dataKeyUnavailable`` when its
+    ///   data key couldn't be had, ``MigraineLogError/cannotSave`` when it couldn't be written, or
+    ///   `CancellationError` when it was cancelled. A `CancellationError` can arrive after the
+    ///   entries were removed, so it doesn't mean they weren't.
+    /// - Complexity: O(*n*) for the *n* entries kept.
+    func removeAll() -> any AsynchronousUnitOfWork<Void>
+
     /// The kept entries that started within `interval`, as work that runs when it is executed.
     ///
     /// - Parameter interval: The span of time to read; an entry that started at its start or its
@@ -80,6 +96,11 @@ struct _MigraineLogStore: MigraineLogStore {
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
         return DeferredTask { try await handle.modelActor().remove(entry) }
+    }
+
+    func removeAll() -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().removeAll() }
     }
 
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]> {

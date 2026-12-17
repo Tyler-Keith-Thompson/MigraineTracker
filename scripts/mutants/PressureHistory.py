@@ -73,6 +73,7 @@ E = "PressureHistoryEntry.swift"
 Y = "HourlyPressure.swift"
 Q = "SealedHourlyPressure.swift"
 C = "PressureHistoryModelActor+Compaction.swift"
+V = "PressureHistoryModelActor+RemoveAll.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -313,4 +314,10 @@ MUTANTS = [
     Mutant("plaintextwrongunit", P, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
     Mutant("plaintexttimestamplost", P, "stored.timestamp", "Date(timeIntervalSince1970: 0)"),
     Mutant("plaintextlocationlost", P, "Coordinate(latitude: stored.latitude, longitude: stored.longitude)", "nil"),
+
+    # Removing every record.
+    Mutant("removeallskipped", S, "try await handle.modelActor().removeAll()", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("removeallkeepsreadings", V, "try modelContext.delete(model: SealedPressureReading.self)", "", mode="stmt"),
+    Mutant("removeallkeepssummaries", V, "try modelContext.delete(model: SealedHourlyPressure.self)", "", mode="stmt"),
+    Mutant("removallerrorasfetch", V, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
 ]

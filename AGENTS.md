@@ -28,6 +28,8 @@ Sources/PressureTimelineModule/ PressureTimeline: one source's history as a line
 Sources/PressureHistory/         The readings kept on the device: a @Mockable store, in memory or on disk, read in pages of a day, and compacted to one reading a minute and, past 90 days, hourly summaries of the barometer's; OncePerMinute, the recorder's cap
 Sources/MigraineLog/             The migraines logged on the device: a @Mockable store, in memory or on disk, that keeps, reads and removes them, and the clock it dates them by
 Sources/TrainingSetModule/       TrainingSet: one TrainingExample per whole UTC hour with a weather reading, each series' level and 1/3/6/12/24-hour changes in hPa (the barometer's often missing, never filled), labelled with whether a migraine started in the horizon after (pure, no IO)
+Sources/SampleData/              SampleWeek: a synthetic week of pressure (hourly weather dropping over its last 12 hours, the barometer's last three hours by the minute) and three migraines, drawn from a seed (pure, no IO)
+Sources/SampleDataDrawer/        SampleDataPlugin: the debug drawer's entries that seed the history and the migraine log with a SampleWeek, or clear both, each after asking, through a SampleDataModel whose jobs outlive the drawer; linked into debug builds only (iOS)
 Sources/DesignSystem/            Color and font tokens for light and dark mode and Dynamic Type (iOS)
 Sources/LocationService/         Roughly where the person is: a @Mockable service over Core Location, a Factory
 Sources/WeatherHistory/          The weather source's hourly sea-level pressure (Open-Meteo, over RESTService): a @Mockable service, and the pure WeatherGaps and BackfillPlan that say which hours to ask for

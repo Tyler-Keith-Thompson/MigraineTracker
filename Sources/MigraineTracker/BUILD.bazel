@@ -43,6 +43,7 @@ docc_archive(
         "//Sources/LocationService:LocationServiceDocumentation",
         "//Sources/WeatherHistory:WeatherHistoryDocumentation",
         "//Sources/HistoryBackfill:HistoryBackfillDocumentation",
+        "//Sources/SampleData:SampleDataDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

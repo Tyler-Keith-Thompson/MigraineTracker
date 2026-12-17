@@ -11,6 +11,11 @@ import PressureHistory
 import RootFeature
 import SwiftUI
 
+// Debug builds alone link it (BUILD.bazel), so a release binary holds none of the sample data.
+#if DEBUG
+    import SampleDataDrawer
+#endif
+
 /// The app: the composition root, where production registers what it swaps in for a module's
 /// default (`Container.x.register { … }` in `init()`, before the first view resolves it).
 @main
@@ -48,6 +53,9 @@ struct MigraineTrackerApp: App {
             DebugDrawer.shared.installConsole()
             DebugDrawer.shared.installPerformance()
             UserDefaultsBrowser.install()
+            // Made after the stores on disk are registered above: it resolves its stores as it is
+            // made, so it seeds and clears those.
+            DebugDrawer.shared.registerGlobal(SampleDataPlugin())
         #endif
     }
 

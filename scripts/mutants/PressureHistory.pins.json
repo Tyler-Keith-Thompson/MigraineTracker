@@ -1278,8 +1278,7 @@
   },
   "latitudetieignored": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
-      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()"
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)"
     ]
   },
   "longitudetieignored": {
@@ -1573,6 +1572,31 @@
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
       "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
+    ]
+  },
+  "removeallskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRemoveAllTests/aRemovalIsKeptWhenTheFileStoreIsReopened()",
+      "PressureHistoryRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryReading()",
+      "PressureHistoryRemoveAllTests/readingsAppendedAfterRemovingAllAreKept()",
+      "PressureHistoryRemoveAllTests/removingAllLeavesNoReadingAndNoSummary()"
+    ]
+  },
+  "removeallkeepsreadings": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRemoveAllTests/aRemovalIsKeptWhenTheFileStoreIsReopened()",
+      "PressureHistoryRemoveAllTests/readingsAppendedAfterRemovingAllAreKept()",
+      "PressureHistoryRemoveAllTests/removingAllLeavesNoReadingAndNoSummary()"
+    ]
+  },
+  "removeallkeepssummaries": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRemoveAllTests/removingAllLeavesNoReadingAndNoSummary()"
+    ]
+  },
+  "removallerrorasfetch": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryReading()"
     ]
   }
 }

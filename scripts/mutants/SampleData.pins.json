@@ -1,0 +1,194 @@
+{
+  "hourshort": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/aWeekEndingInTheDistantFutureStillHoldsAFullWeek()",
+      "SampleWeekTests/aWeekHoldsAnHourlyWeatherReadingAMinutelyBarometerReadingForThreeHoursAndThreeMigraines()",
+      "SampleWeekTests/anEndOnAWholeHourIsTheLastWeatherReadingsTime()",
+      "SampleWeekTests/anEndThatIsNotANumberGivesAFullWeekOfUndatedReadingsRatherThanTrapping()",
+      "SampleWeekTests/weatherReadingsFallOnEachWholeHourOfTheWeekUpToTheHourTheEndFallsIn()"
+    ]
+  },
+  "barometershort": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/aWeekEndingInTheDistantFutureStillHoldsAFullWeek()",
+      "SampleWeekTests/aWeekHoldsAnHourlyWeatherReadingAMinutelyBarometerReadingForThreeHoursAndThreeMigraines()",
+      "SampleWeekTests/anEndThatIsNotANumberGivesAFullWeekOfUndatedReadingsRatherThanTrapping()",
+      "SampleWeekTests/barometerReadingsFallOnEachWholeMinuteOfTheLastThreeHoursUpToTheEndsMinute()"
+    ]
+  },
+  "baselinehigh": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theTideAddsPointEightAtThreeHoursAndTakesItAwayAtNine()"
+    ]
+  },
+  "tideflat": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theTideAddsPointEightAtThreeHoursAndTakesItAwayAtNine()"
+    ]
+  },
+  "tidedaily": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theTideAddsPointEightAtThreeHoursAndTakesItAwayAtNine()"
+    ]
+  },
+  "dropearly": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekEndsPartwayThroughTheDrop()",
+      "SampleWeekTests/oneMigraineStartsInTheLastDayWithinThreeHoursOfTheDropsStart()",
+      "SampleWeekTests/theDropRunsOverTheWeeksLastTwelveHoursEndingAtItsNewestHour()",
+      "SampleWeekTests/theLevelIsTheBaselineBeforeTheDropThenFallsTenByTheNewestHourAndOnAfter()"
+    ]
+  },
+  "dropslow": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekEndsPartwayThroughTheDrop()",
+      "SampleWeekTests/atTheNewestHourTheWeatherIsFallingAndHasFallenMoreThanSixInTheDay()",
+      "SampleWeekTests/oneMigraineStartsInTheLastDayWithinThreeHoursOfTheDropsStart()",
+      "SampleWeekTests/theDropRunsOverTheWeeksLastTwelveHoursEndingAtItsNewestHour()",
+      "SampleWeekTests/theLevelIsTheBaselineBeforeTheDropThenFallsTenByTheNewestHourAndOnAfter()"
+    ]
+  },
+  "sealevelbarometer": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()"
+    ]
+  },
+  "dropshallow": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop()"
+    ]
+  },
+  "frontbeforedrop": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theTideAddsPointEightAtThreeHoursAndTakesItAwayAtNine()"
+    ]
+  },
+  "dropupward": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekEndsPartwayThroughTheDrop()",
+      "SampleWeekTests/atTheNewestHourTheWeatherIsFallingAndHasFallenMoreThanSixInTheDay()",
+      "SampleWeekTests/theLevelIsTheBaselineBeforeTheDropThenFallsTenByTheNewestHourAndOnAfter()",
+      "SampleWeekTests/theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop()"
+    ]
+  },
+  "dropstopsatnewesthour": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theLevelIsTheBaselineBeforeTheDropThenFallsTenByTheNewestHourAndOnAfter()"
+    ]
+  },
+  "barometeraboveweather": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()"
+    ]
+  },
+  "weathernoisy": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachWeatherReadingDrawsItsOwnNoiseWithinAQuarterHectopascalOfTheLevel()"
+    ]
+  },
+  "barometernoisy": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()"
+    ]
+  },
+  "weathernoiseshared": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachWeatherReadingDrawsItsOwnNoiseWithinAQuarterHectopascalOfTheLevel()"
+    ]
+  },
+  "barometernoiseshared": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()"
+    ]
+  },
+  "weatheranhourlate": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachWeatherReadingDrawsItsOwnNoiseWithinAQuarterHectopascalOfTheLevel()"
+    ]
+  },
+  "weekendsanhourlate": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/anEndOnAWholeHourIsTheLastWeatherReadingsTime()",
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()",
+      "SampleWeekTests/weatherReadingsFallOnEachWholeHourOfTheWeekUpToTheHourTheEndFallsIn()"
+    ]
+  },
+  "hourroundednearest": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()",
+      "SampleWeekTests/weatherReadingsFallOnEachWholeHourOfTheWeekUpToTheHourTheEndFallsIn()"
+    ]
+  },
+  "minuteroundednearest": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/barometerReadingsFallOnEachWholeMinuteOfTheLastThreeHoursUpToTheEndsMinute()"
+    ]
+  },
+  "barometerendsaminutelate": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/barometerReadingsFallOnEachWholeMinuteOfTheLastThreeHoursUpToTheEndsMinute()"
+    ]
+  },
+  "minutelong": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/barometerReadingsFallOnEachWholeMinuteOfTheLastThreeHoursUpToTheEndsMinute()"
+    ]
+  },
+  "hourlong": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()",
+      "SampleWeekTests/anEndOnAWholeHourIsTheLastWeatherReadingsTime()",
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()",
+      "SampleWeekTests/weatherReadingsFallOnEachWholeHourOfTheWeekUpToTheHourTheEndFallsIn()"
+    ]
+  },
+  "barometerhourinminutes": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/eachBarometerReadingIsTwelveHectopascalsBelowTheLevelWithNoiseOfItsOwnWithinAFiftiethOfOne()"
+    ]
+  },
+  "dropatweekstart": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop()"
+    ]
+  },
+  "dropspansaday": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop()"
+    ]
+  },
+  "migrainebeforedropearly": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theMigrainesStartEarlyMidweekAndAsTheDropStartsEarliestFirstOnWholeMinutes()"
+    ]
+  },
+  "migrainemidweeklate": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/theMigrainesStartEarlyMidweekAndAsTheDropStartsEarliestFirstOnWholeMinutes()"
+    ]
+  },
+  "migraineafterdrop": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekEndsPartwayThroughTheDrop()",
+      "SampleWeekTests/oneMigraineStartsInTheLastDayWithinThreeHoursOfTheDropsStart()",
+      "SampleWeekTests/theMigrainesStartEarlyMidweekAndAsTheDropStartsEarliestFirstOnWholeMinutes()"
+    ]
+  },
+  "migraineinhours": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekPropertyTests/anyWeekKeepsTheHistorysBounds()"
+    ]
+  },
+  "readingsbarometerfirst": {
+    "//Tests/SampleDataTests:SampleDataTests": [
+      "SampleWeekTests/everyReadingIsTheWeatherSourcesOrTheBarometersAsItsListSays()"
+    ]
+  }
+}

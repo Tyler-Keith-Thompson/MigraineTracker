@@ -173,7 +173,6 @@
       "MigraineLogStoreTests/anEmptyRangeGivesBackOnlyTheEntriesThatStartedAtItsOneMoment()",
       "MigraineLogStoreTests/anEndAtTheReferenceDateIsKeptAsAnEnd()",
       "MigraineLogStoreTests/anEntryAppendedTwiceIsKeptTwice()",
-      "MigraineLogStoreTests/anEntryAtTheEndOfTheRangeIsInsideIt()",
       "MigraineLogStoreTests/anEntryAtTheEndOfTimeComesBackFromARangeReachingIt()",
       "MigraineLogStoreTests/anEntryAtTheStartOfTheRangeIsInsideIt()",
       "MigraineLogStoreTests/anEntryKeepsItsIdentifierStartEndAndSeverity(_:)",
@@ -876,6 +875,29 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
       "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()"
+    ]
+  },
+  "removeallskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRemoveAllTests/aDamagedEntryIsRemovedWithTheRest()",
+      "MigraineLogRemoveAllTests/aRemovalIsKeptWhenTheFileStoreIsReopened()",
+      "MigraineLogRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryEntry()",
+      "MigraineLogRemoveAllTests/entriesAppendedAfterRemovingAllAreKept()",
+      "MigraineLogRemoveAllTests/removingAllLeavesNoEntry()"
+    ]
+  },
+  "removealldeletesnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRemoveAllTests/aDamagedEntryIsRemovedWithTheRest()",
+      "MigraineLogRemoveAllTests/aRemovalIsKeptWhenTheFileStoreIsReopened()",
+      "MigraineLogRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryEntry()",
+      "MigraineLogRemoveAllTests/entriesAppendedAfterRemovingAllAreKept()",
+      "MigraineLogRemoveAllTests/removingAllLeavesNoEntry()"
+    ]
+  },
+  "removallerrorasfetch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryEntry()"
     ]
   },
   "clockstopped": {
