@@ -11,6 +11,7 @@
 @_exported import PressureTimelineModule
 @_exported import TrainingSetModule
 @_exported import MigraineLog
+@_exported import HealthService
 @_exported import LocationService
 @_exported import WeatherHistory
 @_exported import HistoryBackfill

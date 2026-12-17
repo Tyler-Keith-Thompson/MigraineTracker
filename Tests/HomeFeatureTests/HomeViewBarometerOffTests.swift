@@ -5,6 +5,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -44,6 +45,11 @@ struct HomeViewBarometerOffTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
@@ -101,6 +107,11 @@ struct HomeViewBarometerOffTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }

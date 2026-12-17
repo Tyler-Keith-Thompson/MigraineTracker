@@ -1,5 +1,10 @@
-"""The app's Info.plist: the name on the home screen, what Core Location needs before it asks, the
-TLS the app's network traffic must use, and the background refresh the weather fill runs from.
+"""The app's Info.plist: the name on the home screen, what Core Location and HealthKit need before they
+ask, the TLS the app's network traffic must use, and the background refresh the weather fill runs from.
+
+HealthKit ends the app the moment it asks for access without both NSHealthShareUsageDescription and
+NSHealthUpdateUsageDescription, and refuses every call without the HealthKit entitlement, so the
+entitlements file is checked beside the Info.plist. The app asks for headaches alone, never clinical
+health records, so it carries no com.apple.developer.healthkit.access.
 
 Without NSLocationWhenInUseUsageDescription, Core Location never shows the prompt, and the app
 quietly goes without a location. Nothing else fails, so this test does.
@@ -33,6 +38,7 @@ import re
 import unittest
 
 INFO_PLIST = "Apps/MigraineTracker/Info.plist"
+ENTITLEMENTS = "Apps/MigraineTracker/MigraineTracker.entitlements"
 APP_SOURCE = "Apps/MigraineTracker/MigraineTrackerApp.swift"
 
 
@@ -61,6 +67,22 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertIsInstance(actual, str)
         self.assertNotEqual(actual.strip(), "")
+
+    def test_the_health_reasons_for_writing_and_reading_are_there_and_not_blank(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = {key: isinstance(info.get(key), str) and info[key].strip() != "" for key in ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription")}
+
+        self.assertEqual(actual, {"NSHealthShareUsageDescription": True, "NSHealthUpdateUsageDescription": True})
+
+    def test_the_app_is_entitled_to_healthkit_and_nothing_more(self):
+        with open(ENTITLEMENTS, "rb") as file:
+            entitlements = plistlib.load(file)
+
+        actual = entitlements
+
+        self.assertEqual(actual, {"com.apple.developer.healthkit": True})
 
     def test_the_app_never_asks_for_the_location_in_the_background(self):
         with open(INFO_PLIST, "rb") as file:

@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
 import Foundation
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -36,6 +37,11 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.storedWeatherReadings.useProduction()
@@ -100,6 +106,11 @@ struct HomeViewSnapshotTests {
             }
             Container.locationService.register { locationService }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.storedWeatherReadings.useProduction()
@@ -166,6 +177,11 @@ struct HomeViewSnapshotTests {
             }
             Container.locationService.register { locationService }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.storedWeatherReadings.useProduction()
@@ -221,6 +237,11 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             // The history is read up to now when the barometer ends before its first reading.
             let wallClock = MockWallClock()
             given(wallClock).now.willReturn(Date(timeIntervalSince1970: 1_797_350_400))
@@ -284,6 +305,11 @@ struct HomeViewSnapshotTests {
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             // The history is read up to now when the barometer ends before its first reading.
             let wallClock = MockWallClock()
             given(wallClock).now.willReturn(Date(timeIntervalSince1970: 1_797_350_400))

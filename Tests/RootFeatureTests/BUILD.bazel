@@ -19,6 +19,7 @@ swift_library(
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
         "//Sources/MigraineLog",
+        "//Sources/HealthService",
         "//Sources/LocationService",
         "//Sources/PressureUnits",
         "//Sources/HistoryBackfill",

@@ -3,6 +3,7 @@ import BarometerService
 import Clocks
 import DependencyInjection
 import DesignSystem
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -47,6 +48,10 @@ import UIKit
 /// shows under the words. Tapping it removes that migraine from the log, and the words then say it
 /// was removed, or that it wasn't. Once the time is up the button goes and the words stay. Like the
 /// save, a removal tapped for runs to the end when the person leaves the screen meanwhile.
+///
+/// A migraine goes to Apple Health once Undo can't take it back, the first time after HealthKit's
+/// sheet asks the person, and each time the screen loads, the migraines logged before it go there
+/// too. The words are about the log alone.
 public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
@@ -55,6 +60,8 @@ public struct HomeView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.healthService) private var healthService: HealthService
+    @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
@@ -80,9 +87,8 @@ public struct HomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the barometer, the pressure history, the location service, the feed of
-    /// stored weather readings, the pressure unit preference, the migraine log and its clock, and the home screen's clock from the
-    /// current container.
+    /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
+    /// unit preference, migraine log and clock, Health service and queue, and home clock.
     public init() {
         // Through the macro's stored resolver, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -129,6 +135,7 @@ public struct HomeView: View {
         .animation(reduceMotion ? nil : .smooth, value: logState)
         .task {
             unit = unitPreference.unit
+            HealthSync.catchUp(excluding: logState.unkept, migraineLog: migraineLog, health: healthService, clock: clock, on: healthQueue)
             await showAndRecordReadings()
         }
         // Started by the tap through the state, as LocationPermissionView asks for the location, so a
@@ -270,6 +277,10 @@ public struct HomeView: View {
 
     private var migraineLogButton: some View {
         Button {
+            // The migraine Undo was offered for is kept once another takes its place.
+            if case .logged(let previous) = logState {
+                HealthSync.save(previous, to: healthService, on: healthQueue)
+            }
             logState = .saving(MigraineEntry(start: clock.now))
         } label: {
             Text("I have a migraine")
@@ -326,8 +337,10 @@ public struct HomeView: View {
             guard !Task.isCancelled else { return }
             self.logState.compareExchange(expected: logState, desired: .kept(entry))
         case .removing(let entry):
-            answer(await MigraineLogState.remove(entry, from: migraineLog).value, to: logState)
-        case .ready, .kept, .removed, .notRemoved, .failed:
+            answer(await MigraineLogState.remove(entry, from: migraineLog, health: healthService, queue: healthQueue).value, to: logState)
+        case .kept(let entry):
+            HealthSync.keep(entry, migraineLog: migraineLog, health: healthService, on: healthQueue)
+        case .ready, .removed, .notRemoved, .failed:
             return
         }
     }
@@ -371,25 +384,6 @@ extension HomeView {
     private func openSettings() {
         if let settings = URL(string: UIApplication.openSettingsURLString) {
             openURL(settings)
-        }
-    }
-}
-
-extension HomeView {
-    /// What the screen shows: a case for each state it can be in.
-    private enum ViewState: Equatable {
-        case waiting
-        case reading(ShownPressure, PressureTendency)
-        case unavailable
-        case notAuthorized
-
-        /// The state `update` puts the screen in.
-        init(_ update: LiveReadings.Update) {
-            switch update {
-            case .reading(let shown, let tendency): self = .reading(shown, tendency)
-            case .ended(.unavailable): self = .unavailable
-            case .ended(.notAuthorized): self = .notAuthorized
-            }
         }
     }
 }

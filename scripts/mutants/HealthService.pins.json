@@ -1,0 +1,244 @@
+{
+  "unavailableasks": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/withoutHealthDataThePersonIsNeverToBeAskedAndHealthKitIsNotConsulted()",
+      "HealthStoreTests/theProductionServiceWithoutHealthDataNeverAsksAndSavesNothing()"
+    ]
+  },
+  "unknownasks": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/thePersonStillHasToBeAskedOnlyWhileHealthKitWouldShowItsSheet(status:expected:)"
+    ]
+  },
+  "readfallback": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aReadThatFailsWithAnUnknownErrorThrowsCannotRead()"
+    ]
+  },
+  "askfallback": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/whetherToAskThatHealthKitCannotSayThrowsCannotAuthorize()"
+    ]
+  },
+  "requestfallback": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/askingThatFailsWithAnUnknownErrorThrowsCannotAuthorize()"
+    ]
+  },
+  "deletefallback": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/aDeletionThatFailsWithAnUnknownErrorThrowsCannotDelete()"
+    ]
+  },
+  "savefallback": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aSaveThatFailsWithAnUnknownErrorThrowsCannotSave()"
+    ]
+  },
+  "requestwithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/withoutHealthDataAskingThrowsUnavailableAndAsksNothing()"
+    ]
+  },
+  "requestskipped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/askingAsksHealthKitOnce()",
+      "HealthServiceAuthorizationTests/askingThatFailsWithAnUnknownErrorThrowsCannotAuthorize()",
+      "HealthServiceAuthorizationTests/askingThatHealthKitRefusesThrowsWhatItSaid(failure:)"
+    ]
+  },
+  "writewithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/withoutHealthDataNothingIsDeletedAndTheDeletionThrowsUnavailable()",
+      "HealthServiceSaveTests/withoutHealthDataNothingIsSavedAndTheSaveThrowsUnavailable()",
+      "HealthStoreTests/theProductionServiceWithoutHealthDataNeverAsksAndSavesNothing()"
+    ]
+  },
+  "writewithoutaccess": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/withoutWriteAccessNothingIsDeletedAndTheDeletionThrowsNotAuthorized(status:)",
+      "HealthServiceSaveTests/withoutWriteAccessNothingIsSavedAndTheSaveThrowsNotAuthorized(status:)"
+    ]
+  },
+  "undeterminedwrites": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/withoutWriteAccessNothingIsDeletedAndTheDeletionThrowsNotAuthorized(status:)",
+      "HealthServiceSaveTests/withoutWriteAccessNothingIsSavedAndTheSaveThrowsNotAuthorized(status:)"
+    ]
+  },
+  "saveskipped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/aMigraineEndingBeforeItStartsIsSavedEndingWhereItStarts()",
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()",
+      "HealthServiceSaveTests/aSaveCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceSaveTests/aSaveHealthKitRefusesThrowsWhatItSaid(failure:)",
+      "HealthServiceSaveTests/aSaveThatFailsWithAnUnknownErrorThrowsCannotSave()",
+      "HealthServiceSaveTests/eachSeverityIsSavedAsHealthKitsOwn(severity:expected:)"
+    ]
+  },
+  "deleteskipped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/aDeletionHealthKitRefusesThrowsWhatItSaid(failure:)",
+      "HealthServiceDeleteTests/aDeletionThatFailsWithAnUnknownErrorThrowsCannotDelete()",
+      "HealthServiceDeleteTests/deletingAMigraineDeletesTheHeadachesSavedWithItsIdentifier()"
+    ]
+  },
+  "deleteidentifier": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceDeleteTests/deletingAMigraineDeletesTheHeadachesSavedWithItsIdentifier()"
+    ]
+  },
+  "sampleidentifier": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()"
+    ]
+  },
+  "versionfromzero": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()",
+      "HealthServiceSaveTests/savingTheSameMigraineAgainCarriesTheSameIdentifierAndVersion()",
+      "HealthServiceSaveTests/theVersionIsOneForTheStartAndOneMoreForEachOfTheEndAndSeverity(end:severity:expected:)"
+    ]
+  },
+  "endnotcounted": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/theVersionIsOneForTheStartAndOneMoreForEachOfTheEndAndSeverity(end:severity:expected:)"
+    ]
+  },
+  "severitynotcounted": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/theVersionIsOneForTheStartAndOneMoreForEachOfTheEndAndSeverity(end:severity:expected:)"
+    ]
+  },
+  "endcountedbackwards": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()",
+      "HealthServiceSaveTests/savingTheSameMigraineAgainCarriesTheSameIdentifierAndVersion()",
+      "HealthServiceSaveTests/theVersionIsOneForTheStartAndOneMoreForEachOfTheEndAndSeverity(end:severity:expected:)"
+    ]
+  },
+  "readnotwidened": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/theStoreIsAskedForASecondPastTheEndAndWhatStartedInThatSecondIsLeftOut()"
+    ]
+  },
+  "readwidenedless": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/theStoreIsAskedForASecondPastTheEndAndWhatStartedInThatSecondIsLeftOut()"
+    ]
+  },
+  "endbeforestart": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/aMigraineEndingBeforeItStartsIsSavedEndingWhereItStarts()"
+    ]
+  },
+  "endignored": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()"
+    ]
+  },
+  "openendlater": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()"
+    ]
+  },
+  "severitydropped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aLoggedMigraineIsSavedAsAHeadacheWithItsTimesSeverityAndIdentifier()",
+      "HealthServiceSaveTests/eachSeverityIsSavedAsHealthKitsOwn(severity:expected:)"
+    ]
+  },
+  "noseveritywrittenmild": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aMigraineNotYetOverIsSavedEndingWhereItStarts()",
+      "HealthServiceSaveTests/eachSeverityIsSavedAsHealthKitsOwn(severity:expected:)"
+    ]
+  },
+  "severewrittenmoderate": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/eachSeverityIsSavedAsHealthKitsOwn(severity:expected:)"
+    ]
+  },
+  "storeerrorreplaced": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceAuthorizationTests/askingThatHealthKitRefusesThrowsWhatItSaid(failure:)",
+      "HealthServiceDeleteTests/aDeletionHealthKitRefusesThrowsWhatItSaid(failure:)",
+      "HealthServiceHeadachesTests/aPersonNotYetAskedGetsNoHeadaches()",
+      "HealthServiceHeadachesTests/aReadHealthKitRefusesThrowsWhatItSaid(failure:)",
+      "HealthServiceSaveTests/aSaveHealthKitRefusesThrowsWhatItSaid(failure:)"
+    ]
+  },
+  "cancellationreplaced": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSaveTests/aSaveCancelledInHealthKitThrowsCancellationError()"
+    ]
+  },
+  "readwithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/withoutHealthDataReadingThrowsUnavailableWithoutAskingHealthKit()"
+    ]
+  },
+  "unaskedreadthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aPersonNotYetAskedGetsNoHeadaches()"
+    ]
+  },
+  "ownkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aPersonWhoLetTheAppWriteButNotReadGetsNoHeadaches()",
+      "HealthServiceHeadachesTests/headachesFromOtherSourcesComeBackAndTheAppsOwnAreLeftOut()",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "outsidekept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aHeadacheThatStartedAtEitherEndOfTheIntervalIsInsideItAndOneJustOutsideIsNot()",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "latestfirst": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aHeadacheThatStartedAtEitherEndOfTheIntervalIsInsideItAndOneJustOutsideIsNot()",
+      "HealthServiceHeadachesTests/headachesComeBackEarliestFirstWhateverOrderHealthGivesThem()",
+      "HealthServiceHeadachesTests/headachesFromOtherSourcesComeBackAndTheAppsOwnAreLeftOut()",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "unspecifiedreadmild": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/eachSeverityInHealthComesBackAsTheLogsOwn(severity:expected:)",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "notpresentkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/aRecordOfNoHeadacheIsLeftOut()",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "severereadmoderate": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceHeadachesTests/eachSeverityInHealthComesBackAsTheLogsOwn(severity:expected:)",
+      "HealthServiceHeadachesTests/headachesFromOtherSourcesComeBackAndTheAppsOwnAreLeftOut()",
+      "HealthServicePropertyTests/headachesReadBackMatchTheReference()"
+    ]
+  },
+  "standinavailable": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/theProductionServiceWithoutHealthDataNeverAsksAndSavesNothing()",
+      "HealthStoreTests/theProductionStoreKeepsNoHealthDataWhereTheTestsRun()"
+    ]
+  },
+  "standinasksilent": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
+  }
+}

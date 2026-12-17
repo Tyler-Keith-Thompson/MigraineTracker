@@ -53,6 +53,10 @@ ios_application(
     # in its icon.json), as rules_apple refuses an .appiconset once the app's minimum is iOS 26.
     app_icons = glob(["AppIcon.icon/**"]),
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
+    # HealthKit, to write migraines to Health as headaches and read other apps' back
+    # (Sources/HealthService). A device build needs the app's own provisioning profile, which holds
+    # the capability; the team's wildcard one can't (tools/iphone/signing-profile.sh).
+    entitlements = "MigraineTracker.entitlements",
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
@@ -112,13 +116,14 @@ python_test(
 )
 
 # The Info.plist keys the app can't work without, such as the reason Core Location shows when it
-# asks for the location.
+# asks for the location, and the entitlements they go with.
 python_test(
     name = "info_plist_test",
     size = "small",
     src = "info_plist_test.py",
     data = [
         "Info.plist",
+        "MigraineTracker.entitlements",
         "MigraineTrackerApp.swift",
     ],
 )

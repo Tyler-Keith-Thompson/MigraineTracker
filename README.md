@@ -28,6 +28,10 @@ just phone-install     # a debug build, installed and opened once the iPhone is 
 just phone-install-release   # the same, optimized and without the debug drawer
 ```
 
+The app uses HealthKit, so it signs only with its own profile, which has the HealthKit capability,
+never the team's wildcard one. A profile made before the app used HealthKit lacks it: run
+`just phone-provision` again to get a new one.
+
 ## Screens
 
 - Location: the first time it opens, the app explains why it would like the iPhone's rough
@@ -36,7 +40,9 @@ just phone-install-release   # the same, optimized and without the debug drawer
 - Home: the sea-level air pressure for the person's area in very large type, with when it was
   read and whether it is rising, steady or falling. Under it is the pressure right where the iPhone
   is, from its barometer; until the weather data arrives, that is the large figure. A big "I have a
-  migraine" button logs a migraine that starts now, with Undo for ten seconds.
+  migraine" button logs a migraine that starts now, with Undo for ten seconds. Once Undo is gone,
+  the migraine also goes to the Health app as a headache; the first time, the app asks first with
+  Health's own screen.
 - History: Day, Week, Month and All buttons over two sets of charts, one for the weather's
   sea-level pressure and one for the iPhone's barometer: a histogram of how long the pressure stood
   at each level, and a line of the pressure over time with each migraine marked. A button hides or
@@ -70,6 +76,11 @@ accounts, no analytics and no ads.
   about a kilometer (two decimal places) and the dates wanted, sent to Open-Meteo over TLS 1.3.
   Nothing else about the person goes with it.
 - Location is used only while the app is in use, and only if the person allows it.
+- With the person's permission, each migraine is saved to the Health app on the iPhone as a
+  headache: when it started (and ended, once the app records that) and how bad it was, if known.
+  Deleting it in the app deletes it from Health. The app also reads the headaches other apps have
+  saved in Health, and they stay on the iPhone. Saying no, or a device without Health, changes
+  nothing else in the app.
 - The app's logs never contain a pressure, a location or a migraine.
 
 ## Modules
@@ -84,6 +95,7 @@ accounts, no analytics and no ads.
 | `EnvelopeEncryption` | The data key health records are sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing key |
 | `PressureHistory` | Every pressure reading the app has taken, sealed and kept on the device, and read back by time range: at most one a minute, and the barometer's summed up by the hour once 90 days old |
 | `MigraineLog` | Every migraine the person has logged, sealed and kept on the device, read back by time range, and removed when logged by mistake |
+| `HealthService` | Every migraine logged, saved to the Health app as a headache with its time and severity and deleted from it with the migraine, and the headaches other apps saved there read back, all of it optional |
 | `TrainingSetModule` | The examples the migraine model learns from, as `TrainingSet`: one for each hour with a weather reading, holding the weather's and the barometer's pressure and how it changed over the last 1, 3, 6, 12 and 24 hours, and whether a migraine started in the day after |
 | `LocationService` | Roughly where the person is, from the iPhone's location services once they allow it |
 | `WeatherHistory` | The weather's hourly sea-level pressure at a rough location, from Open-Meteo's forecast and historical archive, and which hours to ask it for (`WeatherGaps`, `BackfillPlan`) |
@@ -91,8 +103,8 @@ accounts, no analytics and no ads.
 | `SampleData` | A synthetic week of pressure and migraines for trying the screens by hand, as `SampleWeek`: the weather's pressure every hour, dropping 10 hPa over the last 12, the barometer's every minute for the last three hours, and three migraines, one as the drop starts |
 | `SampleDataDrawer` | The debug drawer's Sample Data entries, `SampleDataPlugin`, in debug builds only: seed the history and the migraine log with a `SampleWeek` ending now, or clear both, each after asking and each running to the end with the drawer closed (iOS) |
 | `DesignSystem` | Colors and fonts for light and dark mode and Dynamic Type (iOS) |
-| `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), the first barometer reading of each minute recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, and the button that logs a migraine, with Undo for ten seconds after (iOS) |
-| `HistoryFeature` | The history screen, `HistoryView`: histograms and line charts of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, each line marking the migraines in it behind a button that hides or shows them, and every migraine logged, newest first, each with a button that deletes it (iOS) |
+| `HomeFeature` | The home screen, `HomeView`: the weather's sea-level pressure now in the person's unit, with the barometer's under it (or alone, until the weather's arrives), the first barometer reading of each minute recorded into the history with roughly where it was read, whether the pressure is rising, steady or falling by the weather source's readings, and the button that logs a migraine, copied to Health, with Undo for ten seconds after (iOS) |
+| `HistoryFeature` | The history screen, `HistoryView`: histograms and line charts of the weather's sea-level pressure and the barometer's over the past day, week or month, or all of it, each line marking the migraines in it behind a button that hides or shows them, and every migraine logged, newest first, each with a button that deletes it, from Health too (iOS) |
 | `SettingsFeature` | The settings screen, `SettingsView`: the unit every pressure shows in (iOS) |
 | `LocationPermissionFeature` | The screen that explains why the app asks for the location, `LocationPermissionView` (iOS) |
 | `RootFeature` | The app's first view, `RootView`: the location permission screen until the person has been asked, then Home, History and Settings under a bar of three large buttons (iOS) |

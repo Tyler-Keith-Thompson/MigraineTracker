@@ -17,6 +17,7 @@ swift_library(
     deps = [
         "//Sources/HistoryFeature",
         "//Sources/MigraineLog",
+        "//Sources/HealthService",
         "//Sources/PressureHistory",
         "//Sources/PressureUnits",
         "//Sources/BarometerService",

@@ -4,6 +4,7 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -49,6 +50,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let expectedWeek = DateInterval(start: now - 7 * 86_400, end: now)
                 let expectedDay = DateInterval(start: now - 86_400, end: now)
@@ -130,6 +133,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
 
                 let sut = HistoryView()
@@ -187,6 +192,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let expectedLabel = "Weather sea-level pressure, past day"
                 let expectedValue = "All at 1013 hectopascals, 2 hours."
@@ -277,6 +284,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let presence = Presence()
 
@@ -322,6 +331,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let expectedWeatherLabel = "Weather sea-level pressure, past week"
@@ -383,6 +394,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.pressureHistoryStore().append(barometer).execute()
                 _ = try await Container.pressureHistoryStore().compact(now: now).execute()
@@ -423,6 +436,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let expectedWeather = "No weather data for this period yet."
                 let expectedBarometer = "No barometer readings in this period. The app reads the barometer while it's open."
@@ -464,6 +479,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let expected = "The pressure history can't be shown right now. Try again later."
@@ -501,6 +518,8 @@ struct HistoryViewPressureTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let expected = ["Day": false, "Week": true, "Month": false, "All": false]
                 var actual: [String: Bool] = [:]

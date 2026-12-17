@@ -11,6 +11,7 @@ swift_library(
     module_name = "HistoryFeature",
     deps = [
         "//Sources/MigraineLog",
+        "//Sources/HealthService",
         "//Sources/PressureHistory",
         "//Sources/PressureHistogramModule",
         "//Sources/PressureTimelineModule",

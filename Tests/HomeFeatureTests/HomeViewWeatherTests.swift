@@ -5,6 +5,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -51,6 +52,11 @@ struct HomeViewWeatherTests {
                 }
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -106,6 +112,11 @@ struct HomeViewWeatherTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -184,6 +195,11 @@ struct HomeViewWeatherTests {
                 }
                 Container.locationService.register { locationService }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()

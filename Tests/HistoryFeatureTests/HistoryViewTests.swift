@@ -3,6 +3,7 @@ import AfluentTesting
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -33,6 +34,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -78,6 +87,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -121,6 +138,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -155,6 +180,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -192,6 +225,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -222,6 +263,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -284,6 +333,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -322,6 +379,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -374,6 +439,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -448,6 +521,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -498,6 +579,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -540,6 +629,14 @@ struct HistoryViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

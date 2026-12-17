@@ -51,11 +51,14 @@ record-snapshots:
 # Apps/MigraineTracker/BUILD.bazel. Without a capability it signs with the team's wildcard profile; an
 # app with a capability needs a prefix of your own (AGENTS.md, App).
 PHONE_BUNDLE_ID := "io.github.tyler-keith-thompson.migrainetracker"
+# The app's entitlements (HealthKit): the profile that signs it must grant each, which the wildcard
+# profile never does.
+PHONE_ENTITLEMENTS := PROJECT_ROOT / "Apps/MigraineTracker/MigraineTracker.entitlements"
 
 [doc("Have Xcode's automatic signing register the connected iPhone (or the one with this UDID) and make the app's provisioning profile: once, and again for each new iPhone")]
 phone-provision udid="":
     bash {{PROJECT_ROOT}}/scripts/generate-xcodeproj.sh --no-open
-    bash {{PROJECT_ROOT}}/tools/iphone/provision-iphone.sh {{PROJECT_ROOT}}/xcode/MigraineTracker.xcodeproj MigraineTracker {{PHONE_BUNDLE_ID}} "{{udid}}"
+    bash {{PROJECT_ROOT}}/tools/iphone/provision-iphone.sh {{PROJECT_ROOT}}/xcode/MigraineTracker.xcodeproj MigraineTracker {{PHONE_BUNDLE_ID}} "{{udid}}" {{PHONE_ENTITLEMENTS}}
 
 # signing-profile.sh picks the profile that holds the iPhone, the bundle identifier's or the team's
 # wildcard one, and fails before building when neither does. The device build changes the
@@ -68,7 +71,7 @@ phone-install udid="":
     set -euo pipefail
     udid="{{udid}}"
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
-    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid")
+    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile")
     restore() { {{BAZEL}} build --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
     trap restore EXIT
@@ -84,7 +87,7 @@ phone-install-release udid="":
     set -euo pipefail
     udid="{{udid}}"
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
-    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid")
+    profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile")
     restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
     trap restore EXIT

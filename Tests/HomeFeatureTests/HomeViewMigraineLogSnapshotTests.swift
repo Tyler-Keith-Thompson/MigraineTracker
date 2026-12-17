@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
 import Foundation
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -50,8 +51,17 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             Container.locationService.register { locationService }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
@@ -127,10 +137,19 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             Container.locationService.register { locationService }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog)
                 .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                 .remove(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
@@ -213,8 +232,17 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             Container.locationService.register { locationService }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog).append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
             Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }

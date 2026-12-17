@@ -2,6 +2,7 @@ import Afluent
 import BarometerService
 import DependencyInjection
 import DesignSystem
+import HealthService
 import MigraineLog
 import os
 import PressureHistory
@@ -31,7 +32,9 @@ import SwiftUI
 /// Under the charts, each migraine shows the day and the time it started in large text, over a full-width "Delete"
 /// button. The button asks "Delete this migraine?" before it deletes anything; once the person
 /// confirms, the migraine is removed from the log and the list is read again. A deletion the person
-/// confirmed runs to the end even when they leave the screen meanwhile.
+/// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
+/// the migraine is removed from Apple Health too, after any earlier write there, without waiting: the
+/// screen shows the log alone, and Health being refused, missing or failing changes nothing it says.
 ///
 /// With nothing logged yet, the screen says how to log a migraine; when the log can't be read, or a
 /// migraine couldn't be deleted, it says so in plain words.
@@ -39,6 +42,8 @@ public struct HistoryView: View {
     nonisolated private static let logger = Logger(subsystem: "HistoryFeature", category: "HistoryView")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.healthService) private var healthService: HealthService
+    @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @State private var state = ViewState.loading
@@ -75,8 +80,8 @@ public struct HistoryView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the migraine log and its clock, the pressure history and the pressure
-    /// unit preference from the current container.
+    /// The screen, resolving the migraine log and its clock, the Health service and queue, the
+    /// pressure history and the pressure unit preference from the current container.
     public init() { }
 
     public var body: some View {
@@ -305,7 +310,7 @@ public struct HistoryView: View {
         guard case .deleting(let entry) = deletion else { return }
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
-        let result = await Self.remove(entry, from: migraineLog).value
+        let result = await Self.remove(entry, from: migraineLog, health: healthService, queue: healthQueue).value
         await load()
         guard !Task.isCancelled else { return }
         self.deletion = result
@@ -316,14 +321,22 @@ public struct HistoryView: View {
     // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is
     // what the person asked for, so it counts as deleted.
     /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
-    /// in where the deletion stands after it.
-    nonisolated private static func remove(_ entry: MigraineEntry, from log: MigraineLogStore) -> Task<Deletion, Never> {
+    /// in where the deletion stands after it. Once removed, the entry is removed from `health` too, on
+    /// `queue` after any earlier write there, which the deletion doesn't wait for.
+    nonisolated private static func remove(
+        _ entry: MigraineEntry,
+        from log: MigraineLogStore,
+        health: HealthService,
+        queue: SerialTaskQueue
+    ) -> Task<Deletion, Never> {
         Task {
             do {
                 try await log.remove(entry).execute()
+                HealthDeletion.delete(entry, from: health, on: queue)
                 return .idle
             } catch MigraineLogError.entryNotFound {
                 logger.notice("The migraine to delete was no longer in the log")
+                HealthDeletion.delete(entry, from: health, on: queue)
                 return .idle
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.

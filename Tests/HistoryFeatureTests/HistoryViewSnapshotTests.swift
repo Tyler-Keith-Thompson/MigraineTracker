@@ -4,6 +4,7 @@ import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -72,6 +73,8 @@ struct HistoryViewSnapshotTests {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
+            Container.healthService.register { MockHealthService() }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
@@ -168,6 +171,8 @@ struct HistoryViewSnapshotTests {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
             Container.migraineLogStore.register { migraineLog }
+            Container.healthService.register { MockHealthService() }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
@@ -240,6 +245,8 @@ struct HistoryViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.migraineLogStore.register { migraineLog }
+            Container.healthService.register { MockHealthService() }
+            Container.healthWriteQueue.useProduction()
             Container.migraineLogClock.register { clock }
             Container.pressureHistoryStore.useProduction()
             Container.pressureUnitPreference.register { unitPreference }

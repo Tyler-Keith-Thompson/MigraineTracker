@@ -1,0 +1,235 @@
+import Afluent
+import DependencyInjection
+import Foundation
+import MigraineLog
+import Mockable
+
+// The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
+// throws is always a HealthServiceError or, once cancelled, CancellationError.
+/// The person's migraines in Apple Health: each one written as a headache with its time and
+/// severity, removed when it is deleted, and the headaches other apps logged there read back.
+///
+/// Everything here is optional. On a device without Health data, or when the person says no, each
+/// call throws or reads nothing, and the migraine log on the device works the same.
+@Mockable
+public protocol HealthService: Sendable {
+    /// Whether the person still has to be asked to let the app write and read headaches, as work
+    /// that runs when it is executed.
+    ///
+    /// - Returns: Work that yields `true` when asking would show HealthKit's sheet, and `false`
+    ///   once the person has answered it, when HealthKit can't say, or when the device keeps no
+    ///   Health data; it throws ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't
+    ///   answer, or `CancellationError` when it was cancelled.
+    func needsAuthorization() -> any AsynchronousUnitOfWork<Bool>
+
+    /// Asks the person, with HealthKit's own sheet, to let the app write headaches and read them,
+    /// as work that runs when it is executed. A person asked already is shown nothing.
+    ///
+    /// - Returns: Work that ends once the person has answered, and throws
+    ///   ``HealthServiceError/unavailable`` when the device keeps no Health data,
+    ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask, or `CancellationError`
+    ///   when it was cancelled. It doesn't say what the person answered: HealthKit never tells an
+    ///   app whether it may read.
+    func requestAuthorization() -> any AsynchronousUnitOfWork<Void>
+
+    /// Writes `entry` to Health as a headache, as work that runs when it is executed.
+    ///
+    /// The headache starts when the migraine did, ends when it ended, or at its start while it
+    /// hasn't, and has its severity, or none when the person didn't give one. It carries the
+    /// entry's identifier, so writing the same entry again leaves one headache rather than adding
+    /// a second: an unchanged entry changes nothing, and one whose end or severity was added since
+    /// replaces it.
+    ///
+    /// - Parameter entry: The migraine to write.
+    /// - Returns: Work that writes the headache, and throws ``HealthServiceError/unavailable`` when
+    ///   the device keeps no Health data, ``HealthServiceError/notAuthorized`` when the person hasn't
+    ///   let the app write headaches, ``HealthServiceError/cannotSave`` when HealthKit couldn't save
+    ///   it, or `CancellationError` when it was cancelled.
+    func save(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
+
+    /// Removes the headache written for `entry` from Health, as work that runs when it is executed.
+    /// An entry never written removes nothing, without an error.
+    ///
+    /// - Parameter entry: The migraine whose headache to remove.
+    /// - Returns: Work that removes the headache, and throws ``HealthServiceError/unavailable`` when
+    ///   the device keeps no Health data, ``HealthServiceError/notAuthorized`` when the person hasn't
+    ///   let the app write headaches, ``HealthServiceError/cannotDelete`` when HealthKit couldn't
+    ///   delete it, or `CancellationError` when it was cancelled.
+    func delete(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
+
+    /// The headaches other apps logged in Health that started within `interval`, as work that runs
+    /// when it is executed.
+    ///
+    /// The headaches this app wrote are left out, so a migraine in the log is never counted twice,
+    /// and so are records that the person had no headache.
+    ///
+    /// - Parameter interval: The span of time to read; a headache that started at its start or its
+    ///   end is inside it.
+    /// - Returns: Work that yields the headaches earliest first, and throws
+    ///   ``HealthServiceError/unavailable`` when the device keeps no Health data,
+    ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't read them, or `CancellationError`
+    ///   when it was cancelled. HealthKit never tells an app it may not read, so a person who
+    ///   refused, or who hasn't been asked yet, gets none.
+    func headaches(in interval: DateInterval) -> any AsynchronousUnitOfWork<[Headache]>
+}
+
+struct _HealthService: HealthService {
+    @ConstructorInjected(Container.healthServiceStore) var store: HealthStore
+
+    func needsAuthorization() -> any AsynchronousUnitOfWork<Bool> {
+        let store = store
+        return DeferredTask {
+            guard store.isHealthDataAvailable else { return false }
+            let status = try await HealthServiceError.translating(otherwise: .cannotAuthorize) {
+                try await store.headacheRequestStatus()
+            }
+            return status == .shouldRequest
+        }
+    }
+
+    func requestAuthorization() -> any AsynchronousUnitOfWork<Void> {
+        let store = store
+        return DeferredTask {
+            guard store.isHealthDataAvailable else { throw HealthServiceError.unavailable }
+            try await HealthServiceError.translating(otherwise: .cannotAuthorize) {
+                try await store.requestHeadacheAuthorization()
+            }
+        }
+    }
+
+    func save(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
+        let store = store
+        return DeferredTask {
+            try store.checkWriting()
+            let sample = HeadacheSample(entry)
+            try await HealthServiceError.translating(otherwise: .cannotSave) {
+                try await store.save(sample)
+            }
+        }
+    }
+
+    func delete(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
+        let store = store
+        return DeferredTask {
+            try store.checkWriting()
+            try await HealthServiceError.translating(otherwise: .cannotDelete) {
+                try await store.deleteHeadaches(syncIdentifier: entry.id.uuidString)
+            }
+        }
+    }
+
+    func headaches(in interval: DateInterval) -> any AsynchronousUnitOfWork<[Headache]> {
+        let store = store
+        return DeferredTask {
+            guard store.isHealthDataAvailable else { throw HealthServiceError.unavailable }
+            let stored: [StoredHeadache]
+            do {
+                stored = try await HealthServiceError.translating(otherwise: .cannotRead) {
+                    try await store.headaches(in: interval.includingItsEnd)
+                }
+            } catch HealthServiceError.notAuthorized {
+                // HealthKit refuses a read of a type the person was never asked about, where it
+                // gives a person who refused an empty answer; both mean nothing to read.
+                return []
+            }
+            return stored
+                .filter { !$0.isFromThisApp && interval.contains($0.start) }
+                .compactMap(Headache.init)
+                .sorted { $0.start < $1.start }
+        }
+    }
+}
+
+extension HealthStore {
+    /// Throws unless the app may write headaches: ``HealthServiceError/unavailable`` without Health
+    /// data, ``HealthServiceError/notAuthorized`` until the person lets it.
+    fileprivate func checkWriting() throws {
+        guard isHealthDataAvailable else { throw HealthServiceError.unavailable }
+        guard headacheSharingStatus == .authorized else { throw HealthServiceError.notAuthorized }
+    }
+}
+
+extension HealthServiceError {
+    /// The result of `body`, with what it throws translated: the store's own errors and
+    /// cancellation as they are, anything else as `fallback`.
+    fileprivate static func translating<T>(
+        otherwise fallback: HealthServiceError,
+        _ body: () async throws -> T
+    ) async throws -> T {
+        do {
+            return try await body()
+        } catch let error as HealthServiceError {
+            throw error
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw fallback
+        }
+    }
+}
+
+extension DateInterval {
+    // The store reads a half-open span, as HealthKit's sample predicate does, and the service
+    // promises both ends: a second past the end takes in a headache that started at it, and the
+    // service's own filter drops what started in that extra second.
+    /// The span the store is asked for so that a headache starting at this interval's end is in it.
+    fileprivate var includingItsEnd: DateInterval {
+        DateInterval(start: start, end: end.addingTimeInterval(1))
+    }
+}
+
+extension HeadacheSample {
+    // The version comes from what the entry holds rather than when it is saved, so writing the same
+    // entry again, as Home does for every migraine each time it loads, is a save HealthKit ignores,
+    // and an end or a severity added later is a higher version that replaces the headache. A value
+    // already given that changes (a severity raised from mild to severe) keeps the version, so an
+    // editor of past entries needs a version kept on the entry itself.
+    /// The headache `entry` records, versioned by how much of it is known: 1 for its start alone,
+    /// and one more for each of its end and its severity.
+    fileprivate init(_ entry: MigraineEntry) {
+        self.init(
+            start: entry.start,
+            // HealthKit refuses a sample that ends before it starts; an open migraine is a moment
+            // until its end is logged and the entry saved again.
+            end: max(entry.end ?? entry.start, entry.start),
+            severity: HeadacheSeverity(entry.severity),
+            syncIdentifier: entry.id.uuidString,
+            syncVersion: 1 + (entry.end == nil ? 0 : 1) + (entry.severity == nil ? 0 : 1)
+        )
+    }
+}
+
+extension HeadacheSeverity {
+    /// The severity a migraine's `severity` is written as: unspecified when the person gave none.
+    fileprivate init(_ severity: MigraineEntry.Severity?) {
+        switch severity {
+        case nil: self = .unspecified
+        case .mild: self = .mild
+        case .moderate: self = .moderate
+        case .severe: self = .severe
+        }
+    }
+}
+
+extension Headache {
+    /// The headache `stored` records, or nil for a record that the person had none.
+    fileprivate init?(_ stored: StoredHeadache) {
+        let severity: MigraineEntry.Severity?
+        switch stored.severity {
+        case .notPresent: return nil
+        case .unspecified: severity = nil
+        case .mild: severity = .mild
+        case .moderate: severity = .moderate
+        case .severe: severity = .severe
+        }
+        self.init(start: stored.start, end: stored.end, severity: severity)
+    }
+}
+
+extension Container {
+    // Unique: the service holds nothing but its store, cached on its own factory.
+    /// The Health service every screen resolves.
+    ///
+    /// Tests register a `MockHealthService`.
+    public static let healthService = Factory { _HealthService() as HealthService }
+}

@@ -10,13 +10,19 @@
 # certificate in the Keychain (the one Xcode makes once you sign in under Settings > Accounts).
 # Nothing in the repository names it.
 #
-# usage: provision-iphone.sh <xcodeproj> <scheme> <bundle identifier> [udid]
+# The generated project carries the app's entitlements (CODE_SIGN_ENTITLEMENTS), so automatic
+# signing turns each capability in them, such as HealthKit, on for the App ID and puts it in the
+# profile it makes. Given the entitlements file, the profile found afterwards must grant them, which
+# rules out the wildcard profile for an app with a capability.
+#
+# usage: provision-iphone.sh <xcodeproj> <scheme> <bundle identifier> [udid] [entitlements file]
 set -euo pipefail
 
 project=$1
 scheme=$2
 identifier=$3
 udid=${4:-}
+entitlements=${5:-}
 [[ -n "$udid" ]] || udid=$(bash "$(dirname "$0")/connected-iphone.sh")
 
 developer_mode_off() {
@@ -54,7 +60,7 @@ xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$team" build >"$log" 2>&1 || true
 
-if kind=$(bash "$(dirname "$0")/signing-profile.sh" "$identifier" "$udid" 2>/dev/null); then
+if kind=$(bash "$(dirname "$0")/signing-profile.sh" "$identifier" "$udid" "$entitlements" 2>/dev/null); then
     [[ "$kind" == app ]] && name=$identifier || name='*'
     echo "The provisioning profile \"iOS Team Provisioning Profile: $name\" includes this iPhone ($udid). Next: just phone-install"
     exit 0
@@ -63,5 +69,7 @@ fi
 grep -qi "developer mode" "$log" && developer_mode_off
 echo "xcodebuild said:" >&2
 { grep -E "error:" "$log" || tail -10 "$log"; } | head -10 >&2
-echo "No provisioning profile includes this iPhone ($udid) yet. Open $project, pick the $scheme scheme and your iPhone, and check Signing & Capabilities for what Xcode needs." >&2
+granting=
+[[ -n "$entitlements" ]] && granting=" and grants the app's entitlements"
+echo "No provisioning profile includes this iPhone ($udid)$granting yet. Open $project, pick the $scheme scheme and your iPhone, and check Signing & Capabilities for what Xcode needs." >&2
 exit 1

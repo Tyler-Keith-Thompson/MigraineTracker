@@ -4,14 +4,35 @@
 # `wildcard` for "iOS Team Provisioning Profile: *". Xcode's automatic signing makes the first, but
 # signs with the second instead when the team already has it and the app needs no capability, so
 # either can be the one that holds the iPhone. The bundle identifier's comes first when both do.
-# Fails, saying so, when neither includes the iPhone.
+# Given the app's entitlements file, a profile counts only when it grants every entitlement in it:
+# a capability such as HealthKit needs the bundle identifier's profile, made after the capability
+# was added, and the wildcard profile never grants one. Fails, saying so, when no profile does.
 #
-# usage: signing-profile.sh <bundle identifier> [udid]
+# usage: signing-profile.sh <bundle identifier> [udid] [entitlements file]
 set -euo pipefail
 
 identifier=$1
 udid=${2:-}
+entitlements=${3:-}
 [[ -n "$udid" ]] || udid=$(bash "$(dirname "$0")/connected-iphone.sh")
+
+# Whether the decoded profile on standard input grants every entitlement in the app's file: each key,
+# with the same value, or a list holding every item of the app's list.
+grants_entitlements() {
+    [[ -z "$entitlements" ]] && return 0
+    python3 -I -c '
+import plistlib, sys
+wanted = plistlib.load(open(sys.argv[1], "rb"))
+granted = plistlib.loads(sys.stdin.buffer.read()).get("Entitlements", {})
+def grants(key, value):
+    if key not in granted:
+        return False
+    if isinstance(value, list):
+        return isinstance(granted[key], list) and all(item in granted[key] for item in value)
+    return granted[key] == value
+sys.exit(0 if all(grants(key, value) for key, value in wanted.items()) else 1)
+' "$entitlements"
+}
 
 found=
 for profile in "$HOME"/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision \
@@ -24,10 +45,15 @@ for profile in "$HOME"/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*
         *) continue ;;
     esac
     plutil -extract ProvisionedDevices json -o - - <<<"$plist" 2>/dev/null | grep -q "\"$udid\"" || continue
+    grants_entitlements <<<"$plist" || continue
     [[ "$kind" == app ]] && { echo app; exit 0; }
     found=wildcard
 done
 
 [[ -n "$found" ]] && { echo "$found"; exit 0; }
-echo "No provisioning profile includes this iPhone ($udid). Run just phone-provision first." >&2
+if [[ -n "$entitlements" ]]; then
+    echo "No provisioning profile includes this iPhone ($udid) and grants the app's entitlements ($entitlements). Run just phone-provision first." >&2
+else
+    echo "No provisioning profile includes this iPhone ($udid). Run just phone-provision first." >&2
+fi
 exit 1

@@ -5,6 +5,7 @@ import Clocks
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import HistoryBackfill
 import LocationService
 import MigraineLog
@@ -37,6 +38,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -98,6 +107,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.storedWeatherReadings.useProduction()
@@ -172,6 +189,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog)
                     .append(.any).willProduce { entry in
                         DeferredTask { try? appended.send(entry) }.eraseToAnyUnitOfWork()
@@ -185,6 +203,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -230,6 +256,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog)
                     .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                     .remove(.any).willProduce { _ in DeferredTask { throw failure }.eraseToAnyUnitOfWork() }
@@ -239,6 +266,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -288,6 +323,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog)
                     .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                     .remove(.any).willProduce { _ in DeferredTask { throw MigraineLogError.entryNotFound }.eraseToAnyUnitOfWork() }
@@ -297,6 +333,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -338,6 +382,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog)
                     .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                     .remove(.any).willProduce { _ in
@@ -352,6 +397,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -423,6 +476,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog)
                     .append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                     .remove(.any).willProduce { _ in
@@ -438,6 +492,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -484,6 +546,7 @@ struct HomeViewUndoTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
@@ -491,6 +554,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.storedWeatherReadings.useProduction()
@@ -539,6 +610,14 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.storedWeatherReadings.useProduction()
@@ -607,6 +686,17 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
+                // screen reads no time to write the migraines before it with, and the clock's first time is the
+                // first migraine's.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                    .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.storedWeatherReadings.useProduction()
@@ -669,6 +759,17 @@ struct HomeViewUndoTests {
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
+                // screen reads no time to write the migraines before it with, and the clock's first time is the
+                // first migraine's.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                    .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.storedWeatherReadings.useProduction()

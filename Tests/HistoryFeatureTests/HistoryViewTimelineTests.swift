@@ -4,6 +4,7 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -52,6 +53,8 @@ struct HistoryViewTimelineTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 for start in inWeek + [beforeWeek] {
@@ -111,6 +114,8 @@ struct HistoryViewTimelineTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
@@ -170,6 +175,8 @@ struct HistoryViewTimelineTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.useProduction()
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let nothing = "No weather data for this period yet."
@@ -219,6 +226,8 @@ struct HistoryViewTimelineTests {
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 Container.migraineLogStore.register { migraineLog }
+                Container.healthService.register { MockHealthService() }
+                Container.healthWriteQueue.useProduction()
                 Container.migraineLogClock.register { clock }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let failedLog = "Your migraines can't be shown right now. Try again later."

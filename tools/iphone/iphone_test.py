@@ -238,8 +238,21 @@ class ConnectedIPhoneTests(unittest.TestCase):
         self.assertIn("No iPhone connected", actual.stderr)
 
 
-def profile(identifier, devices):
-    return plistlib.dumps({"Name": f"iOS Team Provisioning Profile: {identifier}", "ProvisionedDevices": devices})
+def profile(identifier, devices, entitlements=None):
+    return plistlib.dumps({
+        "Name": f"iOS Team Provisioning Profile: {identifier}",
+        "ProvisionedDevices": devices,
+        "Entitlements": {"application-identifier": f"TEAM123.{identifier}", **(entitlements or {})},
+    })
+
+
+def entitlements_file(stand_ins, entitlements):
+    path = stand_ins.work / "App.entitlements"
+    path.write_bytes(plistlib.dumps(entitlements))
+    return path
+
+
+HEALTHKIT = {"com.apple.developer.healthkit": True}
 
 
 class ProvisionTests(unittest.TestCase):
@@ -276,6 +289,26 @@ class ProvisionTests(unittest.TestCase):
 
         self.assertEqual(actual.returncode, 1)
         self.assertIn("No provisioning profile includes this iPhone (PHONE)", actual.stderr)
+
+    def test_a_profile_without_the_apps_capability_fails_naming_the_entitlements(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("*", ["PHONE"]))
+        entitlements = entitlements_file(stand_ins, HEALTHKIT)
+
+        actual = run([PROVISION, "xcode/App.xcodeproj", "App", "com.example.app", "PHONE", entitlements], stand_ins.environment(DEVELOPMENT_TEAM="TEAM123"))
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertIn("No provisioning profile includes this iPhone (PHONE) and grants the app's entitlements yet.", actual.stderr)
+
+    def test_the_apps_profile_with_its_capability_succeeds(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], HEALTHKIT))
+        entitlements = entitlements_file(stand_ins, HEALTHKIT)
+
+        actual = run([PROVISION, "xcode/App.xcodeproj", "App", "com.example.app", "PHONE", entitlements], stand_ins.environment(DEVELOPMENT_TEAM="TEAM123"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertIn('"iOS Team Provisioning Profile: com.example.app" includes this iPhone (PHONE)', actual.stdout)
 
     def test_developer_mode_off_is_reported_without_building(self):
         stand_ins = StandIns(self, devices=[device("PHONE", developer_mode="disabled")])
@@ -362,6 +395,44 @@ class SigningProfileTests(unittest.TestCase):
         self.assertEqual(actual.returncode, 1)
         self.assertEqual(actual.stdout, "")
         self.assertIn("No provisioning profile includes this iPhone (PHONE). Run just phone-provision first.", actual.stderr)
+
+    def test_with_the_apps_entitlements_its_profile_that_grants_them_is_app(self):
+        stand_ins = StandIns(self)
+        directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
+        directory.mkdir(parents=True)
+        (directory / "app.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], HEALTHKIT))
+        entitlements = entitlements_file(stand_ins, HEALTHKIT)
+
+        actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout, "app\n")
+
+    def test_with_the_apps_entitlements_profiles_that_lack_them_are_passed_over_saying_so(self):
+        stand_ins = StandIns(self)
+        directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
+        directory.mkdir(parents=True)
+        (directory / "app.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"]))
+        (directory / "wildcard.mobileprovision").write_bytes(profile("*", ["PHONE"]))
+        entitlements = entitlements_file(stand_ins, HEALTHKIT)
+
+        actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertEqual(actual.stdout, "")
+        self.assertIn(f"No provisioning profile includes this iPhone (PHONE) and grants the app's entitlements ({entitlements}).", actual.stderr)
+
+    def test_a_list_entitlement_is_granted_by_a_profile_whose_list_holds_every_item(self):
+        stand_ins = StandIns(self)
+        directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
+        directory.mkdir(parents=True)
+        granted = {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": ["health-records"]}
+        (directory / "app.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], granted))
+        entitlements = entitlements_file(stand_ins, {"com.apple.developer.healthkit": True, "com.apple.developer.healthkit.access": []})
+
+        actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, "app\n")
 
     def test_without_a_udid_the_connected_iphone_is_used(self):
         stand_ins = StandIns(self, devices=[device("SIM", reality="simulated"), device("PHONE")])

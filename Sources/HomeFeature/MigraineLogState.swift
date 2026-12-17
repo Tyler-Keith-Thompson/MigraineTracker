@@ -1,3 +1,5 @@
+import Afluent
+import HealthService
 import MigraineLog
 import os
 
@@ -40,6 +42,15 @@ enum MigraineLogState: Hashable {
         }
     }
 
+    /// The entry that isn't kept yet: being saved, or one Undo can still take back. Health doesn't
+    /// get it until it is.
+    var unkept: MigraineEntry? {
+        switch self {
+        case .saving(let entry), .logged(let entry), .removing(let entry): entry
+        case .ready, .kept, .removed, .notRemoved, .failed: nil
+        }
+    }
+
     /// Whether this is what a save or a removal ended in, which the screen brings into sight.
     var answersATap: Bool {
         switch self {
@@ -71,7 +82,8 @@ enum MigraineLogState: Hashable {
     // for without a word. Only the words that follow belong to the screen, so a screen that went away
     // skips them. Rejected: Afluent's `run()`, which hands back no result to say whether it saved.
     /// The work of keeping `entry` in `log`, started now and not cancelled with the screen, ending in
-    /// the state the screen shows after it.
+    /// the state the screen shows after it. Health gets the entry only once Undo can no longer take
+    /// it back (``HealthSync``).
     nonisolated static func append(_ entry: MigraineEntry, to log: MigraineLogStore) -> Task<MigraineLogState, Never> {
         Task {
             do {
@@ -93,14 +105,23 @@ enum MigraineLogState: Hashable {
     // removal the person tapped for. An entry the log no longer holds is what Undo asked for, so it
     // counts as removed.
     /// The work of removing `entry` from `log`, started now and not cancelled with the screen, ending
-    /// in the state the screen shows after it.
-    nonisolated static func remove(_ entry: MigraineEntry, from log: MigraineLogStore) -> Task<MigraineLogState, Never> {
+    /// in the state the screen shows after it. Once removed, the entry is removed from Health too, on
+    /// `queue` after any write to Health asked for before it, which the state doesn't wait for
+    /// (``HealthSync``).
+    nonisolated static func remove(
+        _ entry: MigraineEntry,
+        from log: MigraineLogStore,
+        health: HealthService,
+        queue: SerialTaskQueue
+    ) -> Task<MigraineLogState, Never> {
         Task {
             do {
                 try await log.remove(entry).execute()
+                HealthSync.delete(entry, from: health, on: queue)
                 return .removed
             } catch MigraineLogError.entryNotFound {
                 logger.notice("The migraine to undo was no longer in the log")
+                HealthSync.delete(entry, from: health, on: queue)
                 return .removed
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
