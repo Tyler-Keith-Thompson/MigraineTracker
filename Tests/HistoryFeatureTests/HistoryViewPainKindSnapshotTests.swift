@@ -94,7 +94,7 @@ struct HistoryViewPainKindSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 16_500 : 4_400
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 18_000 : 4_800
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -208,7 +208,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
             // Headaches alone: its button picked, its one mark on each line, its one row.
-            let height: CGFloat = 3_700
+            let height: CGFloat = 4_100
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.

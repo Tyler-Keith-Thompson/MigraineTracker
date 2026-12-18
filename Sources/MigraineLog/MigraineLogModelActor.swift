@@ -16,7 +16,7 @@ actor MigraineLogModelActor: ModelActor {
 
     nonisolated let modelExecutor: any ModelExecutor
     nonisolated let modelContainer: ModelContainer
-    private let dataKey: DataKey
+    let dataKey: DataKey
 
     /// The model actor over `modelContainer`, sealing and opening entries with `dataKey`.
     init(modelContainer: ModelContainer, dataKey: DataKey) {
@@ -90,7 +90,7 @@ actor MigraineLogModelActor: ModelActor {
     /// The records filed in the hours from `firstHour` through `lastHour`, in no set order.
     ///
     /// - Throws: ``MigraineLogError/cannotFetch`` when the store can't be read.
-    private func records(filedFrom firstHour: Int, through lastHour: Int) throws(MigraineLogError) -> [SealedMigraineEntry] {
+    func records(filedFrom firstHour: Int, through lastHour: Int) throws(MigraineLogError) -> [SealedMigraineEntry] {
         let descriptor = FetchDescriptor<SealedMigraineEntry>(
             predicate: #Predicate { $0.hour >= firstHour && $0.hour <= lastHour }
         )
@@ -107,7 +107,7 @@ actor MigraineLogModelActor: ModelActor {
     ///
     /// - Throws: ``MigraineLogError/cannotSave`` when the store can't be written; the changes are
     ///   then rolled back.
-    private func save() throws(MigraineLogError) {
+    func save() throws(MigraineLogError) {
         do {
             try modelContext.save()
         } catch {

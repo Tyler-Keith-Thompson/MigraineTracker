@@ -595,8 +595,8 @@ struct MigraineLogSealingTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 102-byte plaintext and the tag.
-        let expected = [130, 130]
+        // The nonce, the 168-byte plaintext and the tag.
+        let expected = [196, 196]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -664,10 +664,11 @@ struct MigraineLogSealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    // Big-endian fields at fixed offsets: layout 2, the identifier's bytes, the start, the end's
+    // Big-endian fields at fixed offsets: layout 3, the identifier's bytes, the start, the end's
     // flag and the end, the severity's code, then the kind's code, the joint location's, the name's
-    // length and its slot of 64 bytes.
-    @Test func anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityAndKind() async throws {
+    // length and its slot of 64 bytes, then no triggers: their byte, the other's name's length and
+    // its slot of 64 bytes, all zeros.
+    @Test func anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindAndTriggers() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
         let id = try #require(UUID(uuidString: "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0"))
@@ -687,12 +688,13 @@ struct MigraineLogSealingTests {
         let identifierBytes: [UInt8] = [0x0F, 0x1E, 0x2D, 0x3C, 0x4B, 0x5A, 0x69, 0x78, 0x87, 0x96, 0xA5, 0xB4, 0xC3, 0xD2, 0xE1, 0xF0]
         let startBytes = withUnsafeBytes(of: Double(1.5).bitPattern.bigEndian) { [UInt8]($0) }
         let endBytes = withUnsafeBytes(of: Double(-2).bitPattern.bigEndian) { [UInt8]($0) }
-        let layout: [UInt8] = [2]
+        let layout: [UInt8] = [3]
         let hasEnd: [UInt8] = [1]
         let moderate: [UInt8] = [2]
         let jointPainInTheKnees: [UInt8] = [3, 2]
         let noName = [UInt8](repeating: 0, count: 65)
-        let expected = Data(layout + identifierBytes + startBytes + hasEnd + endBytes + moderate + jointPainInTheKnees + noName)
+        let noTriggers = [UInt8](repeating: 0, count: 66)
+        let expected = Data(layout + identifierBytes + startBytes + hasEnd + endBytes + moderate + jointPainInTheKnees + noName + noTriggers)
         var actual: Data?
         do {
             defer { try? FileManager.default.removeItem(at: directory) }

@@ -7,8 +7,9 @@ import Mockable
 import SwiftData
 import Testing
 
-// How the file store seals an entry's kind (layout 2), and what it reads from an entry sealed before
-// entries had one (layout 1). The crypto is real; only the data key store, which reaches the
+// How the file store seals an entry's kind (layout 2, and layout 3 after it), and what it reads from
+// an entry sealed before entries had one (layout 1). The kind's codes below are checked in layout 2's
+// bytes, which this version still reads, and layout 3 lays the kind out the same way. The crypto is real; only the data key store, which reaches the
 // Keychain, is a mock. Each test keeps its store in a directory of its own under the temporary
 // directory, removed in a `defer` however the test ends, then checked gone.
 @Suite(.timeLimit(.minutes(1)))
@@ -70,8 +71,8 @@ struct MigraineLogKindSealingTests {
         }
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 102-byte plaintext and the tag.
-        let expected = [130, 130, 130, 130]
+        // The nonce, the 168-byte plaintext and the tag.
+        let expected = [196, 196, 196, 196]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -96,8 +97,8 @@ struct MigraineLogKindSealingTests {
     }
 
     // The kind's code 5, no joint location, the name's length, its UTF-8 bytes and zeros to the end
-    // of its 64-byte slot.
-    @Test func anOtherKindsPlaintextEndsInItsCodeNoLocationTheNamesLengthItsBytesAndZeros() async throws {
+    // of its 64-byte slot, at bytes 35 to 101, before the triggers.
+    @Test func anOtherKindsPlaintextHoldsItsCodeNoLocationTheNamesLengthItsBytesAndZeros() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
         let entry = MigraineEntry(start: Date(timeIntervalSinceReferenceDate: 0), kind: .other(name: try PainName("Jaw")))
@@ -124,7 +125,7 @@ struct MigraineLogKindSealingTests {
                 configurations: ModelConfiguration("MigraineLog", url: url, cloudKitDatabase: .none)
             )
             let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).first)
-            actual = try dataKey.open(stored.sealed, authenticating: Data([UInt8(label.count)]) + label + hour).suffix(67)
+            actual = try dataKey.open(stored.sealed, authenticating: Data([UInt8(label.count)]) + label + hour).subdata(in: 35 ..< 102)
         }
 
         #expect(actual == expected)
@@ -200,7 +201,7 @@ struct MigraineLogKindSealingTests {
     }
 
     // Plaintexts no version writes, each sealed properly: layout 1's byte at layout 2's length,
-    // layout 2's byte at layout 1's, a layout no version has, kind codes 0 and 6, a joint location on
+    // layout 2's byte at layout 1's, layout 3's at layout 2's, kind codes 0 and 6, a joint location on
     // a headache, location code 6, a name on a migraine, an other kind with no name, a name's length
     // past its slot, a byte after the name that isn't zero, a name that isn't UTF-8, and one that
     // isn't trimmed.

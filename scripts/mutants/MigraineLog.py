@@ -5,7 +5,10 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): none planted.
+# Known equivalent mutants (they survive by design): updatetriggersnorollback. The trigger update's
+# own rollback runs after save() failed, which has rolled back already, or after sealing a copy again
+# failed, which only a broken random source causes (see the `.cannotSave` below); it is there so a
+# second copy that failed to seal can't leave the first one changed in the context.
 #
 # The file store's `.cached` scope isn't planted: a second store over the same file reads what the
 # first saved, so no test can tell one ModelContainer per file from one per resolution; the scope
@@ -14,7 +17,8 @@
 # Not planted: EphemeralDataKey handing out a new key on each call. The handle asks for a key once,
 # when it opens, and keeps the model actor that holds it, so no caller can tell.
 #
-# Not planted: the `.cannotSave` thrown when sealing an entry fails. An entry's plaintext is a
+# Not planted: the `.cannotSave` thrown when sealing an entry fails, on append or when its triggers
+# are sealed again in place. An entry's plaintext is a
 # fixed layout of bytes, always made, and AES-GCM seals under a 256-bit key with a random nonce only
 # fail on a broken random source.
 #
@@ -57,6 +61,11 @@ F = "FileProtection.swift"
 W = "WallClock.swift"
 V = "MigraineLogModelActor+RemoveAll.swift"
 Q = "PainKindFilter.swift"
+Y = "Triggers.swift"
+Z = "TriggerName.swift"
+X = "Trigger+Words.swift"
+B = "SealedMigraineEntry+Triggers.swift"
+U = "MigraineLogModelActor+Triggers.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -166,7 +175,7 @@ MUTANTS = [
     Mutant("startnotsealed", R, "start = entry.start.timeIntervalSinceReferenceDate", "start = 0", mode="stmt"),
     Mutant("endnotsealed", R, "end = entry.end?.timeIntervalSinceReferenceDate", "end = nil", mode="stmt"),
     Mutant("severitynotsealed", R, "severity = entry.severity?.code ?? 0", "severity = 0", mode="stmt"),
-    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([3])"),
+    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([2])"),
     Mutant("endflagnotsealed", R, "end == nil ? 0 : 1", "0"),
     Mutant("endvaluenotsealed", R, "(end ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("littleendian", R, "withUnsafeBytes(of: bigEndian) { Data($0) }", "withUnsafeBytes(of: littleEndian) { Data($0) }"),
@@ -314,4 +323,59 @@ MUTANTS = [
     Mutant("resolvedkeepsany", Q, "Self.choices(among: categories).contains(self) ? self : .all", "self"),
     Mutant("resolvedalwaysall", Q, "Self.choices(among: categories).contains(self) ? self : .all", ".all"),
     Mutant("resolvedheldcategory", Q, "Self.choices(among: categories).contains(self) ? self : .all", "(self == .all || categories.contains { .only($0) == self }) ? self : .all"),
+    # What came before an entry: the triggers, their name, their words, how they are sealed in
+    # layout 3 and read from layouts 2 and 3, and the update that changes them in place.
+    Mutant("triggersemptyignoresother", Y, "common.isEmpty && other == nil", "common.isEmpty"),
+    Mutant("triggersemptyignorescommon", Y, "common.isEmpty && other == nil", "other == nil"),
+    Mutant("togglingonlyremoves", Y, "            toggled.common.insert(trigger)", None, mode="stmt"),
+    Mutant("togglingonlyinserts", Y, "toggled.common.remove(trigger) == nil", "true"),
+    Mutant("triggernamenottrimmed", Z, "text.trimmingCharacters(in: .whitespacesAndNewlines)", "text"),
+    Mutant("triggernameemptyallowed", Z, "!trimmed.isEmpty", "true"),
+    Mutant("triggernamelimitexclusive", Z, "trimmed.utf8.count <= Self.maximumByteCount", "trimmed.utf8.count < Self.maximumByteCount"),
+    Mutant("triggernamelimitcharacters", Z, "trimmed.utf8.count", "trimmed.count", nth=1),
+    Mutant("triggernamelimitwider", Z, "64", "65", nth=0),
+    Mutant("triggernamepoorsleep", X, "\"poor sleep\"", "\"sleep\"", nth=1),
+    Mutant("triggernamestress", X, "\"stress\"", "\"stressed\"", nth=0),
+    Mutant("triggernamealcohol", X, "\"alcohol\"", "\"drink\""),
+    Mutant("triggernamecaffeine", X, "\"caffeine\"", "\"coffee\""),
+    Mutant("triggernameskippedmeal", X, "\"skipped meal\"", "\"hunger\""),
+    Mutant("triggernameperiod", X, "\"period\"", "\"menstruation\""),
+    Mutant("triggernamebrightlight", X, "\"bright light or screens\"", "\"bright light\"", nth=1),
+    Mutant("triggernamestrongsmell", X, "\"strong smell\"", "\"smell\""),
+    Mutant("triggertitlelowercase", X, "name.prefix(1).uppercased() + name.dropFirst()", "name"),
+    Mutant("triggernamesalphabetical", X, "Trigger.allCases.filter(common.contains).map(\\.name)", "common.map(\\.name).sorted()"),
+    Mutant("triggernamesnoother", X, "[other?.description].compactMap { $0 }", "[String]()"),
+    Mutant("triggermasknotsealed", B, "common.reduce(UInt8(0)) { $0 | $1.bit }", "UInt8(0)"),
+    Mutant("triggernamenotsealed", B, "Data(other?.description.utf8 ?? \"\".utf8)", "Data()"),
+    Mutant("triggerlengthnotsealed", B, "UInt8(name.count)", "UInt8(0)"),
+    Mutant("triggerpaddingshort", B, "TriggerName.maximumByteCount - name.count", "TriggerName.maximumByteCount - name.count - 1"),
+    Mutant("triggermasknotopened", B, "code & $0.bit != 0", "false"),
+    Mutant("triggermaskinverted", B, "code & $0.bit != 0", "code & $0.bit == 0"),
+    Mutant("triggerlengthunchecked", B, "length <= TriggerName.maximumByteCount", "true"),
+    Mutant("triggerpaddingunchecked", B, "slot.dropFirst(1 + length).allSatisfy({ $0 == 0 })", "true"),
+    Mutant("triggeronebytenamedropped", B, "length > 0", "length > 1"),
+    Mutant("triggeruntrimmedaccepted", B, "name.description == text", "true"),
+    Mutant("triggerbitstressclash", B, "1 << 1", "1 << 0"),
+    Mutant("triggerbitsmellclash", B, "1 << 7", "1 << 6"),
+    # A case pattern isn't an expression, so layout 2 is planted on its identifier: read as no layout written.
+    Mutant("layouttwonotread", R, "UInt8(2)", "UInt8(5)"),
+    Mutant("triggersnotopened", R, "bytes.count == Self.byteCount ? Triggers(code: bytes[102], name: bytes[103 ..< 168]) : Triggers()", "Triggers()"),
+    Mutant("triggersnotsealed", R, "kindBytes + triggers.sealedBytes", "kindBytes + Data(count: 66)"),
+    Mutant("triggersfromentrylost", R, "entry.triggers", "Triggers()"),
+    Mutant("triggersfromplaintextlost", R, "plaintext.triggers", "Triggers()"),
+    Mutant("replacingtriggerskeepsold", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
+    Mutant("replacingtriggersdropskind", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "MigraineEntry(id: id, start: start, end: end, severity: severity, triggers: triggers)"),
+    Mutant("updatetriggerseager", S,
+           "return DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }",
+           "let work = DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }\nwork.run()\nreturn work",
+           mode="stmt"),
+    Mutant("updatetriggersskipped", S, "try await handle.modelActor().updateTriggers(of: entry, to: triggers)", "_ = try await handle.modelActor()",
+           mode="stmt", nth=1),
+    Mutant("updatetriggersotherhour", U, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
+    Mutant("updatetriggersanyid", U, "opened.id == entry.id", "true"),
+    Mutant("updatetriggersnotfoundquiet", U, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
+    Mutant("updatetriggersnotresealed", U, "                try record.reseal(opened.replacingTriggers(with: triggers), with: dataKey)", None, mode="stmt"),
+    Mutant("updatetriggersfrompassedcopy", U, "opened.replacingTriggers(with: triggers)", "entry.replacingTriggers(with: triggers)"),
+    Mutant("updatetriggersnotsaved", U, "            try save()", None, mode="stmt"),
+    Mutant("updatetriggersnorollback", U, "            modelContext.rollback()", None, mode="stmt"),
 ]

@@ -3,6 +3,7 @@
 # The source packages only iOS builds, which the docs leave out.
 IOS_PACKAGES = [
     "Sources/DesignSystem",
+    "Sources/TriggerFeature",
     "Sources/HomeFeature",
     "Sources/HistoryFeature",
     "Sources/SettingsFeature",

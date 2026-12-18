@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Every migraine, or other kind of pain (headache, joint pain and where, back pain, or one the person names), the person has logged, sealed and kept on the device, read back by time range and removed when logged by mistake; the wall clock a start is read from; the person's main kind of pain, which the one-tap buttons log; the category each risk model is fitted for (joint pain anywhere one, another kind's name compared without case or spaces); and which kinds a screen shows, every kind or one.
+# Every migraine, or other kind of pain (headache, joint pain and where, back pain, or one the person names), the person has logged, sealed and kept on the device, with what they say came before it (any of eight triggers the app lists, and one of their own, named), read back by time range, its triggers changed when the person says, and removed when logged by mistake; the wall clock a start is read from; the person's main kind of pain, which the one-tap buttons log; the category each risk model is fitted for (joint pain anywhere one, another kind's name compared without case or spaces); and which kinds a screen shows, every kind or one.
 swift_library(
     name = "MigraineLog",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

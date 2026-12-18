@@ -3,8 +3,9 @@ import MigraineLog
 import SwiftUI
 
 /// What a row of the history's list says of one entry, in large text read as one item: its kind
-/// ("Migraine", "Joint pain in the knees"), then the day and the time it started; beside the kind,
-/// once the log holds more than migraines, the symbol its marks on the charts carry, in their color.
+/// ("Migraine", "Joint pain in the knees"), then the day and the time it started, and what came
+/// before it once the person says ("Before it: poor sleep, stress"); beside the kind, once the log
+/// holds more than migraines, the symbol its marks on the charts carry, in their color.
 struct LoggedEntrySummary: View {
     /// The entry the row lists.
     let entry: MigraineEntry
@@ -31,6 +32,10 @@ struct LoggedEntrySummary: View {
                 .font(.title2Regular)
             Text(entry.start.formatted(timeOfDay))
                 .font(.title2Regular)
+            if !entry.triggers.isEmpty {
+                Text("Before it: \(entry.triggers.names.joined(separator: ", "))")
+                    .font(.title2Regular)
+            }
         }
         .foregroundStyle(Color.textPrimary)
         .fixedSize(horizontal: false, vertical: true)

@@ -11,6 +11,7 @@ import PressureHistory
 import PressureTimelineModule
 import PressureUnits
 import SwiftUI
+import TriggerFeature
 
 /// The history screen: the air pressure over a period the person picks with each migraine marked,
 /// how often it stood at each level, and every migraine the person has logged, newest first.
@@ -61,7 +62,11 @@ import SwiftUI
 ///
 /// Under the charts, under the heading "Your log", each entry shows its kind ("Migraine", "Joint pain
 /// in the knees"), beside its symbol once the log holds another kind than migraine, the day and the
-/// time it started in large text, over a full-width "Delete" button.
+/// time it started in large text, and what came before it once the person says ("Before it: poor
+/// sleep, stress"), over a full-width "Add what came before it" button ("Edit what came before it"
+/// once it has some), which opens the same toggles as Home's in the row and reads "Done" while they
+/// show, and a full-width "Delete" button. A migraine added at a moment offers the toggles under the
+/// words about it, as Home does; one set of toggles shows at a time.
 /// The button asks "Delete this migraine?", naming the entry's kind, before it deletes anything;
 /// once the person confirms, the migraine is removed from the log and the list is read again. A deletion the person
 /// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
@@ -105,18 +110,21 @@ public struct HistoryView: View {
     // The start the panel asks about, which shows while there is one; apart from `addition`, since
     // the panel can be opened again while Undo still shows for the migraine added before.
     @State private var backdate: BackdatedStart?
+    // Apart from `addition`: the triggers change over an entry already kept, while its Undo shows and
+    // after, and a change of them must not restart the wait Undo is keyed by.
+    @State private var triggerEditing = TriggerEditing.closed
+    // The name being typed for Other among the triggers, while its field shows.
+    @State private var triggerNaming: TriggerPicker.Naming?
+    // Requests to read the list again, for a save whose own read was cancelled; a count, so one made mid-read reads again.
+    @State private var listReadRequests = 0
     // Where VoiceOver goes when the dialog closes: back to the Delete button it came from after
     // Cancel, and to the header after Delete, since that button goes with its row.
     @AccessibilityFocusState private var focus: Focus?
-    // The gaps and the buttons' height grow with the text; the side margin and the rows' padding
-    // stay fixed, since padding that grew would squeeze the largest text sizes into a narrow column.
+    // The gaps grow with the text; the side margin stays fixed, since a margin that grew would
+    // squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
-    private let rowPadding: CGFloat = 16
     @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 16
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -182,6 +190,7 @@ public struct HistoryView: View {
                 if addition.unkept?.id == entry.id {
                     addition = .ready
                 }
+                triggers.close(entry)
                 deletion = .deleting(entry)
                 focus = .header
             }
@@ -199,6 +208,8 @@ public struct HistoryView: View {
         .task(id: period) {
             await loadPressure(over: period)
         }
+        // The screen's own, so a request made once the screen is gone reads nothing.
+        .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
         // Started by the confirmation through the state, so a second tap while it runs finds the
         // buttons off. The removal itself runs apart from this task (`remove`).
         .task(id: deletion) { await advance(from: deletion) }
@@ -206,9 +217,14 @@ public struct HistoryView: View {
         // so a tap while the work runs finds the buttons off. A new state ends the last one's wait, so
         // Undo's time stops when it is tapped.
         .task(id: addition) { await adding.advance(from: addition) }
+        // Started by a toggle through the editing, as Add starts the migraine's save.
+        .task(id: triggerEditing) { await triggers.advance(from: triggerEditing) }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it.
-        .onDisappear { addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue) }
+        .onDisappear {
+            addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue)
+            triggers.closeAll()
+        }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -238,52 +254,30 @@ public struct HistoryView: View {
     }
 
     private func row(_ entry: MigraineEntry) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return VStack(alignment: .leading, spacing: rowSpacing) {
+        let dayAndTime = "\(entry.start.formatted(dates.day)) at \(entry.start.formatted(dates.timeOfDay))"
+        return LoggedEntryRow {
             LoggedEntrySummary(
                 entry: entry,
                 day: dynamicTypeSize.isAccessibilitySize ? dates.shortDay : dates.day,
                 timeOfDay: dates.timeOfDay,
                 showsSymbol: state.holdsOtherKinds
             )
-            deleteButton(entry)
+            triggers.button(for: entry, dayAndTime: dayAndTime, isUnsaved: addition.isSaving(entry))
+            triggers.listed(entry)
+            // Off while the migraine just added is still being saved (the list is read again before
+            // the save ends, so it can show): the save's end is kept whether or not the screen shows
+            // it, and its copy to Health could land after this deletion removed it there. VoiceOver
+            // reads the buttons apart from their rows, so each says which entry it deletes, and,
+            // while it's off for the save, why ("dimmed" alone wouldn't say).
+            DeleteEntryButton(
+                label: "Delete the \(entry.kind.name) of \(dayAndTime)",
+                hint: addition.isSaving(entry) ? "It can be deleted once it's saved." : "",
+                isOff: deletion.isDeleting || addition.isSaving(entry)
+            ) {
+                deletion = .confirming(entry)
+            }
+            .accessibilityFocused($focus, equals: .deleteButton(entry.id))
         }
-        .padding(rowPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay {
-            shape.strokeBorder(Color.textSecondary, lineWidth: 1)
-        }
-    }
-
-    // A button of its own on every row rather than a swipe, which a person who doesn't know the
-    // gesture would never find; outlined rather than filled, so a list of them doesn't shout.
-    private func deleteButton(_ entry: MigraineEntry) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button {
-            deletion = .confirming(entry)
-        } label: {
-            Text("Delete")
-                .font(.title2Bold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(Color.actionDestructive)
-                .overlay {
-                    shape.strokeBorder(Color.actionDestructive, lineWidth: 2)
-                }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        // Off while the migraine just added is still being saved (the list is read again before the
-        // save ends, so it can show): the save's end is kept whether or not the screen shows it, and
-        // its copy to Health could land after this deletion removed it there.
-        .disabled(deletion.isDeleting || addition.isSaving(entry))
-        // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes,
-        // and, while it's off for the save, why ("dimmed" alone wouldn't say).
-        .accessibilityLabel("Delete the \(entry.kind.name) of \(entry.start.formatted(dates.day)) at \(entry.start.formatted(dates.timeOfDay))")
-        .accessibilityHint(addition.isSaving(entry) ? "It can be deleted once it's saved." : "")
-        .accessibilityIdentifier("deleteMigraine")
-        .accessibilityFocused($focus, equals: .deleteButton(entry.id))
     }
 
     /// The dialog shows while a deletion is asked about; dismissing it, by Cancel or a tap outside,
@@ -382,8 +376,13 @@ public struct HistoryView: View {
         MigraineAddition(
             addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dates.dayAndTime,
-            reload: load, calendar: calendar
+            reload: load, triggers: triggers, calendar: calendar
         )
+    }
+
+    /// What came before each entry, with the screen's log.
+    private var triggers: TriggerEditor {
+        TriggerEditor(editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: load, reloadLater: { listReadRequests += 1 })
     }
 
     // The list is read again before the deletion's state changes, which would cancel this task.

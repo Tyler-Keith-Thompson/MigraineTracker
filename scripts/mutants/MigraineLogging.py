@@ -12,6 +12,9 @@
 # migraine once the log is read; and taking a kept migraine out of the record when its write is
 # queued rather than when the job runs, which moves a statement across a closure's edge
 # (HealthSyncTests' catch-up before a kept migraine's save pins it).
+# Nor, in TriggerSelection, the task of its own the save runs in, which isn't an expression or a
+# statement apart from what it runs (TriggerSelectionTests' save that outlives a cancelled caller pins
+# it), or `entry`, whose every case gives the one entry it holds.
 #
 # The record's planted bugs come first and the statements they wrap are left whole, so the later
 # mutants find their text, and every `nth` counts occurrences in the file as written.
@@ -25,6 +28,8 @@ TESTS = ["MigraineLoggingTests"]
 S = "MigraineLogState.swift"
 H = "HealthSync.swift"
 U = "UnkeptMigraines.swift"
+T = "TriggerSelection.swift"
+G = "MigraineLogState+Triggers.swift"
 
 # The branch values of each computed property, by occurrence in MigraineLogState.swift: a case
 # label isn't an expression, so each mutant flips what a whole set of cases gives. The new values
@@ -110,4 +115,27 @@ MUTANTS = [
     Mutant("removedentrylost", S, "return .removed(entry)", "return .removed(MigraineEntry(start: entry.start))", mode="stmt", nth=0),
     # nth=2: `notfoundnotremoved` and `removefaileddeletes` each write one ahead of it.
     Mutant("notremovedentrylost", S, "return .notRemoved(entry)", "return .notRemoved(MigraineEntry(start: entry.start))", mode="stmt", nth=2),
+    # The triggers a screen offers for an entry just logged. Listed from the end of
+    # TriggerSelection.swift back, so each mutant's text adds nothing ahead of the next one's and
+    # every `nth` counts occurrences in the file as written.
+    Mutant("triggersunknownfailureassaved", T, ".notSaved(entry)", ".saved(entry)", nth=1),
+    Mutant("triggersfailureassaved", T, ".notSaved(entry)", ".saved(entry)", nth=0),
+    Mutant("triggerssavedasbefore", T, ".saved(entry.replacingTriggers(with: triggers))", ".saved(entry)"),
+    Mutant("triggerssaveskipped", T, "                try await log.updateTriggers(of: entry, to: triggers).execute()", None, mode="stmt"),
+    Mutant("triggersoutcomeofanyselection", T, "return nil", "return Optional(self)", mode="stmt"),
+    Mutant("exchangetriggersreportsfailure", T, "        return true", "        return false", mode="stmt"),
+    Mutant("exchangetriggerskeeps", T, "        self = desired", None, mode="stmt"),
+    Mutant("exchangetriggersunchecked", T, "self == expected", "true"),
+    Mutant("exchangetriggersreportssuccess", T, "return false", "return true", mode="stmt", nth=0),
+    Mutant("choosingsavesnothing", T, "        return .saving(entry, triggers)", "        return .saved(entry)", mode="stmt"),
+    Mutant("choosingsavesthesame", T, "triggers == entry.triggers", "false"),
+    Mutant("choosingwhilesaving", T, "        if isSaving { return self }", None, mode="stmt"),
+    Mutant("triggersfailedafterasave", T, "false", "true", nth=1),
+    Mutant("triggersfailednever", T, "true", "false", nth=1),
+    Mutant("triggerssavingafterfailure", T, "false", "true", nth=0),
+    Mutant("triggerssavingnever", T, "true", "false", nth=0),
+    Mutant("triggersshownempty", T, "entry.triggers", "Triggers()", nth=0),
+    Mutant("triggersshownnotchosen", T, "chosen", "Triggers()", nth=1),
+    Mutant("taggableinothers", G, "            return nil", "            return MigraineEntry(start: .distantPast)", mode="stmt"),
+    Mutant("taggablenever", G, "return entry", "return nil", mode="stmt"),
 ]

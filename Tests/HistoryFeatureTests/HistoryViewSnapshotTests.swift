@@ -94,7 +94,7 @@ struct HistoryViewSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 13_000 : 3_500
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 14_200 : 3_800
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -203,7 +203,7 @@ struct HistoryViewSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 13_000 : 3_500
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 14_200 : 3_800
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -329,7 +329,7 @@ struct HistoryViewSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = 3_500
+            let height: CGFloat = 3_800
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.

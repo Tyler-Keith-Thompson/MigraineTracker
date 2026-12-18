@@ -1,0 +1,165 @@
+import Foundation
+import MigraineLog
+import MigraineLogging
+import os
+import SwiftUI
+import TriggerFeature
+
+// Its own type, so the screen's file stays short, as MigraineAddition is; it takes the screen's log
+// rather than resolving its own, for MigraineAddition's reason. On the main actor, as the screen is:
+// it reads and writes the screen's state.
+/// What came before each entry on the history screen: the button in each row that opens the toggles
+/// for it from the log's copy of the entry, the toggles in that row or under the migraine just added,
+/// and the save each tap waits on.
+@MainActor
+struct TriggerEditor {
+    nonisolated private static let logger = Logger(subsystem: "HistoryFeature", category: "TriggerEditor")
+
+    /// Which entry's triggers are offered, and where.
+    @Binding var editing: TriggerEditing
+    /// The name being typed for Other, while its field shows.
+    @Binding var naming: TriggerPicker.Naming?
+    let log: MigraineLogStore
+    /// Reads the list again, so each row says what came before its entry.
+    let reload: () async -> Void
+    /// Asks for the list to be read again in a task of the screen's own, for a save whose task was
+    /// cancelled; nothing is read once the screen is gone.
+    let reloadLater: () -> Void
+
+    /// Whether triggers are being saved, which the migraine added at a moment waits for.
+    var isSaving: Bool {
+        editing.isSaving
+    }
+
+    // The panel's Add is off while a save runs (MigraineAddition), but a toggle can be tapped while a
+    // migraine added is being saved, and replacing that editing would cancel the task its save's end
+    // shows in. Waiting for the save would need a second editing held aside, for a race a tap can
+    // barely make, so the migraine added offers no toggles under its words then; its row still does.
+    /// Offers the triggers of `entry`, just added, under the words about it, unless the triggers
+    /// offered now are being saved.
+    func offer(_ entry: MigraineEntry) {
+        guard !isSaving else { return }
+        editing = .added(.saved(entry))
+        naming = nil
+    }
+
+    /// Stops offering the triggers of `entry`, which is going from the log.
+    func close(_ entry: MigraineEntry) {
+        guard editing.selection?.entry.id == entry.id || editing.lists(entry.id) else { return }
+        editing = .closed
+        naming = nil
+    }
+
+    /// Stops offering any triggers, as the screen goes away.
+    func closeAll() {
+        editing = .closed
+        naming = nil
+    }
+
+    /// The toggles for the migraine just added, while `addition` still names it.
+    @ViewBuilder func added(_ addition: MigraineLogState) -> some View {
+        if case .added(let selection) = editing, let entry = addition.taggable, selection.entry.id == entry.id {
+            picker(selection)
+        }
+    }
+
+    /// The toggles for `entry` in its row, while they are open there.
+    @ViewBuilder func listed(_ entry: MigraineEntry) -> some View {
+        if case .listed(let selection) = editing, selection.entry.id == entry.id {
+            picker(selection)
+        }
+    }
+
+    private func picker(_ selection: TriggerSelection) -> some View {
+        TriggerPicker(selection: Binding { selection } set: { editing = editing.replacing(with: $0) }, naming: $naming)
+    }
+
+    /// The button in `entry`'s row that opens the toggles for it there, or, reading "Done" while
+    /// they are open, closes them.
+    ///
+    /// - Parameters:
+    ///   - dayAndTime: When the entry started, as VoiceOver says which one the button is for.
+    ///   - isUnsaved: Whether the entry is still being saved, so the log can't yet change it.
+    func button(for entry: MigraineEntry, dayAndTime: String, isUnsaved: Bool) -> EditTriggersButton {
+        let isOpen = editing.lists(entry.id)
+        let verb = entry.triggers.isEmpty ? "Add" : "Edit"
+        return EditTriggersButton(
+            title: isOpen ? "Done" : "\(verb) what came before it",
+            label: isOpen
+                ? "Done with what came before the \(entry.kind.name) of \(dayAndTime)"
+                : "\(verb) what came before the \(entry.kind.name) of \(dayAndTime)",
+            // Off while a save of triggers runs, so the toggles opened don't start from what the
+            // list read before it, and while the entry itself is being saved.
+            isBusy: isUnsaved || isSaving
+        ) {
+            if isOpen {
+                closeAll()
+            } else {
+                editing = .opening(entry)
+                naming = nil
+            }
+        }
+    }
+
+    /// Does what `started` waits on: reads the log's copy of the entry whose row asked for its
+    /// triggers, or saves the triggers a toggle asked for; then shows what that ended in, unless the
+    /// screen went away or moved on meanwhile.
+    func advance(from started: TriggerEditing) async {
+        switch started {
+        case .closed:
+            return
+        case .opening(let listed):
+            await open(listed, from: started)
+        case .added(let selection), .listed(let selection):
+            await save(selection, from: started)
+        }
+    }
+
+    // From the log's copy rather than the list's: a save whose end the list missed (one whose task a
+    // migraine added cancelled, or Home's, still running when this screen read the list) leaves the
+    // list's copy behind the log's, and a save replaces every trigger, so toggles started from it
+    // would drop the ones saved meanwhile. Merging each save against the log's triggers was the other
+    // way, but that read and the write would race a second save all the same, and it would change
+    // what the log's API means for every caller; reading as the toggles open needs neither.
+    /// Opens the toggles in the row of `listed` from the log's copy of it, reading the list again
+    /// when that differs from the list's, and closes them when the log no longer holds it or can't be
+    /// read.
+    private func open(_ listed: MigraineEntry, from started: TriggerEditing) async {
+        let stored: MigraineEntry?
+        do {
+            stored = try await log.entries(in: DateInterval(start: listed.start, duration: 0)).execute().first { $0.id == listed.id }
+        } catch is CancellationError {
+            return
+        } catch let error as MigraineLogError {
+            // Payload-free, so it names the failure and carries nothing the person recorded.
+            Self.logger.error("Reading the entry before its triggers failed: \(String(describing: error), privacy: .public)")
+            stored = nil
+        } catch {
+            // The store throws nothing else, but an error of unknown shape could carry a value.
+            Self.logger.error("Reading the entry before its triggers failed: \(String(describing: error), privacy: .private)")
+            stored = nil
+        }
+        if stored != listed {
+            await reload()
+        }
+        guard !Task.isCancelled, editing == started else { return }
+        editing = stored.map { .listed(.saved($0)) } ?? .closed
+    }
+
+    // The list is read again before the editing changes, which would cancel this task, so each row
+    // says what its entry now holds. When the task was cancelled first (a migraine added, or the
+    // screen leaving), that read is skipped or its end dropped, so the screen reads it in a task of
+    // its own, which a screen that is gone never runs.
+    /// Saves the triggers `selection` waits on, then shows what the save ended in.
+    private func save(_ selection: TriggerSelection, from started: TriggerEditing) async {
+        guard let result = await selection.outcome(log: log) else { return }
+        if !result.failed {
+            await reload()
+            if Task.isCancelled {
+                reloadLater()
+            }
+        }
+        guard !Task.isCancelled, editing == started else { return }
+        editing = started.replacing(with: result)
+    }
+}

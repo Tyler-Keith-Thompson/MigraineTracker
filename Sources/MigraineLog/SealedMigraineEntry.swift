@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 
 // Sealed as PressureHistory seals a reading, under the same data key: everything about the entry
-// together under AES-256-GCM (its identifier, start, end, severity and kind), and only the hour it
+// together under AES-256-GCM (its identifier, start, end, severity, kind and triggers), and only the hour it
 // started in kept in the clear, so a range query is a predicate on an index rather than a decrypt
 // of the whole log; the entries of the hours at the range's ends are opened and filtered by their
 // exact start. What the hour gives away is that the person logged something then, to the hour.
@@ -14,10 +14,11 @@ import SwiftData
 // The hour and a label are the authenticated data, so a sealed entry moved to another hour, or a
 // pressure reading sealed under the same key passed off as a migraine, won't open. The label goes
 // first with its length before it, so no other label and hour make the same bytes.
-// Every entry seals to the same length, ended or not, with a severity or not, and whatever its kind
-// and the name the person gave it: the plaintext is a fixed binary layout that always holds an end,
-// a severity and a slot for a name, behind a flag, codes and a length that say what is there, so
-// the ciphertext's length tells nothing about the entry.
+// Every entry seals to the same length, ended or not, with a severity or not, and whatever its kind,
+// its triggers and the names the person gave them: the plaintext is a fixed binary layout that
+// always holds an end, a severity, a mask of triggers and a slot for each name, behind a flag,
+// codes and lengths that say what is there, so the ciphertext's length tells nothing about the
+// entry.
 // The log will sync through the CloudKit private database (MT-20), which SwiftData supports only
 // for models with no unique attributes, no required relationships, and a default or an optional for
 // every property; this one has a default for each and no relationships.
@@ -62,6 +63,23 @@ final class SealedMigraineEntry {
         return MigraineEntry(try Plaintext(message))
     }
 
+    // In place rather than as a new record in this one's stead, so the record a later sync knows
+    // stays the one it knew. Filed in the same hour, as only fields other than the start change.
+    /// Seals `entry` in place of what this record holds, under `dataKey`, filed in the same hour.
+    ///
+    /// - Parameters:
+    ///   - entry: The entry to keep in this record, with the start of the one it holds.
+    ///   - dataKey: The key the record was opened with.
+    /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed; the record is then as it
+    ///   was.
+    func reseal(_ entry: MigraineEntry, with dataKey: DataKey) throws(MigraineLogError) {
+        do {
+            sealed = try dataKey.seal(Plaintext(entry).bytes, authenticating: Self.authenticatedData(hour: hour))
+        } catch {
+            throw .cannotSave
+        }
+    }
+
     // Clamped rather than trapping: a time a Double holds but an Int of hours can't is filed at the
     // end of the range it is past, and a time that isn't a number in the first hour.
     /// The hour `date` falls in, counted from 1970, rounded down.
@@ -77,24 +95,31 @@ final class SealedMigraineEntry {
 extension SealedMigraineEntry {
     // Big-endian fields at fixed offsets, the same for every entry:
     // layout (1) | identifier (16) | start (8) | has end (1) | end (8) | severity (1)
-    //   | kind (1) | joint location (1) | name's length (1) | name (64).
+    //   | kind (1) | joint location (1) | name's length (1) | name (64)
+    //   | triggers (1) | other trigger's length (1) | other trigger (64).
     // An entry with no end keeps zeros where the end goes; severity 0 is none, joint location 0 is
     // none or not joint pain, and a kind without a name keeps length 0 and zeros where it goes, so the
-    // name's slot, padded with zeros, never tells its length.
-    // Layout 1, from before entries had a kind, ends after the severity, and reads as a migraine.
-    // A layout, kind or location code this version doesn't know, or bytes that don't hold a name, is
-    // a damaged entry: only a later version writes a code this one doesn't know, and that version
-    // writes a later layout, which this one reads as damaged too.
+    // name's slot, padded with zeros, never tells its length. The triggers are a bit each
+    // (SealedMigraineEntry+Triggers.swift), and the other trigger's name is kept as the kind's is.
+    // Layout 1, from before entries had a kind, ends after the severity, and reads as a migraine;
+    // layout 2, from before entries had triggers, ends after the kind's name, and reads with none.
+    // A layout, kind, location or trigger code this version doesn't know, or bytes that don't hold a
+    // name, is a damaged entry: only a later version writes a code this one doesn't know, and that
+    // version writes a later layout, which this one reads as damaged too.
     /// The entry as it is sealed.
     fileprivate struct Plaintext {
         /// The layout this version writes, the first byte.
-        static let layout: UInt8 = 2
+        static let layout: UInt8 = 3
         /// The bytes every entry's plaintext takes.
-        static let byteCount = 102
+        static let byteCount = 168
         /// The layout entries were sealed in before they had a kind.
         static let layoutWithoutKind: UInt8 = 1
         /// The bytes an entry sealed in ``layoutWithoutKind`` takes.
         static let byteCountWithoutKind = 35
+        /// The layout entries were sealed in before they had triggers.
+        static let layoutWithoutTriggers = UInt8(2)
+        /// The bytes an entry sealed in ``layoutWithoutTriggers`` takes.
+        static let byteCountWithoutTriggers = 102
 
         /// The entry's identifier.
         var id: UUID
@@ -106,6 +131,8 @@ extension SealedMigraineEntry {
         var severity: UInt8
         /// What kind of pain it was.
         var kind: PainKind
+        /// What came before it.
+        var triggers: Triggers
 
         /// What `entry` holds.
         init(_ entry: MigraineEntry) {
@@ -114,19 +141,23 @@ extension SealedMigraineEntry {
             end = entry.end?.timeIntervalSinceReferenceDate
             severity = entry.severity?.code ?? 0
             kind = entry.kind
+            triggers = entry.triggers
         }
 
-        /// The plaintext `bytes` lay out, in this layout or the one before kinds.
+        /// The plaintext `bytes` lay out, in this layout, the one before triggers or the one before
+        /// kinds.
         ///
         /// - Throws: ``MigraineLogError/damagedEntry`` when they aren't laid out as ``bytes`` lays a
-        ///   plaintext out, or as layout 1 did.
+        ///   plaintext out, or as layout 2 or layout 1 did.
         init(_ bytes: Data) throws(MigraineLogError) {
             let bytes = [UInt8](bytes)
             switch (bytes.first ?? 0, bytes.count) {
-            case (Self.layout, Self.byteCount):
+            case (Self.layout, Self.byteCount), (Self.layoutWithoutTriggers, Self.byteCountWithoutTriggers):
                 kind = try PainKind(code: bytes[35], location: bytes[36], name: bytes[37 ..< 102])
+                triggers = try bytes.count == Self.byteCount ? Triggers(code: bytes[102], name: bytes[103 ..< 168]) : Triggers()
             case (Self.layoutWithoutKind, Self.byteCountWithoutKind):
                 kind = .migraine
+                triggers = Triggers()
             default:
                 throw .damagedEntry
             }
@@ -146,7 +177,7 @@ extension SealedMigraineEntry {
             let header: Data = Data([Self.layout]) + withUnsafeBytes(of: id.uuid) { Data($0) } + start.bigEndianBytes
             let ending: Data = Data([end == nil ? 0 : 1]) + (end ?? 0).bigEndianBytes
             let kindBytes: Data = kind.bytes
-            return header + ending + Data([severity]) + kindBytes
+            return header + ending + Data([severity]) + kindBytes + triggers.sealedBytes
         }
     }
 
@@ -171,7 +202,8 @@ extension MigraineEntry {
             start: Date(timeIntervalSinceReferenceDate: plaintext.start),
             end: plaintext.end.map(Date.init(timeIntervalSinceReferenceDate:)),
             severity: Severity(code: plaintext.severity),
-            kind: plaintext.kind
+            kind: plaintext.kind,
+            triggers: plaintext.triggers
         )
     }
 }

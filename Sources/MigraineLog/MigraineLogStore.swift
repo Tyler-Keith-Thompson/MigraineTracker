@@ -6,7 +6,8 @@ import Mockable
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a MigraineLogError or, once cancelled, CancellationError.
 /// Every migraine the person has logged, sealed and kept on the device, read back by time range,
-/// and removed when it was logged by mistake.
+/// with what came before it changed when the person says, and removed when it was logged by
+/// mistake.
 ///
 /// Each entry is sealed with AES-256-GCM under the data key before it reaches the store; only the
 /// hour it started in is kept in the clear, for range queries.
@@ -46,6 +47,28 @@ public protocol MigraineLogStore: Sendable {
     ///   written, or `CancellationError` when it was cancelled. Nothing is removed when it throws
     ///   one of the store's errors; a `CancellationError` can arrive after the entry was removed.
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
+
+    // The entry rather than its identifier, for the reason `remove` gives.
+    /// Puts `triggers` in place of the kept entry's, as work that runs when it is executed.
+    ///
+    /// The kept entry with the identifier of `entry` keeps everything else it holds, every copy of it
+    /// when it was appended more than once; it is looked for among the entries that started in the
+    /// same hour as `entry`, so pass the entry as it was appended or read back.
+    ///
+    /// - Parameters:
+    ///   - entry: The migraine to change.
+    ///   - triggers: What the person says came before it.
+    /// - Returns: Work that changes the entry's triggers, and throws ``MigraineLogError/entryNotFound``
+    ///   when no kept entry has its identifier, ``MigraineLogError/cannotOpenStore`` when the store
+    ///   couldn't be opened, ``MigraineLogError/missingDataKey``, ``MigraineLogError/wrongDataKey``,
+    ///   ``MigraineLogError/cannotUnwrapDataKey`` or ``MigraineLogError/dataKeyUnavailable`` when its
+    ///   data key couldn't be had or an entry that started in the same hour was sealed under
+    ///   another, ``MigraineLogError/cannotFetch`` when it couldn't be read,
+    ///   ``MigraineLogError/damagedEntry`` when an entry that started in the same hour was changed
+    ///   after it was sealed, ``MigraineLogError/cannotSave`` when it couldn't be written, or
+    ///   `CancellationError` when it was cancelled. Nothing changes when it throws one of the store's
+    ///   errors; a `CancellationError` can arrive after the triggers changed.
+    func updateTriggers(of entry: MigraineEntry, to triggers: Triggers) -> any AsynchronousUnitOfWork<Void>
 
     /// Removes every entry kept, as work that runs when it is executed.
     ///
@@ -96,6 +119,11 @@ struct _MigraineLogStore: MigraineLogStore {
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
         return DeferredTask { try await handle.modelActor().remove(entry) }
+    }
+
+    func updateTriggers(of entry: MigraineEntry, to triggers: Triggers) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }
     }
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {

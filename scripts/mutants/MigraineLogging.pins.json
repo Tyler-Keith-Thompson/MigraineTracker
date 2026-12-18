@@ -254,5 +254,131 @@
       "MigraineLogStateOutcomeTests/undoRemovesTheEntryFromTheLogAndFromHealthAndEndsRemoved()",
       "MigraineLogStateRecordTests/undoLeavesTheEntryInTheRecordUntilTheLogNoLongerHoldsIt()"
     ]
+  },
+  "notremovedentrylost": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoTheLogFailsEndsNotRemovedAndLeavesHealthAlone()",
+      "MigraineLogStateRecordTests/undoTheLogFailsKeepsTheEntryAndCopiesItToHealthOnce()"
+    ]
+  },
+  "triggersunknownfailureassaved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSaveFailingWithAnErrorOfAnotherKindEndsNotSaved()"
+    ]
+  },
+  "triggersfailureassaved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSaveTheLogRefusesEndsNotSavedWithTheEntryAsItWas(error:)"
+    ]
+  },
+  "triggerssavedasbefore": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSaveKeepsTheTriggersInTheLogAndEndsSavedWithThem()"
+    ]
+  },
+  "triggerssaveskipped": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSaveFailingWithAnErrorOfAnotherKindEndsNotSaved()",
+      "TriggerSelectionTests/aSaveKeepsTheTriggersInTheLogAndEndsSavedWithThem()",
+      "TriggerSelectionTests/aSaveRunsToTheEndWhenTheCallerIsCancelled()",
+      "TriggerSelectionTests/aSaveTheLogRefusesEndsNotSavedWithTheEntryAsItWas(error:)",
+      "TriggerSelectionTests/theSaveIsAskedForTheEntryAndTheTriggersChosen()"
+    ]
+  },
+  "triggersoutcomeofanyselection": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSelectionNotSavingWaitsOnNothing(failed:)"
+    ]
+  },
+  "exchangetriggersreportsfailure": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSelectionStillTheOneExpectedGivesWayToTheOutcome()"
+    ]
+  },
+  "exchangetriggerskeeps": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSelectionStillTheOneExpectedGivesWayToTheOutcome()"
+    ]
+  },
+  "exchangetriggersunchecked": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSelectionMovedOnKeepsItsPlace()"
+    ]
+  },
+  "exchangetriggersreportssuccess": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSelectionMovedOnKeepsItsPlace()"
+    ]
+  },
+  "choosingsavesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/choosingTriggersAfterAFailureTriesAgain()",
+      "TriggerSelectionTests/choosingTriggersFromASavedSelectionSavesThem()"
+    ]
+  },
+  "choosingsavesthesame": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/choosingTheTriggersTheEntryHoldsSavesNothingAndClearsAFailure()"
+    ]
+  },
+  "choosingwhilesaving": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/choosingWhileASaveRunsChangesNothing()"
+    ]
+  },
+  "triggersfailedafterasave": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSavedSelectionShowsTheEntrysTriggersWithTheTogglesOn()",
+      "TriggerSelectionTests/aSavingSelectionShowsTheTriggersBeingSavedWithTheTogglesOff()"
+    ]
+  },
+  "triggersfailednever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSelectionNotSavedShowsTheEntrysTriggersAndSaysSo()"
+    ]
+  },
+  "triggerssavingafterfailure": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSavedSelectionShowsTheEntrysTriggersWithTheTogglesOn()",
+      "TriggerSelectionTests/aSelectionNotSavedShowsTheEntrysTriggersAndSaysSo()",
+      "TriggerSelectionTests/choosingTheTriggersTheEntryHoldsSavesNothingAndClearsAFailure()",
+      "TriggerSelectionTests/choosingTriggersAfterAFailureTriesAgain()",
+      "TriggerSelectionTests/choosingTriggersFromASavedSelectionSavesThem()"
+    ]
+  },
+  "triggerssavingnever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSavingSelectionShowsTheTriggersBeingSavedWithTheTogglesOff()",
+      "TriggerSelectionTests/choosingWhileASaveRunsChangesNothing()"
+    ]
+  },
+  "triggersshownempty": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
+      "TriggerSelectionTests/aSavedSelectionShowsTheEntrysTriggersWithTheTogglesOn()",
+      "TriggerSelectionTests/aSelectionNotSavedShowsTheEntrysTriggersAndSaysSo()"
+    ]
+  },
+  "triggersshownnotchosen": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSavingSelectionShowsTheTriggersBeingSavedWithTheTogglesOff()"
+    ]
+  },
+  "taggableinothers": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/onlyAnEntryLoggedOrKeptOffersItsTriggers(state:offers:)"
+    ]
+  },
+  "taggablenever": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/onlyAnEntryLoggedOrKeptOffersItsTriggers(state:offers:)"
+    ]
   }
 }

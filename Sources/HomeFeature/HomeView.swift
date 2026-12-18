@@ -13,6 +13,7 @@ import PressureHistory
 import PressureTrend
 import PressureUnits
 import SwiftUI
+import TriggerFeature
 import UIKit
 
 /// The home screen: the air pressure now, in very large type and the person's unit, with the time
@@ -58,6 +59,9 @@ import UIKit
 /// Joint pain then asks where, which the person may skip, and Other asks for a short name; the kind
 /// picked is logged as the large button logs, with the same words and Undo.
 ///
+/// Under the words, while Undo shows and after, the screen asks what came before the entry
+/// (`LoggedEntryTriggers`); nothing there is required, and the large button still logs with one tap.
+///
 /// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
 /// shows under the words. Tapping it removes that migraine from the log, and the words then say it
 /// was removed, or that it wasn't. Once the time is up the button goes and the words stay. Like the
@@ -93,6 +97,11 @@ public struct HomeView: View {
     // The panel for logging another kind, open while there is one; apart from `logState`, since it
     // opens and closes over any state of the log, and an enum of both would need every pair.
     @State private var picking: PainKindPicker.Choice?
+    // What came before the entry just logged, apart from `logState`: a change of it must not restart
+    // the wait Undo is keyed by. Shown while `logState` offers it for the same entry.
+    @State private var triggers: TriggerSelection?
+    // The name being typed for Other among the triggers, while its field shows.
+    @State private var triggerNaming: TriggerPicker.Naming?
     // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -128,6 +137,7 @@ public struct HomeView: View {
                     VStack(spacing: sectionSpacing) {
                         painKindPicker
                         migraineLogAnswer
+                        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
                         content
                         riskModel.view(mainKind: mainKind)
                         if dynamicTypeSize.isAccessibilitySize {
@@ -136,15 +146,18 @@ public struct HomeView: View {
                     }
                     .padding(margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                    // A mark at the top of what scrolls, apart from the content, to scroll to.
+                    .overlay(alignment: .top) { Color.clear.frame(height: 0).id(Self.topID) }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // The words appear at the top of what scrolls; a person who had scrolled down to the
-                // time of the reading is brought back up to them, and to Undo below them. Not when
-                // Undo's time runs out, which changes nothing the person reads.
+                // time of the reading is brought back up to them, margin and all, and to Undo below
+                // them, and a screen already at its top stays put. Not when Undo's time runs out,
+                // which changes nothing the person reads.
                 .onChange(of: logState) {
                     guard logState.answersATap else { return }
                     withAnimation(reduceMotion ? nil : .smooth) {
-                        scroller.scrollTo(Self.migraineLogWordsID, anchor: .top)
+                        scroller.scrollTo(Self.topID, anchor: .top)
                     }
                 }
                 // The panel opens at the top of what scrolls, out of sight of a person scrolled down.
@@ -196,6 +209,8 @@ public struct HomeView: View {
         // now, and the screen comes back without it.
         .onDisappear {
             logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
+            triggers = nil
+            triggerNaming = nil
         }
         .followingMigraineRisk(riskModel, from: riskService)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -263,8 +278,8 @@ public struct HomeView: View {
         .accessibilityIdentifier("pressure")
     }
 
-    /// The identifier the words after a tap scroll into sight by.
-    private static let migraineLogWordsID = "migraineLog"
+    /// The identifier of the top of what scrolls, which the words after a tap open.
+    private static let topID = "top"
 
     @ViewBuilder private var migraineLogAnswer: some View {
         if let words = logState.homeWords(timeOfDay) {
@@ -277,7 +292,6 @@ public struct HomeView: View {
                     .accessibilityIdentifier("migraineLog")
                 undoButton
             }
-            .id(Self.migraineLogWordsID)
         }
     }
 
@@ -351,6 +365,11 @@ public struct HomeView: View {
             return
         }
         if result.changesTheLog { riskModel.logChanged() }
+        // The toggles follow the entry offered: new for each one logged, gone with one taken back.
+        if triggers?.entry.id != result.taggable?.id {
+            triggers = result.taggable.map(TriggerSelection.saved)
+            triggerNaming = nil
+        }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for. Not when Undo's time runs out, which changes no words.
         if result.answersATap, let words = result.homeWords(timeOfDay) {

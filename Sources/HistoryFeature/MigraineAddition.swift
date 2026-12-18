@@ -12,8 +12,8 @@ import SwiftUI
 // main actor, as the screen is: it reads and writes the screen's state.
 /// Adding a migraine at a moment on the History charts: the panel under the readout that asks when
 /// it started while `backdate` holds a start, what the screen says about the migraine added, with
-/// Undo, and the work `addition` waits on (the save, Undo's time, the removal, the copy to Health),
-/// the same as Home's button.
+/// Undo and the toggles for what came before it, and the work `addition` waits on (the save, Undo's
+/// time, the removal, the copy to Health), the same as Home's button.
 @MainActor
 struct MigraineAddition {
     /// Where adding the migraine stands, which the words under the readout show.
@@ -33,6 +33,8 @@ struct MigraineAddition {
     let dayAndTime: Date.FormatStyle
     /// Reads the list again, and with it the lines' marks.
     let reload: () async -> Void
+    /// What came before each entry, which the migraine added is offered once saved.
+    let triggers: TriggerEditor
 
     /// The screen's calendar, which the panel's steps move the start by.
     let calendar: Calendar
@@ -40,19 +42,22 @@ struct MigraineAddition {
     // The panel above the words, so a migraine added while Undo shows for the one before reads in
     // the order it happened.
     /// The panel that asks when the migraine started, while `backdate` holds a start, then what the
-    /// screen says about the migraine added, with Undo.
+    /// screen says about the migraine added, with Undo, and the toggles for what came before it.
     @ViewBuilder var panel: some View {
         if let backdate {
             MigraineStartConfirmation(
                 backdate: backdate,
                 nearby: backdate.nearestMigraine(among: migraineStarts ?? []),
-                isBusy: addition.isBusy,
+                // Off while triggers are being saved too, as the migraine added would take the toggles
+                // from the entry they are saved on (TriggerEditor.offer).
+                isBusy: addition.isBusy || triggers.isSaving,
                 step: stepStart,
                 add: addMigraine,
                 cancel: { self.backdate = nil }
             )
         }
         AddedMigraineAnswer(state: addition, words: addition.additionWords(dayAndTime), undo: undo)
+        triggers.added(addition)
     }
 
     // By the screen's calendar, so a day across a change to or from daylight saving time keeps the
@@ -65,7 +70,7 @@ struct MigraineAddition {
 
     /// Adds the migraine the panel asked about, at the start it shows, and closes the panel.
     private func addMigraine() {
-        guard let backdate, !addition.isBusy else { return }
+        guard let backdate, !addition.isBusy, !triggers.isSaving else { return }
         // The migraine Undo was offered for is kept once another takes its place, as on Home.
         if case .logged(let previous) = addition {
             HealthSync.save(previous, to: health, unkept: unkept, on: queue)
@@ -97,6 +102,9 @@ struct MigraineAddition {
         guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else {
             result.abandon(health: health, unkept: unkept, queue: queue)
             return
+        }
+        if case .logged(let entry) = result {
+            triggers.offer(entry)
         }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for.

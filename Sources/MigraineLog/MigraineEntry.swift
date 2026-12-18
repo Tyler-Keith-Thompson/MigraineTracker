@@ -1,7 +1,7 @@
 import Foundation
 
 /// One pain the person logged, a migraine unless they said another kind: when it started, and, once
-/// they say, when it ended and how bad it was.
+/// they say, when it ended, how bad it was and what came before it.
 ///
 /// Two entries are equal when every field is, their identifiers included; two migraines logged at
 /// the same moment are two entries.
@@ -23,8 +23,10 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     public let severity: Severity?
     /// What kind of pain it was.
     public let kind: PainKind
+    /// What the person said came before it; none until they say.
+    public let triggers: Triggers
 
-    /// Pain of `kind` that started at `start`, with no end or severity yet.
+    /// Pain of `kind` that started at `start`, with no end, severity or triggers yet.
     ///
     /// - Parameters:
     ///   - id: What tells the entry from every other; a new one unless given.
@@ -38,11 +40,20 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     // (MT-21), whose API decides what an end before the start means; until then only the store,
     // reading back what it kept, and the tests make an entry with them.
     /// The entry with every field given.
-    package init(id: UUID, start: Date, end: Date?, severity: Severity?, kind: PainKind = .migraine) {
+    package init(id: UUID, start: Date, end: Date?, severity: Severity?, kind: PainKind = .migraine, triggers: Triggers = Triggers()) {
         self.id = id
         self.start = start
         self.end = end
         self.severity = severity
         self.kind = kind
+        self.triggers = triggers
+    }
+
+    /// This entry with `triggers` in place of its own, and every other field as it is.
+    ///
+    /// - Parameter triggers: What came before it.
+    /// - Returns: The same entry, its identifier included, with those triggers.
+    public func replacingTriggers(with triggers: Triggers) -> MigraineEntry {
+        MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)
     }
 }
