@@ -19,7 +19,8 @@ struct ConditionTimelinePropertyTests {
     // for `Gen<UInt64>.always(<seed>)`. Draws are append-only: a new field draws last.
     // Entries fall on whole seconds over a day, ten days or three years, so they share buckets, sit
     // on their edges, and take widths from an hour to several days; some are the barometer's, some
-    // hours summed up, some carry no conditions or not this one, and a few carry a damaged value.
+    // hours summed up, some carry no conditions or air quality or not this one, and a few carry a
+    // damaged value.
     @Test("Any entries give the condition's timeline a naive reference gives", .tags(.randomized))
     func anyEntriesMatchTheReference() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -49,18 +50,19 @@ struct ConditionTimelinePropertyTests {
                     Double(generator.integer(in: 0 ... 1_000)) / 10
                 }
                 let conditions = generator.bernoulli(0.1) ? nil : WeatherConditions(temperature: temperature, relativeHumidity: humidity)
+                let index = airQualityIndex(using: &generator)
+                let airQuality = generator.bernoulli(0.1) ? nil : AirQuality(pm25: 5, usAirQualityIndex: index)
                 guard generator.bernoulli(0.1) else {
-                    return PressureHistoryEntry.reading(PressureReading(pressure: pressure, timestamp: time, source: source, conditions: conditions))
+                    return PressureHistoryEntry.reading(PressureReading(
+                        pressure: pressure, timestamp: time, source: source, conditions: conditions, airQuality: airQuality
+                    ))
                 }
                 return PressureHistoryEntry.hourly(HourlyPressure(
                     start: time, mean: pressure, minimum: pressure, maximum: pressure, count: 60, source: source, location: nil
                 ))
             }
-            let condition: ConditionTimeline.Condition = switch generator.integer(in: 0 ... 2) {
-            case 0: .temperature(.celsius)
-            case 1: .temperature(.fahrenheit)
-            default: .relativeHumidity
-            }
+            let conditions: [ConditionTimeline.Condition] = [.temperature(.celsius), .temperature(.fahrenheit), .relativeHumidity, .usAirQualityIndex]
+            let condition = conditions[generator.integer(in: 0 ... 3)]
             let expected = ReferenceConditionTimeline(entries: entries, condition: condition)
 
             let sut = ConditionTimeline(entries: entries, condition: condition)
@@ -79,6 +81,17 @@ struct ConditionTimelinePropertyTests {
     }
 }
 
+/// An air quality index, missing one time in five and now and then damaged.
+private func airQualityIndex(using generator: inout Xoshiro256StarStar) -> Double? {
+    if generator.bernoulli(0.2) {
+        return nil
+    }
+    if generator.bernoulli(0.05) {
+        return [Double.nan, -1, 1_000.5, .infinity][generator.integer(in: 0 ... 3)]
+    }
+    return Double(generator.integer(in: 0 ... 5_000)) / 10
+}
+
 /// The condition's timeline worked out the slow, obvious way: values filtered and sorted, whole
 /// seconds divided as integers, each width tried in turn, and the buckets walked in order.
 private struct ReferenceConditionTimeline {
@@ -88,10 +101,10 @@ private struct ReferenceConditionTimeline {
 
     init(entries: [PressureHistoryEntry], condition: ConditionTimeline.Condition) {
         let samples: [(second: Int, value: Double)] = entries.compactMap { entry in
-            guard case .reading(let reading) = entry, reading.source == .weather, let conditions = reading.conditions else {
+            guard case .reading(let reading) = entry, reading.source == .weather else {
                 return nil
             }
-            return Self.value(of: condition, in: conditions).map { (Int(entry.timestamp.timeIntervalSinceReferenceDate), $0) }
+            return Self.value(of: condition, in: reading).map { (Int(entry.timestamp.timeIntervalSinceReferenceDate), $0) }
         }
         .sorted { $0.second < $1.second }
         guard let first = samples.first?.second, let last = samples.last?.second else {
@@ -131,17 +144,20 @@ private struct ReferenceConditionTimeline {
         }
     }
 
-    /// The condition's value in `conditions` in its unit, or nil when it is missing or out of its
-    /// counted range (-100 to 100 °C, 0 to 100 percent).
-    private static func value(of condition: ConditionTimeline.Condition, in conditions: WeatherConditions) -> Double? {
+    /// The condition's value in `reading` in its unit, or nil when it is missing or out of its
+    /// counted range (-100 to 100 °C, 0 to 100 percent, an index of 0 to 1,000).
+    private static func value(of condition: ConditionTimeline.Condition, in reading: PressureReading) -> Double? {
         switch condition {
         case .temperature(let unit):
-            guard let temperature = conditions.temperature else { return nil }
+            guard let temperature = reading.conditions?.temperature else { return nil }
             let celsius = temperature.converted(to: .celsius).value
             return celsius >= -100 && celsius <= 100 ? temperature.converted(to: unit.dimension).value : nil
         case .relativeHumidity:
-            guard let humidity = conditions.relativeHumidity else { return nil }
+            guard let humidity = reading.conditions?.relativeHumidity else { return nil }
             return humidity >= 0 && humidity <= 100 ? humidity : nil
+        case .usAirQualityIndex:
+            guard let index = reading.airQuality?.usAirQualityIndex else { return nil }
+            return index >= 0 && index <= 1_000 ? index : nil
         }
     }
 

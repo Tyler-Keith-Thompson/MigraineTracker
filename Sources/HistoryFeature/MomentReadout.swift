@@ -5,7 +5,9 @@ import SwiftUI
 
 /// What the history screen's line charts show at the moment selected on them, in large type: when
 /// it was, each source's pressure there and its change over the three hours before, the weather's
-/// temperature and humidity there, the migraines that started in it, a button that adds a migraine there and one that clears the selection; or,
+/// temperature and humidity there, the US Air Quality Index there with its EPA category, the
+/// migraines that started in it, a button that adds a migraine there and one that clears the
+/// selection; or,
 /// with none selected, how to pick one, over the same rows with dashes and both buttons off, so the
 /// charts don't move when a finger touches down.
 ///

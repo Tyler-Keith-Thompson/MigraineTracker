@@ -210,10 +210,11 @@ struct PressureHistoryPropertyTests {
     // Rounds of readings around the boundary hour, each round appended and then compacted at a
     // `now` later than the last, so later rounds sum up more hours and their late readings merge
     // into the summaries earlier rounds wrote. Readings share minutes, moments and pressures, some
-    // with a location, the weather's sometimes with conditions, some shared, so thinning's every
-    // tie-break is reached. The reference runs the rules round by round the plain way: the readings
-    // still kept as taken are thinned to the first of each source's minute (earliest, then with
-    // conditions, then lowest, then located, then lowest latitude and longitude, then each condition),
+    // with a location, the weather's sometimes with conditions and sometimes with air quality, some
+    // shared, so thinning's every tie-break is reached. The reference runs the rules round by round
+    // the plain way: the readings still kept as taken are thinned to the first of each source's
+    // minute (earliest, then with conditions, then with air quality, then lowest, then located, then
+    // lowest latitude and longitude, then each condition, then each air quality value),
     // then the barometer's in hours ended 90 days before that round's `now` are folded into the
     // hour's summary, weighted by count, keeping the summary's location or else the earliest
     // reading's. A last run at the last `now` must change nothing. Same seeding as above.
@@ -243,7 +244,18 @@ struct PressureHistoryPropertyTests {
                 timestamp: timestamp,
                 source: source,
                 location: location,
-                conditions: source == .weather && generator.bernoulli(0.6) ? conditions(using: &generator) : nil
+                conditions: source == .weather && generator.bernoulli(0.6) ? conditions(using: &generator) : nil,
+                airQuality: source == .weather && generator.bernoulli(0.6) ? airQuality(using: &generator) : nil
+            )
+        }
+        // Air quality of a few small values, each there or not, so readings share them often.
+        func airQuality(using generator: inout Xoshiro256StarStar) -> AirQuality {
+            func value() -> Double? {
+                generator.bernoulli(0.5) ? Double(generator.integer(in: 0 ... 2)) : nil
+            }
+            return AirQuality(
+                pm25: value(), pm10: value(), ozone: value(), nitrogenDioxide: value(), usAirQualityIndex: value(), alderPollen: value(),
+                birchPollen: value(), grassPollen: value(), mugwortPollen: value(), olivePollen: value(), ragweedPollen: value()
             )
         }
         // Weather conditions of a few small values, each there or not, so readings share them often.
@@ -262,9 +274,9 @@ struct PressureHistoryPropertyTests {
                 cloudCover: value()
             )
         }
-        // What thinning compares after the time, in order: conditions over none, the pressure, a
-        // location over none and where, then each condition, one that is there first, then the
-        // lower.
+        // What thinning compares after the time, in order: conditions over none, air quality over
+        // none, the pressure, a location over none and where, then each condition, then each air
+        // quality value, one that is there first, then the lower.
         func thinningKeys(_ reading: PressureReading) -> [Double] {
             let conditions = reading.conditions.map { conditions in
                 [
@@ -273,13 +285,20 @@ struct PressureHistoryPropertyTests {
                     conditions.precipitation?.value, conditions.cloudCover
                 ]
             }
+            let air = reading.airQuality.map { air in
+                [
+                    air.pm25, air.pm10, air.ozone, air.nitrogenDioxide, air.usAirQualityIndex, air.alderPollen, air.birchPollen,
+                    air.grassPollen, air.mugwortPollen, air.olivePollen, air.ragweedPollen
+                ]
+            }
             return [
                 conditions == nil ? 1 : 0,
+                air == nil ? 1 : 0,
                 reading.pressure.value,
                 reading.location == nil ? 1 : 0,
                 reading.location?.latitude ?? 0,
                 reading.location?.longitude ?? 0
-            ] + (conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }
+            ] + (conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] } + (air ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }
         }
         // Whether `lhs` is the reading thinning keeps over `rhs` in their source's minute.
         func precedes(_ lhs: PressureReading, _ rhs: PressureReading) -> Bool {

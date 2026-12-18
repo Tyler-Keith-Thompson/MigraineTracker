@@ -84,8 +84,8 @@ struct MomentFormatter {
 
     /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
     /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
-    /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. No
-    /// migraine started."
+    /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. US Air
+    /// Quality Index 42, good. No migraine started."
     func spoken(_ moment: PressureMoment) -> String {
         let readings = moment.readings.map { reading in
             guard let pressure = reading.pressure?.formatted(pressureStyle) else {

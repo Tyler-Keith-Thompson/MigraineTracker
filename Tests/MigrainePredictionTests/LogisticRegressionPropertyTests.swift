@@ -21,7 +21,9 @@ struct LogisticRegressionPropertyTests {
     // spread, where both hold the scaled numbers to 5. The weather's conditions come from a stream
     // of their own, the generator jumped 2^128 draws on, so the pressure's draws stay what they were
     // before the conditions: each condition missing one time in four, and each change or total one
-    // time in four. Half the fits weigh the pressure alone; the other half the conditions too.
+    // time in four. The air comes from a stream jumped 2^128 draws past the conditions', each value
+    // missing one time in four and its change one time in four. Half the fits weigh the pressure
+    // alone; the other half the conditions and the air too.
     // Forty seeds: each fits the model twice, and the reference the slow way.
     @Test("Any examples give the model a naive reference fits", .tags(.randomized))
     func anyExamplesMatchTheReference() async {
@@ -29,6 +31,28 @@ struct LogisticRegressionPropertyTests {
         await propertyCheck(count: 40, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
             var conditionsGenerator = generator.jumped()
+            var airGenerator = conditionsGenerator.jumped()
+            func air(scale: Int) -> TrainingExample.AirQualityValueFeatures? {
+                guard !airGenerator.bernoulli(0.25) else { return nil }
+                let level = Double(airGenerator.integer(in: 0 ... scale)) / 10
+                let change = airGenerator.bernoulli(0.25) ? nil : Double(airGenerator.integer(in: -scale ... scale)) / 10
+                return TrainingExample.AirQualityValueFeatures(level: level, twentyFourHourChange: change)
+            }
+            func airQuality() -> TrainingExample.AirQualityFeatures {
+                TrainingExample.AirQualityFeatures(
+                    pm25: air(scale: 1_000),
+                    pm10: air(scale: 2_000),
+                    ozone: air(scale: 2_000),
+                    nitrogenDioxide: air(scale: 1_000),
+                    usAirQualityIndex: air(scale: 3_000),
+                    alderPollen: air(scale: 5_000),
+                    birchPollen: air(scale: 50_000),
+                    grassPollen: air(scale: 5_000),
+                    mugwortPollen: air(scale: 1_000),
+                    olivePollen: air(scale: 1_000),
+                    ragweedPollen: air(scale: 1_000)
+                )
+            }
             func condition(scale: Int) -> TrainingExample.ConditionFeatures? {
                 guard !conditionsGenerator.bernoulli(0.25) else { return nil }
                 func change() -> Double? {
@@ -82,7 +106,7 @@ struct LogisticRegressionPropertyTests {
             func features() -> TrainingExample.Features {
                 let weather = series(level: Double(generator.integer(in: 98_000 ... 104_000)) / 100)
                 let barometer = generator.bernoulli(1.0 / 3) ? nil : series(level: Double(generator.integer(in: 85_000 ... 103_000)) / 100)
-                return TrainingExample.Features(weather: weather, barometer: barometer, conditions: conditions())
+                return TrainingExample.Features(weather: weather, barometer: barometer, conditions: conditions(), airQuality: airQuality())
             }
             let examples = (0 ..< generator.integer(in: 0 ... 100)).map { hour in
                 TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(), label: generator.bernoulli(0.4))
@@ -98,7 +122,7 @@ struct LogisticRegressionPropertyTests {
                     twelveHourChange: query.weather.twelveHourChange,
                     twentyFourHourChange: query.weather.twentyFourHourChange
                 )
-                return TrainingExample.Features(weather: far, barometer: query.barometer, conditions: query.conditions)
+                return TrainingExample.Features(weather: far, barometer: query.barometer, conditions: query.conditions, airQuality: query.airQuality)
             }
             let fitSeed = generator.next()
             let withConditions = generator.bernoulli(0.5)
@@ -126,13 +150,13 @@ struct LogisticRegressionPropertyTests {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
-            let weights = (0 ..< 90).map { _ in generator.uniform(in: -50 ..< 50) }
+            let weights = (0 ..< 134).map { _ in generator.uniform(in: -50 ..< 50) }
             let sut = LogisticRegression(
                 featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
-                    means: (0 ..< 45).map { _ in generator.uniform(in: -10 ..< 10) },
-                    deviations: (0 ..< 45).map { _ in generator.uniform(in: 0.01 ..< 10) },
-                    varies: (0 ..< 90).map { _ in generator.bernoulli(0.9) }
+                    means: (0 ..< 67).map { _ in generator.uniform(in: -10 ..< 10) },
+                    deviations: (0 ..< 67).map { _ in generator.uniform(in: 0.01 ..< 10) },
+                    varies: (0 ..< 134).map { _ in generator.bernoulli(0.9) }
                 ),
                 weights: weights,
                 bias: generator.uniform(in: -50 ..< 50)
@@ -206,7 +230,7 @@ private struct ReferenceModel {
             return .failure(.tooFewMigraineHours)
         }
         let raw = examples.map { numbers(of: $0.features, withConditions: withConditions) }
-        let count = withConditions ? 45 : 12
+        let count = withConditions ? 67 : 12
         var means: [Double] = []
         var deviations: [Double] = []
         var varies: [Bool] = []
@@ -312,7 +336,20 @@ private struct ReferenceModel {
             gusts?.threeHourChange, gusts?.sixHourChange, gusts?.twelveHourChange, gusts?.twentyFourHourChange,
             precipitation?.lastHour, precipitation?.threeHourTotal, precipitation?.sixHourTotal,
             precipitation?.twelveHourTotal, precipitation?.twentyFourHourTotal
+        ] + airNumbers(of: features.airQuality)
+    }
+
+    private static func airNumbers(of air: TrainingExample.AirQualityFeatures) -> [Double?] {
+        let values = [
+            air.pm25, air.pm10, air.ozone, air.nitrogenDioxide, air.usAirQualityIndex, air.alderPollen, air.birchPollen,
+            air.grassPollen, air.mugwortPollen, air.olivePollen, air.ragweedPollen
         ]
+        var numbers: [Double?] = []
+        for value in values {
+            numbers.append(value?.level)
+            numbers.append(value?.twentyFourHourChange)
+        }
+        return numbers
     }
 
     private static func row(of numbers: [Double?], means: [Double], deviations: [Double], varies: [Bool]) -> [Double] {

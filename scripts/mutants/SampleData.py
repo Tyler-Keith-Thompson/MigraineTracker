@@ -71,4 +71,5 @@ MUTANTS = [
     Mutant("migraineinhours", W, 'Double(seeds["migraine", name].integer(in: minutes)) * Self.secondsPerMinute',
            'Double(seeds["migraine", name].integer(in: minutes)) * Self.secondsPerHour'),
     Mutant("readingsbarometerfirst", W, "weather + barometer", "barometer + weather"),
+    Mutant("weatherwithoutairquality", W, "AirQuality()", "nil"),
 ]

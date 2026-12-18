@@ -2,8 +2,8 @@ import DesignSystem
 import PressureTimelineModule
 import SwiftUI
 
-/// One weather condition over the history screen's period, the temperature or the humidity, as a
-/// line, with a dashed upright line at the start of each entry logged in the period that the filter
+/// One weather condition over the history screen's period, the temperature, the humidity or the
+/// air quality index, as a line, with a dashed upright line at the start of each entry logged in the period that the filter
 /// shows, in its kind's color, while the marks are shown, or, under the same title, a sentence
 /// saying the period holds no value of it.
 ///
@@ -88,7 +88,7 @@ struct ConditionTimelinePanel: View {
 
     /// What the chart draws, in words under its title: the unit, and the marks while there are any.
     private var caption: String {
-        let unit = "\(timeline.condition.spokenName) in \(timeline.condition.symbol)"
+        let unit = timeline.condition.unitCaption
         return marks.caption.map { "\(unit). \($0)" } ?? unit
     }
 

@@ -36,6 +36,15 @@ import PressureHistory
 /// a percentage outside 0 through 100, a wind past 500 km/h, precipitation below 0 or past 500 mm)
 /// is damaged and doesn't count.
 ///
+/// With them comes the air quality source's air (``TrainingExample/AirQualityFeatures``), each value
+/// read from the weather readings that carry it as the pressure is: PM2.5, PM10, ozone and nitrogen
+/// dioxide in micrograms per cubic meter, the US Air Quality Index, and the pollen of alder, birch,
+/// grass, mugwort, olive and ragweed in grains per cubic meter, each as its level at the hour and its
+/// change over the last 24 hours. A value is missing at an hour no reading gives it for, as for the
+/// pollen outside Europe and for readings kept before the app asked about the air; the change is
+/// missing when the value is 24 hours earlier. A value below 0, a pollutant past 5,000 µg/m³, an
+/// index past 1,000 or a pollen count past 100,000 grains is damaged and doesn't count.
+///
 /// **The label** is `true` when a logged migraine started after the hour and no later than
 /// ``horizonInHours`` after it. Every hour keeps its example, those during or just after a migraine
 /// included. The examples of the last ``horizonInHours`` before the migraine log was last read can
@@ -95,6 +104,7 @@ public struct TrainingSet: Hashable, Sendable {
         let weather = HourlyLevels(samples: samples.filter { $0.source == .weather }.map(\.timedValue), tolerance: Self.weatherTolerance)
         let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)
         let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)
+        let airQuality = AirQualityLevels(readings: entries.compactMap(\.airQualityReading), tolerance: Self.weatherTolerance)
         let starts = migraineStarts.map(\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()
         let horizon = Double(horizonInHours) * HourlyLevels.secondsPerHour
         var nextStart = starts.startIndex
@@ -116,7 +126,8 @@ public struct TrainingSet: Hashable, Sendable {
                     features: TrainingExample.Features(
                         weather: weatherFeatures,
                         barometer: TrainingExample.SeriesFeatures(levels: barometer, at: hour),
-                        conditions: TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour)
+                        conditions: TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour),
+                        airQuality: TrainingExample.AirQualityFeatures(levels: airQuality, at: hour)
                     ),
                     label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 )

@@ -1,0 +1,280 @@
+{
+  "notcoarse": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)"
+    ]
+  },
+  "latitudeunrounded": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)"
+    ]
+  },
+  "longitudeunrounded": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)"
+    ]
+  },
+  "localtimezone": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
+    ]
+  },
+  "shortintervalendsbeforestart": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/airQualityHoursShorterThanAnHourAskForTheDayOfTheirStart()"
+    ]
+  },
+  "enddayfromend": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/airQualityHoursEndingAtMidnightAskForTheDayBeforeItAlone()"
+    ]
+  },
+  "startdayasend": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
+    ]
+  },
+  "rejectedasunavailable": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityRequestTheSourceRefusesThrowsRejected(status:)"
+    ]
+  },
+  "unavailableasrejected": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityRequestTheSourceFailsOrIsTooBusyForThrowsUnavailable(status:)"
+    ]
+  },
+  "ownerrortranslated": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerInAnotherUnitThanTheSourcesOwnThrowsMalformedResponse(series:unit:)",
+      "AirQualityHistoryServiceTests/anAirQualityAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series:)",
+      "AirQualityHistoryServiceTests/anAnswerThatIsNotHourlyAirQualityThrowsMalformedResponse(body:)"
+    ]
+  },
+  "toomanyrequestsrejected": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityRequestTheSourceFailsOrIsTooBusyForThrowsUnavailable(status:)"
+    ]
+  },
+  "decodingfailuretranslated": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerThatIsNotJSONByItsContentTypeThrowsMalformedResponse()",
+      "AirQualityHistoryServiceTests/anAirQualityAnswerWithNoBodyThrowsMalformedResponse(status:)",
+      "AirQualityHistoryServiceTests/anAnswerThatIsNotHourlyAirQualityThrowsMalformedResponse(body:)"
+    ]
+  },
+  "acceptlanguagekept": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestForAirQualityNamesEnglishAsItsLanguageWhateverThePersonReads()"
+    ]
+  },
+  "pollendropped": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
+    ]
+  },
+  "timerequested": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
+    ]
+  },
+  "unitsunchecked": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerInAnotherUnitThanTheSourcesOwnThrowsMalformedResponse(series:unit:)",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series:)"
+    ]
+  },
+  "alignmentunchecked": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
+    ]
+  },
+  "absentunitaccepted": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series:)"
+    ]
+  },
+  "absentseriesrequired": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "alignedwithfirst": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
+    ]
+  },
+  "microsignrefused": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)"
+    ]
+  },
+  "greekmurefused": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()",
+      "AirQualityHistoryServiceTests/aRequestForAirQualityNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/airQualityHoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "indexunitrefused": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()",
+      "AirQualityHistoryServiceTests/aRequestForAirQualityNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/airQualityHoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "grainsrefused": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()",
+      "AirQualityHistoryServiceTests/aRequestForAirQualityNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/airQualityHoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "ragweedasmicrograms": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()",
+      "AirQualityHistoryServiceTests/aRequestForAirQualityNamesEnglishAsItsLanguageWhateverThePersonReads()",
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/airQualityHoursEndingAtMidnightAskForTheDayBeforeItAlone()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/eachDegreeSentForAirQualityIsRoundedToTheNearestHundredthHalvesAwayFromZero(degrees:expected:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "pm10lost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "ozonelost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "ragweedlost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "pm25aspm10": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "nitrogendioxideasozone": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "indexaspm25": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "birchasalder": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "grassasbirch": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "beforeintervalkept": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "intervalendkept": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "repeatedhouraccepted": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/anAirQualityAnswerGivingAnHourTwiceThrowsMalformedResponse()"
+    ]
+  },
+  "hourunparsed": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aValueTheSourceHasNoneForIsNilAndAnHourWithNoneAtAllStillComesBack()",
+      "AirQualityHistoryServiceTests/anAirQualitySeriesTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "AirQualityHistoryServiceTests/anAnswerThatIsNotHourlyAirQualityThrowsMalformedResponse(body:)",
+      "AirQualityHistoryServiceTests/microgramsWrittenWithTheMicroSignAreTheSameUnit(series:)",
+      "AirQualityHistoryServiceTests/onlyTheAirQualityHoursFromTheIntervalsStartToBeforeItsEndComeBack()",
+      "AirQualityHistoryServiceTests/theAnswerIsOneReadingAnHourWithEveryPollutantAndNoPollenWhereNoneIsModelled()",
+      "AirQualityHistoryServiceTests/whereThePollenIsModelledEachHourCarriesIt()",
+      "HourlyAirQualityPropertyTests/theAirQualityReadingsMatchANaiveWalkOfTheSeries()"
+    ]
+  },
+  "airquality": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
+    ]
+  }
+}

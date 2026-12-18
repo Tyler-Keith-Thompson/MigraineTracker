@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import AfluentTesting
 import BarometerService
 import Clocks
@@ -40,6 +41,11 @@ struct WeatherFillScheduleSharedFillTests {
                     DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
                 }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             let fill = _WeatherFill()

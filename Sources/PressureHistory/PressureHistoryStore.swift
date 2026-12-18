@@ -12,11 +12,13 @@ import Mockable
 /// range; the barometer's, once more than 90 days old, kept as hourly summaries.
 ///
 /// A reading from the weather source keeps the rest of the hour's weather with it
-/// (``/BarometerService/PressureReading/conditions``), and reads back with it; one kept before the
-/// app asked the source for more than the pressure reads back without.
+/// (``/BarometerService/PressureReading/conditions``) and the hour's air quality
+/// (``/BarometerService/PressureReading/airQuality``), and reads back with them; one kept before the
+/// app asked the source for more than the pressure reads back without either, and one kept before
+/// it asked about the air without the air quality.
 ///
 /// Each reading and summary is sealed with AES-256-GCM under the data key before it reaches the
-/// store, its weather conditions included; only the hour it was taken in is kept in the clear, for
+/// store, its weather conditions and air quality included; only the hour it was taken in is kept in the clear, for
 /// range queries.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
@@ -78,8 +80,9 @@ public protocol PressureHistoryStore: Sendable {
     /// cancelled or failing part way keeps the days it finished. Damaged records are left as they
     /// are, and so are readings and summaries whose pressures aren't finite, which no summary takes
     /// in. Of readings of one source taken at the same moment, the one kept has weather conditions
-    /// over none, then the lowest pressure, then a location over none, then the lowest latitude,
-    /// then the lowest longitude, then the lowest of each condition in turn, one over none.
+    /// over none, then air quality over none, then the lowest pressure, then a location over none,
+    /// then the lowest latitude, then the lowest longitude, then the lowest of each condition in
+    /// turn, then of each air quality value, one over none.
     ///
     /// - Parameter now: The time the 90 days count back from.
     /// - Returns: Work that yields what the run changed, and throws

@@ -45,7 +45,8 @@ struct HistoryViewPainKindSnapshotTests {
             }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
             // day's ripple on it, its temperature and humidity swinging each day against each other,
-            // and two hours of the barometer's, a minute apart, lower and steadier.
+            // its air quality index between good and moderate, and two hours of the barometer's, a
+            // minute apart, lower and steadier.
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
                 let swing: Double = 9 * sin(Double(hour) / 18)
@@ -57,7 +58,8 @@ struct HistoryViewPainKindSnapshotTests {
                     conditions: WeatherConditions(
                         temperature: Measurement(value: 8 + 6 * sin(Double(hour) * .pi / 12), unit: .celsius),
                         relativeHumidity: 65 - 20 * sin(Double(hour) * .pi / 12)
-                    )
+                    ),
+                    airQuality: AirQuality(pm25: 10, usAirQualityIndex: 45 + 25 * sin(Double(hour) / 10))
                 )
             }
             let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
@@ -94,7 +96,7 @@ struct HistoryViewPainKindSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 18_000 : 4_800
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 19_800 : 5_200
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -158,7 +160,8 @@ struct HistoryViewPainKindSnapshotTests {
             }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
             // day's ripple on it, its temperature and humidity swinging each day against each other,
-            // and two hours of the barometer's, a minute apart, lower and steadier.
+            // its air quality index between good and moderate, and two hours of the barometer's, a
+            // minute apart, lower and steadier.
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
                 let swing: Double = 9 * sin(Double(hour) / 18)
@@ -170,7 +173,8 @@ struct HistoryViewPainKindSnapshotTests {
                     conditions: WeatherConditions(
                         temperature: Measurement(value: 8 + 6 * sin(Double(hour) * .pi / 12), unit: .celsius),
                         relativeHumidity: 65 - 20 * sin(Double(hour) * .pi / 12)
-                    )
+                    ),
+                    airQuality: AirQuality(pm25: 10, usAirQualityIndex: 45 + 25 * sin(Double(hour) / 10))
                 )
             }
             let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
@@ -208,7 +212,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
             // Headaches alone: its button picked, its one mark on each line, its one row.
-            let height: CGFloat = 4_100
+            let height: CGFloat = 4_500
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.

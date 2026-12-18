@@ -4,28 +4,33 @@ import PressureTimelineModule
 // The condition panel's, the readout's and VoiceOver's words for a condition, kept in one place,
 // as all three name a condition and write its values alike.
 extension ConditionTimeline.Condition {
-    /// The condition's name, as a chart's title and a readout's row write it: "Temperature" or
-    /// "Humidity".
+    /// The condition's name, as a chart's title and a readout's row write it: "Temperature",
+    /// "Humidity" or "Air quality".
     var title: String {
         switch self {
         case .temperature: "Temperature"
         case .relativeHumidity: "Humidity"
+        case .usAirQualityIndex: "Air quality"
         }
     }
 
-    /// The condition's name as VoiceOver says it: "Temperature" or "Relative humidity".
+    /// The condition's name as VoiceOver says it: "Temperature", "Relative humidity" or "US Air
+    /// Quality Index".
     var spokenName: String {
         switch self {
         case .temperature: "Temperature"
         case .relativeHumidity: "Relative humidity"
+        case .usAirQualityIndex: "US Air Quality Index"
         }
     }
 
-    /// The symbol of the unit the condition's values are in: "°F", "°C" or "%".
-    var symbol: String {
+    /// What the chart's values are, as the line under its title writes it: "Temperature in °F",
+    /// "Relative humidity in %" or "US Air Quality Index, 0 to 500".
+    var unitCaption: String {
         switch self {
-        case .temperature(let unit): unit.dimension.symbol
-        case .relativeHumidity: "%"
+        case .temperature(let unit): "\(spokenName) in \(unit.dimension.symbol)"
+        case .relativeHumidity: "\(spokenName) in %"
+        case .usAirQualityIndex: "\(spokenName), 0 to 500"
         }
     }
 
@@ -37,12 +42,17 @@ extension ConditionTimeline.Condition {
         return rounded.formatted(.number.grouping(.never).precision(.fractionLength(0)).locale(locale))
     }
 
-    /// `value` with its unit, as a readout writes it: "68°F", "64%".
+    /// `value` with its unit, as a readout writes it: "68°F", "64%", "64, Moderate".
     func written(_ value: Double, locale: Locale) -> String {
-        "\(digits(value, locale: locale))\(symbol)"
+        switch self {
+        case .temperature(let unit): "\(digits(value, locale: locale))\(unit.dimension.symbol)"
+        case .relativeHumidity: "\(digits(value, locale: locale))%"
+        case .usAirQualityIndex: "\(digits(value, locale: locale)), \(AirQualityCategory(index: value).name)"
+        }
     }
 
-    /// `value` with its unit in words, as VoiceOver says it: "68 degrees Fahrenheit", "64 percent".
+    /// `value` with its unit in words, as VoiceOver says it: "68 degrees Fahrenheit", "64 percent",
+    /// "64, moderate".
     func spoken(_ value: Double, locale: Locale) -> String {
         switch self {
         case .temperature(let unit):
@@ -51,6 +61,8 @@ extension ConditionTimeline.Condition {
                 .formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: number).locale(locale))
         case .relativeHumidity:
             return "\(digits(value, locale: locale)) percent"
+        case .usAirQualityIndex:
+            return "\(digits(value, locale: locale)), \(AirQualityCategory(index: value).name.lowercased())"
         }
     }
 
@@ -59,6 +71,7 @@ extension ConditionTimeline.Condition {
         switch self {
         case .temperature: "No temperature data for this period yet."
         case .relativeHumidity: "No humidity data for this period yet."
+        case .usAirQualityIndex: "No air quality data for this period yet."
         }
     }
 
@@ -67,6 +80,7 @@ extension ConditionTimeline.Condition {
         switch self {
         case .temperature: "temperatureTimeline"
         case .relativeHumidity: "humidityTimeline"
+        case .usAirQualityIndex: "airQualityTimeline"
         }
     }
 }

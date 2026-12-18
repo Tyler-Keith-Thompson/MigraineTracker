@@ -55,6 +55,71 @@ struct ConditionTimelineTests {
         #expect(sut.segments == expected)
     }
 
+    // An hour of no index at all, as a reading kept before the app asked about the air, breaks the
+    // line; the other values the air carries don't make points of their own.
+    @Test func hourlyAirQualityIndicesMakeOnePointAnHourBrokenWhereAnHourHasNone() {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let airQuality: [AirQuality?] = [
+            AirQuality(pm25: 15.1, usAirQualityIndex: 64),
+            AirQuality(usAirQualityIndex: 56),
+            nil,
+            AirQuality(pm25: 9.9),
+            AirQuality(usAirQualityIndex: 42)
+        ]
+        let entries = airQuality.enumerated().map { hour, air in
+            PressureHistoryEntry.reading(PressureReading(
+                pressure: Measurement(value: 1_013, unit: .hectopascals),
+                timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                source: .weather,
+                airQuality: air
+            ))
+        }
+        let expected = [
+            ConditionTimeline.Segment(points: [
+                ConditionTimeline.Point(time: midnight, value: 64),
+                ConditionTimeline.Point(time: midnight.addingTimeInterval(3_600), value: 56)
+            ]),
+            ConditionTimeline.Segment(points: [ConditionTimeline.Point(time: midnight.addingTimeInterval(4 * 3_600), value: 42)])
+        ]
+        let expectedRange: ClosedRange<Double> = 42 ... 64
+
+        let sut = ConditionTimeline(entries: entries, condition: .usAirQualityIndex)
+
+        #expect(sut.segments == expected)
+        #expect(sut.valueRange == expectedRange)
+    }
+
+    @Test func aBarometerReadingsAirQualityIndexDoesNotCount() {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let entries = [PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 840, unit: .hectopascals),
+            timestamp: midnight,
+            source: .barometer,
+            airQuality: AirQuality(usAirQualityIndex: 50)
+        ))]
+        let expected: [ConditionTimeline.Segment] = []
+
+        let sut = ConditionTimeline(entries: entries, condition: .usAirQualityIndex)
+
+        #expect(sut.segments == expected)
+    }
+
+    @Test(arguments: [(0.0, true), (1_000, true), (-0.1, false), (1_000.1, false), (.nan, false), (.infinity, false)])
+    func anAirQualityIndexOutsideZeroToAThousandIsDamaged(index: Double, counts: Bool) {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let entries = [PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: midnight,
+            source: .weather,
+            airQuality: AirQuality(usAirQualityIndex: index)
+        ))]
+        let expected = counts ? 1 : 0
+
+        let sut = ConditionTimeline(entries: entries, condition: .usAirQualityIndex)
+
+        #expect(sut.segments.flatMap(\.points).count == expected)
+    }
+
     // 00:10 and 00:50 share the hour from midnight.
     @Test func aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart() {
         let midnight = Date(timeIntervalSince1970: 1_797_379_200)

@@ -1,9 +1,11 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import DependencyInjection
 import Foundation
 import LocationService
 import Mockable
+import os
 import PressureHistory
 import WeatherHistory
 
@@ -12,21 +14,34 @@ import WeatherHistory
 // CancellationError.
 /// Fills the pressure history with the weather source's hourly weather at the last known coarse
 /// location, for every hour it lacks it: the sea-level pressure, with the rest of the hour's weather
-/// as the reading's ``/BarometerService/PressureReading/conditions``.
+/// as the reading's ``/BarometerService/PressureReading/conditions`` and the air quality source's air
+/// at the hour as its ``/BarometerService/PressureReading/airQuality``.
 ///
 /// Only a weather reading with conditions counts as the hour's weather reading. So the first fill,
 /// when the history holds none from the last 90 days, goes back 90 days, asking again for the hours
 /// it holds only the pressure for, which it kept before the app asked for more; compaction then
 /// keeps the reading with conditions of the two. Until that fill succeeds, each one goes back the 90
 /// days again. After that a fill looks at the last two days, and back to the newest weather reading
-/// with conditions beyond them when they hold no weather reading at all. Each reading
-/// is stored sealed, like the barometer's, with its source set to
-/// ``/BarometerService/PressureSource/weather``; barometer readings are kept beside them and never
-/// count as the hour's weather reading.
+/// with conditions beyond them when they hold no weather reading at all. Each reading is stored
+/// sealed, like the barometer's, with its source set to ``/BarometerService/PressureSource/weather``;
+/// barometer readings are kept beside them and never count as the hour's weather reading.
+///
+/// The air quality has gaps of its own, asked for in one request at the same time as the weather:
+/// the hours the fill asks the weather for, the hours of the window it looked at that hold the
+/// weather but no air quality, and, while the last two days hold no air quality at all (as after the
+/// app began asking for it, or after two days of the air quality source failing), every hour of the
+/// 90 days before. Each reading the weather source gives carries its hour's air; each hour the
+/// history holds the weather of without it gets one more reading, a copy of the weather's carrying
+/// the air, which compaction keeps over the one it copies. An hour inside the request that the answer
+/// leaves out, or gives no value for, carries an empty ``/BarometerService/AirQuality``, which
+/// counts, so a place it models nothing for isn't asked about again. When the air quality source
+/// gives nothing (it is offline, refuses or fails), the weather is stored without air quality, no
+/// reading is stored for the air, and the next fill asks for the air alone again.
 @Mockable
 public protocol WeatherFill: Sendable {
     /// Fills the hours up to `now` that the history holds no weather reading with conditions for,
-    /// as work that runs when it is executed.
+    /// and the air quality of those it holds the weather of without it, as work that runs when it is
+    /// executed.
     ///
     /// The readings are stored all at once, after every request has answered, so a fill that fails
     /// leaves the history as it was, and the next one asks for the same hours again. A fill asked
@@ -38,14 +53,18 @@ public protocol WeatherFill: Sendable {
     /// - Parameter now: The time to fill up to; its hour is the last one asked for.
     /// - Returns: Work that yields what the fill did, and throws a `PressureHistoryError` when the
     ///   history couldn't be read or written, a `WeatherHistoryError` when the weather source gave
-    ///   no readings, or `CancellationError` when it was cancelled.
+    ///   no readings, or `CancellationError` when it was cancelled; never an error of the air quality
+    ///   source's.
     func fill(until now: Date) -> any AsynchronousUnitOfWork<WeatherFillResult>
 }
 
 struct _WeatherFill: WeatherFill {
+    private static let logger = Logger(subsystem: "HistoryBackfill", category: "WeatherFill")
+
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
     @ConstructorInjected(Container.weatherHistoryService) private var weatherHistory: WeatherHistoryService
+    @ConstructorInjected(Container.airQualityHistoryService) private var airQualityHistory: AirQualityHistoryService
     @ConstructorInjected(Container.storedWeatherReadings) private var storedReadings: StoredWeatherReadings
     // Fills from the foreground and from background refresh can start together; sharing one run
     // keeps them from storing the same hours twice. A fill asked for with another `now` while one
@@ -71,6 +90,7 @@ struct _WeatherFill: WeatherFill {
         let historyStore = historyStore
         let locationService = locationService
         let weatherHistory = weatherHistory
+        let airQualityHistory = airQualityHistory
         let storedReadings = storedReadings
         return DeferredTask {
             guard let place = try await locationService.lastKnownLocation().execute() else {
@@ -79,11 +99,16 @@ struct _WeatherFill: WeatherFill {
             let location = BarometerService::Coordinate(place)
             let window = try await FillWindow(until: now, in: historyStore)
             let gaps = WeatherGaps(in: window.interval, holding: window.held)
-            var fetched: [PressureReading] = []
-            for request in BackfillPlan(filling: gaps, now: now).requests {
-                fetched += try await weatherHistory.hourlyWeather(at: location, in: request.interval, from: request.endpoint).execute()
-            }
-            let readings = fetched.filter { gaps.contains($0.timestamp) }
+            let airGaps = AirQualityGaps(now: now, weatherGaps: gaps, held: window.weather, unread: window.unread)
+            // Both at once, so a background refresh waits for the slower alone. The air's errors
+            // end in its own fetch, so they can't fail the weather; a weather error cancels the air.
+            async let fetchedWeather = Self.weather(at: location, filling: gaps, now: now, from: weatherHistory)
+            async let fetchedAirQuality = Self.airQuality(at: location, asking: airGaps.requests, from: airQualityHistory)
+            let weather = try await fetchedWeather
+            let answered = try await fetchedAirQuality
+            let unreadWeather = try await window.unreadWeather(answeredBy: answered, in: historyStore)
+            let readings = weather.map { $0.carrying(answered[$0.timestamp.gmtHour]) }
+                + (window.weather + unreadWeather).addingAirQuality(from: answered)
             guard !readings.isEmpty else { return .filled(hours: 0) }
             try Task.checkCancellation()
             // Stored in a task the fill's cancellation doesn't reach: a save cancelled part way can
@@ -97,13 +122,70 @@ struct _WeatherFill: WeatherFill {
     }
 }
 
-/// The span a fill looks for missing hours in, and when the weather readings with conditions it
-/// already holds there were taken.
+extension _WeatherFill {
+    /// The weather source's readings of every hour of `gaps` at `location`, as of `now`.
+    ///
+    /// - Throws: A `WeatherHistoryError` when the weather source gave no readings, or
+    ///   `CancellationError` when the fill was cancelled.
+    fileprivate static func weather(
+        at location: BarometerService::Coordinate,
+        filling gaps: WeatherGaps,
+        now: Date,
+        from service: WeatherHistoryService
+    ) async throws -> [PressureReading] {
+        var fetched: [PressureReading] = []
+        for request in BackfillPlan(filling: gaps, now: now).requests {
+            fetched += try await service.hourlyWeather(at: location, in: request.interval, from: request.endpoint).execute()
+        }
+        return fetched.filter { gaps.contains($0.timestamp) }
+    }
+
+    // The weather goes on without the air: it is what the app is for, and an hour stored without air
+    // quality is asked for again, alone, by the next fill. The first request that fails ends the
+    // asking, so a source that keeps failing costs a request a fill. A refusal or a malformed answer
+    // would come back the same at every fill; logged so it shows.
+    /// The air at each GMT hour of `requests` the air quality source answered at `location`: the
+    /// answer's, or an empty air quality for an hour the answer leaves out; none for an hour of a
+    /// request that failed or wasn't made.
+    ///
+    /// - Throws: `CancellationError` when the fill was cancelled; no other error.
+    fileprivate static func airQuality(
+        at location: BarometerService::Coordinate,
+        asking requests: [DateInterval],
+        from service: AirQualityHistoryService
+    ) async throws -> [Int: AirQuality] {
+        var answered: [Int: AirQuality] = [:]
+        for interval in requests {
+            do {
+                let readings = try await service.hourlyAirQuality(at: location, in: interval).execute()
+                // The service gives each hour once; keeping the first spares a trap if it ever didn't.
+                let byHour = Dictionary(readings.map { ($0.timestamp.gmtHour, $0.airQuality) }) { first, _ in first }
+                for hour in interval.hoursStartingWithin {
+                    answered[hour] = byHour[hour] ?? AirQuality()
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                logger.notice("The air quality wasn't read: \(String(describing: error), privacy: .public)")
+                return answered
+            }
+        }
+        return answered
+    }
+}
+
+/// The span a fill looks for missing hours in, when the weather readings with conditions it already
+/// holds there were taken, and what else it knows of the air quality the history lacks.
 private struct FillWindow {
     /// The span to fill.
     let interval: DateInterval
     /// When each weather reading with conditions the history holds in ``interval`` was taken.
     let held: [Date]
+    /// The weather readings with conditions the fill read, in ``interval`` or before it.
+    let weather: [PressureReading]
+    /// The hours before the last two days that may hold the weather without the air, which the fill
+    /// hasn't read; `nil` when it knows of none.
+    let unread: DateInterval?
 
     // The last two days first, which the history holds weather readings for in all but the first
     // fill and after a long time away; only then the 90 days before, for the newest one there.
@@ -113,18 +195,26 @@ private struct FillWindow {
     // again. Rejected: asking again only for the hours the fill would have looked at anyway, which
     // would leave the 90 days before the update without conditions for good; and a mark kept apart
     // from the history saying the hours were asked for again, which the history itself already
-    // says.
+    // says. The air quality is no part of it: an hour with conditions is held whatever its air
+    // (AirQualityGaps).
     /// The window of a fill up to `now`, read from `historyStore`.
     init(until now: Date, in historyStore: PressureHistoryStore) async throws {
         let recent = DateInterval(start: now.addingTimeInterval(-_WeatherFill.recentSpan), end: now)
         let recentReadings = try await historyStore.readings(in: recent).execute()
-        let recentWeather = recentReadings.weatherTimestamps
+        let recentWeather = recentReadings.weatherWithConditions
+        let earlier = DateInterval(start: now.addingTimeInterval(-_WeatherFill.firstSpan), end: recent.start)
         guard recentWeather.isEmpty else {
             interval = recent
-            held = recentWeather
+            held = recentWeather.map(\.timestamp)
+            weather = recentWeather
+            // The weather of the last two days without any air quality: the app has only begun
+            // asking for it, or the air quality source has failed for two days, so the 90 days
+            // before may lack it too. They are read only once the source has answered for them,
+            // so a source that keeps failing costs no read of them.
+            unread = recentWeather.contains { $0.airQuality != nil } ? nil : earlier
             return
         }
-        let earlier = DateInterval(start: now.addingTimeInterval(-_WeatherFill.firstSpan), end: recent.start)
+        unread = nil
         // Weather readings in the last two days but none with conditions: the refill of the hours
         // kept before the app asked for them hasn't succeeded yet. It asks for the whole first span
         // without reading the 90 days, which would decrypt every barometer reading in them on every
@@ -133,19 +223,27 @@ private struct FillWindow {
         guard !recentReadings.holdsWeather else {
             interval = DateInterval(start: earlier.start, end: now)
             held = []
+            weather = []
             return
         }
-        let newest = try await historyStore.readings(in: earlier).execute().weatherTimestamps.max()
+        weather = try await historyStore.readings(in: earlier).execute().weatherWithConditions
+        let newest = weather.map(\.timestamp).max()
         interval = DateInterval(start: newest ?? earlier.start, end: now)
         held = newest.map { [$0] } ?? []
+    }
+
+    /// The weather readings with conditions in ``unread``, read from `historyStore` once `answered`
+    /// holds the air of any of its hours; none otherwise.
+    func unreadWeather(answeredBy answered: [Int: AirQuality], in historyStore: PressureHistoryStore) async throws -> [PressureReading] {
+        guard let unread, unread.hoursStartingWithin.contains(where: { answered[$0] != nil }) else { return [] }
+        return try await historyStore.readings(in: unread).execute().weatherWithConditions
     }
 }
 
 extension [PressureReading] {
-    /// When each of these readings from the weather source that carries the hour's conditions was
-    /// taken.
-    fileprivate var weatherTimestamps: [Date] {
-        filter { $0.source == .weather && $0.conditions != nil }.map(\.timestamp)
+    /// These readings that are from the weather source and carry the hour's conditions.
+    fileprivate var weatherWithConditions: [PressureReading] {
+        filter { $0.source == .weather && $0.conditions != nil }
     }
 
     /// Whether any of these readings is from the weather source, with its conditions or without.

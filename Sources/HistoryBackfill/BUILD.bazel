@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Fills the pressure history with the weather source's hourly readings at the last known coarse location: on foreground, every fifteen minutes while the app is open, in background refresh, and ninety days back on the first run and once more for hours kept with only their pressure; and compacts the history after the first fill in the foreground and after each background one; each background refresh awaits the work the app gives it, the migraine risk, before it tells the system it is done.
+# Fills the pressure history with the weather source's hourly readings at the last known coarse location, each with the air quality source's air at the hour: on foreground, every fifteen minutes while the app is open, in background refresh, and ninety days back on the first run and once more for hours kept with only their pressure, asking the air quality source alone for hours kept without their air; and compacts the history after the first fill in the foreground and after each background one; each background refresh awaits the work the app gives it, the migraine risk, before it tells the system it is done.
 swift_library(
     name = "HistoryBackfill",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -15,6 +15,7 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/LocationService",
         "//Sources/WeatherHistory",
+        "//Sources/AirQualityHistory",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -33,6 +34,7 @@ docc_archive(
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/LocationService:LocationServiceDocumentation",
         "//Sources/WeatherHistory:WeatherHistoryDocumentation",
+        "//Sources/AirQualityHistory:AirQualityHistoryDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

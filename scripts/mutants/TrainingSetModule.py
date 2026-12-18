@@ -28,6 +28,8 @@ C = "ConditionVariable.swift"
 CF = "ConditionFeatures.swift"
 P = "PrecipitationFeatures.swift"
 W = "WeatherConditionsFeatures.swift"
+AV = "AirQualityVariable.swift"
+AF = "AirQualityFeatures.swift"
 
 EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
 # The conditions' features of an hour, whole, so a mutant can swap two conditions of one unit,
@@ -164,4 +166,27 @@ MUTANTS = [
     Mutant("totalmissingasdry", P, "total.flatMap { total in self[hour - back].map { total + $0 } }", "total.map { total in total + (self[hour - back] ?? 0) }"),
     # After totalmissingasdry, whose new text holds the same subscript.
     Mutant("totalskipsthehour", P, "self[hour - back]", "self[hour - back - 1]", nth=1),
+    Mutant("airqualitytolerancegone", T, "AirQualityLevels(readings: entries.compactMap(\\.airQualityReading), tolerance: Self.weatherTolerance)", "AirQualityLevels(readings: entries.compactMap(\\.airQualityReading), tolerance: 0)"),
+    Mutant("airqualitybarometercounted", AV, "reading.source == .weather", "true"),
+    Mutant(
+        "airqualitydatesfloor", AV,
+        "Sample.dates.contains(reading.timestamp.timeIntervalSince1970)",
+        "(Sample.dates.lowerBound - 1 ... Sample.dates.upperBound).contains(reading.timestamp.timeIntervalSince1970)",
+    ),
+    Mutant("implausibleairaccepted", AV, "value.flatMap { plausible.contains($0) ? $0 : nil }", "value"),
+    Mutant("pollutantceiling", AV, "0 ... 5_000", "0 ... 5_001"),
+    Mutant("pollutantfloor", AV, "0 ... 5_000", "-1 ... 5_000"),
+    Mutant("indexceiling", AV, "0 ... 1_000", "0 ... 1_001"),
+    Mutant("indexfloor", AV, "0 ... 1_000", "-1 ... 1_000"),
+    Mutant("pollenceiling", AV, "0 ... 100_000", "0 ... 100_001"),
+    Mutant("pollenfloor", AV, "0 ... 100_000", "-1 ... 100_000"),
+    Mutant("ozoneasnitrogendioxide", AV, "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]", "[pm25, pm10, nitrogenDioxide, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]"),
+    Mutant("indexaspm25", AV, "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]", "[pm25, pm10, ozone, nitrogenDioxide, pm25, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]"),
+    Mutant("ragweedasolive", AV, "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]", "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, olivePollen]"),
+    Mutant("valueofnextvariable", AV, "airQuality.values[rawValue]", "airQuality.values[(rawValue + 1) % 11]"),
+    Mutant("airlevelanhourlate", AF, "levels[hour]", "levels[hour - 1]"),
+    Mutant("airchangetwentythreehours", AF, "levels[hour - 24]", "levels[hour - 23]"),
+    Mutant("airchangereversed", AF, "level - $0", "$0 - level"),
+    Mutant("pm10frompm25", AF, "levels[.pm10]", "levels[.pm25]"),
+    Mutant("grassfrombirch", AF, "levels[.grassPollen]", "levels[.birchPollen]"),
 ]

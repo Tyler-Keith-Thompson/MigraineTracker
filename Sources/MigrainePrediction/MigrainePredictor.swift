@@ -19,11 +19,13 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// How many migraines the person logs before the model is fitted.
     public static let migrainesNeeded = 5
 
-    // Thirty: the conditions add thirty-three features to the pressure's twelve, and fitted to a
-    // few migraines, which any weather's hours before them can tell apart from the rest, a model of
-    // forty-five called many hours of weather unrelated to migraines high. Thirty migraines give
-    // about 720 hours before one, eight for each of the ninety weights a row with the conditions
-    // has, and the chance pattern of a few migraines no longer stands out. Rejected: the conditions
+    // Thirty: the conditions and the air add fifty-five features to the pressure's twelve, and
+    // fitted to a few migraines, which any weather's hours before them can tell apart from the rest,
+    // a model of forty-five (the conditions alone) called many hours of weather unrelated to
+    // migraines high. Thirty migraines give about 720 hours before one, five for each of the 134
+    // weights a row with the conditions and the air has, and the chance pattern of a few migraines
+    // no longer stands out; the air's values that are always missing (the pollen outside Europe)
+    // never vary and are held at zero, so they weigh nothing. Rejected: the conditions
     // from the first fit (with the penalty alone, which didn't keep them from fitting the noise); a
     // stronger penalty, which would shrink the pressure's weights too; and a count of hours before
     // migraines rather than of migraines, as the hours of one migraine are alike and count as one.

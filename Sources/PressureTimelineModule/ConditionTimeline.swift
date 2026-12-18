@@ -3,10 +3,10 @@ import Foundation
 import PressureHistory
 import PressureUnits
 
-/// One weather condition over time, as a line chart draws it: the mean value in each stretch of
+/// One weather condition, or the air quality index, over time, as a line chart draws it: the mean value in each stretch of
 /// time that held one, oldest first, broken where a stretch between two held none.
 ///
-/// Only the weather source's readings that carry the condition count; an hour the history summed
+/// Only the weather source's readings that carry the condition, or the air quality, count; an hour the history summed
 /// up holds the barometer's pressure alone. The buckets are a ``PressureTimeline``'s: aligned to
 /// the reference date, as wide as the shortest of its widths that keeps the line to at most
 /// ``PressureTimeline/maximumPointCount`` points and never under an hour, the weather's spacing. So
@@ -14,8 +14,9 @@ import PressureUnits
 /// Each bucket that holds a value becomes a ``Point`` at the bucket's start, at the mean of its
 /// values in the condition's unit, and a bucket with none between two that have one ends a segment.
 ///
-/// A temperature outside -100 °C through 100 °C, or a humidity outside 0 through 100 percent, is
-/// damaged and doesn't count, nor does a value that isn't a number.
+/// A temperature outside -100 °C through 100 °C, a humidity outside 0 through 100 percent, or an
+/// air quality index outside 0 through 1,000 is damaged and doesn't count, nor does a value that
+/// isn't a number.
 ///
 /// ```swift
 /// let timeline = ConditionTimeline(entries: week, condition: .temperature(.fahrenheit))
@@ -80,6 +81,8 @@ extension ConditionTimeline {
         case temperature(TemperatureUnit)
         /// The relative humidity two meters above the ground, in percent.
         case relativeHumidity
+        /// The US Air Quality Index, from 0 up, of the air quality the weather readings carry.
+        case usAirQualityIndex
     }
 
     /// One point of a condition's timeline: the mean value over one bucket of time.
@@ -104,22 +107,25 @@ private struct ConditionSample {
 }
 
 extension PressureHistoryEntry {
-    // Only readings carry conditions: the history sums up only the barometer's hours.
+    // Only readings carry conditions and air quality: the history sums up only the barometer's
+    // hours.
     /// The entry's value of `condition`, in its unit, or `nil` when the entry isn't a weather
     /// reading, carries no value of it, or carries a damaged one.
     fileprivate func sample(of condition: ConditionTimeline.Condition) -> ConditionSample? {
-        guard case .reading(let reading) = self, reading.source == .weather, let conditions = reading.conditions else {
+        guard case .reading(let reading) = self, reading.source == .weather else {
             return nil
         }
         let value: Double? = switch condition {
         case .temperature(let unit):
-            conditions.temperature.flatMap { temperature in
+            reading.conditions?.temperature.flatMap { temperature in
                 ConditionTimeline.countedTemperatures.contains(temperature.converted(to: .celsius).value)
                     ? temperature.converted(to: unit.dimension).value
                     : nil
             }
         case .relativeHumidity:
-            conditions.relativeHumidity.flatMap { ConditionTimeline.countedHumidities.contains($0) ? $0 : nil }
+            reading.conditions?.relativeHumidity.flatMap { ConditionTimeline.countedHumidities.contains($0) ? $0 : nil }
+        case .usAirQualityIndex:
+            reading.airQuality?.usAirQualityIndex.flatMap { ConditionTimeline.countedAirQualityIndices.contains($0) ? $0 : nil }
         }
         return value.map { ConditionSample(time: timestamp, value: $0) }
     }
@@ -133,4 +139,7 @@ extension ConditionTimeline {
     static let countedTemperatures: ClosedRange<Double> = -100 ... 100
     /// The relative humidities, in percent, a reading may have and count.
     static let countedHumidities: ClosedRange<Double> = 0 ... 100
+    // The EPA's scale ends at 500, but a model can pass it in the worst smoke.
+    /// The US Air Quality Indices a reading may have and count.
+    static let countedAirQualityIndices: ClosedRange<Double> = 0 ... 1_000
 }

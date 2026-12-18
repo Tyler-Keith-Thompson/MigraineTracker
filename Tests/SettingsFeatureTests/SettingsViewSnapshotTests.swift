@@ -28,7 +28,7 @@ struct SettingsViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -67,7 +67,7 @@ struct SettingsViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.celsius)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

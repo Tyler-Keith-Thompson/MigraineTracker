@@ -168,4 +168,8 @@ MUTANTS = [
     Mutant("backdatenearafteronly", B, "abs(migraine.timeIntervalSince(start)) <= Self.nearness", "migraine.timeIntervalSince(start) <= Self.nearness"),
     Mutant("backdatefarthest", B, "firstDistance < secondDistance", "firstDistance > secondDistance"),
     Mutant("backdatetielater", B, "first < second", "first > second"),
+    Mutant("airqualityindexaspm25", C, "reading.airQuality?.usAirQualityIndex", "reading.airQuality?.pm25"),
+    Mutant("implausibleindexcounted", C, "ConditionTimeline.countedAirQualityIndices.contains($0) ? $0 : nil", "$0"),
+    Mutant("indexceiling", C, "0 ... 1_000", "0 ... 1_001"),
+    Mutant("indexfloor", C, "0 ... 1_000", "-1 ... 1_000"),
 ]

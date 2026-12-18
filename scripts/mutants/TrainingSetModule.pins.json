@@ -621,5 +621,141 @@
       "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
       "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
     ]
+  },
+  "airqualitytolerancegone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()"
+    ]
+  },
+  "airqualitybarometercounted": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aBarometerReadingsAirQualityDoesNotCount()"
+    ]
+  },
+  "airqualitydatesfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/airQualityASecondBeforeTheRepresentableDatesLeavesTheChangeMissing()"
+    ]
+  },
+  "implausibleairaccepted": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "pollutantceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "pollutantfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "indexceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "indexfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "pollenceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "pollenfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "ozoneasnitrogendioxide": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()",
+      "TrainingSetAirQualityTests/ofReadingsTakenAtOneMomentAnyWithTheValueGivesItAndTheLowestCounts()",
+      "TrainingSetAirQualityTests/pollenTheSourceDoesNotModelIsMissingBesideThePollutants()"
+    ]
+  },
+  "indexaspm25": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/anAirQualityValueCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()",
+      "TrainingSetAirQualityTests/pollenTheSourceDoesNotModelIsMissingBesideThePollutants()"
+    ]
+  },
+  "ragweedasolive": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()"
+    ]
+  },
+  "valueofnextvariable": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/airQualityCountsWithoutItsReadingsPressure()",
+      "TrainingSetAirQualityTests/anAirQualityValueCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()",
+      "TrainingSetAirQualityTests/ofReadingsTakenAtOneMomentAnyWithTheValueGivesItAndTheLowestCounts()",
+      "TrainingSetAirQualityTests/pollenTheSourceDoesNotModelIsMissingBesideThePollutants()"
+    ]
+  },
+  "airlevelanhourlate": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/airQualityCountsWithoutItsReadingsPressure()",
+      "TrainingSetAirQualityTests/anAirQualityValueCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()",
+      "TrainingSetAirQualityTests/ofReadingsTakenAtOneMomentAnyWithTheValueGivesItAndTheLowestCounts()",
+      "TrainingSetAirQualityTests/pollenTheSourceDoesNotModelIsMissingBesideThePollutants()"
+    ]
+  },
+  "airchangetwentythreehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/airQualityCountsWithoutItsReadingsPressure()",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()"
+    ]
+  },
+  "airchangereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/airQualityCountsWithoutItsReadingsPressure()",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()"
+    ]
+  },
+  "pm10frompm25": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/aHistoryWithAirQualityGivesTheHandWorkedLevelsAndChanges()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()",
+      "TrainingSetAirQualityTests/pollenTheSourceDoesNotModelIsMissingBesideThePollutants()"
+    ]
+  },
+  "grassfrombirch": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()"
+    ]
   }
 }

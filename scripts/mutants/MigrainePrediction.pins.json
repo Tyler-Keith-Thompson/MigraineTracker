@@ -526,5 +526,21 @@
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "RiskAssessmentsTests/whenTheLogCannotBeReadEveryKindIsUnavailableAndNoneIsAssessed()"
     ]
+  },
+  "airqualityleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+    ]
+  },
+  "airqualitylevelandchangeswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+    ]
+  },
+  "pm10ozoneswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+    ]
   }
 }

@@ -579,7 +579,6 @@
       "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
       "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
       "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
-      "ConditionTimelineTests/hourlyHumiditiesMakeOnePointAnHourInPercent()",
       "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
       "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
     ]
@@ -604,8 +603,7 @@
   },
   "conditionwidthignored": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
-      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
-      "PressureMomentsConditionsTests/aConditionsValueIsTheMeanOfItsPointsInTheMoment()"
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()"
     ]
   },
   "conditionwidthfromempty": {
@@ -757,6 +755,25 @@
   "backdatetielater": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "BackdatedStartTests/ofTwoMigrainesAsNearTheEarlierIsNamed()"
+    ]
+  },
+  "airqualityindexaspm25": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/anAirQualityIndexOutsideZeroToAThousandIsDamaged(index:counts:)",
+      "ConditionTimelineTests/hourlyAirQualityIndicesMakeOnePointAnHourBrokenWhereAnHourHasNone()"
+    ]
+  },
+  "indexceiling": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/anAirQualityIndexOutsideZeroToAThousandIsDamaged(index:counts:)"
+    ]
+  },
+  "indexfloor": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/anAirQualityIndexOutsideZeroToAThousandIsDamaged(index:counts:)"
     ]
   }
 }

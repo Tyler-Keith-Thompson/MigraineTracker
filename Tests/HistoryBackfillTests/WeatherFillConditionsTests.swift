@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import DependencyInjection
 import Foundation
@@ -38,6 +39,11 @@ struct WeatherFillConditionsTests {
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             // The first hour start after 2026-09-17T15:20Z, to the end of 15:00 today.
@@ -77,6 +83,11 @@ struct WeatherFillConditionsTests {
                 DeferredTask<[PressureReading]> { throw WeatherHistoryError.transportFailed }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             // The first hour start after 2026-09-17T15:20Z, to the end of 15:00 today.
@@ -105,7 +116,8 @@ struct WeatherFillConditionsTests {
                     pressure: Measurement(value: 1_013, unit: .hectopascals),
                     timestamp: newest,
                     source: .weather,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 ),
                 PressureReading(
                     pressure: Measurement(value: 840, unit: .hectopascals),
@@ -125,6 +137,11 @@ struct WeatherFillConditionsTests {
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = DateInterval(start: newest.addingTimeInterval(3_600), end: Date(timeIntervalSince1970: 1_797_436_800))
@@ -136,8 +153,8 @@ struct WeatherFillConditionsTests {
         }
     }
 
-    // 13:00 and 14:00 are kept with only their pressure, and the source now gives them with their
-    // conditions. The fill keeps the new readings; compaction then keeps them alone; and the next
+    // 13:00 and 14:00 are kept with only their pressure, and the sources now give them with their
+    // conditions and air quality. The fill keeps the new readings; compaction then keeps them alone; and the next
     // fill counts the hours as held, looking only at the last two days.
     @Test func anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime() async throws {
         try await withTestContainer {
@@ -147,6 +164,7 @@ struct WeatherFillConditionsTests {
             let pressureOnly = [thirteen, thirteen.addingTimeInterval(3_600)].map {
                 PressureReading(pressure: Measurement(value: 1_009, unit: .hectopascals), timestamp: $0, source: .weather, location: location)
             }
+            let air = AirQuality(pm25: 15.1, usAirQualityIndex: 64)
             let answer = [
                 PressureReading(
                     pressure: Measurement(value: 1_009.5, unit: .hectopascals),
@@ -184,10 +202,25 @@ struct WeatherFillConditionsTests {
                 DeferredTask { answer }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [thirteen, thirteen.addingTimeInterval(3_600)].map { AirQualityReading(timestamp: $0, airQuality: air) } }
+                    .eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expectedResult = WeatherFillResult.filled(hours: 2)
-            let expected = answer
+            let expected = answer.map {
+                PressureReading(
+                    pressure: $0.pressure,
+                    timestamp: $0.timestamp,
+                    source: $0.source,
+                    location: $0.location,
+                    conditions: $0.conditions,
+                    airQuality: air
+                )
+            }
             let expectedNextResult = WeatherFillResult.filled(hours: 0)
             // From the first hour start after 2026-12-14T15:20Z to the end of 15:00 today.
             let expectedNext = DateInterval(start: Date(timeIntervalSince1970: 1_797_264_000), end: Date(timeIntervalSince1970: 1_797_436_800))

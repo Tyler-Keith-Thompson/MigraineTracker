@@ -23,9 +23,9 @@ import SeedTrees
 /// The migraines start early in the week, midweek, and within three hours of the drop's start, each
 /// at a whole minute of the week the seed picks.
 ///
-/// Each weather reading carries ``/BarometerService/WeatherConditions`` with no values: the week
-/// draws only the pressure, and with conditions the weather fill counts its hours as held rather
-/// than asking the source for them again.
+/// Each weather reading carries ``/BarometerService/WeatherConditions`` and
+/// ``/BarometerService/AirQuality`` with no values: the week draws only the pressure, and with both
+/// the weather fill counts its hours as held rather than asking the sources for them again.
 ///
 /// The same `end` and seed give the same week. The readings keep the history's bounds: one a whole
 /// hour from the weather source, one a whole minute from the barometer, none after `end`.
@@ -66,7 +66,8 @@ public struct SampleWeek: Hashable, Sendable {
                 pressure: .hectopascals(Self.level(atHour: Double(hour)) + seeds["weather", hour].uniform(in: Self.weatherNoise)),
                 timestamp: start.addingTimeInterval(Double(hour) * Self.secondsPerHour),
                 source: .weather,
-                conditions: WeatherConditions()
+                conditions: WeatherConditions(),
+                airQuality: AirQuality()
             )
         }
         let lastMinute = Self.wholeMinute(of: end)

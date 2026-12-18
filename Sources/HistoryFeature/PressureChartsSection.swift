@@ -5,11 +5,11 @@ import PressureTimelineModule
 import SwiftUI
 
 /// The history screen's charts: each source's pressure over time, the weather's then the
-/// barometer's, then the weather's temperature and its humidity over time, with the entries of
-/// the period the filter shows marked, behind a button that hides the marks or shows them again,
-/// and the key to the marks under the lines once they mark a kind other than a migraine; then,
-/// under a heading of their own, each source's histogram in the same order; or a sentence when the
-/// history can't be read.
+/// barometer's, then the weather's temperature, its humidity and the US Air Quality Index over
+/// time, with the entries of the period the filter shows marked, behind a button that hides the
+/// marks or shows them again, and the key to the marks under the lines once they mark a kind other
+/// than a migraine; then, under a heading of their own, each source's histogram in the same order;
+/// or a sentence when the history can't be read.
 ///
 /// A source with no readings in the period says so in place of its line and has no histogram, and
 /// a condition with no value says so in place of its line; the heading shows only while a histogram
@@ -90,7 +90,7 @@ struct PressureChartsSection<Adding: View>: View {
                 MomentReadout(
                     moment: moment,
                     sources: [.weather, .barometer],
-                    conditions: [charts.temperatureTimeline.condition, charts.humidityTimeline.condition],
+                    conditions: charts.conditionTimelines.map(\.condition),
                     pulse: selection.pulse,
                     formatter: formatter,
                     addMigraine: moment.flatMap { moment in addMigraine.map { add in { add(moment) } } }
@@ -112,8 +112,8 @@ struct PressureChartsSection<Adding: View>: View {
                 addMigraine: addMigraine
             )
             // Under the pressure's lines, which are what the screen is for; the same width of time
-            // and the same marks, so a migraine's mark reads across all four.
-            ForEach([charts.temperatureTimeline, charts.humidityTimeline], id: \.condition) { timeline in
+            // and the same marks, so a migraine's mark reads across all five.
+            ForEach(charts.conditionTimelines, id: \.condition) { timeline in
                 ConditionTimelinePanel(
                     timeline: timeline,
                     period: charts.period,
@@ -125,7 +125,7 @@ struct PressureChartsSection<Adding: View>: View {
                     addMigraine: addMigraine
                 )
             }
-            // Under all four lines, which share it, and over the histograms, which mark nothing.
+            // Under all five lines, which share it, and over the histograms, which mark nothing.
             PainMarkLegend(marks: marks)
             // Each line says when its source has nothing for the period, and an empty histogram
             // draws nothing, so with both empty the heading would stand over nothing.

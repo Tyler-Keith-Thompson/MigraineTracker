@@ -174,4 +174,14 @@ MUTANTS = [
     Mutant("unloggedkindunavailable", RA, "assessments[kind] ?? .insufficientData(.migraines(remaining: MigrainePredictor.migrainesNeeded))", "assessments[kind] ?? .unavailable"),
     Mutant("unloggedkindwantsone", RA, "MigrainePredictor.migrainesNeeded", "1"),
     Mutant("unreadablelognodata", RA, "RiskAssessment.unavailable", "RiskAssessment.insufficientData(.migraines(remaining: 5))"),
+    Mutant("airqualityleftout", V, "features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }", "Self.missing(22)"),
+    Mutant("airqualitylevelandchangeswapped", V, "[level, twentyFourHourChange]", "[twentyFourHourChange, level]"),
+    Mutant("airqualityfewer", V, "11 * airQualityValueCount", "10 * airQualityValueCount"),
+    Mutant("airqualitywidthnotcounted", "FeatureSet.swift", "FeatureVector.pressureCount + FeatureVector.conditionsCount + FeatureVector.airQualityCount", "FeatureVector.pressureCount + FeatureVector.conditionsCount"),
+    Mutant(
+        "pm10ozoneswapped",
+        V,
+        "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
+        "[pm25, ozone, pm10, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
+    ),
 ]

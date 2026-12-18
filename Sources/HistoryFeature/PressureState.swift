@@ -37,11 +37,18 @@ struct PressureCharts: Equatable {
     let temperatureTimeline: ConditionTimeline
     /// The weather source's relative humidity over time.
     let humidityTimeline: ConditionTimeline
+    /// The air quality source's US Air Quality Index over time.
+    let airQualityTimeline: ConditionTimeline
 
     /// Whether any line has a point to draw.
     var hasLines: Bool {
         !(weatherTimeline.segments.isEmpty && barometerTimeline.segments.isEmpty
-            && temperatureTimeline.segments.isEmpty && humidityTimeline.segments.isEmpty)
+            && conditionTimelines.allSatisfy(\.segments.isEmpty))
+    }
+
+    /// The lines of the weather's conditions and the air, in the order the screen draws them.
+    var conditionTimelines: [ConditionTimeline] {
+        [temperatureTimeline, humidityTimeline, airQualityTimeline]
     }
 
     // The migraines are passed in rather than kept, since the list can lose one to a deletion while
@@ -51,11 +58,11 @@ struct PressureCharts: Equatable {
     /// - Parameter migraines: When each migraine the person logged started, or nil while they
     ///   aren't known.
     /// - Returns: The moments of the weather's line and the barometer's, in that order, with the
-    ///   temperature's and the humidity's, in that order.
+    ///   temperature's, the humidity's and the air quality index's, in that order.
     func moments(migraines: [Date]?) -> PressureMoments {
         PressureMoments(
             timelines: [weatherTimeline, barometerTimeline],
-            conditions: [temperatureTimeline, humidityTimeline],
+            conditions: conditionTimelines,
             migraines: migraines?.filter(interval.contains) ?? []
         )
     }
@@ -81,7 +88,8 @@ struct PressureCharts: Equatable {
             weatherTimeline: PressureTimeline(entries: entries, source: .weather, unit: unit),
             barometerTimeline: PressureTimeline(entries: entries, source: .barometer, unit: unit),
             temperatureTimeline: ConditionTimeline(entries: entries, condition: .temperature(temperatureUnit)),
-            humidityTimeline: ConditionTimeline(entries: entries, condition: .relativeHumidity)
+            humidityTimeline: ConditionTimeline(entries: entries, condition: .relativeHumidity),
+            airQualityTimeline: ConditionTimeline(entries: entries, condition: .usAirQualityIndex)
         )
     }
 }

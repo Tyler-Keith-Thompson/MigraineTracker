@@ -78,7 +78,7 @@ struct HistoryViewScrubTests {
                     "Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM",
                     "Weather, sea level", "1010 hPa", "Change over 3 hours: -3.0 hPa",
                     "Your phone's barometer", "No reading", "Change over 3 hours: —",
-                    "Temperature", "No reading", "Humidity", "No reading",
+                    "Temperature", "No reading", "Humidity", "No reading", "Air quality", "No reading",
                     "No migraine started",
                     "Add a migraine here",
                     "Clear the time"
@@ -164,7 +164,7 @@ struct HistoryViewScrubTests {
                     "Dec 15, 2026, 3:00\u{2009}–\u{2009}4:00\u{202F}PM",
                     "Weather, sea level", "No reading", "Change over 3 hours: —",
                     "Your phone's barometer", "1001 hPa", "Change over 3 hours: —",
-                    "Temperature", "No reading", "Humidity", "No reading",
+                    "Temperature", "No reading", "Humidity", "No reading", "Air quality", "No reading",
                     "Migraine started at 3:30\u{202F}PM",
                     "Add a migraine here",
                     "Clear the time"
@@ -249,7 +249,7 @@ struct HistoryViewScrubTests {
                 let expectedStart = twoPM
                 let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
                     + "change over 3 hours -3.0 hectopascals. Phone barometer pressure, no reading. "
-                    + "Temperature, no reading. Relative humidity, no reading. No migraine started."
+                    + "Temperature, no reading. Relative humidity, no reading. US Air Quality Index, no reading. No migraine started."
                 var actualStarts: [Date?]?
                 var actualValues: [String]?
 
@@ -335,7 +335,7 @@ struct HistoryViewScrubTests {
                     "Touch and slide along a chart to see any time",
                     "Weather, sea level", "—", "Change over 3 hours: —",
                     "Your phone's barometer", "—", "Change over 3 hours: —",
-                    "Temperature", "—", "Humidity", "—",
+                    "Temperature", "—", "Humidity", "—", "Air quality", "—",
                     "Migraines: —",
                     "Add a migraine here",
                     "Clear the time"
@@ -747,7 +747,7 @@ struct HistoryViewScrubTests {
                 let nineAM = twoPM.addingTimeInterval(-5 * 3_600)
                 let expectedFirst = "December 15, 2026, 9:00\u{2009}–\u{2009}10:00\u{202F}AM. Weather sea-level pressure 1015 hectopascals, "
                     + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. "
-                    + "Temperature, no reading. Relative humidity, no reading. No migraine started."
+                    + "Temperature, no reading. Relative humidity, no reading. US Air Quality Index, no reading. No migraine started."
                 let expectedStarts = [nineAM, nineAM + 3_600, nineAM]
                 var actualStarts: [Date?] = []
                 var actualFirst: String?

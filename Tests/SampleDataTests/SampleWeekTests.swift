@@ -75,6 +75,17 @@ struct SampleWeekTests {
         #expect(Set(actual.barometer.map(\.conditions)) == expectedBarometer)
     }
 
+    @Test func everyWeatherReadingCarriesAirQualityWithNoValuesAndNoBarometerReadingAny() {
+        let end = Date(timeIntervalSince1970: 1_797_379_200)
+        let expectedWeather: Set<AirQuality?> = [AirQuality()]
+        let expectedBarometer: Set<AirQuality?> = [nil]
+
+        let actual = SampleWeek(endingAt: end, seed: 7)
+
+        #expect(Set(actual.weather.map(\.airQuality)) == expectedWeather)
+        #expect(Set(actual.barometer.map(\.airQuality)) == expectedBarometer)
+    }
+
     @Test func theWeatherDropsAtLeastEightHectopascalsOverTheTwelveHoursOfTheDrop() throws {
         let end = Date(timeIntervalSince1970: 1_797_379_200)
         let minimumDrop = 8.0

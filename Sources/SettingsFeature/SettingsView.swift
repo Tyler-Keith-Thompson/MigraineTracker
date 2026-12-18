@@ -7,8 +7,9 @@ import SwiftUI
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
-/// for each kind, and two large buttons, one that shows the onboarding again and one that lists the
-/// studies it cites.
+/// for each kind, two large buttons, one that shows the onboarding again and one that lists the
+/// studies it cites, and last the credit for the weather and air quality data, with a link to each
+/// source and to their licence.
 ///
 /// The row for each of the person's units is marked with a checkmark, a fill and VoiceOver's
 /// "selected". Tapping the other row picks it, and the pick is kept for later launches. Until the
@@ -132,6 +133,9 @@ public struct SettingsView: View {
                         state = .sources
                     }
                 }
+
+                // Last, as a credit is: the weather's and the air's licence asks that it be shown.
+                DataSourcesSection()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(margin)

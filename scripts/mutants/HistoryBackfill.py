@@ -5,7 +5,23 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): none.
+# Known equivalent mutants (they survive by design): airqualitycancellationswallowed. A
+# cancellation the air quality's fetch swallows is still found by the check before the fill stores,
+# so the fill throws CancellationError and keeps nothing either way; the catch is there so a
+# cancellation isn't logged as a failure.
+#
+# Not planted: the air quality fetch's `return answered` after a failure turned into `continue`.
+# Its requests never span more than the 90 days, which one request covers (AirQualityGaps), so
+# there is never a second request to skip, and no test can tell them apart.
+#
+# Not planted: asking the two sources one after the other. Every spelling of it (`let` with
+# `try await` for an `async let`) leaves an `await` the compiler warns has nothing to wait for, and
+# warnings are errors, so it can't be built into the schemata; the test that each source waits for
+# the other to be asked pins it.
+#
+# Not planted: AirQualityGaps.addingAirQuality's `added[hour] == nil`. Without it a second weather
+# reading with conditions in the hour replaces the first as the one copied, and the hour still gets
+# one reading carrying its air.
 #
 # Not planted: fillWhileActive's `while !Task.isCancelled` and its `catch where Task.isCancelled`
 # return. Each is a shortcut: without it a cancelled loop still ends, at the clock's sleep, which
@@ -37,6 +53,7 @@
 TESTS = ["HistoryBackfillTests"]
 
 F = "WeatherFill.swift"
+G = "AirQualityGaps.swift"
 W = "WeatherFillSchedule.swift"
 B = "_BackgroundTaskScheduler.swift"
 R = "StoredWeatherReadings.swift"
@@ -56,7 +73,7 @@ MUTANTS = [
     # The mutant before this one writes a second append, before the one in a task of its own.
     Mutant("notappended", F, "try await historyStore.append(readings).execute()", "", mode="stmt", nth=1),
     Mutant("feednotsent", F, "storedReadings.send(readings)", "", mode="stmt"),
-    Mutant("countsfetched", F, "readings.count", "fetched.count"),
+    Mutant("countsweather", F, "readings.count", "weather.count"),
     Mutant("notshared", S, "if let current { return current }", "", mode="stmt"),
     Mutant("runnotended", F, "inFlight.end(run)", "", mode="stmt"),
     Mutant("newerrunended", S, "current?.id == run.id", "true"),
@@ -114,4 +131,22 @@ MUTANTS = [
     Mutant("compactsforever", W, "Date()", "Date.distantFuture", nth=2),
     Mutant("emptysent", R, "!readings.isEmpty", "true"),
     Mutant("notsent", R, "subject.send(readings)", "", mode="stmt"),
+    Mutant("airqualitynotattached", F, "$0.carrying(answered[$0.timestamp.gmtHour])", "$0"),
+    Mutant("airadditionsdropped", F, "(window.weather + unreadWeather).addingAirQuality(from: answered)", "[PressureReading]()"),
+    Mutant("unreadnotadded", F, "window.weather + unreadWeather", "window.weather"),
+    # `return answered` in order: the failure's, then the end's.
+    Mutant("airqualityfailurefailsfill", F, "return answered", "throw error", mode="stmt", nth=0),
+    Mutant("airqualitycancellationswallowed", F, "throw CancellationError()", "return answered", mode="stmt"),
+    Mutant("omittedhourleftwithout", F, "byHour[hour] ?? AirQuality()", "byHour[hour]"),
+    Mutant("unreadnever", F, "recentWeather.contains { $0.airQuality != nil } ? nil : earlier", "nil"),
+    Mutant("unreadalways", F, "recentWeather.contains { $0.airQuality != nil } ? nil : earlier", "earlier"),
+    Mutant("unreadreadunanswered", F, "unread.hoursStartingWithin.contains(where: { answered[$0] != nil })", "true"),
+    Mutant("weathergapsnotaskedforair", G, "weatherGaps.contains(start)", "false"),
+    # `lacking.contains(hour)` in order: the gaps', then the additions'.
+    Mutant("lackingnotaskedforair", G, "lacking.contains(hour)", "false", nth=0),
+    Mutant("unreadnotaskedforair", G, "unread?.holdsHour(starting: start) == true", "false"),
+    Mutant("airwindowtwodays", G, "now.addingTimeInterval(-_WeatherFill.firstSpan)", "now.addingTimeInterval(-_WeatherFill.recentSpan)"),
+    Mutant("airqualityheldignored", G, "Set(withConditions.filter { $0.airQuality != nil }.map(\\.timestamp.gmtHour))", "Set<Int>()"),
+    # The mutant before last keeps the gaps' `lacking.contains(hour)` once, ahead of the additions'.
+    Mutant("airqualityaddedtoheld", G, "lacking.contains(hour)", "true", nth=1),
 ]

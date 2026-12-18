@@ -21,27 +21,28 @@ import ViewInspector
 // process. Bazel runs one process per target, and the main actor rules out a per-test
 // QueueExecutor, so it stays.
 //
-// The weather's temperature and humidity lines under the pressure's. The pressure history and the
+// The weather's temperature and humidity lines, and the air quality index's, under the pressure's. The pressure history and the
 // log are the real ones, in memory. The wall clock is a mock at Tuesday, December 15, 2026,
 // 3:52 PM UTC (1_797_349_920); 2:00 PM is 1_797_343_200. Each line chart is found by its
 // accessibility identifier, and the marks it draws through its panel.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewConditionsTests {
-    // Each hour of the last day: 10 to 14 °C and 40 to 60 percent.
-    @Test func theTemperatureAndHumidityLinesDrawTheWeathersConditionsInThePersonsUnitMarkingEachMigraine() async throws {
+    // Each hour of the last day: 10 to 14 °C, 40 to 60 percent and an index of 30 to 60.
+    @Test func theConditionAndAirQualityLinesDrawTheWeathersConditionsInThePersonsUnitMarkingEachMigraine() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 24).map { hour in
-                    PressureReading(
+                let weather = (1 ... 24).map { (hour: Int) -> PressureReading in
+                    let celsius = 10 + Double(hour % 5)
+                    let humidity = 40 + Double(hour % 3) * 10
+                    let index = 30 + Double(hour % 4) * 10
+                    return PressureReading(
                         pressure: Measurement(value: 1_013, unit: .hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather,
-                        conditions: WeatherConditions(
-                            temperature: Measurement(value: 10 + Double(hour % 5), unit: .celsius),
-                            relativeHumidity: 40 + Double(hour % 3) * 10
-                        )
+                        conditions: WeatherConditions(temperature: Measurement(value: celsius, unit: .celsius), relativeHumidity: humidity),
+                        airQuality: AirQuality(pm25: 8, usAirQualityIndex: index)
                     )
                 }
                 let migraine = now - 3_600
@@ -67,10 +68,17 @@ struct HistoryViewConditionsTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let expectedTemperatureValue = "From 10 to 14 degrees Celsius. 1 migraine marked."
                 let expectedHumidityValue = "From 40 to 60 percent. 1 migraine marked."
-                let expectedLabels = ["Temperature over time, past week", "Relative humidity over time, past week"]
-                let expectedMarks = [[migraine], [migraine]]
-                let expectedCaptions = ["Temperature in °C. Dashed lines: migraines", "Relative humidity in %. Dashed lines: migraines"]
+                let expectedAirQualityValue = "From 30 to 60, moderate. 1 migraine marked."
+                let expectedLabels = [
+                    "Temperature over time, past week", "Relative humidity over time, past week", "US Air Quality Index over time, past week"
+                ]
+                let expectedMarks = [[migraine], [migraine], [migraine]]
+                let expectedCaptions = [
+                    "Temperature in °C. Dashed lines: migraines", "Relative humidity in %. Dashed lines: migraines",
+                    "US Air Quality Index, 0 to 500. Dashed lines: migraines"
+                ]
                 var actualHumidityValue: String?
+                var actualAirQualityValue: String?
                 var actualLabels: [String]?
                 var actualMarks: [[Date]]?
                 var actualCaptions: [Bool]?
@@ -90,7 +98,8 @@ struct HistoryViewConditionsTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualHumidityValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
-                        actualLabels = try ["temperatureTimeline", "humidityTimeline"].map {
+                        actualAirQualityValue = try view.find(viewWithAccessibilityIdentifier: "airQualityTimeline").accessibilityValue().string()
+                        actualLabels = try ["temperatureTimeline", "humidityTimeline", "airQualityTimeline"].map {
                             try view.find(viewWithAccessibilityIdentifier: $0).accessibilityLabel().string()
                         }
                         actualMarks = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
@@ -99,9 +108,10 @@ struct HistoryViewConditionsTests {
                 }
 
                 #expect(actualHumidityValue == expectedHumidityValue)
+                #expect(actualAirQualityValue == expectedAirQualityValue)
                 #expect(actualLabels == expectedLabels)
                 #expect(actualMarks == expectedMarks)
-                #expect(actualCaptions == [true, true])
+                #expect(actualCaptions == [true, true, true])
             }
         }
     }
@@ -163,8 +173,8 @@ struct HistoryViewConditionsTests {
         }
     }
 
-    // 2:00 PM holds 12 °C and 55 percent.
-    @Test func aSelectedMomentShowsTheWeathersTemperatureAndHumidityInTheReadoutAndOnEveryChart() async throws {
+    // 2:00 PM holds 12 °C, 55 percent and an index of 42, which the EPA calls good.
+    @Test func aSelectedMomentShowsTheWeathersTemperatureHumidityAndAirQualityInTheReadoutAndOnEveryChart() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -174,13 +184,15 @@ struct HistoryViewConditionsTests {
                         pressure: Measurement(value: 1_010, unit: .hectopascals),
                         timestamp: twoPM,
                         source: .weather,
-                        conditions: WeatherConditions(temperature: Measurement(value: 12, unit: .celsius), relativeHumidity: 55)
+                        conditions: WeatherConditions(temperature: Measurement(value: 12, unit: .celsius), relativeHumidity: 55),
+                        airQuality: AirQuality(usAirQualityIndex: 42)
                     ),
                     PressureReading(
                         pressure: Measurement(value: 1_011, unit: .hectopascals),
                         timestamp: twoPM + 3_600,
                         source: .weather,
-                        conditions: WeatherConditions(temperature: Measurement(value: 13, unit: .celsius), relativeHumidity: 50)
+                        conditions: WeatherConditions(temperature: Measurement(value: 13, unit: .celsius), relativeHumidity: 50),
+                        airQuality: AirQuality(usAirQualityIndex: 51)
                     )
                 ]
                 let unitPreference = MockPressureUnitPreference()
@@ -205,11 +217,11 @@ struct HistoryViewConditionsTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 86_400 * 2)).execute()
-                let expectedRows = ["Temperature", "12°C", "Humidity", "55%"]
-                let expectedStarts: [Date?] = [twoPM, twoPM]
+                let expectedRows = ["Temperature", "12°C", "Humidity", "55%", "Air quality", "42, Good"]
+                let expectedStarts: [Date?] = [twoPM, twoPM, twoPM]
                 let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
                     + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. "
-                    + "Temperature 12 degrees Celsius. Relative humidity 55 percent. No migraine started."
+                    + "Temperature 12 degrees Celsius. Relative humidity 55 percent. US Air Quality Index 42, good. No migraine started."
                 var actualRows: [String]?
                 var actualStarts: [Date?]?
                 var actualValue: String?
@@ -236,7 +248,7 @@ struct HistoryViewConditionsTests {
                     }
                     try await sut.inspection.inspect { view in
                         let texts = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualRows = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 4, texts.count)]) }
+                        actualRows = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 6, texts.count)]) }
                         actualStarts = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
                     }
@@ -275,8 +287,10 @@ struct HistoryViewConditionsTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let expectedSentences = ["No temperature data for this period yet.", "No humidity data for this period yet."]
-                let expectedTitles = ["Temperature, over time", "Humidity, over time"]
+                let expectedSentences = [
+                    "No temperature data for this period yet.", "No humidity data for this period yet.", "No air quality data for this period yet."
+                ]
+                let expectedTitles = ["Temperature, over time", "Humidity, over time", "Air quality, over time"]
                 var actualSentences: [Bool]?
                 var actualTitles: [Bool]?
                 var actualCharts: [Bool]?
@@ -294,15 +308,15 @@ struct HistoryViewConditionsTests {
                     try await sut.inspection.inspect { view in
                         actualSentences = expectedSentences.map { (try? view.find(text: $0)) != nil }
                         actualTitles = expectedTitles.map { (try? view.find(text: $0)) != nil }
-                        actualCharts = ["temperatureTimeline", "humidityTimeline"].map { identifier in
+                        actualCharts = ["temperatureTimeline", "humidityTimeline", "airQualityTimeline"].map { identifier in
                             (try? view.find(viewWithAccessibilityIdentifier: identifier)) != nil
                         }
                     }
                 }
 
-                #expect(actualSentences == [true, true])
-                #expect(actualTitles == [true, true])
-                #expect(actualCharts == [false, false])
+                #expect(actualSentences == [true, true, true])
+                #expect(actualTitles == [true, true, true])
+                #expect(actualCharts == [false, false, false])
             }
         }
     }
@@ -341,8 +355,8 @@ struct HistoryViewConditionsTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let hiddenValue = "All at 80 percent. Migraines hidden."
-                let expectedHidden: [[Date]] = [[], []]
-                let expectedShown = [[migraine], [migraine]]
+                let expectedHidden: [[Date]] = [[], [], []]
+                let expectedShown = [[migraine], [migraine], [migraine]]
                 var actualHidden: [[Date]]?
                 var actualHiddenValue: String?
                 var actualShownAgain: [[Date]]?
@@ -412,7 +426,7 @@ struct HistoryViewConditionsTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedPressureStarts: [Date?] = [twoPM, twoPM]
-                let expectedConditionStarts: [Date?] = [twoPM, twoPM]
+                let expectedConditionStarts: [Date?] = [twoPM, twoPM, twoPM]
                 var actualPressureStarts: [Date?]?
                 var actualConditionStarts: [Date?]?
 

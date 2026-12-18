@@ -20,10 +20,10 @@ struct StoredMigraineModelTests {
         let current = StoredMigraineModel(
             predictor: .logisticRegression(try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
                 "featureSet": "pressureAndConditions",
-                "means": [Double](repeating: 0.25, count: 45),
-                "deviations": [Double](repeating: 1.5, count: 45),
-                "varies": [Bool](repeating: true, count: 90),
-                "weights": [Double](repeating: 0.5, count: 90),
+                "means": [Double](repeating: 0.25, count: 67),
+                "deviations": [Double](repeating: 1.5, count: 67),
+                "varies": [Bool](repeating: true, count: 134),
+                "weights": [Double](repeating: 0.5, count: 134),
                 "bias": -0.125
             ]))),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),

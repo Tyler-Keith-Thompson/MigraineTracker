@@ -4,4 +4,5 @@
 # Xcode project's "All tests" scheme.
 LIVE_TEST_PACKAGES = [
     "Tests/WeatherHistoryLiveTests",
+    "Tests/AirQualityHistoryLiveTests",
 ]

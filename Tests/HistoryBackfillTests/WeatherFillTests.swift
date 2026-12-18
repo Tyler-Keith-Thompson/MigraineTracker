@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import DependencyInjection
 import Foundation
@@ -12,11 +13,12 @@ import Testing
 import URLMacro
 import WeatherHistory
 
-// The real fill, history store (in memory) and weather service, over a mocked location service and
-// HTTP transport. `now` is 2026-12-16T15:20Z (1_797_434_400); 13:00 that day is 1_797_426_000.
+// The real fill and history store (in memory), over a mocked location service and mocked weather and
+// air quality sources, or the real services over mocked HTTP transports. `now` is 2026-12-16T15:20Z
+// (1_797_434_400); 13:00 that day is 1_797_426_000.
 @Suite(.timeLimit(.minutes(1)))
 struct WeatherFillTests {
-    @Test func theFirstFillAsksTheForecastForNinetyDaysOfWeatherAtTheLastKnownLocationAndKeepsEveryValueOfEachHour() async throws {
+    @Test func theFirstFillAsksForNinetyDaysOfWeatherAndAirAtTheLastKnownLocationAndKeepsEveryValueOfEachHour() async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_434_400)
             let thirteen = Date(timeIntervalSince1970: 1_797_426_000)
@@ -44,6 +46,24 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airTransport = MockRESTServiceTransport()
+            given(airTransport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: Data(
+                    #"""
+                    {"hourly_units":{"time":"iso8601","pm2_5":"μg/m³","pm10":"μg/m³","ozone":"μg/m³","nitrogen_dioxide":"μg/m³",
+                    "us_aqi":"USAQI","alder_pollen":"grains/m³","birch_pollen":"grains/m³","grass_pollen":"grains/m³",
+                    "mugwort_pollen":"grains/m³","olive_pollen":"grains/m³","ragweed_pollen":"grains/m³"},
+                    "hourly":{"time":["2026-12-16T13:00","2026-12-16T14:00"],"pm2_5":[8.4,6.6],"pm10":[9.1,7.2],
+                    "ozone":[74.0,83.0],"nitrogen_dioxide":[13.7,7.1],"us_aqi":[42,40],"alder_pollen":[null,null],
+                    "birch_pollen":[null,null],"grass_pollen":[null,null],"mugwort_pollen":[null,null],"olive_pollen":[null,null],
+                    "ragweed_pollen":[null,null]}}
+                    """#.utf8
+                ),
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]),
+                url: #URL("https://air-quality-api.open-meteo.com/v1/air-quality")
+            ))
+            Container.airQualityHistoryTransport.register { airTransport }
+            Container.airQualityHistoryService.useProduction()
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -63,7 +83,8 @@ struct WeatherFillTests {
                         windGusts: Measurement(value: 28.4, unit: .kilometersPerHour),
                         precipitation: Measurement(value: 0, unit: .millimeters),
                         cloudCover: 100
-                    )
+                    ),
+                    airQuality: AirQuality(pm25: 8.4, pm10: 9.1, ozone: 74, nitrogenDioxide: 13.7, usAirQualityIndex: 42)
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
@@ -79,7 +100,8 @@ struct WeatherFillTests {
                         windGusts: nil,
                         precipitation: Measurement(value: 0.2, unit: .millimeters),
                         cloudCover: 95
-                    )
+                    ),
+                    airQuality: AirQuality(pm25: 6.6, pm10: 7.2, ozone: 83, nitrogenDioxide: 7.1, usAirQualityIndex: 40)
                 )
             ]
             // 90 days before now is 2026-09-17T15:20Z; its first hour starts at 16:00.
@@ -88,6 +110,9 @@ struct WeatherFillTests {
                 + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
                 + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
                 + "&timezone=GMT&start_date=2026-09-17&end_date=2026-12-16"
+            let expectedAirPath = "/v1/air-quality?latitude=39.74&longitude=-104.99"
+                + "&hourly=pm2_5,pm10,ozone,nitrogen_dioxide,us_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,"
+                + "olive_pollen,ragweed_pollen&timezone=GMT&start_date=2026-09-17&end_date=2026-12-16"
             let expectedResult = WeatherFillResult.filled(hours: 2)
             let sut = Container.weatherFill()
 
@@ -99,6 +124,9 @@ struct WeatherFillTests {
             #expect(actualResult == expectedResult)
             #expect(actual == expected)
             verify(transport).send(.matching { $0.authority == "api.open-meteo.com" && $0.path == expectedPath }, body: .any).called(.once)
+            verify(airTransport)
+                .send(.matching { $0.authority == "air-quality-api.open-meteo.com" && $0.path == expectedAirPath }, body: .any)
+                .called(.once)
         }
     }
 
@@ -112,6 +140,11 @@ struct WeatherFillTests {
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -144,7 +177,8 @@ struct WeatherFillTests {
                     timestamp: $0,
                     source: .weather,
                     location: location,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 ) }
             Container.pressureHistoryStore.useProduction()
             try await Container.pressureHistoryStore().append(held).execute()
@@ -178,6 +212,11 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expectedNew = [
@@ -186,14 +225,16 @@ struct WeatherFillTests {
                     timestamp: thirteen,
                     source: .weather,
                     location: location,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(3_600),
                     source: .weather,
                     location: location,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 )
             ]
             let expectedPath = "/v1/forecast?latitude=39.74&longitude=-104.99"
@@ -227,7 +268,8 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 840, unit: .hectopascals),
                     timestamp: now.addingTimeInterval(-Double($0) * 3_600),
                     source: .barometer,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 )
             }
             Container.pressureHistoryStore.useProduction()
@@ -242,6 +284,11 @@ struct WeatherFillTests {
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             // The first hour start after 2026-09-17T15:20Z, to the end of 15:00 today.
@@ -266,13 +313,15 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: newest.addingTimeInterval(-86_400),
                     source: .weather,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_013, unit: .hectopascals),
                     timestamp: newest,
                     source: .weather,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 )
             ]
             Container.pressureHistoryStore.useProduction()
@@ -287,6 +336,11 @@ struct WeatherFillTests {
                 DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = DateInterval(start: newest.addingTimeInterval(3_600), end: Date(timeIntervalSince1970: 1_797_436_800))
@@ -308,7 +362,8 @@ struct WeatherFillTests {
                     pressure: Measurement(value: 1_012, unit: .hectopascals),
                     timestamp: fifteen.addingTimeInterval(-Double($0) * 3_600),
                     source: .weather,
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 )
             }
             Container.pressureHistoryStore.useProduction()
@@ -320,6 +375,11 @@ struct WeatherFillTests {
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = WeatherFillResult.filled(hours: 0)
@@ -347,11 +407,22 @@ struct WeatherFillTests {
                 DeferredTask { fetched }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let subscription = Container.storedWeatherReadings().subscription()
-            let expected = fetched
+            // The air quality source answers with no hour, so the hour carries an empty air quality.
+            let expected = [PressureReading(
+                pressure: Measurement(value: 1_009.5, unit: .hectopascals),
+                timestamp: thirteen,
+                source: .weather,
+                airQuality: AirQuality()
+            )]
             let sut = Container.weatherFill()
 
             _ = try await sut.fill(until: now).execute()
@@ -387,6 +458,11 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = before
@@ -437,6 +513,11 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = before
@@ -481,6 +562,11 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expected = before
@@ -530,6 +616,11 @@ struct WeatherFillTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.weatherHistoryService.useProduction()
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -539,7 +630,8 @@ struct WeatherFillTests {
                     timestamp: thirteen,
                     source: .weather,
                     location: BarometerService::Coordinate(latitude: 39.74, longitude: -104.99),
-                    conditions: WeatherConditions()
+                    conditions: WeatherConditions(),
+                    airQuality: AirQuality()
                 )
             ]
             let sut = Container.weatherFill()
@@ -575,6 +667,11 @@ struct WeatherFillTests {
                 ] }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let subscription = Container.storedWeatherReadings().subscription()
@@ -608,6 +705,11 @@ struct WeatherFillTests {
             Container.locationService.register { locationService }
             let weatherHistory = MockWeatherHistoryService()
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let sut = Container.weatherFill()
@@ -644,6 +746,11 @@ struct WeatherFillTests {
                 .eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -685,6 +792,11 @@ struct WeatherFillTests {
                 .eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -722,6 +834,11 @@ struct WeatherFillTests {
                 ] }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
@@ -768,11 +885,22 @@ struct WeatherFillTests {
                 DeferredTask { fetched }.eraseToAnyUnitOfWork()
             }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let subscription = Container.storedWeatherReadings().subscription()
             let marker = [PressureReading(pressure: Measurement(value: 1, unit: .hectopascals), timestamp: now, source: .weather)]
-            let expected = fetched
+            // The air quality source answers with no hour, so the hour carries an empty air quality.
+            let expected = [PressureReading(
+                pressure: Measurement(value: 1_009.5, unit: .hectopascals),
+                timestamp: thirteen,
+                source: .weather,
+                airQuality: AirQuality()
+            )]
             let sut = Container.weatherFill()
             let fill = Task { try await sut.fill(until: now).execute() }
             try await saving.execute()
@@ -814,6 +942,11 @@ struct WeatherFillTests {
                     .eraseToAnyUnitOfWork()
                 }
             Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
             Container.pressureHistoryStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()

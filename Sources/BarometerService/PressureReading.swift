@@ -15,6 +15,10 @@ public struct PressureReading: Sendable, Hashable, Codable {
     /// barometer's readings, and for the weather source's kept before the app asked it for more
     /// than the pressure.
     public let conditions: WeatherConditions?
+    /// The air at the hour, for a reading from the weather source the air quality source was asked
+    /// about too; `nil` for the barometer's readings, for the weather source's kept before the app
+    /// asked about the air, and for those it couldn't ask about.
+    public let airQuality: AirQuality?
 
     /// A reading of `pressure`, measured at `timestamp` by `source`, at `location` if it is known.
     ///
@@ -24,17 +28,20 @@ public struct PressureReading: Sendable, Hashable, Codable {
     ///   - source: Where the measurement came from.
     ///   - location: Roughly where the person was, or `nil` when it isn't known.
     ///   - conditions: The rest of the weather at the hour, or `nil` when the source gave none.
+    ///   - airQuality: The air at the hour, or `nil` when the air quality source wasn't asked.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
         source: PressureSource,
         location: Coordinate? = nil,
-        conditions: WeatherConditions? = nil
+        conditions: WeatherConditions? = nil,
+        airQuality: AirQuality? = nil
     ) {
         self.pressure = pressure
         self.timestamp = timestamp
         self.source = source
         self.location = location
         self.conditions = conditions
+        self.airQuality = airQuality
     }
 }

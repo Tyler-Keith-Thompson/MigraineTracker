@@ -12,10 +12,11 @@ quietly goes without a location. Nothing else fails, so this test does.
 App Transport Security has no key that raises the minimum TLS version for every host: its default
 is TLS 1.2, and only an exception domain can ask for more. So every host the app talks to is an
 exception domain that asks for TLS 1.3 (Open-Meteo, D3, and its subdomains: api., archive-api.,
-...), arbitrary loads stay off for everything else, and these tests pin both. TLS 1.3 is what
-carries the hybrid key exchange: on iOS 26 URLSession offers X25519MLKEM768 (ML-KEM-768 with
-X25519) in every TLS 1.3 handshake by default, so no code asks for it; the weather history's
-URLSession also sets TLS 1.3 as its own minimum. The server picks the group, though, and ATS can't require one: checked on
+air-quality-api., ...), arbitrary loads stay off for everything else, and these tests pin both.
+TLS 1.3 is what carries the hybrid key exchange: on iOS 26 URLSession offers X25519MLKEM768
+(ML-KEM-768 with X25519) in every TLS 1.3 handshake by default, so no code asks for it; the weather
+history's and the air quality history's URLSessions also set TLS 1.3 as their own minimum. The
+server picks the group, though, and ATS can't require one: checked on
 2026-12-16 with OpenSSL 4.1.1, api.open-meteo.com negotiates TLS 1.3 with X25519 alone and refuses
 a handshake that offers only X25519MLKEM768, so its traffic is classical until it adds the hybrid.
 A new host gets an entry here before the app reaches it.
@@ -24,9 +25,10 @@ A new host gets an entry here before the app reaches it.
 # The hosts the app reaches, each with its subdomains.
 HOSTS = ["open-meteo.com"]
 
-# The hosts the weather history asks (Sources/WeatherHistory/WeatherHistoryEndpoint.swift): each must
-# fall under one of HOSTS.
-ENDPOINT_HOSTS = ["api.open-meteo.com", "archive-api.open-meteo.com"]
+# The hosts the weather history asks (Sources/WeatherHistory/WeatherHistoryEndpoint.swift) and the air
+# quality history asks (Sources/AirQualityHistory/AirQualityHistoryService.swift): each must fall
+# under one of HOSTS.
+ENDPOINT_HOSTS = ["api.open-meteo.com", "archive-api.open-meteo.com", "air-quality-api.open-meteo.com"]
 
 # The background refresh task the weather fill registers: the app's bundle identifier and
 # ".weatherfill". BGTaskScheduler refuses to register one not listed, so the app's constant is read
@@ -139,7 +141,7 @@ class InfoPlistTest(unittest.TestCase):
         self.assertEqual(actual, sorted(HOSTS))
 
 
-    def test_every_host_the_weather_history_asks_is_under_an_exception_domain_with_its_subdomains(self):
+    def test_every_host_the_weather_and_air_quality_histories_ask_is_under_an_exception_domain_with_its_subdomains(self):
         with open(INFO_PLIST, "rb") as file:
             info = plistlib.load(file)
         domains = info.get("NSAppTransportSecurity", {}).get("NSExceptionDomains", {})

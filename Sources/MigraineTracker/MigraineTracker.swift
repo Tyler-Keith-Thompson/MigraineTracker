@@ -18,5 +18,6 @@
 @_exported import MigraineLogging
 @_exported import LocationService
 @_exported import WeatherHistory
+@_exported import AirQualityHistory
 @_exported import HistoryBackfill
 @_exported import WatchTransfer
