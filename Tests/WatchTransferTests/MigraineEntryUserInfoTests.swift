@@ -4,17 +4,19 @@ import Testing
 import WatchTransfer
 
 // What a migraine's user info holds, worked out by hand: the identifier's 16 bytes, each date as the
-// bits of its seconds since 2001, most significant byte first, and the severity's name in UTF-8.
+// bits of its seconds since 2001, most significant byte first, the severity's name in UTF-8, and the
+// kind as JSON, its keys sorted.
 @Suite
 struct MigraineEntryUserInfoTests {
-    @Test func aMigraineWithNoEndOrSeverityCarriesItsIdentifierAndStartAlone() {
+    @Test func aMigraineWithNoEndOrSeverityCarriesItsIdentifierStartAndKindAlone() {
         let entry = MigraineEntry(
             id: UUID(uuid: (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)),
             start: Date(timeIntervalSinceReferenceDate: 1)
         )
         let expected: [String: Data] = [
             "id": Data([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
-            "start": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0])
+            "start": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "kind": Data(#"{"kind":"migraine"}"#.utf8)
         ]
 
         let actual = entry.userInfo
@@ -22,18 +24,20 @@ struct MigraineEntryUserInfoTests {
         #expect(actual == expected)
     }
 
-    @Test func aMigraineWithAnEndAndASeverityCarriesThemToo() {
+    @Test func anEntryWithAnEndASeverityAndAnotherKindCarriesThemToo() {
         let entry = MigraineEntry(
             id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255)),
             start: Date(timeIntervalSinceReferenceDate: -2),
             end: Date(timeIntervalSinceReferenceDate: 0.5),
-            severity: .moderate
+            severity: .moderate,
+            kind: .jointPain(.knees)
         )
         let expected: [String: Data] = [
             "id": Data([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255]),
             "start": Data([0xC0, 0, 0, 0, 0, 0, 0, 0]),
             "end": Data([0x3F, 0xE0, 0, 0, 0, 0, 0, 0]),
-            "severity": Data("moderate".utf8)
+            "severity": Data("moderate".utf8),
+            "kind": Data(#"{"kind":"jointPain","where":"knees"}"#.utf8)
         ]
 
         let actual = entry.userInfo
@@ -46,13 +50,15 @@ struct MigraineEntryUserInfoTests {
             "id": Data([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
             "start": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
             "end": Data([0x40, 0, 0, 0, 0, 0, 0, 0]),
-            "severity": Data("severe".utf8)
+            "severity": Data("severe".utf8),
+            "kind": Data(#"{"kind":"other","name":"Jaw"}"#.utf8)
         ]
         let expected = MigraineEntry(
             id: UUID(uuid: (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)),
             start: Date(timeIntervalSinceReferenceDate: 1),
             end: Date(timeIntervalSinceReferenceDate: 2),
-            severity: .severe
+            severity: .severe,
+            kind: .other(name: try PainName("Jaw"))
         )
 
         let actual = try MigraineEntry(userInfo: userInfo)
@@ -78,6 +84,45 @@ struct MigraineEntryUserInfoTests {
         let actual = try MigraineEntry(userInfo: userInfo)
 
         #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        PainKind.migraine,
+        .headache,
+        .jointPain(nil),
+        .jointPain(.back),
+        .backPain,
+        .other(name: try PainName("Sinus pain"))
+    ] as [PainKind])
+    func everyKindTravelsUnchanged(_ kind: PainKind) throws {
+        let expected = MigraineEntry(start: Date(timeIntervalSince1970: 1_700_000_000), kind: kind)
+
+        let actual = try MigraineEntry(userInfo: expected.userInfo)
+
+        #expect(actual == expected)
+    }
+
+    // What a watch app from before kinds sends.
+    @Test func userInfoWithoutAKindReadsAsAMigraine() throws {
+        let userInfo: [String: Data] = [
+            "id": Data([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
+            "start": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0])
+        ]
+        let expected = PainKind.migraine
+
+        let actual = try MigraineEntry(userInfo: userInfo).kind
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [#"{"kind":"toothache"}"#, #"{"kind":"other","name":""}"#, "migraine", ""])
+    func aKindThisVersionCannotReadThrowsMalformedUserInfo(_ kind: String) {
+        var userInfo = MigraineEntry(start: Date(timeIntervalSince1970: 1)).userInfo
+        userInfo["kind"] = Data(kind.utf8)
+
+        #expect(throws: MalformedUserInfo.self) {
+            try MigraineEntry(userInfo: userInfo)
+        }
     }
 
     @Test func keysThisVersionDoesNotKnowAreIgnored() throws {

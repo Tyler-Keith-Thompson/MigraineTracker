@@ -11,8 +11,8 @@ import Testing
 import WatchTransfer
 
 // The iPhone's report sender against the real pressure history, kept in memory, or a mocked one where
-// a test steers a failure, with the session and the clock mocked, and the unit mocked with picks that
-// end at once, or real, in defaults of the test's own, where a test picks one. Each test sends what
+// a test steers a failure, with the session and the clock mocked, and the unit and the main kind
+// mocked with picks that end at once, or real, in defaults of the test's own, where a test picks one. Each test sends what
 // the fills stored through a subject and finishes it, so `run` returns once it has answered every
 // fill, or cancels the run once it has seen what it waits for.
 @Suite(.timeLimit(.minutes(1)))
@@ -38,6 +38,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
@@ -81,6 +85,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
             Container.migraineLogClock.register { clock }
@@ -124,6 +132,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -154,6 +166,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -185,6 +201,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -211,6 +231,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
@@ -245,6 +269,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
@@ -277,6 +305,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -315,6 +347,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -341,6 +377,10 @@ struct PressureReportSenderTests {
             Container.pressureHistoryStore.useProduction()
             Container.pressureUnitPreference.useProduction()
             Container.pressureUnitDefaults.register { defaults }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let hour = Date(timeIntervalSince1970: 1_797_346_800)
             let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
             try await Container.pressureHistoryStore().append([reading]).execute()
@@ -392,6 +432,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willReturn(picks)
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_346_800))
             Container.migraineLogClock.register { clock }
@@ -435,6 +479,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
             Container.migraineLogClock.register { clock }
@@ -486,6 +534,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
             Container.migraineLogClock.register { clock }
@@ -534,6 +586,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour.addingTimeInterval(2 * 3_600))
             Container.migraineLogClock.register { clock }
@@ -587,6 +643,10 @@ struct PressureReportSenderTests {
             given(unit).unit.willReturn(.hectopascals)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
             Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
             let clock = MockWallClock()
             given(clock).now.willReturn(hour)
             Container.migraineLogClock.register { clock }
@@ -612,6 +672,58 @@ struct PressureReportSenderTests {
 
             verify(session).updateApplicationContext(.value(expected)).called(.once)
             verify(session).updateApplicationContext(.any).called(.exactly(2))
+        }
+    }
+
+    @Test func pickingAMainKindSendsTheReportWithItAtOnce() async throws {
+        let suiteName = "PressureReportSenderTests.kind.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            Container.mainPainKindPreference.useProduction()
+            Container.mainPainKindDefaults.register { defaults }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let expected = [
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(
+                    pressure: reading.pressure,
+                    timestamp: hour,
+                    threeHourChange: nil,
+                    unit: .hectopascals,
+                    mainKind: .jointPain(.knees)
+                ).applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
+            var reports = sent.makeAsyncIterator()
+            let actualFirst = await reports.next()
+            Container.mainPainKindPreference().setKind(.jointPain(.knees))
+            let actualSecond = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect([actualFirst, actualSecond] == expected)
         }
     }
 }

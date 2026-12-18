@@ -1,5 +1,6 @@
 import BarometerService
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import PressureTrend
 import PressureUnits
@@ -8,7 +9,8 @@ import Testing
 
 // What a report's context holds, worked out by hand: the hectopascals, the seconds since 2001 and the
 // three-hour change in hectopascals, each the bits of its Double, most significant byte first, and
-// the unit's name in UTF-8. 1000.0 is 40 8F 40 00 …, 1.0 is 3F F0 …, -2.5 is C0 04 ….
+// the unit's name in UTF-8, and the main kind as JSON, its keys sorted. 1000.0 is 40 8F 40 00 …, 1.0 is
+// 3F F0 …, -2.5 is C0 04 ….
 @Suite
 struct PressureReportTests {
     @Test func aReportCarriesItsPressureTimeChangeAndUnit() {
@@ -22,7 +24,8 @@ struct PressureReportTests {
             "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
             "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
             "threeHourChange": Data([0xC0, 0x04, 0, 0, 0, 0, 0, 0]),
-            "unit": Data("hectopascals".utf8)
+            "unit": Data("hectopascals".utf8),
+            "mainKind": Data(#"{"kind":"migraine"}"#.utf8)
         ]
 
         let actual = report.applicationContext
@@ -40,7 +43,8 @@ struct PressureReportTests {
         let expected: [String: Data] = [
             "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
             "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
-            "unit": Data("inchesOfMercury".utf8)
+            "unit": Data("inchesOfMercury".utf8),
+            "mainKind": Data(#"{"kind":"migraine"}"#.utf8)
         ]
 
         let actual = report.applicationContext
@@ -251,7 +255,8 @@ struct PressureReportTests {
             "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
             "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
             "unit": Data("hectopascals".utf8),
-            "risk": Data("moderate".utf8)
+            "risk": Data("moderate".utf8),
+            "mainKind": Data(#"{"kind":"migraine"}"#.utf8)
         ]
 
         let actual = report.applicationContext
@@ -307,6 +312,74 @@ struct PressureReportTests {
         let expected = RiskLevel.low
 
         let actual = PressureReport(readings: readings, unit: .hectopascals, risk: .low)?.risk
+
+        #expect(actual == expected)
+    }
+
+    @Test func aReportWithAnotherMainKindCarriesItAsJSON() {
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: nil,
+            unit: .hectopascals,
+            mainKind: .jointPain(.hands)
+        )
+        let expected = Data(#"{"kind":"jointPain","where":"hands"}"#.utf8)
+
+        let actual = report.applicationContext["mainKind"]
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        PainKind.migraine,
+        .headache,
+        .jointPain(nil),
+        .backPain,
+        .other(name: try PainName("Sinus pain"))
+    ] as [PainKind])
+    func everyMainKindReadsBackFromItsContext(kind: PainKind) throws {
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            threeHourChange: nil,
+            unit: .hectopascals,
+            mainKind: kind
+        )
+
+        let actual = try PressureReport(applicationContext: expected.applicationContext)
+
+        #expect(actual == expected)
+    }
+
+    // An iPhone app from before kinds sends none; one from later may send a kind this version
+    // doesn't know. Neither is an error, and the watch logs migraines.
+    @Test(arguments: [Data(#"{"kind":"toothache"}"#.utf8), Data([0xFF]), nil])
+    func aContextWithNoMainKindOrOneThisVersionCannotReadReadsAsMigraine(kind: Data?) throws {
+        var context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+        context["mainKind"] = kind
+        let expected = PainKind.migraine
+
+        let actual = try PressureReport(applicationContext: context).mainKind
+
+        #expect(actual == expected)
+    }
+
+    @Test func aReportOfReadingsCarriesTheMainKindGiven() {
+        let readings = [
+            PressureReading(
+                pressure: Measurement(value: 1_012, unit: .hectopascals),
+                timestamp: Date(timeIntervalSinceReferenceDate: 3_600),
+                source: .weather
+            )
+        ]
+        let expected = PainKind.backPain
+
+        let actual = PressureReport(readings: readings, unit: .hectopascals, mainKind: .backPain)?.mainKind
 
         #expect(actual == expected)
     }

@@ -50,6 +50,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -113,6 +116,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -166,6 +172,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -220,6 +229,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -275,6 +287,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -322,6 +337,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -378,6 +396,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -433,6 +454,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
@@ -507,6 +531,9 @@ struct HomeViewRiskTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let (asked, ask) = AsyncStream<Void>.makeStream()
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {

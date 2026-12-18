@@ -51,9 +51,10 @@ import SwiftUI
 /// range of pressures and the one it stood at most often. Pressures are in the person's unit, read
 /// each time the screen appears; when the history can't be read, one sentence replaces the charts.
 ///
-/// Under the charts, each migraine shows the day and the time it started in large text, over a
-/// full-width "Delete" button. The button asks "Delete this migraine?" before it deletes anything; once the person
-/// confirms, the migraine is removed from the log and the list is read again. A deletion the person
+/// Under the charts, under the heading "Your log", each entry shows its kind ("Migraine", "Joint pain
+/// in the knees"), the day and the time it started in large text, over a full-width "Delete" button.
+/// The button asks "Delete this migraine?", naming the entry's kind, before it deletes anything;
+/// once the person confirms, the migraine is removed from the log and the list is read again. A deletion the person
 /// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
 /// the migraine is removed from Apple Health too, after any earlier write there, without waiting: the
 /// screen shows the log alone, and Health being refused, missing or failing changes nothing it says.
@@ -101,7 +102,6 @@ public struct HistoryView: View {
     private let rowPadding: CGFloat = 16
     @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 16
-    @ScaledMetric(relativeTo: .title2) private var lineSpacing: CGFloat = 4
     @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
     // Over the 44-point minimum target at every text size, and growing with the text.
     @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
@@ -128,7 +128,7 @@ public struct HistoryView: View {
                 HistoryPeriodPicker(selection: $period)
                 PressureChartsSection(
                     pressure: pressure,
-                    migraineStarts: state.migraineStarts,
+                    entries: state.knownEntries,
                     showsMigraines: $showsMigraines,
                     scrub: scrub,
                     addMigraine: migraineAdder
@@ -137,13 +137,13 @@ public struct HistoryView: View {
                 }
                 // The list's own header, which VoiceOver goes to after a deletion, so it lands by the
                 // list rather than back above the charts.
-                Text("Migraines")
+                Text("Your log")
                     .font(.titleBold)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($focus, equals: .header)
-                if deletion == .failed {
-                    sentence("That migraine wasn't deleted. Try again.")
+                if let entry = deletion.failed {
+                    sentence("That \(entry.kind.name) wasn't deleted. Try again.")
                 }
                 content
             }
@@ -154,7 +154,7 @@ public struct HistoryView: View {
             .navigationTitle("History")
         }
         .confirmationDialog(
-            "Delete this migraine?",
+            "Delete this \(deletion.confirming?.kind.name ?? "entry")?",
             isPresented: isConfirming,
             titleVisibility: .visible,
             presenting: deletion.confirming
@@ -225,16 +225,7 @@ public struct HistoryView: View {
     private func row(_ entry: MigraineEntry) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         return VStack(alignment: .leading, spacing: rowSpacing) {
-            VStack(alignment: .leading, spacing: lineSpacing) {
-                Text(entry.start.formatted(dynamicTypeSize.isAccessibilitySize ? shortDay : day))
-                    .font(.title2Bold)
-                    .foregroundStyle(Color.textPrimary)
-                Text(entry.start.formatted(timeOfDay))
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
+            LoggedEntrySummary(entry: entry, day: dynamicTypeSize.isAccessibilitySize ? shortDay : day, timeOfDay: timeOfDay)
             deleteButton(entry)
         }
         .padding(rowPadding)
@@ -269,7 +260,7 @@ public struct HistoryView: View {
         .disabled(deletion.isDeleting || addition.isSaving(entry))
         // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes,
         // and, while it's off for the save, why ("dimmed" alone wouldn't say).
-        .accessibilityLabel("Delete the migraine of \(entry.start.formatted(day)) at \(entry.start.formatted(timeOfDay))")
+        .accessibilityLabel("Delete the \(entry.kind.name) of \(entry.start.formatted(day)) at \(entry.start.formatted(timeOfDay))")
         .accessibilityHint(addition.isSaving(entry) ? "It can be deleted once it's saved." : "")
         .accessibilityIdentifier("deleteMigraine")
         .accessibilityFocused($focus, equals: .deleteButton(entry.id))

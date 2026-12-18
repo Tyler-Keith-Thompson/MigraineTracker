@@ -23,7 +23,12 @@ import os
 // Each job is given the service, log, clock and record it uses: it runs in the queue's own task,
 // which sees the container current when the queue was made rather than the one the screen was
 // built in.
-/// The migraines the screens log and delete, copied into Apple Health.
+//
+// Only migraines and headaches go to Health (PainKind.isHeadache); every other kind is left out
+// here, before anything is asked of Health, so keeping joint pain never shows HealthKit's sheet, and
+// the service leaves them out again for any other caller.
+/// The migraines and headaches the screens log and delete, copied into Apple Health; other kinds of
+/// pain stay out of it.
 public enum HealthSync {
     private static let logger = Logger(subsystem: "MigraineLogging", category: "HealthSync")
 
@@ -33,6 +38,8 @@ public enum HealthSync {
     /// the job runs and only if `unkept` still holds it then. When the person hasn't been asked for
     /// access yet, asks first and then writes every migraine in `migraineLog`, those logged while
     /// waiting for the first answer included, other than the ones `unkept` holds once the log is read.
+    /// An entry of a kind Health doesn't record is taken out of `unkept` and goes no further: it is
+    /// neither written nor asked about.
     public nonisolated static func keep(
         _ entry: MigraineEntry,
         migraineLog: MigraineLogStore,
@@ -41,7 +48,7 @@ public enum HealthSync {
         on queue: SerialTaskQueue
     ) {
         queue.enqueueWithoutWaiting {
-            guard unkept.remove(entry) else { return }
+            guard unkept.remove(entry), entry.kind.isHeadache else { return }
             await run(writing: "a migraine") {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
@@ -60,7 +67,7 @@ public enum HealthSync {
     // time does run out asks and writes this one with the rest.
     /// Records `entry`, kept before its Undo time ran out, as kept in `unkept`, and writes it to
     /// Health, once the job runs and only if `unkept` still holds it then, unless the person hasn't
-    /// been asked for access yet.
+    /// been asked for access yet or it is of a kind Health doesn't record.
     public nonisolated static func save(
         _ entry: MigraineEntry,
         to health: HealthService,
@@ -68,7 +75,7 @@ public enum HealthSync {
         on queue: SerialTaskQueue
     ) {
         queue.enqueueWithoutWaiting {
-            guard unkept.remove(entry) else { return }
+            guard unkept.remove(entry), entry.kind.isHeadache else { return }
             await run(writing: "a migraine") {
                 health.needsAuthorization()
                     .flatMap { needsAuthorization in
@@ -94,9 +101,9 @@ public enum HealthSync {
     // taken when the job is queued, which a backdated start precedes; the log's identifiers read when
     // it is queued, which a read before queuing races the same way; and each screen naming its own
     // migraine, which a catch-up queued by another screen can't see.
-    /// Writes to Health every migraine in `migraineLog` that started before `clock`'s time when the
-    /// job runs, other than the ones `unkept` holds once the log is read (those Undo can still take
-    /// back, on any screen), once the person has let the app write there.
+    /// Writes to Health every migraine and headache in `migraineLog` that started before `clock`'s
+    /// time when the job runs, other than the ones `unkept` holds once the log is read (those Undo
+    /// can still take back, on any screen), once the person has let the app write there.
     ///
     /// - Parameters:
     ///   - migraineLog: The log the migraines are read from.
@@ -122,8 +129,10 @@ public enum HealthSync {
         }
     }
 
-    /// Removes `entry` from Health.
+    /// Removes `entry` from Health, unless it is of a kind Health doesn't record, which never went
+    /// there.
     public nonisolated static func delete(_ entry: MigraineEntry, from health: HealthService, on queue: SerialTaskQueue) {
+        guard entry.kind.isHeadache else { return }
         queue.enqueueWithoutWaiting {
             await run(writing: "a migraine's removal") {
                 health.delete(entry)
@@ -134,8 +143,8 @@ public enum HealthSync {
     // One save after another: HealthKit takes one sample per sync identifier, so a save it already
     // has is dropped rather than failed, and a failure of one migraine's save leaves the rest to be
     // tried. No access or no Health data ends it, since every save would fail the same way.
-    /// The work of writing every migraine in `migraineLog` that started before `cutoff`, other than
-    /// the ones `unkept` holds once the log is read, to `health`, earliest first.
+    /// The work of writing every migraine and headache in `migraineLog` that started before `cutoff`,
+    /// other than the ones `unkept` holds once the log is read, to `health`, earliest first.
     nonisolated private static func saveAll(
         from migraineLog: MigraineLogStore,
         to health: HealthService,
@@ -145,7 +154,7 @@ public enum HealthSync {
         migraineLog.entries(in: DateInterval(start: .distantPast, end: cutoff))
             .flatMap { entries in
                 DeferredTask {
-                    for entry in entries where entry.start < cutoff && !unkept.contains(entry.id) {
+                    for entry in entries where entry.kind.isHeadache && entry.start < cutoff && !unkept.contains(entry.id) {
                         do {
                             try await health.save(entry).execute()
                         } catch HealthServiceError.cannotSave {

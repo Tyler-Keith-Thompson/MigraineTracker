@@ -1,0 +1,315 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import BazelSnapshotTesting
+import Clocks
+import DependencyInjection
+import Foundation
+import HealthService
+import HistoryBackfill
+import LocationService
+import MigraineLog
+import MigraineLogging
+import MigraineRiskService
+import Mockable
+import PressureHistory
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import ViewInspector
+@testable import HomeFeature
+
+// The panel "Log another kind of pain" opens, at its first step and at joint pain's where, and the
+// words after the large button logs joint pain, the person's main kind, above a reading, in light
+// and dark, at the smallest text size and the largest accessibility one. Set up as
+// HomeViewMigraineLogSnapshotTests.swift.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HomeViewPainKindSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewAskingWhichKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+            given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
+            Container.migraineLogClock.register { clock }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            // The risk is worked out apart from what this test pins, so it never arrives.
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
+            let words = "What kind of pain?"
+
+            let sut = HomeView()
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "Log another kind of pain").tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewAskingWhereTheJointPainIs(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+            given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
+            Container.migraineLogClock.register { clock }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            // The risk is worked out apart from what this test pins, so it never arrives.
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
+            let words = "Where is the joint pain?"
+
+            let sut = HomeView()
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "Log another kind of pain").tap()
+            }
+            try await sut.inspection.inspect { view in
+                try view.find(button: "Joint pain").tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewConfirmingJointPainAsTheMainKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let reading = PressureReading(
+                pressure: Measurement(value: 101.325, unit: .kilopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+                source: .barometer
+            )
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+            given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+            let healthService = MockHealthService()
+            given(healthService)
+                .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
+            Container.migraineLogClock.register { clock }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            // The risk is worked out apart from what this test pins, so it never arrives.
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.jointPain(.knees))
+            Container.mainPainKindPreference.register { mainKind }
+            let words = "Joint pain in the knees logged at 3:44\u{202F}PM"
+
+            let sut = HomeView()
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "I have joint pain in my knees").tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

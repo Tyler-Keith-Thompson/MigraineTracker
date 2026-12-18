@@ -15,13 +15,16 @@ import os
 /// next time the app launches.
 @Mockable
 public protocol MigraineSender: Sendable {
-    /// The state a tap of the log button in `state` leads to: a new migraine, starting now, being
-    /// saved. A migraine Undo was still offered for, or whose time just ran out, is sent to the iPhone
-    /// as the new one takes its place. While an entry is being saved or removed, the tap does nothing.
+    /// The state a tap of the log button in `state` leads to: a new entry of `kind`, starting now,
+    /// being saved. An entry Undo was still offered for, or whose time just ran out, is sent to the
+    /// iPhone as the new one takes its place. While an entry is being saved or removed, the tap does
+    /// nothing.
     ///
-    /// - Parameter state: The state the screen shows when the button is tapped.
+    /// - Parameters:
+    ///   - state: The state the screen shows when the button is tapped.
+    ///   - kind: The kind of pain the button logs.
     /// - Returns: The state the screen shows next.
-    func log(after state: WatchLogState) -> WatchLogState
+    func log(after state: WatchLogState, kind: PainKind) -> WatchLogState
 
     /// The work `state` starts, ending in the state the screen shows after it, or nil when it ends in
     /// none: saving keeps the entry in the watch's log, a logged entry waits out Undo's time, a kept
@@ -57,13 +60,13 @@ struct _MigraineSender: MigraineSender {
     /// How many times a launch sends a failed transfer again.
     private static let resendLimit: UInt = 5
 
-    func log(after state: WatchLogState) -> WatchLogState {
+    func log(after state: WatchLogState, kind: PainKind) -> WatchLogState {
         guard !state.isBusy else { return state }
         if let previous = state.sentByNextTap {
             let sender = self
             Task { await sender.send(previous) }
         }
-        return .saving(MigraineEntry(start: wallClock.now))
+        return .saving(MigraineEntry(start: wallClock.now, kind: kind))
     }
 
     func next(after state: WatchLogState) async -> WatchLogState? {
@@ -114,7 +117,7 @@ struct _MigraineSender: MigraineSender {
                 return .logged(entry)
             } catch {
                 Self.log(error, doing: "Logging a migraine")
-                return .failed
+                return .failed(entry)
             }
         }.value
     }
@@ -127,13 +130,13 @@ struct _MigraineSender: MigraineSender {
         return await Task {
             do {
                 try await migraineLog.remove(entry).execute()
-                return .removed
+                return .removed(entry)
             } catch MigraineLogError.entryNotFound {
                 Self.logger.notice("The migraine to undo was no longer in the watch's log")
-                return .removed
+                return .removed(entry)
             } catch {
                 Self.log(error, doing: "Removing a migraine")
-                return .notRemoved
+                return .notRemoved(entry)
             }
         }.value
     }

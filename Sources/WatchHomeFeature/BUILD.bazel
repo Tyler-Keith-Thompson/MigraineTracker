@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The Apple Watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the person's unit, with its trend, how old it is once it is old, and the watch barometer's reading under it (the barometer's alone until the iPhone sends one), the first barometer reading of each minute sent to the iPhone while the app is in front, and the large button that logs a migraine, with Undo for ten seconds after.
+# The Apple Watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the person's unit, with its trend, how old it is once it is old, and the watch barometer's reading under it (the barometer's alone until the iPhone sends one), the first barometer reading of each minute sent to the iPhone while the app is in front, and the large button that logs the main kind of pain the iPhone sent (a migraine before it sends one), with Undo for ten seconds after.
 swift_library(
     name = "WatchHomeFeature",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

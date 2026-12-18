@@ -1,5 +1,6 @@
 import DesignSystem
 import Foundation
+import MigraineLog
 import PressureTimelineModule
 import SwiftUI
 
@@ -20,9 +21,10 @@ import SwiftUI
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
-    /// When each migraine the person logged started, in any order, or nil while they aren't known
-    /// (the log is being read, or couldn't be); those in the charts' period are marked.
-    let migraineStarts: [Date]?
+    /// Every entry the person logged, in any order, or nil while they aren't known (the log is being
+    /// read, or couldn't be); those in the charts' period are marked, whatever their kind, and the
+    /// readout names the kind of each in the moment selected.
+    let entries: [MigraineEntry]?
     /// Whether the line charts mark the migraines.
     @Binding var showsMigraines: Bool
     /// Moves the selection on the lines by what the person did.
@@ -36,6 +38,11 @@ struct PressureChartsSection<Adding: View>: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
 
+    /// When each entry started, or nil while they aren't known.
+    private var migraineStarts: [Date]? {
+        entries?.map(\.start)
+    }
+
     var body: some View {
         switch pressure {
         case .loading:
@@ -46,7 +53,7 @@ struct PressureChartsSection<Adding: View>: View {
             let moment = selection.moment(in: moments)
             let formatter = MomentFormatter(
                 unit: charts.weatherTimeline.unit,
-                knowsMigraines: migraineStarts != nil,
+                entries: entries,
                 locale: locale,
                 calendar: calendar,
                 timeZone: timeZone

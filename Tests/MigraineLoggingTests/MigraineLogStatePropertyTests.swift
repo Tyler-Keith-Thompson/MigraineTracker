@@ -31,13 +31,16 @@ struct MigraineLogStatePropertyTests {
             }
             func state(_ drawn: (case: Int, entry: Int)) -> MigraineLogState {
                 let entry = entries[drawn.entry]
-                return [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed][drawn.case]
+                let states: [MigraineLogState] = [
+                    .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+                ]
+                return states[drawn.case]
             }
             let current = draw()
             let expected = draw()
             let desired = draw()
             // A case without an entry is the same state whichever entry was drawn for it.
-            let holdsAnEntry = [false, true, true, true, true, false, false, false]
+            let holdsAnEntry = [false, true, true, true, true, true, true, true]
             let sameState = current.case == expected.case && (!holdsAnEntry[current.case] || current.entry == expected.entry)
             let entry = entries[current.entry]
             let expectedChangesTheLog = [2, 5].contains(current.case)

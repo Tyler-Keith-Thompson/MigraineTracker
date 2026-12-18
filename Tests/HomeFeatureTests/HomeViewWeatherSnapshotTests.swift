@@ -71,6 +71,9 @@ struct HomeViewWeatherSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(
@@ -140,6 +143,9 @@ struct HomeViewWeatherSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(
@@ -212,6 +218,9 @@ struct HomeViewWeatherSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(

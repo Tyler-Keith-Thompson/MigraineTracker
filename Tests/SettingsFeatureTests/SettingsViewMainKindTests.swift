@@ -1,0 +1,208 @@
+import Afluent
+import BarometerService
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import LocationService
+import MigraineLog
+import Mockable
+import Onboarding
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import PressureUnits
+@testable import SettingsFeature
+
+// The section that picks the person's main kind of pain. A row is found by the text it shows and read
+// through its accessibility traits, as VoiceOver tells the person which kind is picked. See
+// SettingsViewTests.swift for withMainSerialExecutor.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct SettingsViewMainKindTests {
+    // The row each kind marks; joint pain's whatever its location.
+    @Test(arguments: [
+        (PainKind.migraine, "Migraine"),
+        (.headache, "Headache"),
+        (.jointPain(nil), "Joint pain"),
+        (.jointPain(.knees), "Joint pain"),
+        (.backPain, "Back pain"),
+        (.other(name: try PainName("Sinus pain")), "Other: Sinus pain")
+    ] as [(PainKind, String)])
+    func theMainKindsRowIsTheOneSelected(kind: PainKind, expectedSelected: String) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let kindPreference = MockMainPainKindPreference()
+                given(kindPreference).kind.willReturn(kind)
+                Container.mainPainKindPreference.register { kindPreference }
+                let rows = ["Migraine", "Headache", "Joint pain", "Back pain", expectedSelected.hasPrefix("Other:") ? expectedSelected : "Other"]
+                var actualSelected: [String] = []
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        actualSelected = try rows.filter { row in
+                            try view.find(button: row).accessibilityTraits().contains(.isSelected)
+                        }
+                    }
+                }
+
+                #expect(actualSelected == [expectedSelected])
+                verify(kindPreference).setKind(.any).called(.never)
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("Migraine", PainKind.migraine),
+        ("Headache", .headache),
+        ("Joint pain", .jointPain(nil)),
+        ("Back pain", .backPain)
+    ] as [(String, PainKind)])
+    func tappingARowPicksItsKind(row: String, expectedKind: PainKind) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let kindPreference = MockMainPainKindPreference()
+                given(kindPreference).kind.willReturn(.other(name: try PainName("Sinus pain")))
+                given(kindPreference).setKind(.any).willReturn()
+                Container.mainPainKindPreference.register { kindPreference }
+                var rowSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: row).tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        rowSelected = try view.find(button: row).accessibilityTraits().contains(.isSelected)
+                    }
+                }
+
+                #expect(rowSelected == true)
+                verify(kindPreference).setKind(.value(expectedKind)).called(.once)
+            }
+        }
+    }
+
+    @Test func tappingJointPainAgainKeepsWhereItIs() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let kindPreference = MockMainPainKindPreference()
+                given(kindPreference).kind.willReturn(.jointPain(.hips))
+                given(kindPreference).setKind(.any).willReturn()
+                Container.mainPainKindPreference.register { kindPreference }
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Joint pain").tap()
+                    }
+                }
+
+                verify(kindPreference).setKind(.value(.jointPain(.hips))).called(.once)
+            }
+        }
+    }
+
+    // The real preference over a defaults suite of the test's own: the name typed, trimmed, is the
+    // main kind a preference made afresh reads, as the next launch makes one.
+    @Test func otherPicksTheNameTypedAndKeepsItForTheNextLaunch() async throws {
+        let suiteName = "SettingsViewMainKindTests.other.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.mainPainKindDefaults.register { defaults }
+                Container.mainPainKindPreference.useProduction()
+                let expectedKind = PainKind.other(name: try PainName("Sinus pain"))
+                var otherSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Other").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.TextField.self).setInput(" Sinus pain  ")
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Use this name").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        otherSelected = try view.find(button: "Other: Sinus pain").accessibilityTraits().contains(.isSelected)
+                    }
+                }
+                let reopened = try #require(UserDefaults(suiteName: suiteName))
+                Container.mainPainKindDefaults.register { reopened }
+                let actualKind = Container.mainPainKindPreference().kind
+
+                #expect(otherSelected == true)
+                #expect(actualKind == expectedKind)
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("", "Type a name first."),
+        (String(repeating: "a", count: 65), "That name is too long. Try a shorter one.")
+    ] as [(String, String)])
+    func aNameThatWontDoIsSaidAndNothingIsPicked(typed: String, expectedProblem: String) async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let kindPreference = MockMainPainKindPreference()
+                given(kindPreference).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { kindPreference }
+                var actualProblem: String?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Other").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.TextField.self).setInput(typed)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Use this name").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualProblem = try view.find(viewWithAccessibilityIdentifier: "mainKindNameProblem").text().string()
+                    }
+                }
+
+                #expect(actualProblem == expectedProblem)
+                verify(kindPreference).setKind(.any).called(.never)
+            }
+        }
+    }
+}

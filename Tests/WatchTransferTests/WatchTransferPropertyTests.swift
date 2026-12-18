@@ -22,11 +22,13 @@ struct WatchTransferPropertyTests {
     // for `Gen<UInt64>.always(<seed>)`. Draws are append-only: a new field draws last. Times are
     // drawn as any bits that make a finite number, so the extremes travel too.
     @Test("Any migraine travels through its user info unchanged", .tags(.randomized))
-    func anyMigraineTravelsThroughItsUserInfoUnchanged() async {
+    func anyMigraineTravelsThroughItsUserInfoUnchanged() async throws {
+        let name = try PainName("Sinus pain")
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 200, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
             let severities: [MigraineEntry.Severity?] = [nil, .mild, .moderate, .severe]
+            let kinds: [PainKind] = [.migraine, .headache, .jointPain(nil), .jointPain(.hips), .backPain, .other(name: name)]
             func time() -> Date {
                 while true {
                     let seconds = generator.bernoulli(0.5)
@@ -45,7 +47,8 @@ struct WatchTransferPropertyTests {
                 )),
                 start: start,
                 end: end,
-                severity: severities[generator.integer(in: 0 ... 3)]
+                severity: severities[generator.integer(in: 0 ... 3)],
+                kind: kinds[generator.integer(in: 0 ... kinds.count - 1)]
             )
 
             let actual = try? MigraineEntry(userInfo: expected.userInfo)

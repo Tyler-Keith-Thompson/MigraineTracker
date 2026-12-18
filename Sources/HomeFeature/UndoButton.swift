@@ -1,11 +1,14 @@
 import DesignSystem
+import MigraineLog
 import SwiftUI
 
-/// The home screen's Undo button, which removes the migraine just logged.
+/// The home screen's Undo button, which removes the entry just logged.
 ///
-/// Outlined rather than filled, so it reads as lesser than the "I have a migraine" button pinned
+/// Outlined rather than filled, so it reads as lesser than the button that logs with one tap, pinned
 /// below it. The whole width is the target.
 struct UndoButton: View {
+    /// The kind of pain the entry Undo removes is, which VoiceOver names.
+    let kind: PainKind
     /// What a tap does.
     let action: () -> Void
     // Well over the 44-point minimum target at every text size, and growing with the text.
@@ -27,7 +30,7 @@ struct UndoButton: View {
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Undo the migraine just logged")
+        .accessibilityLabel("Undo the \(kind.name) just logged")
         .accessibilityIdentifier("undoMigraine")
     }
 }

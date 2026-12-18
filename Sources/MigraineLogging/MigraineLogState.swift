@@ -1,11 +1,13 @@
 import Afluent
 import Clocks
+import Foundation
 import HealthService
 import MigraineLog
 import os
 
-/// Where logging a migraine stands, on a screen that logs one with Undo for ten seconds after: a
-/// case for each thing its buttons and the words about the migraine can show.
+/// Where logging pain stands, on a screen that logs it with Undo for ten seconds after: a case for
+/// each thing its buttons and the words about the entry can show, each after a tap holding the entry
+/// the words are about, so they can name its kind.
 ///
 /// A screen holds one in its state, starts the work each case waits on with
 /// ``outcome(log:health:unkept:queue:undoClock:)`` each time it changes, and moves on to what that
@@ -40,11 +42,11 @@ public enum MigraineLogState: Hashable, Sendable {
     /// Undo was tapped and the entry is being removed; both buttons are off.
     case removing(MigraineEntry)
     /// The entry was removed; the screen says so.
-    case removed
+    case removed(MigraineEntry)
     /// The entry couldn't be removed; the screen says so, and where to delete it instead.
-    case notRemoved
+    case notRemoved(MigraineEntry)
     /// The entry couldn't be saved; the screen says so, and the button is on to try again.
-    case failed
+    case failed(MigraineEntry)
 
     /// Whether this state follows a tap that changed the log: a migraine logged, or one removed.
     public var changesTheLog: Bool {
@@ -184,12 +186,12 @@ public enum MigraineLogState: Hashable, Sendable {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
                 logger.error("Logging a migraine failed: \(String(describing: error), privacy: .public)")
                 unkept.remove(entry)
-                return .failed
+                return .failed(entry)
             } catch {
                 // The store throws nothing else, but an error of unknown shape could carry a value.
                 logger.error("Logging a migraine failed: \(String(describing: error), privacy: .private)")
                 unkept.remove(entry)
-                return .failed
+                return .failed(entry)
             }
         }
     }
@@ -218,22 +220,22 @@ public enum MigraineLogState: Hashable, Sendable {
                 try await log.remove(entry).execute()
                 unkept.remove(entry)
                 HealthSync.delete(entry, from: health, on: queue)
-                return .removed
+                return .removed(entry)
             } catch MigraineLogError.entryNotFound {
                 logger.notice("The migraine to undo was no longer in the log")
                 unkept.remove(entry)
                 HealthSync.delete(entry, from: health, on: queue)
-                return .removed
+                return .removed(entry)
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
                 logger.error("Removing a migraine failed: \(String(describing: error), privacy: .public)")
                 HealthSync.save(entry, to: health, unkept: unkept, on: queue)
-                return .notRemoved
+                return .notRemoved(entry)
             } catch {
                 // The store throws nothing else, but an error of unknown shape could carry a value.
                 logger.error("Removing a migraine failed: \(String(describing: error), privacy: .private)")
                 HealthSync.save(entry, to: health, unkept: unkept, on: queue)
-                return .notRemoved
+                return .notRemoved(entry)
             }
         }
     }

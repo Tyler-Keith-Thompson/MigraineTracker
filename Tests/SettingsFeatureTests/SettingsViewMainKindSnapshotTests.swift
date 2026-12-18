@@ -1,0 +1,56 @@
+import BazelSnapshotTesting
+import DependencyInjection
+import MigraineLog
+import Mockable
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+@testable import SettingsFeature
+
+// Another kind of pain, named by the person, as the main kind: its row reads "Other: Sinus pain" and
+// is the one marked. Set up as SettingsViewSnapshotTests.swift, the window tall enough at both text
+// sizes to hold every row.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct SettingsViewMainKindSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func settingsViewWithAnotherKindAsTheMainKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+        try withTestContainer {
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.other(name: try PainName("Sinus pain")))
+            Container.mainPainKindPreference.register { mainKind }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 1_500
+
+            let sut = SettingsView()
+            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

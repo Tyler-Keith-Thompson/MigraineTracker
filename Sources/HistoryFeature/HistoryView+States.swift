@@ -17,10 +17,15 @@ extension HistoryView {
         // From the list rather than a read of their own, so a migraine deleted from the list leaves
         // the charts with it. Unknown rather than none while the log is read or after it failed, so
         // the charts don't claim a period free of migraines they couldn't see.
-        /// When each migraine the list holds started, or nil while the log isn't read.
+        /// When each entry the list holds started, or nil while the log isn't read.
         var migraineStarts: [Date]? {
+            knownEntries?.map(\.start)
+        }
+
+        /// The entries the list holds, or nil while the log isn't read.
+        var knownEntries: [MigraineEntry]? {
             switch self {
-            case .entries(let entries): entries.map(\.start)
+            case .entries(let entries): entries
             case .empty: []
             case .loading, .failed: nil
             }

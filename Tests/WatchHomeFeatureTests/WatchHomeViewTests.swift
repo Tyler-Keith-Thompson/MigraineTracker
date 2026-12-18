@@ -382,5 +382,71 @@ struct WatchHomeViewTests {
             }
         }
     }
+
+    // The iPhone's report names joint pain in the knees as the main kind: the button says so, and a
+    // tap logs it, with words that name it.
+    @Test func theButtonLogsTheMainKindTheIPhonesReportNames() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let report = PressureReport(
+                    pressure: Measurement(value: 1_018, unit: .hectopascals),
+                    timestamp: hour,
+                    threeHourChange: nil,
+                    unit: .hectopascals,
+                    mainKind: .jointPain(.knees)
+                )
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { _ in })
+                Container.barometerService.register { barometerService }
+                let (contexts, context) = AsyncStream<[String: Data]>.makeStream()
+                let session = MockWatchSession()
+                given(session).receivedApplicationContext.willReturn(contexts)
+                given(session).transferUserInfo(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                Container.watchSession.register { session }
+                Container.pressureReportReceiver.useProduction()
+                Container.barometerRecorder.useProduction()
+                Container.migraineSender.useProduction()
+                Container.migraineLogStore.useProduction()
+                Container.watchTransferClock.register { AnyClock(TestClock()) }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(hour)
+                Container.migraineLogClock.register { clock }
+                let receiver = Container.pressureReportReceiver()
+                let receiving = Task { await receiver.run() }
+                let expectedButton = "I have joint pain in my knees"
+                let expectedWords = "Joint pain in the knees logged at 3:00\u{202F}PM"
+                let expectedKinds: [PainKind] = [.jointPain(.knees)]
+                let sut = WatchHomeView()
+                let inspection = sut.inspection
+
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.scenePhase, .active)
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    context.yield(report.applicationContext)
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: expectedButton) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+                context.finish()
+                await receiving.value
+                let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
+                let actualKinds = kept.map(\.kind)
+
+                #expect(actualKinds == expectedKinds)
+            }
+        }
+    }
 }
 #endif

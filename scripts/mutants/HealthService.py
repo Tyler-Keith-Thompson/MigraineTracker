@@ -86,4 +86,8 @@ MUTANTS = [
     # The stand-in store, the production one off iOS.
     Mutant("standinavailable", H, "false", "true"),
     Mutant("standinasksilent", H, "        throw HealthServiceError.unavailable", "", mode="stmt", nth=1),
+
+    # Only migraines and headaches reach Health.
+    Mutant("everykindsaved", S, "entry.kind.isHeadache", "true", nth=0),
+    Mutant("everykinddeleted", S, "entry.kind.isHeadache", "true", nth=1),
 ]

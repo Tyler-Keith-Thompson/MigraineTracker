@@ -70,6 +70,9 @@ struct HomeViewWeatherTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedLocal = "Here, by your phone's barometer: 24.91 inHg"
                 let expectedLocalLabel = "Here, by your phone's barometer, 24.91 inches of mercury"
@@ -135,6 +138,9 @@ struct HomeViewWeatherTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedSpan = DateInterval(start: hour.addingTimeInterval(-25 * 3_600), end: hour)
                 let sut = HomeView()
@@ -223,6 +229,9 @@ struct HomeViewWeatherTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedBefore = "1020"
                 let expectedAfter = "1018"
                 let expectedTrendBefore = "No trend yet"

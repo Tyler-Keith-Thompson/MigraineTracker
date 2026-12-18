@@ -1,4 +1,5 @@
 import DesignSystem
+import MigraineLog
 import MigraineLogging
 import SwiftUI
 
@@ -40,13 +41,13 @@ extension MigraineLogState {
         case .ready, .saving:
             nil
         case .logged(let entry), .kept(let entry), .removing(let entry):
-            "Migraine added for \(entry.start.formatted(style))"
-        case .failed:
-            "That migraine wasn't saved. Try again."
-        case .removed:
-            "Migraine removed"
-        case .notRemoved:
-            "That migraine wasn't removed. You can delete it in the list below."
+            "\(entry.kind.title) added for \(entry.start.formatted(style))"
+        case .failed(let entry):
+            "That \(entry.kind.name) wasn't saved. Try again."
+        case .removed(let entry):
+            "\(entry.kind.title) removed"
+        case .notRemoved(let entry):
+            "That \(entry.kind.name) wasn't removed. You can delete it in the list below."
         }
     }
 }

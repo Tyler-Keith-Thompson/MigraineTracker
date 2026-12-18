@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The settings screen: the unit every pressure shows in and the unit every temperature shows in, each picked from two large rows, and large buttons that show the onboarding again and the sources it cites.
+# The settings screen: the unit every pressure shows in and the unit every temperature shows in, each picked from two large rows, the person's main kind of pain, which the one-tap buttons log, picked from a large row for each kind, with a short name for another kind, and large buttons that show the onboarding again and the sources it cites.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -11,6 +11,7 @@ swift_library(
     module_name = "SettingsFeature",
     deps = [
         "//Sources/PressureUnits",
+        "//Sources/MigraineLog",
         "//Sources/OnboardingFeature",
         "//Sources/DesignSystem",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

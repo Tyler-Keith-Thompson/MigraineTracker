@@ -22,12 +22,14 @@ struct MigraineLogPropertyTests {
     // Every field is drawn, the identifier byte by byte, and the times over a few hours with some on
     // whole hours, so entries land on the edges of the hours they are filed by.
     @Test("Every entry is sealed and opened back unchanged", .tags(.randomized))
-    func everyEntryIsSealedAndOpenedBackUnchanged() async {
+    func everyEntryIsSealedAndOpenedBackUnchanged() async throws {
+        let name = try PainName("Sinus pain")
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
             let hour = 3_600.0
             let severities: [MigraineEntry.Severity?] = [nil, .mild, .moderate, .severe]
+            let kinds: [PainKind] = [.migraine, .headache, .jointPain(nil), .jointPain(.knees), .backPain, .other(name: name)]
             let entries = (0 ..< generator.integer(in: 0 ... 10)).map { _ in
                 let bytes = (0 ..< 16).map { _ in UInt8(generator.integer(in: 0 ... 255)) }
                 let start = generator.bernoulli(0.25)
@@ -41,7 +43,8 @@ struct MigraineLogPropertyTests {
                     )),
                     start: Date(timeIntervalSince1970: start),
                     end: end,
-                    severity: severities[generator.integer(in: 0 ... 3)]
+                    severity: severities[generator.integer(in: 0 ... 3)],
+                    kind: kinds[generator.integer(in: 0 ... kinds.count - 1)]
                 )
             }
             let expected = Set(entries)

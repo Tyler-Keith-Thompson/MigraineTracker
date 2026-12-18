@@ -99,4 +99,6 @@ MUTANTS = [
     Mutant("missingkeymade", K, "guard !sealedModelExists else { throw .missingDataKey }", "", mode="stmt"),
     Mutant("alreadyexistsfails", K, "                    return try dataKeyStore.dataKey()\n", "                    throw DataKeyError.alreadyExists\n", mode="stmt"),
     Mutant("unwrapasunavailable", K, ".cannotUnwrapDataKey", ".dataKeyUnavailable"),
+    # Only migraines count until each kind has a model of its own.
+    Mutant("everykindcounted", R, "$0.kind == .migraine", "true"),
 ]

@@ -11,7 +11,7 @@ import WatchTransfer
 
 /// The watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the
 /// person's unit, with its trend and the watch barometer's reading under it, and the button that logs
-/// a migraine, with Undo for ten seconds after.
+/// the person's main kind of pain, with Undo for ten seconds after.
 ///
 /// The figure is the newest report the iPhone sent: the weather source's sea-level pressure, the
 /// time it was for, and whether it is rising, steady or falling over three hours, in the unit the
@@ -23,7 +23,9 @@ import WatchTransfer
 /// While the app is in front, the screen reads the watch's barometer, and the first reading of each
 /// minute goes to the iPhone's pressure history.
 ///
-/// A migraine goes to the iPhone once Undo's time runs out, never before.
+/// The button logs the main kind the person picked in the iPhone's Settings, which comes with the
+/// iPhone's report: "I have a migraine" until a report says otherwise, then "I have joint pain", and
+/// so on. What it logs goes to the iPhone once Undo's time runs out, never before.
 public struct WatchHomeView: View {
     @ConstructorInjected(Container.migraineSender) private var sender: MigraineSender
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
@@ -137,11 +139,18 @@ public struct WatchHomeView: View {
         }
     }
 
+    /// The kind the log button logs: the main kind in the iPhone's newest report, a migraine before
+    /// one arrives.
+    private var mainKind: PainKind {
+        guard case .report(let report, _, _) = state else { return .migraine }
+        return report.mainKind
+    }
+
     private var logButton: some View {
         Button {
-            logState = sender.log(after: logState)
+            logState = sender.log(after: logState, kind: mainKind)
         } label: {
-            Text("I have a migraine")
+            Text(mainKind.firstPerson)
                 .font(.watchAction)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: logButtonHeight)
@@ -149,8 +158,8 @@ public struct WatchHomeView: View {
         .buttonStyle(.borderedProminent)
         .tint(.watchAction)
         .disabled(logState.isBusy)
-        .accessibilityLabel("I have a migraine")
-        .accessibilityHint("Logs a migraine starting now, and sends it to your iPhone.")
+        .accessibilityLabel(mainKind.firstPerson)
+        .accessibilityHint("Logs it, starting now, and sends it to your iPhone.")
         .accessibilityIdentifier("logMigraine")
     }
 
@@ -171,7 +180,7 @@ public struct WatchHomeView: View {
             }
             .buttonStyle(.bordered)
             .disabled(logState.isBusy)
-            .accessibilityLabel("Undo the migraine just logged")
+            .accessibilityLabel("Undo the \(entry.kind.name) just logged")
             .accessibilityIdentifier("undoMigraine")
         }
     }
@@ -202,13 +211,13 @@ public struct WatchHomeView: View {
         case .ready, .saving:
             nil
         case .logged(let entry), .kept(let entry), .removing(let entry):
-            "Migraine logged at \(entry.start.formatted(timeOfDay))"
-        case .failed:
-            "Your migraine wasn't saved. Tap the button to try again."
-        case .removed:
-            "Migraine removed"
-        case .notRemoved:
-            "Your migraine wasn't removed. You can delete it in History on your iPhone."
+            "\(entry.kind.title) logged at \(entry.start.formatted(timeOfDay))"
+        case .failed(let entry):
+            "Your \(entry.kind.name) wasn't saved. Tap the button to try again."
+        case .removed(let entry):
+            "\(entry.kind.title) removed"
+        case .notRemoved(let entry):
+            "Your \(entry.kind.name) wasn't removed. You can delete it in History on your iPhone."
         }
     }
 }

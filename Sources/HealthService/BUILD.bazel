@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Every migraine the person logs written to Apple Health as a headache, with its time and severity, and removed from it when deleted, and the headaches other apps logged there read back, behind a mocked seam over HealthKit; all of it optional, so the app works the same without it.
+# Every migraine and headache the person logs, and no other kind of pain, written to Apple Health as a headache, with its time and severity, and removed from it when deleted, and the headaches other apps logged there read back, behind a mocked seam over HealthKit; all of it optional, so the app works the same without it.
 swift_library(
     name = "HealthService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

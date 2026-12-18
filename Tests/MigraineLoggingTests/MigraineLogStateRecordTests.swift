@@ -43,7 +43,7 @@ struct MigraineLogStateRecordTests {
         }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
-        let expectedState = MigraineLogState.failed
+        let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
             .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
@@ -60,7 +60,7 @@ struct MigraineLogStateRecordTests {
         }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
-        let expectedState = MigraineLogState.failed
+        let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
             .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
@@ -148,7 +148,7 @@ struct MigraineLogStateRecordTests {
         result.abandon(health: health, unkept: record, queue: queue)
         try await queue.enqueue { }
 
-        #expect(result == .failed)
+        #expect(result == .failed(entry))
         #expect(!record.contains(entry.id))
         verify(health)
             .needsAuthorization().called(.never)
@@ -175,7 +175,7 @@ struct MigraineLogStateRecordTests {
             let health = MockHealthService()
             given(health).delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
             let queue = SerialTaskQueue()
-            let expectedState = MigraineLogState.removed
+            let expectedState = MigraineLogState.removed(entry)
 
             let actual = await MigraineLogState.removing(entry)
                 .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
@@ -199,7 +199,7 @@ struct MigraineLogStateRecordTests {
         let record = UnkeptMigraines()
         record.insert(entry)
         let queue = SerialTaskQueue()
-        let expectedState = MigraineLogState.removed
+        let expectedState = MigraineLogState.removed(entry)
 
         let actual = await MigraineLogState.removing(entry)
             .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
@@ -225,7 +225,7 @@ struct MigraineLogStateRecordTests {
         let record = UnkeptMigraines()
         record.insert(entry)
         let queue = SerialTaskQueue()
-        let expectedState = MigraineLogState.notRemoved
+        let expectedState = MigraineLogState.notRemoved(entry)
         let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
@@ -254,7 +254,7 @@ struct MigraineLogStateRecordTests {
         let record = UnkeptMigraines()
         record.insert(entry)
         let queue = SerialTaskQueue()
-        let expectedState = MigraineLogState.notRemoved
+        let expectedState = MigraineLogState.notRemoved(entry)
         let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
@@ -319,7 +319,10 @@ struct MigraineLogStateRecordTests {
 
     // A save under way is left to its own task, whose end the screen abandons.
     @Test(arguments: [
-        MigraineLogState.ready, .saving(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))), .removed, .notRemoved, .failed
+        MigraineLogState.ready, .saving(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .removed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .notRemoved(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .failed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320)))
     ])
     func aScreenGoingAwayInAnyOtherStateComesBackReadyAndWritesNothing(state: MigraineLogState) async throws {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
@@ -343,7 +346,10 @@ struct MigraineLogStateRecordTests {
     @Test(arguments: [
         MigraineLogState.ready, .saving(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
         .kept(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
-        .removing(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))), .removed, .notRemoved, .failed
+        .removing(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .removed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .notRemoved(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .failed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320)))
     ])
     func abandoningAnEndOtherThanASavesWritesNothing(state: MigraineLogState) async throws {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))

@@ -3,8 +3,8 @@ import MigraineLog
 // The watch's twin of the home screen's MigraineLogState, repeated rather than shared: that one is
 // internal to HomeFeature, which builds for iOS alone, and the watch's ends in sending, where the
 // iPhone's ends in Health.
-/// Where logging a migraine on the watch stands: a case for each thing its button and words can
-/// show.
+/// Where logging pain on the watch stands: a case for each thing its button and words can show,
+/// each after a tap holding the entry the words are about.
 public enum WatchLogState: Sendable, Hashable {
     /// Nothing logged since the screen appeared; the button is on.
     case ready
@@ -18,12 +18,12 @@ public enum WatchLogState: Sendable, Hashable {
     /// Undo was tapped and the entry is being removed from the watch; both buttons are off.
     case removing(MigraineEntry)
     /// The entry was removed, and the iPhone never got it.
-    case removed
+    case removed(MigraineEntry)
     /// The entry couldn't be removed from the watch, so it will reach the iPhone, where History can
     /// delete it.
-    case notRemoved
+    case notRemoved(MigraineEntry)
     /// The entry couldn't be saved; the button is on to try again.
-    case failed
+    case failed(MigraineEntry)
 
     /// How long Undo shows after a migraine is logged.
     public static let undoTime = Duration.seconds(10)

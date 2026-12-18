@@ -25,7 +25,7 @@ struct MigraineSenderTests {
             Container.watchSession.register { MockWatchSession() }
 
             let sut = Container.migraineSender()
-            let actual = sut.log(after: .ready)
+            let actual = sut.log(after: .ready, kind: .migraine)
 
             guard case .saving(let entry) = actual else {
                 Issue.record("Expected a migraine being saved, got \(actual)")
@@ -34,6 +34,29 @@ struct MigraineSenderTests {
             #expect(entry.start == now)
             #expect(entry.end == nil)
             #expect(entry.severity == nil)
+        }
+    }
+
+    @Test func aTapLogsTheKindTheButtonLogs() {
+        withTestContainer {
+            Container.migraineSender.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.watchTransferClock.register { AnyClock(TestClock()) }
+            let wallClock = MockWallClock()
+            given(wallClock).now.willReturn(Date(timeIntervalSince1970: 1_700_000_000))
+            Container.migraineLogClock.register { wallClock }
+            Container.watchSession.register { MockWatchSession() }
+            let expected = PainKind.jointPain(.knees)
+
+            let sut = Container.migraineSender()
+            let state = sut.log(after: .ready, kind: .jointPain(.knees))
+
+            guard case .saving(let entry) = state else {
+                Issue.record("Expected an entry being saved, got \(state)")
+                return
+            }
+            let actual = entry.kind
+            #expect(actual == expected)
         }
     }
 
@@ -51,7 +74,7 @@ struct MigraineSenderTests {
             let expected = state
 
             let sut = Container.migraineSender()
-            let actual = sut.log(after: state)
+            let actual = sut.log(after: state, kind: .migraine)
 
             #expect(actual == expected)
         }
@@ -89,7 +112,7 @@ struct MigraineSenderTests {
             Container.migraineLogStore.register { migraineLog }
             Container.watchSession.register { MockWatchSession() }
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-            let expected = WatchLogState.failed
+            let expected = WatchLogState.failed(entry)
 
             let sut = Container.migraineSender()
             let actual = await sut.next(after: .saving(entry))
@@ -166,7 +189,7 @@ struct MigraineSenderTests {
             let expectedLog: [MigraineEntry] = []
 
             let sut = Container.migraineSender()
-            let saving = sut.log(after: .ready)
+            let saving = sut.log(after: .ready, kind: .migraine)
             let logged = await sut.next(after: saving)
             guard let logged, let entry = logged.undoable else {
                 Issue.record("Expected a logged migraine, got \(String(describing: logged))")
@@ -183,7 +206,7 @@ struct MigraineSenderTests {
             let actualLog = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
 
             #expect(afterWait == nil)
-            #expect(actual == .removed)
+            #expect(actual == .removed(entry))
             #expect(actualLog == expectedLog)
             verify(session).transferUserInfo(.any).called(.never)
         }
@@ -250,7 +273,7 @@ struct MigraineSenderTests {
             let expected = first.userInfo
 
             let sut = Container.migraineSender()
-            let actualState = sut.log(after: .logged(first))
+            let actualState = sut.log(after: .logged(first), kind: .migraine)
             let actual = try await sent.execute()
 
             #expect(actual == expected)
@@ -268,7 +291,7 @@ struct MigraineSenderTests {
             Container.watchSession.register { MockWatchSession() }
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
             try await Container.migraineLogStore().append(entry).execute()
-            let expected = WatchLogState.removed
+            let expected = WatchLogState.removed(entry)
             let expectedLog: [MigraineEntry] = []
 
             let sut = Container.migraineSender()
@@ -288,7 +311,7 @@ struct MigraineSenderTests {
             Container.migraineLogStore.useProduction()
             Container.watchSession.register { MockWatchSession() }
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-            let expected = WatchLogState.removed
+            let expected = WatchLogState.removed(entry)
 
             let sut = Container.migraineSender()
             let actual = await sut.next(after: .removing(entry))
@@ -307,7 +330,7 @@ struct MigraineSenderTests {
             Container.migraineLogStore.register { migraineLog }
             Container.watchSession.register { MockWatchSession() }
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-            let expected = WatchLogState.notRemoved
+            let expected = WatchLogState.notRemoved(entry)
 
             let sut = Container.migraineSender()
             let actual = await sut.next(after: .removing(entry))
@@ -316,7 +339,12 @@ struct MigraineSenderTests {
         }
     }
 
-    @Test(arguments: [WatchLogState.ready, .removed, .notRemoved, .failed])
+    @Test(arguments: [
+        WatchLogState.ready,
+        .removed(MigraineEntry(start: Date(timeIntervalSince1970: 1))),
+        .notRemoved(MigraineEntry(start: Date(timeIntervalSince1970: 1))),
+        .failed(MigraineEntry(start: Date(timeIntervalSince1970: 1)))
+    ])
     func statesWithNoWorkEndInNone(_ state: WatchLogState) async {
         await withTestContainer {
             Container.migraineSender.useProduction()
@@ -690,7 +718,7 @@ struct MigraineSenderTests {
             let expected = kept.userInfo
 
             let sut = Container.migraineSender()
-            let actualState = sut.log(after: .kept(kept))
+            let actualState = sut.log(after: .kept(kept), kind: .migraine)
             let actual = try await sent.execute()
 
             #expect(actual == expected)
@@ -747,7 +775,7 @@ struct MigraineSenderTests {
             }
             Container.migraineLogStore.register { migraineLog }
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-            let expected = WatchLogState.removed
+            let expected = WatchLogState.removed(entry)
 
             let sut = Container.migraineSender()
             let removing = Task { await sut.next(after: .removing(entry)) }

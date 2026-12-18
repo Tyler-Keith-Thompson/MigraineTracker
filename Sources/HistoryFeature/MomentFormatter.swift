@@ -1,5 +1,6 @@
 import BarometerService
 import Foundation
+import MigraineLog
 import PressureTimelineModule
 import PressureUnits
 
@@ -11,8 +12,9 @@ import PressureUnits
 struct MomentFormatter {
     /// The unit the pressures are written in.
     let unit: PressureUnit
-    /// Whether the migraines are known; while they aren't, the words say so instead of "none".
-    let knowsMigraines: Bool
+    /// Every entry logged, or nil while they aren't known, when the words say so instead of "none";
+    /// a moment's starts are matched to them to name each one's kind.
+    let entries: [MigraineEntry]?
     let locale: Locale
     let calendar: Calendar
     let timeZone: TimeZone
@@ -56,17 +58,28 @@ struct MomentFormatter {
         reading.value.map { reading.condition.written($0, locale: locale) } ?? "No reading"
     }
 
-    /// The migraines that started in the moment: "Migraine started at 3:12 PM", "2 migraines
-    /// started", "No migraine started", or that they can't be shown.
+    /// The entries that started in the moment, by kind: "Migraine started at 3:12 PM", "Joint pain
+    /// started at 3:12 PM", "2 migraines started", "2 migraines and 1 headache started", "No migraine
+    /// started", or that they can't be shown.
     func migraines(of moment: PressureMoment) -> String {
-        guard knowsMigraines else {
+        guard let entries else {
             return "Migraines can't be shown right now."
         }
-        return switch moment.migraines.count {
-        case 0: "No migraine started"
-        case 1: "Migraine started at \(moment.migraines[0].formatted(timeOfDay))"
-        case let count: "\(count) migraines started"
+        let kinds = moment.migraines.kinds(among: entries)
+        if kinds.count == 1, let kind = kinds.first {
+            return "\(kind.title) started at \(moment.migraines[0].formatted(timeOfDay))"
         }
+        // Each kind counted, in the order each first started.
+        let counted = kinds.reduce(into: [(kind: PainKind, count: Int)]()) { counts, kind in
+            if let index = counts.firstIndex(where: { $0.kind == kind }) {
+                counts[index].count += 1
+            } else {
+                counts.append((kind, 1))
+            }
+        }
+        guard !counted.isEmpty else { return "No migraine started" }
+        let phrases = counted.map { $0.kind.counted($0.count) }
+        return "\(phrases.formatted(.list(type: .and).locale(locale))) started"
     }
 
     /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
@@ -123,6 +136,20 @@ extension PressureSource {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer: "Phone barometer pressure"
+        }
+    }
+}
+
+extension [Date] {
+    // By start, each entry used once, so two entries that started at the same moment each give their
+    // own kind; a start no entry has, which the list and the charts can't disagree on, counts as a
+    // migraine.
+    /// The kind of the entry that started at each of these moments, in their order.
+    fileprivate func kinds(among entries: [MigraineEntry]) -> [PainKind] {
+        var unused = entries
+        return map { start in
+            guard let index = unused.firstIndex(where: { $0.start == start }) else { return .migraine }
+            return unused.remove(at: index).kind
         }
     }
 }

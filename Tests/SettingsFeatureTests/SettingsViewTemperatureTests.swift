@@ -2,6 +2,7 @@ import Afluent
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import MigraineLog
 import Mockable
 import SwiftUI
 import Testing
@@ -25,6 +26,9 @@ struct SettingsViewTemperatureTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.celsius)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -64,6 +68,9 @@ struct SettingsViewTemperatureTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 Container.temperatureUnitDefaults.register { defaults }
                 Container.temperatureUnitPreference.useProduction()
                 let expectedPick = TemperatureUnit.celsius
@@ -99,6 +106,9 @@ struct SettingsViewTemperatureTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }

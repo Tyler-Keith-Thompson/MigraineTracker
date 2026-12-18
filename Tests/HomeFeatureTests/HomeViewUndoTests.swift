@@ -59,6 +59,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let loggedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine removed"
                 let expectedEntries: [MigraineEntry] = []
@@ -133,6 +136,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedEntries = 1
                 var actualUndoAtFirst: Bool?
@@ -234,6 +240,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let words = "Migraine removed"
 
                 let sut = HomeView()
@@ -302,6 +311,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWords = "Your migraine wasn't removed. You can delete it in History."
                 var actualUndo: Bool?
                 var actualLogDisabled: Bool?
@@ -374,6 +386,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWords = "Migraine removed"
 
                 let sut = HomeView()
@@ -443,6 +458,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let words = "Migraine removed"
                 var actualUndoDisabled: Bool?
                 var actualLogDisabled: Bool?
@@ -543,6 +561,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let presence = Presence()
 
                 let sut = HomeView()
@@ -635,6 +656,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let selection = Selection()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 var actualUndo: Bool?
@@ -715,6 +739,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expected = "Undo the migraine just logged"
                 var actual: String?
 
@@ -776,6 +803,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let loggedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine removed"
                 let expectedEntries: [MigraineEntry] = []
@@ -860,6 +890,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let firstWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine logged at 3:43\u{202F}PM"
                 let expectedStarts = [Date(timeIntervalSince1970: 1_797_349_320), Date(timeIntervalSince1970: 1_797_349_380)]
@@ -938,6 +971,9 @@ struct HomeViewUndoTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let firstWords = "Migraine logged at 3:42\u{202F}PM"
                 let secondWords = "Migraine logged at 3:43\u{202F}PM"
                 var actualStillSleepingAtSixSeconds: Bool?

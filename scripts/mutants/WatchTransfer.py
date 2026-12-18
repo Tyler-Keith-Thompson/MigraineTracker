@@ -120,7 +120,7 @@ MUTANTS = [
     Mutant("previousnotsent", S, "Task { await sender.send(previous) }", "", mode="stmt"),
     Mutant("loggednottapsent", S, "return entry", "return nil", mode="stmt", nth=0),
     Mutant("keptnottapsent", S, "return entry", "return nil", mode="stmt", nth=1),
-    Mutant("tapstartwrong", S, ".saving(MigraineEntry(start: wallClock.now))", ".saving(MigraineEntry(start: Date(timeIntervalSince1970: 0)))"),
+    Mutant("tapstartwrong", S, ".saving(MigraineEntry(start: wallClock.now, kind: kind))", ".saving(MigraineEntry(start: Date(timeIntervalSince1970: 0), kind: kind))"),
     Mutant("undowaitshort", S, "WatchLogState.undoTime", "Duration.seconds(9)"),
     Mutant("cancelledwaitkeeps", S,
            "// Cancelled: Undo was tapped, the button logged another, or the screen went away.\n                return nil",
@@ -129,11 +129,11 @@ MUTANTS = [
     Mutant("keptnotsent", S, "await send(entry)", "", mode="stmt", nth=0),
     Mutant("unsentnotsent", S, "await send(entry)", "", mode="stmt", nth=1),
     Mutant("savenotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt"),
-    Mutant("savefailurelogged", S, "return .failed", "return .logged(entry)", mode="stmt"),
+    Mutant("savefailurelogged", S, "return .failed(entry)", "return .logged(entry)", mode="stmt"),
     Mutant("removenotremoving", S, "try await migraineLog.remove(entry).execute()", "", mode="stmt", nth=0),
-    Mutant("notfoundnotremoved", S, "return .removed", "return .notRemoved", mode="stmt", nth=1),
-    # The mutant before this one writes a `return .notRemoved` ahead of the catch-all's.
-    Mutant("removefailureremoved", S, "return .notRemoved", "return .removed", mode="stmt", nth=1),
+    Mutant("notfoundnotremoved", S, "return .removed(entry)", "return .notRemoved(entry)", mode="stmt", nth=1),
+    # The mutant before this one writes a `return .notRemoved(entry)` ahead of the catch-all's.
+    Mutant("removefailureremoved", S, "return .notRemoved(entry)", "return .removed(entry)", mode="stmt", nth=1),
     Mutant("transfernotmade", S, "try await session.transferUserInfo(entry.userInfo).execute()", "", mode="stmt"),
     Mutant("sendernotactivating", S, "session.activate()", "", mode="stmt"),
     Mutant("unsentskipped", S, "await sendUnsent(startedBefore: cutoff)", "", mode="stmt"),
@@ -289,5 +289,22 @@ MUTANTS = [
     Mutant("reloadaftercancel", F, "return", "", mode="stmt"),
     Mutant("reloadafterfailure", F, "continue", "", mode="stmt"),
     Mutant("riskssentwithout", O, "sent = await sendIfNew(after: sent, risk: risk)", "sent = await sendIfNew(after: sent, risk: nil)", mode="stmt", nth=1),
+
+    # The kind travels with each migraine; one without reads as a migraine. Sorting the kind's keys
+    # isn't planted: without it the bytes may still come out sorted, so no test pins it reliably.
+    Mutant("kindnotread", U, "kind = decoded", "kind = .migraine", mode="stmt"),
+    Mutant("nokindasheadache", U, "kind = .migraine", "kind = .headache", mode="stmt", nth=1),
+    Mutant("unreadablekindasmigraine", U, "try? JSONDecoder().decode(PainKind.self, from: bytes)", "Optional(PainKind.migraine)"),
+    Mutant("kindnotsent", U, "userInfo[UserInfoKey.kind] = try? JSONEncoder.sortingKeys.encode(kind)", "", mode="stmt"),
+    Mutant("senderkindignored", S, "MigraineEntry(start: wallClock.now, kind: kind)", "MigraineEntry(start: wallClock.now)"),
+    Mutant("senderfailedentrylost", S, "return .failed(entry)", "return .failed(MigraineEntry(start: entry.start))", mode="stmt"),
+    Mutant("senderremovedentrylost", S, "return .removed(entry)", "return .removed(MigraineEntry(start: entry.start))", mode="stmt", nth=0),
+    Mutant("sendernotremovedentrylost", S, "return .notRemoved(entry)", "return .notRemoved(MigraineEntry(start: entry.start))", mode="stmt", nth=1),
+    # The main kind rides in the report.
+    Mutant("mainkindnotread", T, "context[Key.mainKind].flatMap { try? JSONDecoder().decode(PainKind.self, from: $0) } ?? .migraine", ".migraine"),
+    Mutant("mainkindnotsent", T, "context[Key.mainKind] = try? encoder.encode(mainKind)", "", mode="stmt"),
+    Mutant("mainkindnotkept", T, "self.mainKind = mainKind", "self.mainKind = .migraine", mode="stmt"),
+    Mutant("reportmainkindignored", O, "kindPreference.kind", ".migraine", nth=1),
+    Mutant("mainkindpicksignored", O, "kindPreference.kindUpdates()", "AsyncStream<PainKind> { $0.finish() }"),
 ]
 

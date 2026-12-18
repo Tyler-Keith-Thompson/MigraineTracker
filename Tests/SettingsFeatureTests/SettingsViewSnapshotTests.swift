@@ -1,5 +1,6 @@
 import BazelSnapshotTesting
 import DependencyInjection
+import MigraineLog
 import Mockable
 import PressureUnits
 import SnapshotTesting
@@ -11,7 +12,7 @@ import UIKit
 // Each unit picked, in light and dark, at the smallest text size and the largest accessibility
 // one. Each sets the color scheme and the text size, or the image takes the simulator's own
 // settings. The screen starts no work, so it is drawn as soon as it is hosted. At the accessibility
-// size the window is as tall as the screen's content, so the image holds both units' rows.
+// size the window is as tall as the screen's content, so the image holds every row.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SettingsViewSnapshotTests {
@@ -21,10 +22,13 @@ struct SettingsViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -57,10 +61,13 @@ struct SettingsViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.hectopascals)
             Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.celsius)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

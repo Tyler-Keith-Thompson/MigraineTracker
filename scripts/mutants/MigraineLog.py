@@ -25,10 +25,10 @@
 # Not planted: the logging in each catch, and the file-protection failures, which only log (a file
 # system without protection classes keeps the store working rather than refusing it).
 #
-# Not planted: the sealed plaintext's length, layout-byte and flag guards when it opens, nor the nil
-# severity for a code this version doesn't know. The message is authenticated and only this
-# version's writer makes one, always 35 bytes, layout 1, flag 0 or 1, severity 0 to 3, so no test
-# can reach a message that fails them; they keep a future layout from being misread.
+# Not planted: the nil severity for a code this version doesn't know. The message is authenticated
+# and only this version's writer makes one, with a severity of 0 to 3. The layout, length, flag,
+# kind, location and name guards are planted: the kind tests seal laid-out bytes of their own under
+# the store's key, as layout 1's writer and a damaged writer would have.
 #
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
@@ -38,6 +38,13 @@
 # mutant before it counts as caught (120 by default).
 
 TESTS = ["MigraineLogTests"]
+
+P = "PainKind.swift"
+N = "PainName.swift"
+C = "PainKind+Codable.swift"
+D = "PainKind+Words.swift"
+M = "MainPainKindPreference.swift"
+E = "MigraineEntry.swift"
 
 S = "MigraineLogStore.swift"
 T = "MigraineLogStorage.swift"
@@ -135,6 +142,8 @@ MUTANTS = [
     Mutant("rereadfailureasmissing", K, "throw MigraineLogError(error)", "throw .missingDataKey", mode="stmt", nth=0),
 
     # Sealing and opening an entry.
+    # First of this file's: a later one's switch, `__mutant(35)`, would hold the first "35".
+    Mutant("layoutonelengthwrong", R, "35", "36", nth=0),
     Mutant("hourroundedup", R, "(date.timeIntervalSince1970 / 3_600).rounded(.down)", "(date.timeIntervalSince1970 / 3_600).rounded(.up)"),
     Mutant("nanunclamped", R, "if hours.isNaN { return 0 }", "", mode="stmt"),
     Mutant("infinityunclamped", R, "if hours >= Double(Int.max) { return .max }", "", mode="stmt"),
@@ -155,7 +164,7 @@ MUTANTS = [
     Mutant("startnotsealed", R, "start = entry.start.timeIntervalSinceReferenceDate", "start = 0", mode="stmt"),
     Mutant("endnotsealed", R, "end = entry.end?.timeIntervalSinceReferenceDate", "end = nil", mode="stmt"),
     Mutant("severitynotsealed", R, "severity = entry.severity?.code ?? 0", "severity = 0", mode="stmt"),
-    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([2])"),
+    Mutant("layoutwrong", R, "Data([Self.layout])", "Data([3])"),
     Mutant("endflagnotsealed", R, "end == nil ? 0 : 1", "0"),
     Mutant("endvaluenotsealed", R, "(end ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("littleendian", R, "withUnsafeBytes(of: bigEndian) { Data($0) }", "withUnsafeBytes(of: littleEndian) { Data($0) }"),
@@ -206,4 +215,67 @@ MUTANTS = [
 
     # The clock entries are dated by.
     Mutant("clockstopped", W, "Date()", "Date(timeIntervalSince1970: 0)"),
+
+    # The kind, sealed: its codes, the joint location's, the name's length and slot.
+    Mutant("kindnotsealed", R, "kind = entry.kind", "kind = .migraine", mode="stmt"),
+    Mutant("kindbytesdropped", R, "kind.bytes", "PainKind.migraine.bytes"),
+    Mutant("headacheopenedasmigraine", R, "self = .headache", "self = .migraine", mode="stmt"),
+    Mutant("backpainopenedasjoint", R, "self = .backPain", "self = .jointPain(nil)", mode="stmt"),
+    Mutant("locationnotsealed", R, "location?.code ?? 0", "0"),
+    Mutant("namelengthnotsealed", R, "UInt8(name.count)", "0"),
+    Mutant("namenotpadded", R, "Data(count: PainName.maximumByteCount - name.count)", "Data()"),
+    Mutant("kindopenedfromlocation", R, "bytes[35]", "bytes[36]"),
+    Mutant("layoutonereadasheadache", R, "kind = .migraine", "kind = .headache", mode="stmt", nth=1),
+    Mutant("endflagunchecked", R, "guard bytes[25] <= 1 else { throw .damagedEntry }", "", mode="stmt"),
+    Mutant("namelengthunchecked", R, "length <= PainName.maximumByteCount", "true"),
+    Mutant("paddingunchecked", R, "slot.dropFirst(1 + length).allSatisfy({ $0 == 0 })", "true"),
+    Mutant("locationonotherkind", R, "code == 3 || location == 0", "true"),
+    Mutant("nameonotherkind", R, "code == 5 || length == 0", "true"),
+    Mutant("untrimmednameopened", R, "name.description == text", "true"),
+    Mutant("unknownkindasmigraine", R, "throw .damagedEntry", "self = .migraine", mode="stmt", nth=6),
+    Mutant("unknownlocationasnone", R, "throw .damagedEntry", "return nil", mode="stmt", nth=7),
+    Mutant("kneesopenedashands", R, "self = .knees", "self = .hands", mode="stmt"),
+    # nth=3: `severecodelost` writes a `return nil` ahead of the location's.
+    Mutant("locationzeroasother", R, "return nil", "self = .other", mode="stmt", nth=3),
+
+    # The kind itself.
+    Mutant("entrykindignored", E, "self.kind = kind", "self.kind = .migraine", mode="stmt", nth=0),
+    Mutant("headachenotheadache", P, "self == .headache", "false"),
+    Mutant("everykindheadache", P, "self == .migraine", "true"),
+    Mutant("nameuntrimmed", N, "text.trimmingCharacters(in: .whitespacesAndNewlines)", "text"),
+    Mutant("emptyallowed", N, "guard !trimmed.isEmpty else { throw .empty }", "", mode="stmt"),
+    Mutant("longallowed", N, "guard trimmed.utf8.count <= Self.maximumByteCount else { throw .tooLong }", "", mode="stmt"),
+    Mutant("limitoffbyone", N, "trimmed.utf8.count <= Self.maximumByteCount", "trimmed.utf8.count < Self.maximumByteCount"),
+    Mutant("limitincharacters", N, "trimmed.utf8.count", "trimmed.count", nth=1),
+    Mutant("emptyastoolong", N, "throw .empty", "throw .tooLong", mode="stmt"),
+
+    # The kind as JSON. The key's raw value "where" isn't planted: a raw value must be a literal.
+    Mutant("locationnotdecoded", C, "self = .jointPain(try container.decodeIfPresent(JointLocation.self, forKey: .location))", "self = .jointPain(nil)", mode="stmt"),
+    Mutant("locationnotencoded", C, "try container.encodeIfPresent(location, forKey: .location)", "", mode="stmt"),
+    Mutant("othernamenotencoded", C, "try container.encode(name.description, forKey: .name)", "", mode="stmt"),
+    Mutant("unknownkinddecodedasmigraine", C,
+           'throw DecodingError.dataCorruptedError(forKey: .kind, in: container, debugDescription: "No kind of pain this version knows")',
+           "self = .migraine", mode="stmt"),
+    Mutant("badnamedecodedasmigraine", C,
+           'throw DecodingError.dataCorruptedError(forKey: .name, in: container, debugDescription: "Not a name a kind of pain takes")',
+           "self = .migraine", mode="stmt"),
+    Mutant("backpainencodedasheadache", C, '"backPain"', '"headache"', nth=1),
+
+    # The words.
+    Mutant("jointnameunlocated", D, 'location?.phrase.map { "joint pain \\($0)" } ?? "joint pain"', '"joint pain"'),
+    Mutant("titlelowercase", D, "name.prefix(1).uppercased() + name.dropFirst()", "name"),
+    Mutant("firstpersonheadachearticle", D, '"I have a headache"', '"I have headache"'),
+    Mutant("firstpersonjointunlocated", D, 'location?.firstPersonPhrase.map { "I have joint pain \\($0)" } ?? "I have joint pain"', '"I have joint pain"'),
+    Mutant("countedmigrainesingular", D, 'count == 1 ? "1 migraine" : "\\(count) migraines"', '"\\(count) migraines"'),
+    Mutant("countedepisodesingular", D, 'count == 1 ? "1 episode of \\(name)" : "\\(count) episodes of \\(name)"', '"\\(count) episodes of \\(name)"'),
+    Mutant("kneesphraseashands", D, '"in the knees"', '"in the hands"', nth=1),
+    Mutant("otherlocationphrased", D, "nil", '"somewhere else"', nth=1),
+    Mutant("otherlocationtitle", D, '"Somewhere else"', '"Other"', nth=1),
+
+    # The main kind preference.
+    Mutant("mainkindnotcached", M, ".cached", "Scope.unique as Scope"),
+    Mutant("mainkindnotkept", M, "defaults.set(try? encoder.encode(kind), forKey: Self.key)", "", mode="stmt"),
+    Mutant("mainkindnottold", M, "picks.send(kind)", "", mode="stmt"),
+    Mutant("mainkinddefaultheadache", M, ".migraine", ".headache"),
+    Mutant("mainkindsubscribedlate", M, "subscription.next()", "picks.makeSubscription().next()"),
 ]

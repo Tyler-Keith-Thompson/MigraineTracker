@@ -1,21 +1,28 @@
 import DependencyInjection
 import DesignSystem
+import MigraineLog
 import OnboardingFeature
 import PressureUnits
 import SwiftUI
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
-/// shows in, each picked from two large rows, and two large buttons, one that shows the onboarding
-/// again and one that lists the studies it cites.
+/// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
+/// for each kind, and two large buttons, one that shows the onboarding again and one that lists the
+/// studies it cites.
 ///
 /// The row for each of the person's units is marked with a checkmark, a fill and VoiceOver's
 /// "selected". Tapping the other row picks it, and the pick is kept for later launches. Until the
 /// person picks a temperature unit, the one of their region is marked. The onboarding and the
 /// sources show in the screen's place, and finishing or skipping the one, or Back on the other,
 /// returns to the settings.
+///
+/// The main kind is what the large button on Home, and the watch's, logs with one tap: Migraine
+/// until the person picks another of Migraine, Headache, Joint pain, Back pain and Other. Other asks
+/// for a short name in a text field under it, and is picked once "Use this name" takes the name.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
+    @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -24,6 +31,12 @@ public struct SettingsView: View {
     // pick through to its preference.
     @State private var unit: PressureUnit
     @State private var temperatureUnit: TemperatureUnit
+    @State private var mainKind: PainKind
+    // Apart from `state`: the name is asked for under the rows while the settings show, so it is a
+    // state of that one case alone.
+    @State private var naming = Naming.closed
+    // The name typed for another kind, which starts as the one picked before, if any.
+    @State private var otherName: String
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -37,13 +50,16 @@ public struct SettingsView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the pressure and temperature unit preferences from the current
-    /// container.
+    /// The screen, resolving the pressure and temperature unit preferences and the main kind
+    /// preference from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
         _unit = State(initialValue: _unitPreference.wrappedValue.unit)
         _temperatureUnit = State(initialValue: _temperaturePreference.wrappedValue.unit)
+        let kind = _kindPreference.wrappedValue.kind
+        _mainKind = State(initialValue: kind)
+        _otherName = State(initialValue: kind.otherName ?? "")
     }
 
     public var body: some View {
@@ -81,7 +97,7 @@ public struct SettingsView: View {
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(PressureUnit.allCases, id: \.self) { option in
-                        row(option.name, symbol: option.dimension.symbol, isSelected: option == unit) {
+                        row("\(option.name) (\(option.dimension.symbol))", label: option.name, isSelected: option == unit) {
                             unit = option
                             unitPreference.setUnit(option)
                         }
@@ -95,12 +111,14 @@ public struct SettingsView: View {
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(TemperatureUnit.allCases, id: \.self) { option in
-                        row(option.name, symbol: option.dimension.symbol, isSelected: option == temperatureUnit) {
+                        row("\(option.name) (\(option.dimension.symbol))", label: option.name, isSelected: option == temperatureUnit) {
                             temperatureUnit = option
                             temperaturePreference.setUnit(option)
                         }
                     }
                 }
+
+                mainKindSection
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     Text("About Headfront")
@@ -123,6 +141,78 @@ public struct SettingsView: View {
         }
     }
 
+    // After the units, which every screen shows, and before the app's own pages.
+    private var mainKindSection: some View {
+        VStack(alignment: .leading, spacing: rowSpacing) {
+            Text("Your main kind of pain")
+                .font(.titleBold)
+                .foregroundStyle(Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text("The large button on Home and on your watch logs it with one tap.")
+                .font(.bodyRegular)
+                .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(MainKindOption.allCases, id: \.self) { option in
+                let title = option == .other ? mainKind.otherName.map { "Other: \($0)" } ?? "Other" : option.title
+                row(title, label: title, isSelected: option.holds(mainKind)) {
+                    guard let kind = option.kind(keeping: mainKind) else {
+                        naming = .open(problem: nil)
+                        return
+                    }
+                    naming = .closed
+                    pick(kind)
+                }
+            }
+            if case .open(let problem) = naming {
+                otherNameField(problem)
+            }
+        }
+    }
+
+    private func otherNameField(_ problem: InvalidPainName?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        return VStack(alignment: .leading, spacing: rowSpacing) {
+            TextField("Like sinus pain", text: $otherName)
+                .font(.title2Regular)
+                .foregroundStyle(Color.textPrimary)
+                .padding(rowPadding)
+                .frame(minHeight: rowHeight)
+                .overlay { shape.strokeBorder(Color.textSecondary, lineWidth: 2) }
+                .submitLabel(.done)
+                .onSubmit(useOtherName)
+                .accessibilityLabel("Name of your main kind of pain")
+                .accessibilityIdentifier("mainKindName")
+            if let problem {
+                Text(problem.words)
+                    .font(.title2Regular)
+                    .foregroundStyle(Color.actionDestructive)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mainKindNameProblem")
+            }
+            aboutButton("Use this name", hint: "Makes this your main kind of pain.", action: useOtherName)
+        }
+    }
+
+    /// Picks another kind under the name typed, or says why the name won't do.
+    private func useOtherName() {
+        do throws(InvalidPainName) {
+            let name = try PainName(otherName)
+            otherName = name.description
+            naming = .closed
+            pick(.other(name: name))
+        } catch {
+            naming = .open(problem: error)
+            AccessibilityNotification.Announcement(error.words).post()
+        }
+    }
+
+    /// Shows `kind` as the main kind and keeps it.
+    private func pick(_ kind: PainKind) {
+        mainKind = kind
+        kindPreference.setKind(kind)
+    }
+
     // Full width and as tall as a unit row, like the onboarding's own buttons.
     private func aboutButton(_ title: String, hint: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -139,15 +229,15 @@ public struct SettingsView: View {
 
     // The whole row is the button, full width and at least 64 points tall, so it is easy to hit.
     // The chosen one differs by more than its color: a filled checkmark, bold text and a fill.
-    /// The row of a unit named `name`, with `symbol`, which `pick` picks.
-    private func row(_ name: String, symbol: String, isSelected: Bool, pick: @escaping () -> Void) -> some View {
+    /// The row that shows `title`, which VoiceOver reads as `label`, and which `pick` picks.
+    private func row(_ title: String, label: String, isSelected: Bool, pick: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         return Button(action: pick) {
             rowLayout {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.titleBold)
                     .accessibilityHidden(true)
-                Text("\(name) (\(symbol))")
+                Text(title)
                     .font(isSelected ? .title2Bold : .title2Regular)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -167,8 +257,8 @@ public struct SettingsView: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        // The name alone: VoiceOver would spell the symbol out letter by letter.
-        .accessibilityLabel(name)
+        // A unit's name alone: VoiceOver would spell the symbol out letter by letter.
+        .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -190,6 +280,76 @@ extension SettingsView {
         case onboarding
         /// The studies the onboarding cites.
         case sources
+    }
+
+    /// Whether the name of another kind is being asked for.
+    private enum Naming: Equatable {
+        /// It isn't.
+        case closed
+        /// It is, with why the last name tried won't do, if it didn't.
+        case open(problem: InvalidPainName?)
+    }
+
+    /// A row of the main kind: one for each kind, joint pain wherever it is.
+    private enum MainKindOption: CaseIterable {
+        case migraine
+        case headache
+        case jointPain
+        case backPain
+        case other
+
+        /// What the row says.
+        var title: String {
+            switch self {
+            case .migraine: "Migraine"
+            case .headache: "Headache"
+            case .jointPain: "Joint pain"
+            case .backPain: "Back pain"
+            case .other: "Other"
+            }
+        }
+
+        /// Whether `kind` is this row's.
+        func holds(_ kind: PainKind) -> Bool {
+            switch (self, kind) {
+            case (.migraine, .migraine), (.headache, .headache), (.jointPain, .jointPain), (.backPain, .backPain), (.other, .other): true
+            default: false
+            }
+        }
+
+        // Joint pain where the person said, kept when its row is tapped again; joint pain anywhere
+        // when it is picked anew, as the row doesn't ask where.
+        /// The kind a tap on the row picks, given the one picked now, or nil for Other, which asks for
+        /// a name first.
+        func kind(keeping current: PainKind) -> PainKind? {
+            switch self {
+            case .migraine: .migraine
+            case .headache: .headache
+            case .jointPain: if case .jointPain = current { current } else { .jointPain(nil) }
+            case .backPain: .backPain
+            case .other: nil
+            }
+        }
+    }
+}
+
+extension PainKind {
+    /// The name the person gave another kind of pain, or nil for a kind of the app's.
+    fileprivate var otherName: String? {
+        guard case .other(let name) = self else { return nil }
+        return name.description
+    }
+}
+
+// Home says the same of a name for another kind, in its own words: a few lines repeated rather than
+// a module both screens would depend on for them.
+extension InvalidPainName {
+    /// What the screen says of a name that won't do.
+    fileprivate var words: String {
+        switch self {
+        case .empty: "Type a name first."
+        case .tooLong: "That name is too long. Try a shorter one."
+        }
     }
 }
 

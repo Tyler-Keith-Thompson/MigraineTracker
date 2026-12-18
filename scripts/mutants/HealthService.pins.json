@@ -240,5 +240,16 @@
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthStoreTests/everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
     ]
+  },
+  "everykindsaved": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceKindTests/anEntryOfAnotherKindIsNeverSavedToHealth(kind:)",
+      "HealthServiceKindTests/savingAnotherKindThrowsNothingWithoutHealthData()"
+    ]
+  },
+  "everykinddeleted": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceKindTests/anEntryOfAnotherKindIsNeverDeletedFromHealth(kind:)"
+    ]
   }
 }

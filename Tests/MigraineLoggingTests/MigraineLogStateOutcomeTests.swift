@@ -40,7 +40,7 @@ struct MigraineLogStateOutcomeTests {
         }
         let health = MockHealthService()
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
-        let expectedState = MigraineLogState.failed
+        let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
             .outcome(log: log, health: health, unkept: UnkeptMigraines(), queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
@@ -56,7 +56,7 @@ struct MigraineLogStateOutcomeTests {
             DeferredTask { throw Unexpected() }.eraseToAnyUnitOfWork()
         }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
-        let expectedState = MigraineLogState.failed
+        let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
             .outcome(log: log, health: MockHealthService(), unkept: UnkeptMigraines(), queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
@@ -115,7 +115,7 @@ struct MigraineLogStateOutcomeTests {
             given(health).delete(.any).willProduce { entry in
                 DeferredTask { try? deleted.send(entry) }.eraseToAnyUnitOfWork()
             }
-            let expectedState = MigraineLogState.removed
+            let expectedState = MigraineLogState.removed(entry)
             let expectedEntries: [MigraineEntry] = []
             let expectedDeleted = entry
 
@@ -144,7 +144,7 @@ struct MigraineLogStateOutcomeTests {
         }
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
-        let expectedState = MigraineLogState.removed
+        let expectedState = MigraineLogState.removed(entry)
         let expectedDeleted = entry
 
         let actual = await MigraineLogState.removing(entry)
@@ -164,7 +164,7 @@ struct MigraineLogStateOutcomeTests {
         let health = MockHealthService()
         let queue = SerialTaskQueue()
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
-        let expectedState = MigraineLogState.notRemoved
+        let expectedState = MigraineLogState.notRemoved(entry)
 
         let actual = await MigraineLogState.removing(entry)
             .outcome(log: log, health: health, unkept: UnkeptMigraines(), queue: queue, undoClock: AnyClock(TestClock()))
@@ -183,7 +183,7 @@ struct MigraineLogStateOutcomeTests {
         let health = MockHealthService()
         let queue = SerialTaskQueue()
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
-        let expectedState = MigraineLogState.notRemoved
+        let expectedState = MigraineLogState.notRemoved(entry)
 
         let actual = await MigraineLogState.removing(entry)
             .outcome(log: log, health: health, unkept: UnkeptMigraines(), queue: queue, undoClock: AnyClock(TestClock()))
@@ -214,7 +214,12 @@ struct MigraineLogStateOutcomeTests {
         #expect(actualSaved == expectedSaved)
     }
 
-    @Test(arguments: [MigraineLogState.ready, .removed, .notRemoved, .failed])
+    @Test(arguments: [
+        MigraineLogState.ready,
+        .removed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .notRemoved(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))),
+        .failed(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320)))
+    ])
     func aStateThatWaitsOnNothingEndsInNothingAndWritesNothing(state: MigraineLogState) async throws {
         let log = MockMigraineLogStore()
         let health = MockHealthService()

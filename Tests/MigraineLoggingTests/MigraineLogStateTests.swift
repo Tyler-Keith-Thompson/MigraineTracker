@@ -57,7 +57,9 @@ struct MigraineLogStateTests {
 
     @Test func onlyALoggedOrRemovedMigraineChangesTheLog() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let states: [MigraineLogState] = [
+            .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+        ]
         let expected = [false, false, true, false, false, true, false, false]
 
         let actual = states.map(\.changesTheLog)
@@ -67,7 +69,9 @@ struct MigraineLogStateTests {
 
     @Test func onlyASaveOrARemovalUnderWayIsBusy() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let states: [MigraineLogState] = [
+            .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+        ]
         let expected = [false, true, false, false, true, false, false, false]
 
         let actual = states.map(\.isBusy)
@@ -77,7 +81,9 @@ struct MigraineLogStateTests {
 
     @Test func undoShowsForALoggedMigraineAndOneBeingRemoved() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let states: [MigraineLogState] = [
+            .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+        ]
         let expected: [MigraineEntry?] = [nil, nil, entry, nil, entry, nil, nil, nil]
 
         let actual = states.map(\.undoable)
@@ -87,7 +93,9 @@ struct MigraineLogStateTests {
 
     @Test func aMigraineBeingSavedOrOfferedForUndoIsNotKept() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let states: [MigraineLogState] = [
+            .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+        ]
         let expected: [MigraineEntry?] = [nil, entry, entry, nil, entry, nil, nil, nil]
 
         let actual = states.map(\.unkept)
@@ -97,7 +105,9 @@ struct MigraineLogStateTests {
 
     @Test func theEndOfASaveOrARemovalAnswersATapAndUndosTimeRunningOutDoesNot() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let states: [MigraineLogState] = [.ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed, .notRemoved, .failed]
+        let states: [MigraineLogState] = [
+            .ready, .saving(entry), .logged(entry), .kept(entry), .removing(entry), .removed(entry), .notRemoved(entry), .failed(entry)
+        ]
         let expected = [false, false, true, false, false, true, true, true]
 
         let actual = states.map(\.answersATap)

@@ -32,13 +32,11 @@
   },
   "endnotsent": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
       "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
     ]
   },
   "severitynotsent": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
       "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
       "MigraineReceiverTests/aMigraineLoggedOnTheWatchReachesThePhonesLog()",
       "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
@@ -54,7 +52,6 @@
   },
   "severitymisnamed": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
       "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
       "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
     ]
@@ -988,6 +985,87 @@
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
       "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()"
+    ]
+  },
+  "kindnotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/everyKindTravelsUnchanged(_:)",
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "nokindasheadache": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/userInfoWithoutAKindReadsAsAMigraine()"
+    ]
+  },
+  "unreadablekindasmigraine": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aKindThisVersionCannotReadThrowsMalformedUserInfo(_:)",
+      "MigraineEntryUserInfoTests/everyKindTravelsUnchanged(_:)",
+      "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "kindnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineEntryUserInfoTests/aMigraineWithNoEndOrSeverityCarriesItsIdentifierStartAndKindAlone()",
+      "MigraineEntryUserInfoTests/anEntryWithAnEndASeverityAndAnotherKindCarriesThemToo()",
+      "MigraineEntryUserInfoTests/everyKindTravelsUnchanged(_:)",
+      "WatchTransferPropertyTests/anyMigraineTravelsThroughItsUserInfoUnchanged()"
+    ]
+  },
+  "senderkindignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aTapLogsTheKindTheButtonLogs()"
+    ]
+  },
+  "senderfailedentrylost": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineTheWatchCouldNotSaveFails()"
+    ]
+  },
+  "senderremovedentrylost": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aRemovalRunsToTheEndWhenTheScreenStopsWaitingForIt()",
+      "MigraineSenderTests/undoRemovesTheMigraineFromTheWatchsLog()",
+      "MigraineSenderTests/undoWithinTenSecondsKeepsTheMigraineOffThePhone()"
+    ]
+  },
+  "sendernotremovedentrylost": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/undoThatCouldNotRemoveTheMigraineSaysSo()"
+    ]
+  },
+  "mainkindnotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/everyMainKindReadsBackFromItsContext(kind:)"
+    ]
+  },
+  "mainkindnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aReportCarriesItsPressureTimeChangeAndUnit()",
+      "PressureReportTests/aReportWithARiskCarriesItsLevelByName()",
+      "PressureReportTests/aReportWithAnotherMainKindCarriesItAsJSON()",
+      "PressureReportTests/aReportWithNoChangeCarriesNone()",
+      "PressureReportTests/everyMainKindReadsBackFromItsContext(kind:)"
+    ]
+  },
+  "mainkindnotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/pickingAMainKindSendsTheReportWithItAtOnce()",
+      "PressureReportTests/aReportOfReadingsCarriesTheMainKindGiven()",
+      "PressureReportTests/aReportWithAnotherMainKindCarriesItAsJSON()"
+    ]
+  },
+  "reportmainkindignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/pickingAMainKindSendsTheReportWithItAtOnce()"
+    ]
+  },
+  "mainkindpicksignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/pickingAMainKindSendsTheReportWithItAtOnce()"
     ]
   }
 }

@@ -6,8 +6,9 @@ import Mockable
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a HealthServiceError or, once cancelled, CancellationError.
-/// The person's migraines in Apple Health: each one written as a headache with its time and
-/// severity, removed when it is deleted, and the headaches other apps logged there read back.
+/// The person's migraines and headaches in Apple Health: each one written as a headache with its time
+/// and severity, removed when it is deleted, and the headaches other apps logged there read back.
+/// Other kinds of pain are never written to Health or removed from it.
 ///
 /// Everything here is optional. On a device without Health data, or when the person says no, each
 /// call throws or reads nothing, and the migraine log on the device works the same.
@@ -32,7 +33,9 @@ public protocol HealthService: Sendable {
     ///   app whether it may read.
     func requestAuthorization() -> any AsynchronousUnitOfWork<Void>
 
-    /// Writes `entry` to Health as a headache, as work that runs when it is executed.
+    /// Writes `entry` to Health as a headache, as work that runs when it is executed, when it is a
+    /// migraine or a headache; an entry of another kind writes nothing and throws nothing, since
+    /// Health has no record of its own for it (``/MigraineLog/PainKind/isHeadache``).
     ///
     /// The headache starts when the migraine did, ends when it ended, or at its start while it
     /// hasn't, and has its severity, or none when the person didn't give one. It carries the
@@ -48,7 +51,8 @@ public protocol HealthService: Sendable {
     func save(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
 
     /// Removes the headache written for `entry` from Health, as work that runs when it is executed.
-    /// An entry never written removes nothing, without an error.
+    /// An entry never written removes nothing, without an error, and an entry of a kind Health
+    /// doesn't record (``/MigraineLog/PainKind/isHeadache``) asks Health for nothing at all.
     ///
     /// - Parameter entry: The migraine whose headache to remove.
     /// - Returns: Work that removes the headache, and throws ``HealthServiceError/unavailable`` when
@@ -97,9 +101,11 @@ struct _HealthService: HealthService {
         }
     }
 
+    // Checked before Health's own checks, so an entry Health never gets can't fail for want of access.
     func save(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let store = store
         return DeferredTask {
+            guard entry.kind.isHeadache else { return }
             try store.checkWriting()
             let sample = HeadacheSample(entry)
             try await HealthServiceError.translating(otherwise: .cannotSave) {
@@ -111,6 +117,7 @@ struct _HealthService: HealthService {
     func delete(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let store = store
         return DeferredTask {
+            guard entry.kind.isHeadache else { return }
             try store.checkWriting()
             try await HealthServiceError.translating(otherwise: .cannotDelete) {
                 try await store.deleteHeadaches(syncIdentifier: entry.id.uuidString)

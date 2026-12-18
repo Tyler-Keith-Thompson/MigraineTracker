@@ -15,6 +15,25 @@ struct MigraineEntryTests {
         #expect(actual.severity == expectedSeverity)
     }
 
+    @Test func aNewEntryIsAMigraineUnlessItIsGivenAKind() {
+        let start = Date(timeIntervalSince1970: 1_797_349_320)
+        let expected: [PainKind] = [.migraine, .jointPain(.hands)]
+
+        let actual = [MigraineEntry(start: start).kind, MigraineEntry(start: start, kind: .jointPain(.hands)).kind]
+
+        #expect(actual == expected)
+    }
+
+    @Test func entriesDifferingInKindAreNotEqual() throws {
+        let id = try #require(UUID(uuidString: "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0"))
+        let start = Date(timeIntervalSince1970: 10)
+
+        let first = MigraineEntry(id: id, start: start, kind: .migraine)
+        let second = MigraineEntry(id: id, start: start, kind: .headache)
+
+        #expect(first != second)
+    }
+
     @Test func twoEntriesMadeAtTheSameStartAreDifferentEntries() {
         let start = Date(timeIntervalSince1970: 1_797_349_320)
 

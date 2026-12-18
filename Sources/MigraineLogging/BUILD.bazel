@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Logging a migraine with Undo for ten seconds after, the same on every screen that logs one: where it stands, saved, offered for Undo, kept, removed or failed, the work each state waits on, and the copy of each migraine kept or deleted in Apple Health, written in order on the shared Health queue once Undo can no longer take it back, the person asked for access the first time, never while a migraine on any screen is still being saved or offered for Undo.
+# Logging a migraine with Undo for ten seconds after, the same on every screen that logs one: where it stands, saved, offered for Undo, kept, removed or failed, the work each state waits on, and the copy of each migraine or headache kept or deleted in Apple Health (no other kind), written in order on the shared Health queue once Undo can no longer take it back, the person asked for access the first time, never while a migraine on any screen is still being saved or offered for Undo.
 swift_library(
     name = "MigraineLogging",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

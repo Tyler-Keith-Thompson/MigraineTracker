@@ -59,8 +59,8 @@ MUTANTS = [
     Mutant("changesalways", S, "false", "0 == 0", nth=0),
     Mutant("busynever", S, "true", "1 == 0", nth=1),
     Mutant("busyalways", S, "false", "0 == 0", nth=1),
-    Mutant("undonever", S, "entry", "nil", nth=11),
-    Mutant("unkeptnever", S, "entry", "nil", nth=16),
+    Mutant("undonever", S, "entry", "nil", nth=13),
+    Mutant("unkeptnever", S, "entry", "nil", nth=18),
     Mutant("answersnever", S, "true", "1 == 0", nth=2),
     Mutant("answersalways", S, "false", "0 == 0", nth=2),
     Mutant("exchangealways", S, "guard self == expected else { return false }", "", mode="stmt"),
@@ -70,21 +70,21 @@ MUTANTS = [
     Mutant("nosleep", S, "try await undoClock.sleep(for: Self.undoTime)", "", mode="stmt"),
     Mutant("cancelkeeps", S, "return nil", "return .kept(entry)", nth=0, mode="stmt"),
     Mutant("keptnotcopied", S, "HealthSync.keep(entry, migraineLog: log, health: health, unkept: unkept, on: queue)", "", mode="stmt"),
-    Mutant("readyremoves", S, "return nil", "return .removed", nth=2, mode="stmt"),
-    # The save's two failures, by occurrence of `return .failed`: the log's error, then another kind.
-    Mutant("savelogerrorlogged", S, "return .failed", "return .logged(entry)", nth=0, mode="stmt"),
-    Mutant("savefailedlogged", S, "return .failed", "return .logged(entry)", nth=1, mode="stmt"),
+    Mutant("readyremoves", S, "return nil", "return .removed(MigraineEntry(start: Date()))", nth=2, mode="stmt"),
+    # The save's two failures, by occurrence of `return .failed(entry)`: the log's error, then another kind.
+    Mutant("savelogerrorlogged", S, "return .failed(entry)", "return .logged(entry)", nth=0, mode="stmt"),
+    Mutant("savefailedlogged", S, "return .failed(entry)", "return .logged(entry)", nth=1, mode="stmt"),
     Mutant("removedkeepshealth", S, "HealthSync.delete(entry, from: health, on: queue)", "", nth=0, mode="stmt"),
-    # Before `notfoundnotremoved`, whose new text adds a `return .notRemoved` ahead of this one.
-    Mutant("removefaileddeletes", S, "return .notRemoved", "HealthSync.delete(entry, from: health, on: queue)\n                return .notRemoved",
+    # Before `notfoundnotremoved`, whose new text adds a `return .notRemoved(entry)` ahead of this one.
+    Mutant("removefaileddeletes", S, "return .notRemoved(entry)", "HealthSync.delete(entry, from: health, on: queue)\n                return .notRemoved(entry)",
            nth=0, mode="stmt"),
-    # nth=2: `readyremoves` adds a `return .removed` ahead of both of the removal's.
-    Mutant("notfoundnotremoved", S, "return .removed", "return .notRemoved", nth=2, mode="stmt"),
+    # nth=1: the removal's second, when the log no longer holds the entry.
+    Mutant("notfoundnotremoved", S, "return .removed(entry)", "return .notRemoved(entry)", nth=1, mode="stmt"),
     # The copy in Health. Each write runs only for the job that takes its migraine out of the record:
     # by occurrence of that guard, keeping (0) and saving (1).
     Mutant("removereportsabsent", U, "$0.remove(entry.id) != nil", "$0.remove(entry.id) == nil"),
-    Mutant("keepkeepsrecord", H, "guard unkept.remove(entry) else { return }", "", nth=0, mode="stmt"),
-    Mutant("savekeepsrecord", H, "guard unkept.remove(entry) else { return }", "", nth=1, mode="stmt"),
+    Mutant("keepkeepsrecord", H, "guard unkept.remove(entry), entry.kind.isHeadache else { return }", "", nth=0, mode="stmt"),
+    Mutant("savekeepsrecord", H, "guard unkept.remove(entry), entry.kind.isHeadache else { return }", "", nth=1, mode="stmt"),
     Mutant("keepignoresrecord", H, "unkept.remove(entry)", "unkept.remove(entry) || 0 == 0", nth=0),
     Mutant("saveignoresrecord", H, "unkept.remove(entry)", "unkept.remove(entry) || 0 == 0", nth=1),
     Mutant("keepasksalways", H, "guard needsAuthorization else { return health.save(entry).eraseToAnyUnitOfWork() }", "", mode="stmt"),
@@ -99,4 +99,15 @@ MUTANTS = [
     Mutant("catchupkeepsunkept", H, "!unkept.contains(entry.id)", "0 == 0"),
     Mutant("catchupincludeslater", H, "entry.start < cutoff", "true"),
     Mutant("deletesnothing", H, "health.delete(entry)", "nothing() as any AsynchronousUnitOfWork<Void>"),
+
+    # Only migraines and headaches reach Health: kept, saved, deleted, caught up.
+    Mutant("everykindkept", H, "entry.kind.isHeadache", "true", nth=0),
+    Mutant("everykindsaved", H, "entry.kind.isHeadache", "true", nth=1),
+    Mutant("everykinddeleted", H, "entry.kind.isHeadache", "true", nth=2),
+    Mutant("everykindcaughtup", H, "entry.kind.isHeadache", "true", nth=3),
+    # Each end the screen shows carries its entry, whose kind its words name.
+    Mutant("failedentrylost", S, "return .failed(entry)", "return .failed(MigraineEntry(start: entry.start))", mode="stmt", nth=0),
+    Mutant("removedentrylost", S, "return .removed(entry)", "return .removed(MigraineEntry(start: entry.start))", mode="stmt", nth=0),
+    # nth=2: `notfoundnotremoved` and `removefaileddeletes` each write one ahead of it.
+    Mutant("notremovedentrylost", S, "return .notRemoved(entry)", "return .notRemoved(MigraineEntry(start: entry.start))", mode="stmt", nth=2),
 ]

@@ -43,11 +43,17 @@ import UIKit
 /// button that opens the app's page in Settings.
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
-/// "I have a migraine" button logs a migraine starting now, by the migraine log's clock. Above the
-/// pressure, the screen then says in large text when it was logged, or that it wasn't saved. The
-/// button is off while a migraine is being saved, so a double tap logs one; each tap after the
-/// confirmation logs another. A migraine tapped for is kept even when the person leaves the screen
-/// before it is saved.
+/// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
+/// "I have a migraine" until they pick another, then "I have joint pain", "I have a headache", and
+/// so on. Above the pressure, the screen then says in large text when it was logged, or that it
+/// wasn't saved, naming its kind. The button is off while an entry is being saved, so a double tap
+/// logs one; each tap after the confirmation logs another. An entry tapped for is kept even when the
+/// person leaves the screen before it is saved.
+///
+/// Under it, a smaller full-width "Log another kind of pain" button opens a panel at the top of what
+/// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
+/// Joint pain then asks where, which the person may skip, and Other asks for a short name; the kind
+/// picked is logged as the large button logs, with the same words and Undo.
 ///
 /// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
 /// shows under the words. Tapping it removes that migraine from the log, and the words then say it
@@ -56,7 +62,7 @@ import UIKit
 ///
 /// A migraine goes to Apple Health once Undo can't take it back, the first time after HealthKit's
 /// sheet asks the person, and each time the screen loads, the migraines logged before it go there
-/// too. The words are about the log alone.
+/// too; so does a headache, and no other kind. The words are about the log alone.
 public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
@@ -70,6 +76,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
     @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
+    @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
@@ -78,14 +85,17 @@ public struct HomeView: View {
     // An input to how a reading renders rather than a state of its own. The preference isn't
     // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
+    // The kind the large button logs, read like the unit, as the preference isn't observable either.
+    @State private var mainKind: PainKind
+    // The panel for logging another kind, open while there is one; apart from `logState`, since it
+    // opens and closes over any state of the log, and an enum of both would need every pair.
+    @State private var picking: PainKindPicker.Choice?
     // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
     @ScaledMetric(relativeTo: .title) private var sectionSpacing: CGFloat = 32
     @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title) private var logButtonHeight: CGFloat = 72
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -97,11 +107,12 @@ public struct HomeView: View {
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
-    /// kept yet, home clock, and migraine risk service.
+    /// kept yet, home clock, migraine risk service and main kind preference.
     public init() {
-        // Through the macro's stored resolver, since `unitPreference` is a computed property of
+        // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
         _unit = State(initialValue: _unitPreference.wrappedValue.unit)
+        _mainKind = State(initialValue: _kindPreference.wrappedValue.kind)
     }
 
     public var body: some View {
@@ -111,6 +122,7 @@ public struct HomeView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: sectionSpacing) {
+                        painKindPicker
                         migraineLogAnswer
                         content
                         riskModel.view()
@@ -128,6 +140,13 @@ public struct HomeView: View {
                         scroller.scrollTo(Self.migraineLogWordsID, anchor: .top)
                     }
                 }
+                // The panel opens at the top of what scrolls, out of sight of a person scrolled down.
+                .onChange(of: picking == nil) {
+                    guard picking != nil else { return }
+                    withAnimation(reduceMotion ? nil : .smooth) {
+                        scroller.scrollTo(Self.painKindPickerID, anchor: .top)
+                    }
+                }
             }
         }
         // Pinned below what scrolls rather than in it, so the button is on screen at every text size
@@ -136,15 +155,20 @@ public struct HomeView: View {
         // at the end of what scrolls they would start below what shows. Undo goes with the words it
         // takes back, which leave room for it above the pinned button at every text size.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            migraineLogButton
-                .padding(.horizontal, margin)
-                .padding(.vertical, lineSpacing)
-                .background(.background)
+            LogButtons(mainKind: mainKind, isBusy: logState.isBusy, spacing: lineSpacing) {
+                log(mainKind)
+            } openPicker: {
+                picking = PainKindPicker.Choice()
+            }
+            .padding(.horizontal, margin)
+            .padding(.vertical, lineSpacing)
+            .background(.background)
         }
         .animation(reduceMotion ? nil : .smooth, value: state)
         .animation(reduceMotion ? nil : .smooth, value: logState)
         .task {
             unit = unitPreference.unit
+            mainKind = kindPreference.kind
             HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
             await showAndRecordReadings()
         }
@@ -268,7 +292,7 @@ public struct HomeView: View {
     private static let migraineLogWordsID = "migraineLog"
 
     @ViewBuilder private var migraineLogAnswer: some View {
-        if let words = logWords(for: logState) {
+        if let words = logState.homeWords(timeOfDay) {
             VStack(spacing: messageSpacing) {
                 Text(words)
                     .font(.titleBold)
@@ -282,37 +306,28 @@ public struct HomeView: View {
         }
     }
 
+    /// The identifier the panel for another kind scrolls into sight by.
+    private static let painKindPickerID = "painKindPicker"
+
+    @ViewBuilder private var painKindPicker: some View {
+        if let choice = picking {
+            PainKindPicker(choice: Binding { choice } set: { picking = $0 }) { kind in
+                picking = nil
+                log(kind)
+            } cancel: {
+                picking = nil
+            }
+            .id(Self.painKindPickerID)
+        }
+    }
+
     @ViewBuilder private var undoButton: some View {
         if let entry = logState.undoable {
-            UndoButton {
+            UndoButton(kind: entry.kind) {
                 logState = .removing(entry)
             }
             .disabled(logState.isBusy)
         }
-    }
-
-    private var migraineLogButton: some View {
-        Button {
-            // The migraine Undo was offered for is kept once another takes its place.
-            if case .logged(let previous) = logState {
-                HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
-            }
-            logState = .saving(MigraineEntry(start: clock.now))
-        } label: {
-            Text("I have a migraine")
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: logButtonHeight)
-        }
-        // The prominent style draws its label in white, which the text color must not override.
-        .buttonStyle(.borderedProminent)
-        .tint(Color.actionPrimary)
-        .controlSize(.extraLarge)
-        .disabled(logState.isBusy)
-        .accessibilityLabel("I have a migraine")
-        .accessibilityHint("Logs a migraine starting now.")
-        .accessibilityIdentifier("logMigraine")
     }
 
     // LiveReadings reads the history and keeps each reading in it; the screen shows what it says.
@@ -357,27 +372,19 @@ public struct HomeView: View {
         if result.changesTheLog { riskModel.logChanged() }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for. Not when Undo's time runs out, which changes no words.
-        if result.answersATap, let words = logWords(for: result) {
+        if result.answersATap, let words = result.homeWords(timeOfDay) {
             AccessibilityNotification.Announcement(words).post()
         }
     }
 }
 
 extension HomeView {
-    /// What the screen says above the button in `logState`, or nil when it says nothing.
-    private func logWords(for logState: MigraineLogState) -> String? {
-        switch logState {
-        case .ready, .saving:
-            nil
-        case .logged(let entry), .kept(let entry), .removing(let entry):
-            "Migraine logged at \(entry.start.formatted(timeOfDay))"
-        case .failed:
-            "Your migraine wasn't saved. Tap the button to try again."
-        case .removed:
-            "Migraine removed"
-        case .notRemoved:
-            "Your migraine wasn't removed. You can delete it in History."
+    /// Logs pain of `kind` starting now, keeping the entry Undo was offered for as this one replaces it.
+    private func log(_ kind: PainKind) {
+        if case .logged(let previous) = logState {
+            HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
         }
+        logState = .saving(MigraineEntry(start: clock.now, kind: kind))
     }
 
     /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.

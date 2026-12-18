@@ -61,6 +61,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 // The en_US short time puts a narrow no-break space before the AM/PM marker.
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStarts = [now]
@@ -135,6 +138,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
                 var actualDisabledWhileSaving: Bool?
                 var actualSecondTapRefused: Bool?
@@ -209,6 +215,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let firstWords = "Migraine logged at 3:42\u{202F}PM"
                 let secondWords = "Migraine logged at 4:45\u{202F}PM"
                 let expectedStarts = [first, second]
@@ -311,6 +320,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let presence = Presence()
                 let expectedStart = now
 
@@ -380,6 +392,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWords = "Your migraine wasn't saved. Tap the button to try again."
                 var actualDisabled: Bool?
 
@@ -438,6 +453,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 var actualWords: Bool?
 
                 let sut = HomeView()
@@ -488,8 +506,11 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedLabel = "I have a migraine"
-                let expectedHint = "Logs a migraine starting now."
+                let expectedHint = "Logs it, starting now."
                 var actualLabel: String?
                 var actualHint: String?
 
@@ -547,6 +568,9 @@ struct HomeViewMigraineLogTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
 
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {

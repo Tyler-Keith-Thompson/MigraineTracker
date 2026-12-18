@@ -60,6 +60,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
                     _ = try await started.execute()
@@ -120,6 +123,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(
                     sut
@@ -183,6 +189,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 var actual: String?
                 try await ViewHosting.host(
@@ -253,6 +262,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -330,6 +342,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
 
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -410,6 +425,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -484,6 +502,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -553,6 +574,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
@@ -599,6 +623,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
@@ -655,6 +682,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(
                     sut.environment(\.openURL, OpenURLAction { url in
@@ -716,6 +746,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 var actual: String?
                 try await ViewHosting.host(sut) {
@@ -779,6 +812,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -844,6 +880,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut) {
@@ -903,6 +942,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut) {
@@ -967,6 +1009,9 @@ struct HomeViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -1031,6 +1076,9 @@ struct HomeViewTests {
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedPressure = "29.92"
                 let expectedUnit = "inHg"
 
@@ -1088,6 +1136,9 @@ struct HomeViewTests {
                 Container.migraineRiskService.register { riskService }
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedPressure = "1013"
                 let expectedUnit = "hPa"
                 let expectedLabel = "Air pressure 1013 hectopascals, from your phone's barometer, updated 3:42\u{202F}PM"
@@ -1180,6 +1231,9 @@ struct HomeViewTests {
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let presence = Presence()
                 var before: Bool?
                 var after: Bool?

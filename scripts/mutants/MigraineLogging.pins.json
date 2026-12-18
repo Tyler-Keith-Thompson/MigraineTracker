@@ -225,5 +225,34 @@
       "MigraineLogStateOutcomeTests/undoOfAnEntryTheLogNoLongerHoldsEndsRemovedAndRemovesItFromHealth()",
       "MigraineLogStateOutcomeTests/undoRemovesTheEntryFromTheLogAndFromHealthAndEndsRemoved()"
     ]
+  },
+  "everykindsaved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncKindTests/savingAnotherKindNeitherAsksNorWritesAndTakesItOutOfTheRecord()"
+    ]
+  },
+  "everykinddeleted": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncKindTests/deletingAnotherKindNeverReachesHealth()"
+    ]
+  },
+  "everykindcaughtup": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncKindTests/catchingUpSavesTheMigrainesAndHeadachesAndSkipsEveryOtherKind()",
+      "HealthSyncKindTests/theFirstKeptMigraineSavesTheLogsMigrainesAndHeadachesAlone()"
+    ]
+  },
+  "failedentrylost": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/aSaveTheLogRefusesEndsFailedAndWritesNothingToHealth()",
+      "MigraineLogStateRecordTests/aSaveTheLogRefusesTakesTheEntryOutOfTheRecord()",
+      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayIsNotCopiedToHealthWhenItsAppendFails()"
+    ]
+  },
+  "removedentrylost": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "MigraineLogStateOutcomeTests/undoRemovesTheEntryFromTheLogAndFromHealthAndEndsRemoved()",
+      "MigraineLogStateRecordTests/undoLeavesTheEntryInTheRecordUntilTheLogNoLongerHoldsIt()"
+    ]
   }
 }

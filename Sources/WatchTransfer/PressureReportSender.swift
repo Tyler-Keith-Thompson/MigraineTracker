@@ -11,16 +11,18 @@ import PressureHistory
 import PressureUnits
 
 /// The iPhone's side of the pressure the watch shows: a ``PressureReport`` of the history's weather
-/// readings and the migraine risk, sent as the session's context each time the weather fill stores
-/// more, the person picks a unit, or the risk is worked out again.
+/// readings, the migraine risk and the person's main kind of pain, sent as the session's context each
+/// time the weather fill stores more, the person picks a unit or a main kind, or the risk is worked out
+/// again.
 @Mockable
 public protocol PressureReportSender: Sendable {
     /// Sends the watch the report the history holds now, then again each time `stored` gives the
-    /// readings a fill stored, the person picks a unit, or `risks` gives a risk, until `stored` ends
-    /// or the task is cancelled.
+    /// readings a fill stored, the person picks a unit or a main kind, or `risks` gives a risk, until
+    /// `stored` ends or the task is cancelled.
     ///
     /// Each report is made from the weather source's readings of the 25 hours before now, by the
-    /// migraine log's clock, in the unit the person picked, with the level of the last risk `risks`
+    /// migraine log's clock, in the unit and with the main kind the person picked, with the level of
+    /// the last risk `risks`
     /// gave, none before the first or when it had none to tell (before the model fits, or with no
     /// recent weather); a risk that couldn't be worked out leaves the level as it was. A report equal
     /// to the last one sent isn't sent again. With no weather reading in those hours nothing is sent,
@@ -45,6 +47,7 @@ struct _PressureReportSender: PressureReportSender {
     @ConstructorInjected(Container.watchSession) private var session: WatchSession
     @ConstructorInjected(Container.pressureHistoryStore) private var history: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
+    @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
 
     // PressureTendency's three-hour change reaches back three hours and a half from the newest
@@ -54,16 +57,19 @@ struct _PressureReportSender: PressureReportSender {
     static let span: TimeInterval = 25 * 60 * 60
 
     // The picks are subscribed to before the history is first read, so a pick made meanwhile is in
-    // that report or sends another. All three come to one loop, which sends one report at a time, so
-    // an older report can't replace a newer one on the way.
+    // that report or sends another. All of them come to one loop, which sends one report at a time,
+    // so an older report can't replace a newer one on the way.
     func run(after stored: SubjectSubscription<[PressureReading]>, risks: AsyncStream<RiskAssessment>) async {
-        let picks = unitPreference.unitUpdates()
+        let unitPicks = unitPreference.unitUpdates()
+        let kindPicks = kindPreference.kindUpdates()
+        // One stream of picks of either, as merge takes three sequences at most.
+        let picks = merge(unitPicks.map { _ in Cause.pick }, kindPicks.map { _ in Cause.pick })
         var sent: PressureReport?
         var risk: RiskLevel?
         sent = await sendIfNew(after: sent, risk: risk)
         let fills = AsyncIteratorSequence(stored).materialize().map(Cause.init(fill:))
         do {
-            for try await cause in merge(fills, picks.map { _ in Cause.pick }, risks.compactMap(Cause.init(assessment:))) {
+            for try await cause in merge(fills, picks, risks.compactMap(Cause.init(assessment:))) {
                 switch cause {
                 case .fillsEnded: return
                 case .risk(let level): risk = level
@@ -84,7 +90,8 @@ struct _PressureReportSender: PressureReportSender {
         let now = clock.now
         do {
             let readings = try await history.readings(in: DateInterval(start: now.addingTimeInterval(-Self.span), end: now)).execute()
-            guard let report = PressureReport(readings: readings, unit: unitPreference.unit, risk: risk), report != sent else {
+            guard let report = PressureReport(readings: readings, unit: unitPreference.unit, risk: risk, mainKind: kindPreference.kind),
+                  report != sent else {
                 return sent
             }
             try await session.updateApplicationContext(report.applicationContext).execute()
@@ -108,7 +115,7 @@ struct _PressureReportSender: PressureReportSender {
 private enum Cause: Equatable, Sendable {
     /// A fill stored readings.
     case fill
-    /// The person picked a unit.
+    /// The person picked a unit or a main kind.
     case pick
     /// A risk was worked out, of this level, or none to tell.
     case risk(RiskLevel?)

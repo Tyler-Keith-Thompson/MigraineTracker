@@ -182,7 +182,10 @@ struct _MigraineRiskService: MigraineRiskService {
     private func assessNow() async -> RiskAssessment {
         let now = clock.now
         do {
+            // Migraines alone: the model learns when a migraine follows the weather, and another kind
+            // of pain counted as one would teach it the wrong thing.
             let migraines = try await migraineLog.entries(in: DateInterval(start: .distantPast, end: now)).execute()
+                .filter { $0.kind == .migraine }
             let read = await storedModel()
             let stored = read.model
             // The one remembered first: it is the newest, whether or not the store kept it.

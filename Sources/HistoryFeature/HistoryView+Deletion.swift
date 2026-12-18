@@ -16,8 +16,13 @@ extension HistoryView {
         case confirming(MigraineEntry)
         /// The entry is being removed; the Delete buttons are off.
         case deleting(MigraineEntry)
-        /// The last entry the person confirmed couldn't be removed; the screen says so.
-        case failed
+        /// The last entry the person confirmed couldn't be removed; the screen says so, naming its kind.
+        case failed(MigraineEntry)
+
+        /// The entry that couldn't be removed, or nil while none failed.
+        var failed: MigraineEntry? {
+            if case .failed(let entry) = self { entry } else { nil }
+        }
 
         /// The entry the person is being asked about, or nil when nothing is asked.
         var confirming: MigraineEntry? {
@@ -64,12 +69,12 @@ extension HistoryView {
                     // Payload-free, so it names the failure and carries nothing the person recorded.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")
                     HealthSync.save(entry, to: health, unkept: unkept, on: queue)
-                    return .failed
+                    return .failed(entry)
                 } catch {
                     // The store throws nothing else, but an error of unknown shape could carry a value.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .private)")
                     HealthSync.save(entry, to: health, unkept: unkept, on: queue)
-                    return .failed
+                    return .failed(entry)
                 }
             }
         }
