@@ -7,6 +7,8 @@ enum MigraineRiskState: Equatable {
     case waiting
     /// The risk for the next 24 hours.
     case risk(MigraineRisk)
+    /// No model can be fitted yet, for want of this, so there is no risk.
+    case insufficientData(InsufficientData)
     /// No weather reading is recent enough to tell the risk from.
     case noRecentWeather
     /// The history or the migraine log couldn't be read.
@@ -16,6 +18,7 @@ enum MigraineRiskState: Equatable {
     init(_ assessment: RiskAssessment) {
         switch assessment {
         case .risk(let risk): self = .risk(risk)
+        case .insufficientData(let missing): self = .insufficientData(missing)
         case .noRecentWeather: self = .noRecentWeather
         case .unavailable: self = .unavailable
         }

@@ -5,7 +5,7 @@ import TrainingSetModule
 
 @Suite
 struct MigrainePredictorTests {
-    @Test func withFourMigrainesLoggedTheRuleDecidesThoughTheExamplesCouldFitAModel() {
+    @Test func withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded() {
         let examples = (0 ..< 240).map { hour in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
@@ -23,7 +23,7 @@ struct MigrainePredictorTests {
                 label: hour % 6 == 5
             )
         }
-        let expected = MigrainePredictor.pressureDropRule
+        let expected = MigrainePredictor.insufficientData(.migraines(remaining: 1))
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 4)
 
@@ -114,7 +114,7 @@ struct MigrainePredictorTests {
         #expect(actual == expected)
     }
 
-    @Test func aModelThatCannotBeFittedLeavesTheRuleToDecide() {
+    @Test func aModelThatCannotBeFittedForWantOfHoursBeforeAMigraineSaysSo() {
         let examples = (0 ..< 48).map { hour in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
@@ -132,7 +132,7 @@ struct MigrainePredictorTests {
                 label: false
             )
         }
-        let expected = MigrainePredictor.pressureDropRule
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 12)
 
@@ -140,7 +140,7 @@ struct MigrainePredictorTests {
     }
 
     // Five migraines, but the history holds only 23 hours before them: too few to fit to.
-    @Test func fewerThanADayOfHoursBeforeMigrainesLeavesTheRuleToDecide() {
+    @Test func fewerThanADayOfHoursBeforeMigrainesFitsNoModel() {
         let examples = (0 ..< 240).map { hour in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
@@ -158,30 +158,42 @@ struct MigrainePredictorTests {
                 label: hour < 23
             )
         }
-        let expected = MigrainePredictor.pressureDropRule
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
 
         #expect(actual == expected)
     }
 
-    @Test func noExamplesLeaveTheRuleToDecide() {
+    @Test func noExamplesFitNoModel() {
         let examples: [TrainingExample] = []
-        let expected = MigrainePredictor.pressureDropRule
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
 
         #expect(actual == expected)
     }
 
-    @Test func theRulesRiskSaysTheRuleDecidedAndHowManyMigrainesWereLogged() {
-        let features = TrainingExample.Features(
-            weather: .init(level: 1_004, rateOfChange: -1, threeHourChange: -3, sixHourChange: -5, twelveHourChange: -6.5, twentyFourHourChange: nil),
-            barometer: nil
-        )
-        let expected = MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 2)
+    // No migraines at all, the boundaries either side of none and of the five needed.
+    @Test(arguments: [(0, 5), (1, 4), (3, 2), (4, 1)])
+    func withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged: Int, remaining: Int) {
+        let examples: [TrainingExample] = []
+        let expected = MigrainePredictor.insufficientData(.migraines(remaining: remaining))
 
-        let actual = MigrainePredictor.pressureDropRule.risk(for: features, migrainesLogged: 2)
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged)
+
+        #expect(actual == expected)
+    }
+
+    // A property against a naive reference: below five migraines the predictor always asks for the
+    // rest, and from five, with no examples to fit to, always for the hours before them.
+    @Test func thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo() {
+        let examples: [TrainingExample] = []
+        let expected = (0 ... 40).map { count in
+            count < 5 ? MigrainePredictor.insufficientData(.migraines(remaining: 5 - count)) : .insufficientData(.migraineHours)
+        }
+
+        let actual = (0 ... 40).map { MigrainePredictor(examples: examples, migrainesLogged: $0) }
 
         #expect(actual == expected)
     }
@@ -216,13 +228,9 @@ struct MigrainePredictorTests {
             weather: .init(level: 0, rateOfChange: nil, threeHourChange: 0, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil),
             barometer: nil
         )
-        let expected = [
-            MigraineRisk(level: .high, basis: .logisticRegression(probability: model.probability(of: falling)), migrainesLogged: 9),
-            MigraineRisk(level: .moderate, basis: .logisticRegression(probability: 0.5), migrainesLogged: 9)
-        ]
+        let expected: [RiskLevel] = [.high, .moderate]
 
-        let sut = MigrainePredictor.logisticRegression(model)
-        let actual = [sut.risk(for: falling, migrainesLogged: 9), sut.risk(for: steady, migrainesLogged: 9)]
+        let actual = [falling, steady].map { MigraineRisk(probability: model.probability(of: $0), migrainesLogged: 9).level }
 
         #expect(actual == expected)
     }
@@ -231,7 +239,8 @@ struct MigrainePredictorTests {
         var weights = [Double](repeating: 0, count: 90)
         weights[5] = -0.75
         let expected = [
-            MigrainePredictor.pressureDropRule,
+            MigrainePredictor.insufficientData(.migraines(remaining: 3)),
+            .insufficientData(.migraineHours),
             .logisticRegression(LogisticRegression(
                 featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
@@ -250,11 +259,40 @@ struct MigrainePredictorTests {
     }
 
     @Test func anAssessmentsLevelIsItsRisksOrNone() {
-        let risk = MigraineRisk(level: .moderate, basis: .pressureDropRule, migrainesLogged: 0)
-        let expected: [RiskLevel?] = [.moderate, nil, nil]
+        let risk = MigraineRisk(probability: 0.6, migrainesLogged: 5)
+        let expected: [RiskLevel?] = [.moderate, nil, nil, nil, nil]
 
-        let actual = [RiskAssessment.risk(risk), .noRecentWeather, .unavailable].map(\.level)
+        let actual = [
+            RiskAssessment.risk(risk),
+            .insufficientData(.migraines(remaining: 2)),
+            .insufficientData(.migraineHours),
+            .noRecentWeather,
+            .unavailable
+        ].map(\.level)
 
         #expect(actual == expected)
+    }
+}
+
+@Suite
+struct MigraineRiskTests {
+    // Each cut point and either side of it.
+    @Test func aRisksLevelIsTheLevelItsProbabilityFallsIn() {
+        let probabilities = [0, 0.4999, 0.5, 0.7499, 0.75, 1]
+        let expected: [RiskLevel] = [.low, .low, .moderate, .moderate, .high, .high]
+
+        let actual = probabilities.map { MigraineRisk(probability: $0, migrainesLogged: 6).level }
+
+        #expect(actual == expected)
+    }
+
+    @Test func aRiskKeepsItsProbabilityAndTheMigrainesLogged() {
+        let expectedProbability = 0.625
+        let expectedMigraines = 11
+
+        let actual = MigraineRisk(probability: 0.625, migrainesLogged: 11)
+
+        #expect(actual.probability == expectedProbability)
+        #expect(actual.migrainesLogged == expectedMigraines)
     }
 }

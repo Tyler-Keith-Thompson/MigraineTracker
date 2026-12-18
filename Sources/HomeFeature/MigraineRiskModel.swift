@@ -1,8 +1,6 @@
-import Foundation
 import MigrainePrediction
 import MigraineRiskService
 import Observation
-import PressureUnits
 import SwiftUI
 
 // A class the home screen holds rather than state of its own: ViewInspector reads a view's `@State`
@@ -13,8 +11,8 @@ import SwiftUI
 /// What the home screen's migraine risk shows: the latest risk the service worked out, and where
 /// the offer to notify the person of a high risk stands.
 ///
-/// Until the person has logged five migraines the risk says a general rule decides, and what the
-/// rule is. Under the first risk shown, while the person hasn't been asked, a button offers a
+/// Until the person has logged five migraines there is no risk, and the section says how many more
+/// to log. Under the first risk shown, while the person hasn't been asked, a button offers a
 /// notification when the risk turns high. The system asks once it is tapped, and the offer goes
 /// whatever the answer: refusing leaves the rest of the screen as it was.
 @MainActor
@@ -30,14 +28,11 @@ final class MigraineRiskModel {
     /// risk out again, as it changes the count the model is fitted for.
     private(set) var logChanges = 0
 
-    /// The risk for a person who reads pressure in `unit`, or nothing while the first is worked out.
+    /// The risk, or what it waits for, or nothing while the first is worked out.
     ///
-    /// - Parameters:
-    ///   - unit: The unit the general rule's drop is written in.
-    ///   - locale: The language and region the numbers are written for.
     /// - Returns: The view of the risk, with the offer under it while it shows.
-    func view(in unit: PressureUnit, locale: Locale) -> MigraineRiskView? {
-        label(in: unit, locale: locale).map { label in
+    func view() -> MigraineRiskView? {
+        label.map { label in
             MigraineRiskView(label: label, offer: shownOffer) { [weak self] in
                 self?.offer = .asking
             }
@@ -87,10 +82,11 @@ final class MigraineRiskModel {
 
 extension MigraineRiskModel {
     /// What the risk shows and speaks, or nil while the first is worked out.
-    fileprivate func label(in unit: PressureUnit, locale: Locale) -> MigraineRiskLabel? {
+    fileprivate var label: MigraineRiskLabel? {
         switch state {
         case .waiting: nil
-        case .risk(let risk): MigraineRiskLabel(risk, in: unit, locale: locale)
+        case .risk(let risk): MigraineRiskLabel(risk)
+        case .insufficientData(let missing): MigraineRiskLabel(missing)
         case .noRecentWeather: .noRecentWeather
         case .unavailable: .unavailable
         }

@@ -85,8 +85,10 @@ and use: big buttons, large text, dark mode.
   uptime fail us.
 - D4. The model (MT-16) → logistic regression on pressure-change features (the 3-hour and
   24-hour change, how fast it changes, the level), written in Swift and trained on the device
-  with a fixed seed. Until the person has logged 5 migraines, a general rule stands in (a drop of
-  6 hPa or more within 24 hours means high risk), and the app says so. Rejected: Core ML or Create
+  with a fixed seed. Until the person has logged 5 migraines (and the history holds 24 hours of
+  weather before them) there is no risk at all, and the app says how many more migraines to log.
+  The owner reversed the earlier general rule on 2026-12-17 (MT-66): a drop of 6 hPa or more
+  within 24 hours meaning high risk was too eager before any training. Rejected: Core ML or Create
   ML on-device training (updatable models are limited, hard to reproduce in a test and hard to
   sync, see D8), and a fixed threshold alone (it never learns the person).
 - D5. How a prediction reaches the person (MT-17) → a risk level on the home screen always, and

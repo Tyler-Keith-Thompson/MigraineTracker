@@ -20,7 +20,7 @@ S = "StandardScaler.swift"
 V = "FeatureVector.swift"
 C = "LogisticRegression+Codable.swift"
 K = "RiskLevel.swift"
-D = "PressureDropRule.swift"
+M = "MigraineRisk.swift"
 A = "HighRiskAlert.swift"
 P = "MigrainePredictor.swift"
 
@@ -142,22 +142,10 @@ MUTANTS = [
     Mutant("infinityaccepted", C, "(means + weights + [bias]).allSatisfy(\\.isFinite)", "true"),
     Mutant("zerodeviationaccepted", C, "$0.isFinite && $0 > 0", "$0.isFinite"),
     Mutant("biasencodedwrong", C, "try container.encode(bias, forKey: .bias)", "try container.encode(0.0, forKey: .bias)", mode="stmt"),
-    # Levels and the rule.
+    # Levels.
     Mutant("highcutlower", K, "probability >= Self.highFrom", "probability > Self.moderateFrom"),
     Mutant("highcutstrict", K, "probability >= Self.highFrom", "probability > Self.highFrom"),
     Mutant("moderatecutstrict", K, "probability >= Self.moderateFrom", "probability > Self.moderateFrom"),
-    Mutant("dropstrict", D, "$0 <= -drop", "$0 < -drop"),
-    Mutant("dropsign", D, "$0 <= -drop", "$0 >= drop"),
-    Mutant(
-        "ruleonlythreehours", D,
-        "[rateOfChange, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
-        "[threeHourChange]",
-    ),
-    Mutant(
-        "rulenot24", D,
-        "[rateOfChange, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
-        "[rateOfChange, threeHourChange, sixHourChange, twelveHourChange]",
-    ),
     # The once-a-day rule.
     Mutant("alertanylevel", A, "level == .high", "true"),
     Mutant("alertwhilehigh", A, "lastLevel != .high", "true"),
@@ -166,12 +154,19 @@ MUTANTS = [
     Mutant("alertsentforgotten", A, "sent ? now : lastSent", "lastSent"),
     Mutant("alertsentalways", A, "sent ? now : lastSent", "now"),
     # The predictor.
-    Mutant("ruleuntilfour", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
-    Mutant("ruleuntilsix", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),
+    Mutant("fittedfromfour", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
+    Mutant("fittedfromsix", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),
+    # The statements first, as the expressions after them wrap the text they name; the second's text
+    # is then the first's replacement too, and the original comes after it.
+    Mutant("toofewmigrainesashours", P, "self = .insufficientData(.migraines(remaining: Self.migrainesNeeded - migrainesLogged))", "self = .insufficientData(.migraineHours)", mode="stmt"),
+    Mutant("toofewhoursasmigraines", P, "self = .insufficientData(.migraineHours)", "self = .insufficientData(.migraines(remaining: 0))", mode="stmt", nth=1),
+    Mutant("remainingall", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded"),
+    Mutant("remainingoffbyone", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded - migrainesLogged - 1"),
     Mutant("predictorseedignored", P, "LogisticRegression(fitting: examples, featureSet: featureSet, seed: seed)", "LogisticRegression(fitting: examples, featureSet: featureSet)"),
     Mutant("conditionsfrom29", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged >= Self.conditionFeaturesMigraines - 1"),
     Mutant("conditionsfrom31", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged > Self.conditionFeaturesMigraines", nth=1),
     Mutant("conditionsfromthefirstfit", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "true", nth=1),
     Mutant("conditionsnever", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "false", nth=1),
-    Mutant("probabilitylevelignored", P, "RiskLevel(probability: probability)", ".low"),
+    Mutant("probabilitylevelignored", M, "RiskLevel(probability: probability)", ".low"),
+    Mutant("probabilitydropped", M, "self.probability = probability", "self.probability = 0", mode="stmt"),
 ]

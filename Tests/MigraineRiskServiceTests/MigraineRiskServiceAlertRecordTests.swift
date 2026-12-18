@@ -10,8 +10,8 @@ import Testing
 @testable import MigraineRiskService
 
 // The alert record when the store fails, and the queue that orders every risk. Times count from
-// 2026-12-16 00:00 UTC; the weather falls 6 hPa in the day to 24:00, and the risk is asked for at
-// 24:20, so the rule gives a high risk.
+// 2026-12-16 00:00 UTC. A store that fails keeps no model, so those tests fit one to twelve days of
+// weather and migraines; the rest keep one that calls a fall of 6 hPa in a day high.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineRiskServiceAlertRecordTests {
     // A model kept under a lost key can never be read or replaced: the service remembers the record
@@ -22,20 +22,29 @@ struct MigraineRiskServiceAlertRecordTests {
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            try await Container.pressureHistoryStore().append([
-                PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
-                PressureReading(
-                    pressure: Measurement(value: 1_014, unit: .hectopascals),
-                    timestamp: midnight.addingTimeInterval(24 * 3_600),
+            // Twelve days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three
+            // hours to 09:00 every other day, each followed by a migraine at 10:00: the model fitted
+            // to them calls 09:00 on day 11 high.
+            let readings = (0 ..< 12 * 24).map { hour in
+                let fallDay = (hour / 24) % 2 == 1
+                let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
+                return PressureReading(
+                    pressure: Measurement(value: pressure, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
                     source: .weather
                 )
-            ]).execute()
+            }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for day in [1, 3, 5, 7, 9] {
+                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
             let store = MockMigraineModelStore()
             given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
-            given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
+            given(clock).now.willReturn(midnight.addingTimeInterval((11 * 24 + 9) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
@@ -60,20 +69,29 @@ struct MigraineRiskServiceAlertRecordTests {
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            try await Container.pressureHistoryStore().append([
-                PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
-                PressureReading(
-                    pressure: Measurement(value: 1_014, unit: .hectopascals),
-                    timestamp: midnight.addingTimeInterval(24 * 3_600),
+            // Twelve days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three
+            // hours to 09:00 every other day, each followed by a migraine at 10:00: the model fitted
+            // to them calls 09:00 on day 11 high.
+            let readings = (0 ..< 12 * 24).map { hour in
+                let fallDay = (hour / 24) % 2 == 1
+                let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
+                return PressureReading(
+                    pressure: Measurement(value: pressure, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
                     source: .weather
                 )
-            ]).execute()
+            }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for day in [1, 3, 5, 7, 9] {
+                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
             let store = MockMigraineModelStore()
             given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.cannotRead }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
-            given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
+            given(clock).now.willReturn(midnight.addingTimeInterval((11 * 24 + 9) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
@@ -90,7 +108,50 @@ struct MigraineRiskServiceAlertRecordTests {
         }
     }
 
+    // The model fits, but the last reading is from five hours before now.
     @Test func aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // Twelve days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three
+            // hours to 09:00 every other day, each followed by a migraine at 10:00: the model fitted
+            // to them calls 09:00 on day 11 high.
+            let readings = (0 ..< 12 * 24).map { hour in
+                let fallDay = (hour / 24) % 2 == 1
+                let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
+                return PressureReading(
+                    pressure: Measurement(value: pressure, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather
+                )
+            }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for day in [1, 3, 5, 7, 9] {
+                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let store = MockMigraineModelStore()
+            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
+            given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineModelStore.register { store }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(midnight.addingTimeInterval((12 * 24 + 4) * 3_600 + 20 * 60))
+            Container.migraineLogClock.register { clock }
+            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            let expected = RiskAssessment.noRecentWeather
+
+            let sut = Container.migraineRiskService()
+            let actual = try await sut.assessment().execute()
+
+            #expect(actual == expected)
+            verify(store).keep(.any).called(.never)
+        }
+    }
+
+    // Too few migraines for a model is no risk to tell either.
+    @Test func aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
@@ -103,7 +164,7 @@ struct MigraineRiskServiceAlertRecordTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.noRecentWeather
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
 
             let sut = Container.migraineRiskService()
             let actual = try await sut.assessment().execute()
@@ -130,6 +191,27 @@ struct MigraineRiskServiceAlertRecordTests {
                     source: .weather
                 )
             ]).execute()
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1).
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
@@ -160,7 +242,7 @@ struct MigraineRiskServiceAlertRecordTests {
     }
 
     // An assessment already in the queue reads the log before the person logs a migraine; a stream
-    // asked for after it gives its own risk, of one migraine, not the one before it, of none.
+    // asked for after it gives its own assessment, of one migraine, not the one before it, of none.
     @Test func aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
@@ -196,7 +278,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 1))
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 4))
             let sut = Container.migraineRiskService()
             let queued = Task { try await sut.assessment().execute() }
             try await reading.execute()
@@ -210,7 +292,7 @@ struct MigraineRiskServiceAlertRecordTests {
         }
     }
 
-    @Test func anAssessmentGivesTheRiskAndTellsEveryStream() async throws {
+    @Test func anAssessmentGivesWhatItCameToAndTellsEveryStream() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
@@ -224,7 +306,7 @@ struct MigraineRiskServiceAlertRecordTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0))
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()

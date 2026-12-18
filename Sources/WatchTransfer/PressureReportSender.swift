@@ -21,10 +21,10 @@ public protocol PressureReportSender: Sendable {
     ///
     /// Each report is made from the weather source's readings of the 25 hours before now, by the
     /// migraine log's clock, in the unit the person picked, with the level of the last risk `risks`
-    /// gave, none before the first or when it had none to tell; a risk that couldn't be worked out
-    /// leaves the level as it was. A report equal to the last one sent
-    /// isn't sent again. With no weather reading in those hours nothing is sent, and a read or a send
-    /// that fails is logged and tried again the next time.
+    /// gave, none before the first or when it had none to tell (before the model fits, or with no
+    /// recent weather); a risk that couldn't be worked out leaves the level as it was. A report equal
+    /// to the last one sent isn't sent again. With no weather reading in those hours nothing is sent,
+    /// and a read or a send that fails is logged and tried again the next time.
     ///
     /// Call it once, as the app launches, with a subscription made before it; it returns only when
     /// the subscription ends or the task is cancelled.
@@ -116,7 +116,8 @@ private enum Cause: Equatable, Sendable {
     case fillsEnded
 
     // A risk that couldn't be worked out says nothing of the risk, so the watch keeps the last one it
-    // was sent; no recent weather means there is none to tell, and the watch shows none.
+    // was sent; no recent weather, or no model yet, means there is none to tell, and the watch shows
+    // none.
     /// The cause a risk worked out is: its level, none when there was none to tell, and no cause
     /// when it couldn't be worked out.
     init?(assessment: RiskAssessment) {

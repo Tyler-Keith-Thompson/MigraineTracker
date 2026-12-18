@@ -16,7 +16,7 @@ struct MigraineModelStoreTests {
         try await withTestContainer {
             Container.migraineModelStore.useProduction()
             let model = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 3)),
                 trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
                 migrainesLogged: 3,
                 alert: HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
@@ -38,7 +38,7 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let key = DataKey()
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
             migrainesLogged: 1,
             alert: HighRiskAlert()
@@ -120,7 +120,7 @@ struct MigraineModelStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "MigraineRisk.model")
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -148,7 +148,7 @@ struct MigraineModelStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "MigraineRisk.model")
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -223,7 +223,7 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let key = DataKey()
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -250,7 +250,7 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let key = DataKey()
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -275,7 +275,7 @@ struct MigraineModelStoreTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineRisk.model")
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -299,7 +299,7 @@ struct MigraineModelStoreTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineRisk.model")
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -346,7 +346,7 @@ struct MigraineModelStoreTests {
         try Data().write(to: directory.appending(path: "blocked"))
         let url = directory.appending(path: "blocked/MigraineRisk.model")
         let model = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 0),
             migrainesLogged: 0,
             alert: HighRiskAlert()
@@ -373,7 +373,7 @@ struct MigraineModelStoreTests {
             defer { try? FileManager.default.removeItem(at: directory) }
             let url = directory.appending(path: "MigraineRisk.model")
             let model = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 3)),
                 trainedThrough: Date(timeIntervalSince1970: 0),
                 migrainesLogged: 0,
                 alert: HighRiskAlert()

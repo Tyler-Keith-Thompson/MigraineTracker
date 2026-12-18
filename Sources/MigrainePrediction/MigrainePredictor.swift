@@ -1,12 +1,18 @@
 import TrainingSetModule
 
+// No risk at all until the model fits, by the owner's call: a general rule standing in before it
+// (a 6 hPa drop in a day meaning high) called too many days high for a person it knew nothing of.
+// An enum case for what the history lacks, rather than a throwing or failable init, so the stored
+// model keeps it (and isn't fitted again at every risk while it waits) and the screen can say what
+// it waits for. Rejected: a typed error from the init, which a caller would map back to the same
+// value; and an Optional model, whose nil couldn't tell too few migraines from too few hours.
 /// What works out the risk: the model fitted to the person's history once they have logged
-/// ``migrainesNeeded`` migraines, and ``PressureDropRule`` until then (charter D4). The model weighs
-/// the pressure alone until ``conditionFeaturesMigraines`` are logged, and the weather's other
-/// conditions too from then on.
+/// ``migrainesNeeded`` migraines and the history holds enough hours before them, and what it lacks
+/// until then. The model weighs the pressure alone until ``conditionFeaturesMigraines`` are logged,
+/// and the weather's other conditions too from then on.
 public enum MigrainePredictor: Hashable, Sendable, Codable {
-    /// The general rule, which stands in for the model.
-    case pressureDropRule
+    /// No model can be fitted yet, for want of this.
+    case insufficientData(InsufficientData)
     /// The model fitted to the person's history.
     case logisticRegression(LogisticRegression)
 
@@ -26,15 +32,17 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// alone (``FeatureSet/pressure``).
     public static let conditionFeaturesMigraines = 30
 
-    // A fit that fails falls back to the rule rather than throwing: with five migraines logged the
-    // examples can still hold too few hours before a migraine (the history began after them), and the
-    // person should still see a risk. MigraineRisk says the rule decided, so the screen can say why.
+    // Every way a fit with enough migraines fails comes to too few hours before them: no examples or
+    // none before a migraine (the history began after them), or fewer than the minimum. Features
+    // that aren't finite the training set never gives.
     /// The predictor for a person who has logged `migrainesLogged` migraines: the model fitted to
     /// `examples` with `seed` once they number ``migrainesNeeded`` or more and the examples can be
     /// fitted (``LogisticRegression/init(fitting:featureSet:seed:)``: both labels, at least
-    /// ``LogisticRegression/minimumMigraineHours`` before a migraine, every feature finite), and the
-    /// rule otherwise. The model weighs the pressure alone below ``conditionFeaturesMigraines``
-    /// migraines, and the conditions too from there.
+    /// ``LogisticRegression/minimumMigraineHours`` before a migraine, every feature finite);
+    /// ``InsufficientData/migraines(remaining:)`` with fewer migraines, and
+    /// ``InsufficientData/migraineHours`` when the examples can't be fitted. The model weighs the
+    /// pressure alone below ``conditionFeaturesMigraines`` migraines, and the conditions too from
+    /// there.
     ///
     /// - Parameters:
     ///   - examples: The training examples of the person's history.
@@ -44,32 +52,14 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     ///   with fewer migraines than ``migrainesNeeded``.
     public init(examples: some Collection<TrainingExample>, migrainesLogged: Int, seed: UInt64 = LogisticRegression.seed) {
         let featureSet: FeatureSet = migrainesLogged >= Self.conditionFeaturesMigraines ? .pressureAndConditions : .pressure
-        guard migrainesLogged >= Self.migrainesNeeded,
-              let model = try? LogisticRegression(fitting: examples, featureSet: featureSet, seed: seed) else {
-            self = .pressureDropRule
+        guard migrainesLogged >= Self.migrainesNeeded else {
+            self = .insufficientData(.migraines(remaining: Self.migrainesNeeded - migrainesLogged))
+            return
+        }
+        guard let model = try? LogisticRegression(fitting: examples, featureSet: featureSet, seed: seed) else {
+            self = .insufficientData(.migraineHours)
             return
         }
         self = .logisticRegression(model)
-    }
-
-    /// The risk in the 24 hours after an hour of `features`, for a person who has logged
-    /// `migrainesLogged` migraines.
-    ///
-    /// - Parameters:
-    ///   - features: The weather features of the hour.
-    ///   - migrainesLogged: How many migraines the person has logged.
-    /// - Complexity: O(1).
-    public func risk(for features: TrainingExample.Features, migrainesLogged: Int) -> MigraineRisk {
-        switch self {
-        case .pressureDropRule:
-            return MigraineRisk(level: PressureDropRule.level(for: features), basis: .pressureDropRule, migrainesLogged: migrainesLogged)
-        case .logisticRegression(let model):
-            let probability = model.probability(of: features)
-            return MigraineRisk(
-                level: RiskLevel(probability: probability),
-                basis: .logisticRegression(probability: probability),
-                migrainesLogged: migrainesLogged
-            )
-        }
     }
 }

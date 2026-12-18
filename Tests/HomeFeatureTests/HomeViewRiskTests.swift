@@ -28,7 +28,7 @@ import ViewInspector
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HomeViewRiskTests {
-    @Test func withFewerThanFiveMigrainesHomeSaysTheGeneralRuleDecides() async throws {
+    @Test func withFewerThanFiveMigrainesHomeSaysHowManyMoreToLogAndOffersNoNotification() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -53,16 +53,17 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)))
+                        continuation.yield(.insufficientData(.migraines(remaining: 3)))
                         continuation.finish()
                     }
                 }
-                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
+                // Not asked yet: the offer would show under a risk, but there is none.
+                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
-                let expectedTitle = "High migraine risk"
-                let expectedRule = "A general rule decides until you've logged 5 migraines: a drop of 6 hPa or more in a day means high risk. "
-                    + "You've logged 4 migraines."
-                var actualSymbol: String?
+                let expectedTitle = "Log 3 more migraines and Headfront will start estimating your risk."
+                var actualLabel: String?
+                var actualShowsSymbol = true
+                var actualShowsOffer = true
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -76,14 +77,16 @@ struct HomeViewRiskTests {
 
                     try await sut.inspection.inspect { view in
                         let risk = try view.find(viewWithAccessibilityIdentifier: "migraineRisk")
-                        _ = try risk.find(text: expectedTitle)
-                        _ = try risk.find(text: "For the next 24 hours.")
-                        _ = try risk.find(text: expectedRule)
-                        actualSymbol = try risk.find(ViewType.Image.self).actualImage().name()
+                        actualLabel = try risk.accessibilityLabel().string()
+                        actualShowsSymbol = (try? risk.find(ViewType.Image.self)) != nil
+                        actualShowsOffer = (try? view.find(viewWithAccessibilityIdentifier: "notifyMe")) != nil
                     }
                 }
 
-                #expect(actualSymbol == "exclamationmark.triangle.fill")
+                #expect(actualLabel == expectedTitle)
+                #expect(!actualShowsSymbol)
+                #expect(!actualShowsOffer)
+                verify(riskService).notificationPermission().called(.never)
             }
         }
     }
@@ -113,7 +116,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .moderate, basis: .logisticRegression(probability: 0.6), migrainesLogged: 6)))
+                        continuation.yield(.risk(MigraineRisk(probability: 0.6, migrainesLogged: 6)))
                         continuation.finish()
                     }
                 }
@@ -166,14 +169,13 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)))
+                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
                         continuation.finish()
                     }
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
-                let expected = "High migraine risk for the next 24 hours. A general rule decides until you've logged 5 migraines: "
-                    + "a drop of 6 hectopascals or more in a day means high risk. You've logged 4 migraines."
+                let expected = "High migraine risk for the next 24 hours. Learned from the 6 migraines you've logged."
                 var actual: String?
 
                 let sut = HomeView()
@@ -323,7 +325,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)))
+                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
                         continuation.finish()
                     }
                 }
@@ -379,7 +381,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)))
+                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
                         continuation.finish()
                     }
                 }
@@ -434,7 +436,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)))
+                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
                         continuation.finish()
                     }
                 }

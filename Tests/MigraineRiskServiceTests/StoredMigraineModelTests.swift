@@ -52,7 +52,7 @@ struct StoredMigraineModelTests {
     // damaged otherwise fails as it did.
     @Test func aPredictorWithADeviationOfZeroDoesNotDecode() throws {
         let current = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
             migrainesLogged: 7,
             alert: HighRiskAlert()
@@ -71,6 +71,44 @@ struct StoredMigraineModelTests {
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(StoredMigraineModel.self, from: data)
         }
+    }
+
+    // An earlier version kept the general rule that stood in until five migraines were logged; it
+    // reads without its predictor, so the service fits one and the alert record carries over.
+    @Test func aModelKeptWithTheGeneralRuleReadsWithoutItsPredictorAndKeepsItsAlertRecord() throws {
+        let alert = HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+        let current = StoredMigraineModel(
+            predictor: .insufficientData(.migraineHours),
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 3,
+            alert: alert
+        )
+        var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
+        stored["predictor"] = ["pressureDropRule": [String: Any]()]
+        let expected = StoredMigraineModel(
+            predictor: nil,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 3,
+            alert: alert
+        )
+
+        let actual = try JSONDecoder().decode(StoredMigraineModel.self, from: JSONSerialization.data(withJSONObject: stored))
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [MigrainePredictor.insufficientData(.migraines(remaining: 2)), .insufficientData(.migraineHours)])
+    func aModelThatWaitsForDataReadsBackTheSame(predictor: MigrainePredictor) throws {
+        let expected = StoredMigraineModel(
+            predictor: predictor,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 3,
+            alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
+        )
+
+        let actual = try JSONDecoder().decode(StoredMigraineModel.self, from: JSONEncoder().encode(expected))
+
+        #expect(actual == expected)
     }
 
     @Test func aModelWithNoPredictorReadsBackTheSame() throws {
@@ -93,7 +131,7 @@ struct StoredMigraineModelTests {
         let key = DataKey()
         let alert = HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
         let current = StoredMigraineModel(
-            predictor: .pressureDropRule,
+            predictor: .insufficientData(.migraines(remaining: 3)),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
             migrainesLogged: 6,
             alert: alert

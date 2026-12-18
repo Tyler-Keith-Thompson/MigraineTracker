@@ -100,9 +100,13 @@ struct UnrelatedWeatherTests {
                     label: starts.contains { $0 > hour && $0 <= hour + 24 }
                 )
             }
-            let predictor = MigrainePredictor(examples: examples, migrainesLogged: migraines)
-            let heldOut = (days * 24 ..< hours).map { predictor.risk(for: features(at: $0), migrainesLogged: migraines) }
-            return Double(heldOut.filter { $0.level == .high }.count) / Double(heldOut.count)
+            // A model that doesn't fit gives no risk, which this test means to measure: every hour
+            // counts as high then, so it fails the bound.
+            guard case .logisticRegression(let model) = MigrainePredictor(examples: examples, migrainesLogged: migraines) else {
+                return 1
+            }
+            let heldOut = (days * 24 ..< hours).map { RiskLevel(probability: model.probability(of: features(at: $0))) }
+            return Double(heldOut.filter { $0 == .high }.count) / Double(heldOut.count)
         }
         let seeds: ClosedRange<UInt64> = 1 ... 10
         let bound = 0.05

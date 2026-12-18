@@ -20,20 +20,16 @@
       "MigraineRiskServiceTests/aPersonWhoRefusedNotificationsGetsTheRiskAndNoNotification()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
-      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheRisk()",
       "MigraineRiskServiceTests/aWeatherReadingOfTheHourNowTells()",
       "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
       "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
-      "MigraineRiskServiceTests/steadyPressureIsALowRiskTheRuleDecides()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesADropOfSixInADayIsAHighRiskTheRuleDecides()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
   "assessmentnottold": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
-      "MigraineRiskServiceAlertRecordTests/anAssessmentGivesTheRiskAndTellsEveryStream()",
       "MigraineRiskServiceTests/aHistoryThatCannotBeReadMakesTheRiskUnavailable()",
       "MigraineRiskServiceTests/aMigraineLogThatCannotBeReadMakesTheRiskUnavailable()",
       "MigraineRiskServiceTests/aModelKeptForAnEarlierHourIsFittedAgainForThisOne()",
@@ -43,13 +39,10 @@
       "MigraineRiskServiceTests/aPersonWhoRefusedNotificationsGetsTheRiskAndNoNotification()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
-      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheRisk()",
       "MigraineRiskServiceTests/aWeatherReadingOfTheHourNowTells()",
       "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
       "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
-      "MigraineRiskServiceTests/steadyPressureIsALowRiskTheRuleDecides()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesADropOfSixInADayIsAHighRiskTheRuleDecides()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
@@ -78,8 +71,18 @@
   "countignored": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceTests/aModelKeptForThisHourAndTheseMigrainesIsNotFittedAgain()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesADropOfSixInADayIsAHighRiskTheRuleDecides()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
+    ]
+  },
+  "insufficientasnoweather": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged()",
+      "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
+      "MigraineRiskServiceAlertRecordTests/anAssessmentGivesWhatItCameToAndTellsEveryStream()",
+      "MigraineRiskServiceTests/aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord()",
+      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()",
+      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()",
+      "MigraineRiskServiceTests/withNoMigrainesFiveAreNeededWhateverTheWeather()"
     ]
   },
   "failureasnoweather": {
@@ -100,7 +103,13 @@
   },
   "countmismatchfails": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()"
+      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
+      "StoredMigraineModelTests/aModelKeptBeforeTheFeatureSetsReadsWithoutItsPredictorAndKeepsItsAlertRecord(features:)"
+    ]
+  },
+  "unknownpredictorfails": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "StoredMigraineModelTests/aModelKeptWithTheGeneralRuleReadsWithoutItsPredictorAndKeepsItsAlertRecord()"
     ]
   },
   "countchangeignored": {
@@ -113,8 +122,13 @@
       "MigraineRiskServiceTests/aModelKeptForThisHourAndTheseMigrainesIsNotFittedAgain()"
     ]
   },
-  "ruleuntilsix": {
+  "unfittedatfive": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowAndNoneRememberedNotifiesNothingAndKeepsNothing()",
+      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell()",
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
+      "MigraineRiskServiceTests/aHistoryThatCannotBeReadMakesTheRiskUnavailable()",
+      "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
@@ -162,6 +176,11 @@
       "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
     ]
   },
+  "keptwhileunreadableandinsufficient": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged()"
+    ]
+  },
   "keptwhileunreadable": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell()"
@@ -169,8 +188,7 @@
   },
   "lostasunreadable": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
-      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheRisk()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
     ]
   },
   "transientaslost": {
@@ -182,6 +200,15 @@
   "alwayswritten": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceTests/aModelKeptForThisHourAndTheseMigrainesIsNotFittedAgain()"
+    ]
+  },
+  "neverkeptwhileinsufficient": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceTests/aModelKeptForAnEarlierHourIsFittedAgainForThisOne()",
+      "MigraineRiskServiceTests/aModelKeptForFewerMigrainesIsFittedAgain()",
+      "MigraineRiskServiceTests/aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord()",
+      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()",
+      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()"
     ]
   },
   "neverkeptwithoutweather": {

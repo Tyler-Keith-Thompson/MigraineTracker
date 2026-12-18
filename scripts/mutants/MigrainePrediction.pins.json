@@ -7,8 +7,7 @@
   "toofewaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/fewerThanADayOfHoursBeforeAMigraineThrowTooFewMigraineHours()",
-      "MigrainePredictorTests/fewerThanADayOfHoursBeforeMigrainesLeavesTheRuleToDecide()"
+      "LogisticRegressionTests/fewerThanADayOfHoursBeforeAMigraineThrowTooFewMigraineHours()"
     ]
   },
   "minimumstrict": {
@@ -394,32 +393,6 @@
       "RiskLevelTests/aProbabilityOfAHalfIsModerate()"
     ]
   },
-  "dropstrict": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "PressureDropRuleTests/aDropOfSixHectopascalsInADayIsHigh()",
-      "PressureDropRuleTests/aDropOfSixWithinAnyShorterSpanIsHigh()"
-    ]
-  },
-  "dropsign": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theRulesRiskSaysTheRuleDecidedAndHowManyMigrainesWereLogged()",
-      "PressureDropRuleTests/aDropOfSixHectopascalsInADayIsHigh()",
-      "PressureDropRuleTests/aDropOfSixWithinAnyShorterSpanIsHigh()",
-      "PressureDropRuleTests/aRiseOfSixIsLow()"
-    ]
-  },
-  "ruleonlythreehours": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theRulesRiskSaysTheRuleDecidedAndHowManyMigrainesWereLogged()",
-      "PressureDropRuleTests/aDropOfSixHectopascalsInADayIsHigh()",
-      "PressureDropRuleTests/aDropOfSixWithinAnyShorterSpanIsHigh()"
-    ]
-  },
-  "rulenot24": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "PressureDropRuleTests/aDropOfSixHectopascalsInADayIsHigh()"
-    ]
-  },
   "alertanylevel": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "HighRiskAlertTests/aRiskThatIsNotHighIsNotDue()"
@@ -451,15 +424,50 @@
       "HighRiskAlertTests/recordingWithNoAlertSentKeepsTheLastAlertsTime()"
     ]
   },
-  "ruleuntilfour": {
+  "fittedfromfour": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/withFourMigrainesLoggedTheRuleDecidesThoughTheExamplesCouldFitAModel()"
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
+      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
+      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
     ]
   },
-  "ruleuntilsix": {
+  "fittedfromsix": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/fewerThanADayOfHoursBeforeMigrainesFitsNoModel()",
+      "MigrainePredictorTests/noExamplesFitNoModel()",
       "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
+      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()",
+      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
+    ]
+  },
+  "toofewmigrainesashours": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
+      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
+      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
+    ]
+  },
+  "toofewhoursasmigraines": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/aModelThatCannotBeFittedForWantOfHoursBeforeAMigraineSaysSo()",
+      "MigrainePredictorTests/fewerThanADayOfHoursBeforeMigrainesFitsNoModel()",
+      "MigrainePredictorTests/noExamplesFitNoModel()",
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()"
+    ]
+  },
+  "remainingall": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
+      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
+      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
+    ]
+  },
+  "remainingoffbyone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
+      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
+      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
     ]
   },
   "predictorseedignored": {
@@ -493,6 +501,11 @@
   "probabilitylevelignored": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "MigrainePredictorTests/theModelsRiskIsTheLevelOfItsProbability()"
+    ]
+  },
+  "probabilitydropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineRiskTests/aRiskKeepsItsProbabilityAndTheMigrainesLogged()"
     ]
   }
 }

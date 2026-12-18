@@ -5,7 +5,8 @@ import MigrainePrediction
 /// the record of the last risk and alert.
 public struct StoredMigraineModel: Hashable, Sendable, Codable {
     /// The predictor fitted to the history, or `nil` when the one kept was fitted to other features
-    /// than this version's, which no risk may be worked out with.
+    /// than this version's or is of a kind this version doesn't have, which no risk may be worked
+    /// out with.
     public let predictor: MigrainePredictor?
     /// The end of the hours the predictor was fitted to, not included.
     public let trainedThrough: Date
@@ -36,19 +37,26 @@ public struct StoredMigraineModel: Hashable, Sendable, Codable {
         case alert
     }
 
-    // A model fitted to another version's features reads without its predictor rather than not at
-    // all, so the service fits it again and keeps the alert record: losing that record could send a
-    // second alert the day an update adds features.
+    // A model fitted to another version's features, or a predictor of a kind this version doesn't
+    // have (the general rule an earlier version kept until five migraines were logged), reads
+    // without its predictor rather than not at all, so the service fits it again and keeps the
+    // alert record: losing that record could send a second alert the day an update changes them.
+    // A predictor of no case this version has is the type mismatch the synthesized decoding throws
+    // for a key it doesn't know; one of this version's cases that is damaged still fails.
     /// The stored model `decoder` holds, without its predictor when that was fitted to other features
-    /// (``/MigrainePrediction/LogisticRegression/FeatureCountMismatch``).
+    /// (``/MigrainePrediction/LogisticRegression/FeatureCountMismatch``) or is of a kind this version
+    /// doesn't have.
     ///
     /// - Throws: What `decoder` and the model's parts throw, but not a predictor's
-    ///   ``/MigrainePrediction/LogisticRegression/FeatureCountMismatch``.
+    ///   ``/MigrainePrediction/LogisticRegression/FeatureCountMismatch`` or a predictor of an unknown
+    ///   kind.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         do {
             predictor = try container.decodeIfPresent(MigrainePredictor.self, forKey: .predictor)
         } catch is LogisticRegression.FeatureCountMismatch {
+            predictor = nil
+        } catch DecodingError.typeMismatch(let type, _) where type == MigrainePredictor.self {
             predictor = nil
         }
         trainedThrough = try container.decode(Date.self, forKey: .trainedThrough)

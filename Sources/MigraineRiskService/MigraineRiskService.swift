@@ -17,13 +17,15 @@ import TrainingSetModule
 /// of hours before the last whole hour less a day: the examples of the last day before now could
 /// still be followed by a migraine, so their labels aren't known yet. It is fitted again when that
 /// span moves on, once an hour, when the number of migraines logged changes, and when the model kept
-/// was fitted to other features than this version's, keeping its alert record. Until
-/// ``/MigrainePrediction/MigrainePredictor/migrainesNeeded`` are logged, or when the examples hold
-/// none before a migraine, ``/MigrainePrediction/PressureDropRule`` decides instead, and the risk
-/// says so. The model is kept sealed in ``MigraineModelStore``.
+/// was fitted to other features than this version's, keeping its alert record. The model is kept
+/// sealed in ``MigraineModelStore``.
 ///
-/// **The risk** is the predictor's for the features of the newest whole hour in the three hours up
-/// to now that has a weather reading; with none, there's no risk to tell.
+/// **The risk** is the model's for the features of the newest whole hour in the three hours up to
+/// now that has a weather reading; with none, there's no risk to tell. Until
+/// ``/MigrainePrediction/MigrainePredictor/migrainesNeeded`` migraines are logged, or while the
+/// history holds too few hours before them, no model is fitted and there is no risk either: the
+/// assessment is ``/MigrainePrediction/RiskAssessment/insufficientData(_:)``, saying which, and no
+/// notification goes out.
 ///
 /// **The notification.** When the risk turns high, and no notification went out in the day before
 /// (``/MigrainePrediction/HighRiskAlert``), and the person allows notifications, one says so. Nothing
@@ -187,6 +189,18 @@ struct _MigraineRiskService: MigraineRiskService {
             let alert = lastAlert.record ?? read.alert
             let current = try await currentModel(stored: stored, alert: alert ?? HighRiskAlert(), migraines: migraines, now: now)
             let model = current.stored
+            // What the history lacks comes before the weather: it says what the person can do to get
+            // a risk at all, and needs no reading.
+            let fitted: LogisticRegression
+            switch current.predictor {
+            case .insufficientData(let missing):
+                if alert != nil {
+                    await keep(model, over: stored)
+                }
+                return .insufficientData(missing)
+            case .logisticRegression(let regression):
+                fitted = regression
+            }
             let recent = try await history.entries(in: DateInterval(start: now.addingTimeInterval(-Self.featureSpan), end: now)).execute()
             let hours = now.addingTimeInterval(-Self.freshness) ..< now.addingTimeInterval(1)
             guard let features = try TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.last?.features else {
@@ -195,7 +209,8 @@ struct _MigraineRiskService: MigraineRiskService {
                 }
                 return .noRecentWeather
             }
-            let risk = current.predictor.risk(for: features, migrainesLogged: migraines.count)
+            let probability = fitted.probability(of: features)
+            let risk = MigraineRisk(probability: probability, migrainesLogged: migraines.count)
             // Failing closed: the record that couldn't be read may say an alert went out within the
             // day, and keeping a model now would replace it with one that doesn't.
             guard let alert else {
@@ -248,7 +263,8 @@ struct _MigraineRiskService: MigraineRiskService {
         }
         let predictor: MigrainePredictor
         if migraines.count < MigrainePredictor.migrainesNeeded {
-            predictor = .pressureDropRule
+            // Nothing to read: with too few migraines the predictor fits nothing.
+            predictor = MigrainePredictor(examples: [], migrainesLogged: migraines.count)
         } else {
             let hours = trainedThrough.addingTimeInterval(-Self.trainingSpan) ..< trainedThrough
             let span = DateInterval(start: hours.lowerBound.addingTimeInterval(-Self.featureSpan), end: hours.upperBound)

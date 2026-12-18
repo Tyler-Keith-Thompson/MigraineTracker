@@ -18,7 +18,9 @@ import TrainingSetModule
 // call, and drops the stream, which ends its task.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineRiskServiceTests {
-    @Test func withFewerThanFiveMigrainesADropOfSixInADayIsAHighRiskTheRuleDecides() async throws {
+    // A fall the model, once fitted, might well call high: with four migraines there is no model, so
+    // there is no risk, nor a notification, and the predictor that says so is kept for the hour.
+    @Test func withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
@@ -28,7 +30,7 @@ struct MigraineRiskServiceTests {
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
                 PressureReading(
-                    pressure: Measurement(value: 1_014, unit: .hectopascals),
+                    pressure: Measurement(value: 1_008, unit: .hectopascals),
                     timestamp: midnight.addingTimeInterval(24 * 3_600),
                     source: .weather
                 )
@@ -41,38 +43,42 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
-            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
+            given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4))
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 1))
+            let expectedKept = StoredMigraineModel(
+                predictor: .insufficientData(.migraines(remaining: 1)),
+                trainedThrough: midnight,
+                migrainesLogged: 4,
+                alert: HighRiskAlert()
+            )
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
+            let actualKept = try await Container.migraineModelStore().model().execute()
 
             #expect(actual == expected)
+            #expect(actualKept == expectedKept)
+            verify(notifications).permission().called(.never)
+            verify(notifications).post(.any).called(.never)
         }
     }
 
-    @Test func steadyPressureIsALowRiskTheRuleDecides() async throws {
-        try await withTestContainer {
+    // With no migraines and no weather at all, what the history lacks for a model comes first: it
+    // is what the person can do something about, and the weather wouldn't give a risk without it.
+    @Test func withNoMigrainesFiveAreNeededWhateverTheWeather() async throws {
+        await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
-            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            try await Container.pressureHistoryStore().append([
-                PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather),
-                PressureReading(
-                    pressure: Measurement(value: 1_014.5, unit: .hectopascals),
-                    timestamp: midnight.addingTimeInterval(24 * 3_600),
-                    source: .weather
-                )
-            ]).execute()
             let clock = MockWallClock()
-            given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200 + 20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0))
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -82,7 +88,10 @@ struct MigraineRiskServiceTests {
         }
     }
 
-    // The newest weather reading is from 21:00 and it is 00:20: no whole hour of the last three has one.
+    // Twelve days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three hours
+    // to 09:00 every other day, each followed by a migraine at 10:00, so a model fits. The newest
+    // reading is from 23:00 on day 11 and it is 04:20 on day 12: no whole hour of the last three has
+    // one.
     @Test func noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
@@ -90,28 +99,37 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            try await Container.pressureHistoryStore().append([
-                PressureReading(
-                    pressure: Measurement(value: 1_014, unit: .hectopascals),
-                    timestamp: midnight.addingTimeInterval(-3 * 3_600),
+            let readings = (0 ..< 12 * 24).map { hour in
+                let fallDay = (hour / 24) % 2 == 1
+                let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
+                return PressureReading(
+                    pressure: Measurement(value: pressure, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
                     source: .weather
-                ),
-                PressureReading(pressure: Measurement(value: 1_001, unit: .hectopascals), timestamp: midnight, source: .barometer)
-            ]).execute()
+                )
+            }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for day in [1, 3, 5, 7, 9] {
+                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
             let clock = MockWallClock()
-            given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
+            given(clock).now.willReturn(midnight.addingTimeInterval((12 * 24 + 4) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessment.noRecentWeather
+            let expectedTrainedThrough = midnight.addingTimeInterval((11 * 24 + 4) * 3_600)
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
+            let actualKept = try await Container.migraineModelStore().model().execute()
+            let actualFitted = if case .logisticRegression? = actualKept?.predictor { true } else { false }
 
             #expect(actual == expected)
             // The model fitted for this hour is kept all the same, so the next fill needn't fit it.
-            let actualKept = try await Container.migraineModelStore().model().execute()
-            #expect(actualKept?.trainedThrough == midnight.addingTimeInterval(-24 * 3_600))
+            #expect(actualKept?.trainedThrough == expectedTrainedThrough)
+            #expect(actualFitted)
         }
     }
 
@@ -123,6 +141,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight.addingTimeInterval(-20 * 3_600),
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(
                     pressure: Measurement(value: 1_014, unit: .hectopascals),
@@ -134,13 +173,14 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(5 * 3_600 - 1))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0))
+            // A level is a risk's alone: none known over the day is low.
+            let expected = RiskLevel.low
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
 
-            #expect(actual == expected)
+            #expect(actual?.level == expected)
         }
     }
 
@@ -151,6 +191,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(
                     pressure: Measurement(value: 1_020, unit: .hectopascals),
@@ -175,11 +236,16 @@ struct MigraineRiskServiceTests {
         }
     }
 
+    // Five migraines, so the model is fitted, from the history.
     @Test func aHistoryThatCannotBeReadMakesTheRiskUnavailable() async throws {
-        await withTestContainer {
+        try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
+            for day in 1 ... 5 {
+                let start = Date(timeIntervalSince1970: 1_797_379_200 - Double(day) * 86_400)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
             let history = MockPressureHistoryStore()
             given(history).entries(in: .any).willProduce { _ in DeferredTask { throw PressureHistoryError.cannotFetch }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
@@ -264,7 +330,11 @@ struct MigraineRiskServiceTests {
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now
             ).examples.last?.features)
-            let expected = RiskAssessment.risk(expectedPredictor.risk(for: features, migrainesLogged: 5))
+            guard case .logisticRegression(let expectedModel) = expectedPredictor else {
+                Issue.record("Five migraines and twelve days of weather fit no model")
+                return
+            }
+            let expected = RiskAssessment.risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 5))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -287,6 +357,16 @@ struct MigraineRiskServiceTests {
             Container.migraineRiskService.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
             let now = midnight.addingTimeInterval(20 * 60)
             for day in 1 ... 6 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
@@ -296,7 +376,7 @@ struct MigraineRiskServiceTests {
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .logisticRegression(model),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 6,
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
@@ -309,7 +389,12 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 6))
+            let features = try #require(try TrainingSet(
+                entries: readings.map(PressureHistoryEntry.reading),
+                migraineStarts: [],
+                hours: midnight.addingTimeInterval(-2 * 3_600) ..< now
+            ).examples.last?.features)
+            let expected = RiskAssessment.risk(MigraineRisk(probability: model.probability(of: features), migrainesLogged: 6))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -323,9 +408,8 @@ struct MigraineRiskServiceTests {
     }
 
     // A model kept before the weather's conditions joined the features reads without its predictor:
-    // fitted again, from the year of examples as well as the hour's features, though it was kept
-    // this hour for these migraines, and its alert record carries over, so the alert sent an hour
-    // ago still holds the next one back.
+    // fitted again, from the year of examples, though it was kept this hour for these migraines, and
+    // its alert record carries over.
     @Test func aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
@@ -364,10 +448,11 @@ struct MigraineRiskServiceTests {
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            // Two readings hold no hour before a migraine with a day before it, so the rule decides.
-            let expectedRisk = RiskAssessment.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 6))
+            // Two readings hold no hour before a migraine with a day before it, so no model fits and
+            // there is no risk, nor a notification; the history isn't read again for the hour's features.
+            let expectedRisk = RiskAssessment.insufficientData(.migraineHours)
             let expectedKept = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraineHours),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 6,
                 alert: alert
@@ -378,7 +463,7 @@ struct MigraineRiskServiceTests {
             let actual = await risks.next()
 
             #expect(actual == expectedRisk)
-            verify(history).entries(in: .any).called(.exactly(2))
+            verify(history).entries(in: .any).called(.once)
             verify(store).keep(.value(expectedKept)).called(.once)
             verify(notifications).post(.any).called(.never)
         }
@@ -394,7 +479,7 @@ struct MigraineRiskServiceTests {
                 PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)
             ]).execute()
             let kept = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 5)),
                 trainedThrough: midnight.addingTimeInterval(-25 * 3_600),
                 migrainesLogged: 0,
                 alert: HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
@@ -407,12 +492,12 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            // The alert record carries over to the model fitted again.
+            // The alert record carries over to the model fitted again, as no risk was worked out.
             let expected = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 5)),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 0,
-                alert: HighRiskAlert(lastLevel: .low, lastSent: midnight.addingTimeInterval(-3_600))
+                alert: HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
             )
 
             let sut = Container.migraineRiskService()
@@ -434,7 +519,7 @@ struct MigraineRiskServiceTests {
             ]).execute()
             try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(-3_600))).execute()
             let kept = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 5)),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 0,
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
@@ -448,7 +533,7 @@ struct MigraineRiskServiceTests {
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             let expected = StoredMigraineModel(
-                predictor: .pressureDropRule,
+                predictor: .insufficientData(.migraines(remaining: 4)),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 1,
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
@@ -520,8 +605,9 @@ struct MigraineRiskServiceTests {
         }
     }
 
-    // A model that can't be read is fitted again, and a model that can't be kept still gives the risk.
-    @Test func aStoreThatFailsStillGivesTheRisk() async throws {
+    // A model that can't be read is fitted again, and a model that can't be kept still gives the
+    // assessment.
+    @Test func aStoreThatFailsStillGivesTheAssessment() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
@@ -538,7 +624,7 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.risk(MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0))
+            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -556,6 +642,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
                 PressureReading(
@@ -593,6 +700,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
                 PressureReading(
@@ -626,6 +754,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             let now = midnight.addingTimeInterval(24 * 3_600 + 20 * 60)
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
@@ -654,7 +803,8 @@ struct MigraineRiskServiceTests {
     }
 
     // The wall clock reads a TestClock's time from 2026-12-16 00:00 UTC, so advancing the clock moves
-    // the time the service reads. The risk turns high at 24:00 (a fall of 6 from 00:00), is low at
+    // the time the service reads. A model is kept for each hour asked for, with the alert record the
+    // one before left. The risk turns high at 24:00 (a fall of 6 from 00:00), is low at
     // 26:00 (no change known), high again at 28:00 (a fall of 6 from 04:00) four hours after the first
     // notification, low at 40:00, and high at 49:00 (a fall of 6 from 25:00), a day and an hour after
     // it: two notifications, the first and the last.
@@ -665,6 +815,21 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A fall in the weather's 24-hour change raises the risk, to high at 6 hPa (held to 5
+            // deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
             let testClock = TestClock()
             let start = testClock.now
             let clock = MockWallClock()
@@ -696,6 +861,13 @@ struct MigraineRiskServiceTests {
                 }).execute()
                 await testClock.advance(by: .seconds((step.hour - hour) * 3_600))
                 hour = step.hour
+                let kept = try await Container.migraineModelStore().model().execute()
+                try await Container.migraineModelStore().keep(StoredMigraineModel(
+                    predictor: .logisticRegression(model),
+                    trainedThrough: midnight.addingTimeInterval(Double(step.hour - 24) * 3_600),
+                    migrainesLogged: 5,
+                    alert: kept?.alert ?? HighRiskAlert()
+                )).execute()
                 var risks = sut.risks().makeAsyncIterator()
                 actualLevels.append(await risks.next()?.level)
             }
@@ -712,6 +884,27 @@ struct MigraineRiskServiceTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            // A model kept for this hour and five migraines: a fall in the weather's 24-hour change
+            // raises the risk, to high at 6 hPa (held to 5 deviations of 1), and none known leaves it low.
+            var weights = [Double](repeating: 0, count: 24)
+            weights[5] = -1
+            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 12),
+                "deviations": [Double](repeating: 1, count: 12),
+                "varies": [Bool](repeating: true, count: 24),
+                "weights": weights,
+                "bias": -2.0
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: .logisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )).execute()
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
@@ -728,10 +921,8 @@ struct MigraineRiskServiceTests {
             ]
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
-            let expected: [RiskAssessment] = [
-                .noRecentWeather,
-                .risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 0))
-            ]
+            let expectedFirst = RiskAssessment.noRecentWeather
+            let expectedSecond = RiskLevel.high
             let sut = Container.migraineRiskService()
             // A stream of its own first: its first risk is the one it asked for, and what `run` works
             // out comes after.
@@ -746,7 +937,8 @@ struct MigraineRiskServiceTests {
             fills.send(completion: .finished)
             await running.value
 
-            #expect([actualFirst, actualSecond] == expected)
+            #expect(actualFirst == expectedFirst)
+            #expect(actualSecond?.level == expectedSecond)
         }
     }
 

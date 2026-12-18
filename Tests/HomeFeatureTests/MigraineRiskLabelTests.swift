@@ -1,23 +1,18 @@
 import Foundation
 import MigrainePrediction
-import PressureUnits
 import Testing
 @testable import HomeFeature
 
 @Suite
 struct MigraineRiskLabelTests {
-    @Test func withFewerThanFiveMigrainesTheLabelSaysTheGeneralRuleDecidesAndWhatItIs() {
-        let risk = MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 4)
-        let expectedSymbol: String? = "exclamationmark.triangle.fill"
-        let expectedTitle = "High migraine risk"
-        let expectedDetails = [
-            "For the next 24 hours.",
-            "A general rule decides until you've logged 5 migraines: a drop of 6 hPa or more in a day means high risk. You've logged 4 migraines."
-        ]
-        let expectedAccessibilityLabel = "High migraine risk for the next 24 hours. A general rule decides until you've logged 5 migraines: "
-            + "a drop of 6 hectopascals or more in a day means high risk. You've logged 4 migraines."
+    @Test func withFewerThanFiveMigrainesTheLabelSaysHowManyMoreToLogInItsTitle() {
+        let missing = InsufficientData.migraines(remaining: 3)
+        let expectedSymbol: String? = nil
+        let expectedTitle = "Log 3 more migraines and Headfront will start estimating your risk."
+        let expectedDetails: [String] = []
+        let expectedAccessibilityLabel = "Log 3 more migraines and Headfront will start estimating your risk."
 
-        let actual = MigraineRiskLabel(risk, in: .hectopascals, locale: Locale(identifier: "en_US"))
+        let actual = MigraineRiskLabel(missing)
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
@@ -25,47 +20,62 @@ struct MigraineRiskLabelTests {
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
-    // 6 hPa is 0.177 inHg, written to the unit's two places.
-    @Test func theRulesDropShowsInInchesOfMercuryForAPersonWhoReadsThem() {
-        let risk = MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 0)
-        let expectedDetail = "A general rule decides until you've logged 5 migraines: a drop of 0.18 inHg or more in a day means high risk. "
-            + "You've logged 0 migraines."
+    @Test func oneMoreMigraineIsSaidInTheSingular() {
+        let missing = InsufficientData.migraines(remaining: 1)
+        let expected = "Log 1 more migraine and Headfront will start estimating your risk."
 
-        let actual = MigraineRiskLabel(risk, in: .inchesOfMercury, locale: Locale(identifier: "en_US")).details.last
+        let actual = MigraineRiskLabel(missing).title
 
-        #expect(actual == expectedDetail)
+        #expect(actual == expected)
     }
 
-    @Test func oneMigraineLoggedIsSaidInTheSingular() {
-        let risk = MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 1)
-        let expectedDetail = "A general rule decides until you've logged 5 migraines: a drop of 6 hPa or more in a day means high risk. "
-            + "You've logged 1 migraine."
+    @Test func withNoMigrainesLoggedTheLabelAsksForFive() {
+        let missing = InsufficientData.migraines(remaining: 5)
+        let expected = "Log 5 more migraines and Headfront will start estimating your risk."
 
-        let actual = MigraineRiskLabel(risk, in: .hectopascals, locale: Locale(identifier: "en_US")).details.last
+        let actual = MigraineRiskLabel(missing).title
 
-        #expect(actual == expectedDetail)
+        #expect(actual == expected)
     }
 
-    // Five migraines logged with too little of the history before them: the rule still decides, and
-    // says why.
-    @Test func withFiveMigrainesTheRuleSaysItWaitsForTheHistoryBeforeThem() {
-        let risk = MigraineRisk(level: .low, basis: .pressureDropRule, migrainesLogged: 5)
-        let expectedDetail = "A general rule decides until your history holds 24 hours of pressure from before your migraines: "
-            + "a drop of 6 hPa or more in a day means high risk."
+    // Five migraines logged with too little of the history before them: no risk yet, and it says why.
+    @Test func withTooFewHoursBeforeTheMigrainesTheLabelSaysWhatItWaitsFor() {
+        let missing = InsufficientData.migraineHours
+        let expectedSymbol: String? = nil
+        let expectedTitle = "Migraine risk"
+        let expectedDetails = ["Headfront will start estimating your risk once it has 24 hours of weather from the days before your migraines."]
+        let expectedAccessibilityLabel = "Migraine risk. Headfront will start estimating your risk once it has 24 hours of weather "
+            + "from the days before your migraines."
 
-        let actual = MigraineRiskLabel(risk, in: .hectopascals, locale: Locale(identifier: "en_US")).details.last
+        let actual = MigraineRiskLabel(missing)
 
-        #expect(actual == expectedDetail)
+        #expect(actual.symbolName == expectedSymbol)
+        #expect(actual.title == expectedTitle)
+        #expect(actual.details == expectedDetails)
+        #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
+    }
+
+    // Against a naive reference: every count the screen can be given is said as it is, and no
+    // title speaks of a rule.
+    @Test func everyCountOfMigrainesStillNeededIsSaidAsItIs() {
+        let expected = (1 ... 5).map { count in
+            "Log \(count) more \(count == 1 ? "migraine" : "migraines") and Headfront will start estimating your risk."
+        }
+
+        let actual = (1 ... 5).map { MigraineRiskLabel(InsufficientData.migraines(remaining: $0)).title }
+
+        #expect(actual == expected)
+        #expect(!actual.contains { $0.localizedCaseInsensitiveContains("rule") })
     }
 
     @Test func aRiskTheModelDecidesSaysItWasLearnedFromTheMigrainesLogged() {
-        let risk = MigraineRisk(level: .moderate, basis: .logisticRegression(probability: 0.6), migrainesLogged: 7)
+        let risk = MigraineRisk(probability: 0.6, migrainesLogged: 7)
         let expectedSymbol: String? = "exclamationmark.circle"
         let expectedTitle = "Moderate migraine risk"
         let expectedDetails = ["For the next 24 hours.", "Learned from the 7 migraines you've logged."]
         let expectedAccessibilityLabel = "Moderate migraine risk for the next 24 hours. Learned from the 7 migraines you've logged."
 
-        let actual = MigraineRiskLabel(risk, in: .hectopascals, locale: Locale(identifier: "en_US"))
+        let actual = MigraineRiskLabel(risk)
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
@@ -74,11 +84,11 @@ struct MigraineRiskLabelTests {
     }
 
     @Test func aLowRiskShowsACheck() {
-        let risk = MigraineRisk(level: .low, basis: .logisticRegression(probability: 0.1), migrainesLogged: 5)
+        let risk = MigraineRisk(probability: 0.1, migrainesLogged: 5)
         let expectedSymbol: String? = "checkmark.circle"
         let expectedTitle = "Low migraine risk"
 
-        let actual = MigraineRiskLabel(risk, in: .hectopascals, locale: Locale(identifier: "en_US"))
+        let actual = MigraineRiskLabel(risk)
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)

@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# How likely a migraine is in the next 24 hours: a logistic regression fitted on the device to the person's own training examples, the pressure until thirty migraines are logged and the weather's conditions too from then, with a fixed seed, its features standardized, the ones missing marked rather than guessed and the ones that never varied left out of each prediction, the risk level its probability falls in, the rule of a 6 hPa drop in a day that stands in until five migraines are logged, and the rule that alerts at most once a day when the risk turns high.
+# How likely a migraine is in the next 24 hours: a logistic regression fitted on the device to the person's own training examples, the pressure until thirty migraines are logged and the weather's conditions too from then, with a fixed seed, its features standardized, the ones missing marked rather than guessed and the ones that never varied left out of each prediction, the risk level its probability falls in, no risk at all until five migraines are logged and the history holds enough hours before them, saying which it waits for, and the rule that alerts at most once a day when the risk turns high.
 swift_library(
     name = "MigrainePrediction",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

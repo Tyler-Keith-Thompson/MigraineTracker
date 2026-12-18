@@ -113,7 +113,7 @@ public struct HomeView: View {
                     VStack(spacing: sectionSpacing) {
                         migraineLogAnswer
                         content
-                        riskModel.view(in: unit, locale: locale)
+                        riskModel.view()
                     }
                     .padding(margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)

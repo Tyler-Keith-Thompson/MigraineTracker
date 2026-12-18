@@ -1,9 +1,7 @@
-import Foundation
 import MigrainePrediction
-import PressureUnits
 
 /// What the home screen shows and speaks for the migraine risk: the level in words, what decided it,
-/// and all of it as one sentence for VoiceOver.
+/// and all of it as one sentence for VoiceOver; or, before there is a risk, what it waits for.
 struct MigraineRiskLabel: Equatable {
     /// The SF Symbol drawn beside the level, or `nil` when there's no level to show. It only
     /// decorates: the words say the same.
@@ -16,24 +14,35 @@ struct MigraineRiskLabel: Equatable {
     /// The title and the details as one sentence for VoiceOver.
     let accessibilityLabel: String
 
-    /// The label for `risk`, with the general rule's drop written in `unit` for `locale`.
+    /// The label for `risk`.
     ///
-    /// - Parameters:
-    ///   - risk: The risk to describe.
-    ///   - unit: The unit the rule's drop is written in.
-    ///   - locale: The language and region the numbers are written for.
-    init(_ risk: MigraineRisk, in unit: PressureUnit, locale: Locale) {
-        let drop = PressureFormatStyle(unit: unit, locale: locale).format(Measurement(value: PressureDropRule.drop, unit: .hectopascals))
-        let basis: (shown: String, spoken: String) = switch risk.basis {
-        case .pressureDropRule:
-            (Self.ruleDetail(risk, drop: "\(drop.digits) \(drop.symbol)"), Self.ruleDetail(risk, drop: drop.spoken))
-        case .logisticRegression:
-            ("Learned from the \(risk.migrainesLogged) migraines you've logged.", "Learned from the \(risk.migrainesLogged) migraines you've logged.")
-        }
+    /// - Parameter risk: The risk to describe.
+    init(_ risk: MigraineRisk) {
+        let basis = "Learned from the \(risk.migrainesLogged) migraines you've logged."
         symbolName = risk.level.symbolName
         title = risk.level.title
-        details = [Self.span, basis.shown]
-        accessibilityLabel = "\(risk.level.title) for the next 24 hours. \(basis.spoken)"
+        details = [Self.span, basis]
+        accessibilityLabel = "\(risk.level.title) for the next 24 hours. \(basis)"
+    }
+
+    // Before the model fits there is no risk at all, and the words say plainly, in the title's large
+    // type, what the person can do to get one: how many more migraines to log. The rarer wait for the
+    // history's hours before them goes under the section's name, like the other waits.
+    /// The label while no model can be fitted for want of `missing`.
+    ///
+    /// - Parameter missing: What the history lacks.
+    init(_ missing: InsufficientData) {
+        switch missing {
+        case .migraines(let remaining):
+            let migraines = remaining == 1 ? "1 more migraine" : "\(remaining) more migraines"
+            let sentence = "Log \(migraines) and Headfront will start estimating your risk."
+            self.init(symbolName: nil, title: sentence, details: [], accessibilityLabel: sentence)
+        case .migraineHours:
+            let hours = LogisticRegression.minimumMigraineHours
+            let detail = "Headfront will start estimating your risk once it has \(hours) hours of weather "
+                + "from the days before your migraines."
+            self.init(symbolName: nil, title: "Migraine risk", details: [detail], accessibilityLabel: "Migraine risk. \(detail)")
+        }
     }
 
     // The words say what the risk waits for rather than that something is wrong.
@@ -62,19 +71,6 @@ struct MigraineRiskLabel: Equatable {
 
     /// The span every risk is for.
     private static let span = "For the next 24 hours."
-
-    // Until five migraines are logged the rule decides; with five or more it decides only while the
-    // history holds too few of the hours before them, so the words say what it waits for in each case.
-    /// What the general rule is, with its drop written as `drop`, and why it decides.
-    private static func ruleDetail(_ risk: MigraineRisk, drop: String) -> String {
-        let rule = "a drop of \(drop) or more in a day means high risk."
-        guard risk.migrainesLogged < MigrainePredictor.migrainesNeeded else {
-            let hours = LogisticRegression.minimumMigraineHours
-            return "A general rule decides until your history holds \(hours) hours of pressure from before your migraines: \(rule)"
-        }
-        let logged = risk.migrainesLogged == 1 ? "1 migraine" : "\(risk.migrainesLogged) migraines"
-        return "A general rule decides until you've logged \(MigrainePredictor.migrainesNeeded) migraines: \(rule) You've logged \(logged)."
-    }
 }
 
 extension RiskLevel {
