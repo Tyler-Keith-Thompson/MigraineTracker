@@ -77,14 +77,16 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let weight = -2.75
         let mean = 1_013.25
-        var weights = [Double](repeating: 0.5, count: 104)
+        var weights = [Double](repeating: 0.5, count: 90)
         weights[2] = weight
         let model = StoredMigraineModel(
             predictor: .logisticRegression(try JSONDecoder().decode(
                 LogisticRegression.self,
                 from: JSONSerialization.data(withJSONObject: [
-                    "means": [mean] + [Double](repeating: 0.25, count: 51),
-                    "deviations": [Double](repeating: 1.5, count: 52),
+                    "featureSet": "pressureAndConditions",
+                    "means": [mean] + [Double](repeating: 0.25, count: 44),
+                    "deviations": [Double](repeating: 1.5, count: 45),
+                    "varies": [Bool](repeating: true, count: 90),
                     "weights": weights,
                     "bias": -0.125
                 ])

@@ -14,16 +14,18 @@ import TrainingSetModule
 /// How likely a migraine is to start in the 24 hours after an hour, fitted to the person's own
 /// training examples.
 ///
-/// **Features.** Each example's ``/TrainingSetModule/TrainingExample/Features`` become 104 numbers:
-/// fifty-two features, the weather's and the barometer's pressure level and changes over 1, 3, 6, 12
-/// and 24 hours, and the level and changes over 3, 6, 12 and 24 hours of each of the weather's other
-/// conditions (the precipitation's hour and totals over those hours), each standardized to its
-/// distance from the mean of the examples that have it, in standard deviations (a feature that
-/// barely varies divided by 1 instead) and held to 5 either side, and 0 when it is missing; then,
-/// for each of those fifty-two, 1 when it is missing and 0 when it isn't. A missing
-/// number is never guessed: its indicator says it is missing, and the model learns what that means.
-/// The means and deviations are kept with the model, so a prediction scales its features as the
-/// training did.
+/// **Features.** Each example's ``/TrainingSetModule/TrainingExample/Features`` become twice the
+/// numbers of the model's ``FeatureSet``: its features (the weather's and the barometer's pressure
+/// level and changes over 1, 3, 6, 12 and 24 hours, and with the conditions how each of the
+/// weather's other conditions changed over 3, 6, 12 and 24 hours and the precipitation's hour and
+/// totals over those hours), each standardized to its distance from the mean of the examples that
+/// have it, in standard deviations, held to 5 either side, and 0 when it is missing; then, for each
+/// feature, 1 when it is missing and 0 when it isn't. A missing number is never guessed: its
+/// indicator says it is missing, and the model learns what that means. A number that didn't vary
+/// over the examples (a feature none had, or all had alike, or the indicator of one all had or none
+/// did) is 0 in every row, so its weight stays 0 and a value the training never saw moves no
+/// prediction. The means, deviations and which numbers varied are kept with the model, so a
+/// prediction scales its features as the training did.
 ///
 /// **Fitting.** The weights and the intercept start at 0. Each of ``epochs`` passes goes through the
 /// examples in an order shuffled from the one before by a SwiftPRNG `Xoshiro256StarStar` seeded with
@@ -51,14 +53,15 @@ public struct LogisticRegression: Hashable, Sendable {
     public static let regularization = 0.001
     // A whole day before one migraine: with fewer, each hour before a migraine weighs hundreds of
     // times more than one that isn't (n / 2n₊ over a year of hours), so the model learns those few
-    // hours' noise rather than what comes before migraines; the penalty keeps the weights the
-    // conditions add from fitting that noise instead. Rejected: as many as the weights a row has
-    // (104 with the conditions) or five migraines' worth (120), which a history begun after most of
-    // the migraines logged, as the first weather fill's 90 days often is, would keep from the model
-    // for months.
+    // hours' noise rather than what comes before migraines. Rejected: as many as the weights a row
+    // has (90 with the conditions) or five migraines' worth (120), which a history begun after most
+    // of the migraines logged, as the first weather fill's 90 days often is, would keep from the
+    // model for months.
     /// How many examples labelled `true`, hours before a migraine, a fit needs.
     public static let minimumMigraineHours = 24
 
+    /// Which of an hour's features the model weighs.
+    let featureSet: FeatureSet
     /// How the features are scaled before they're weighed.
     let scaler: StandardScaler
     /// One weight for each of a scaled row's numbers.
@@ -66,32 +69,37 @@ public struct LogisticRegression: Hashable, Sendable {
     /// The intercept.
     let bias: Double
 
-    /// The model fitted to `examples`, with `seed` ordering each pass.
+    /// The model of `featureSet` fitted to `examples`, with `seed` ordering each pass.
     ///
     /// - Parameters:
     ///   - examples: The examples to learn from, in the order the first pass shuffles.
+    ///   - featureSet: Which of each example's features the model weighs.
     ///   - seed: The seed of the generator that shuffles the examples; ``seed`` unless given.
     /// - Throws: ``TrainingError/noExamples`` when `examples` is empty,
     ///   ``TrainingError/oneLabel`` when they all have the same label, which leaves nothing to tell
     ///   apart, ``TrainingError/tooFewMigraineHours`` when fewer than ``minimumMigraineHours`` are
     ///   labelled `true`, and ``TrainingError/notFinite`` when a feature is infinite or not a number.
     /// - Complexity: O(*e* · *n*) for *n* examples and *e* ``epochs``.
-    public init(fitting examples: some Collection<TrainingExample>, seed: UInt64 = LogisticRegression.seed) throws(TrainingError) {
+    public init(
+        fitting examples: some Collection<TrainingExample>,
+        featureSet: FeatureSet,
+        seed: UInt64 = LogisticRegression.seed
+    ) throws(TrainingError) {
         guard !examples.isEmpty else { throw .noExamples }
         let labels = examples.map { $0.label ? 1.0 : 0.0 }
         let positives = labels.reduce(0, +)
         guard positives > 0, positives < Double(labels.count) else { throw .oneLabel }
         guard positives >= Double(Self.minimumMigraineHours) else { throw .tooFewMigraineHours }
-        let vectors = examples.map { FeatureVector($0.features) }
+        let vectors = examples.map { FeatureVector($0.features, set: featureSet) }
         // One number that isn't finite would make every weight NaN after its first step.
         guard vectors.allSatisfy(\.isFinite) else { throw .notFinite }
-        let scaler = StandardScaler(fitting: vectors)
+        let scaler = StandardScaler(fitting: vectors, count: featureSet.count)
         let rows = vectors.map(scaler.row)
         let total = Double(labels.count)
         let labelWeights = (negative: total / (2 * (total - positives)), positive: total / (2 * positives))
         var generator = Xoshiro256StarStar(seed: seed)
         var order = Array(rows.indices)
-        var weights = [Double](repeating: 0, count: StandardScaler.width)
+        var weights = [Double](repeating: 0, count: scaler.width)
         var bias = 0.0
         for epoch in 0 ..< Self.epochs {
             generator.shuffle(&order)
@@ -106,11 +114,12 @@ public struct LogisticRegression: Hashable, Sendable {
                 bias -= rate * gradient
             }
         }
-        self.init(scaler: scaler, weights: weights, bias: bias)
+        self.init(featureSet: featureSet, scaler: scaler, weights: weights, bias: bias)
     }
 
-    /// A model of the scaler, weights and intercept given, as a stored model holds them.
-    init(scaler: StandardScaler, weights: [Double], bias: Double) {
+    /// A model of the feature set, scaler, weights and intercept given, as a stored model holds them.
+    init(featureSet: FeatureSet, scaler: StandardScaler, weights: [Double], bias: Double) {
+        self.featureSet = featureSet
         self.scaler = scaler
         self.weights = weights
         self.bias = bias
@@ -123,12 +132,15 @@ public struct LogisticRegression: Hashable, Sendable {
     /// - Returns: A probability from 0 to 1.
     /// - Complexity: O(1).
     public func probability(of features: TrainingExample.Features) -> Double {
-        Self.sigmoid(Self.score(scaler.row(FeatureVector(features)), weights: weights, bias: bias))
+        Self.sigmoid(Self.score(scaler.row(FeatureVector(features, set: featureSet)), weights: weights, bias: bias))
     }
 
+    // By index rather than over zip's pairs: the fit calls it for every example of every pass, and a
+    // debug build looks up the pairs' tuple type at each call, behind a lock that tasks fitting at
+    // once contend for. The sum is the same, in the same order.
     /// The weighted sum of `row` and the intercept.
     private static func score(_ row: [Double], weights: [Double], bias: Double) -> Double {
-        zip(weights, row).reduce(bias) { $0 + $1.0 * $1.1 }
+        row.indices.reduce(bias) { $0 + weights[$1] * row[$1] }
     }
 
     // In two branches so the exponential is never of a large positive number, which would overflow

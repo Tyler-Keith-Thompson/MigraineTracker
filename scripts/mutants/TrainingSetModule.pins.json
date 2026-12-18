@@ -240,6 +240,12 @@
       "TrainingSetTests/pressuresAreInHectopascalsWhateverTheirUnit()"
     ]
   },
+  "datesfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsTests/conditionsASecondBeforeTheRepresentableDatesLeaveTheChangesMissing()",
+      "TrainingSetTests/aReadingASecondBeforeTheRepresentableDatesLeavesTheChangesMissing()"
+    ]
+  },
   "ratetwohours": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
@@ -338,6 +344,11 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
       "TrainingSetConditionsTests/aBarometerReadingsConditionsDoNotCount()"
+    ]
+  },
+  "conditionsdatesfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsTests/conditionsASecondBeforeTheRepresentableDatesLeaveTheChangesMissing()"
     ]
   },
   "implausibleaccepted": {
@@ -469,6 +480,23 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
       "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "humiditycloudcoverswapped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aConditionCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetConditionsTests/conditionsASecondBeforeTheRepresentableDatesLeaveTheChangesMissing()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()",
+      "TrainingSetConditionsTests/oneReadingGivesItsConditionsWithNoChangesOrTotals()"
+    ]
+  },
+  "windgustsswapped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
       "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
       "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
     ]

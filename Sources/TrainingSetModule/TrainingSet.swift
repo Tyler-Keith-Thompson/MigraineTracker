@@ -28,9 +28,9 @@ import PressureHistory
 /// (``TrainingExample/WeatherConditionsFeatures``), each read from the weather readings that carry it
 /// as the pressure is, in fixed units: the temperature, the dew point and the apparent temperature
 /// in degrees Celsius, the relative humidity and the cloud cover in percent, the wind speed and the
-/// gusts in kilometers an hour, each with its value at the hour and its change over the last 3, 6,
-/// 12 and 24 hours; and the precipitation in millimeters, the hour's and the totals of the last 3,
-/// 6, 12 and 24 hours. A condition is missing at an hour no reading gives it for, as for readings
+/// gusts in kilometers an hour, each as its change over the last 3, 6, 12 and 24 hours, not its
+/// value at the hour; and the precipitation in millimeters, the hour's and the totals of the last
+/// 3, 6, 12 and 24 hours. A condition is missing at an hour no reading gives it for, as for readings
 /// kept before the app asked for the conditions; a change or a total is missing when one of the
 /// hours it needs is. A value no surface weather could have (a temperature past 100 °C either way,
 /// a percentage outside 0 through 100, a wind past 500 km/h, precipitation below 0 or past 500 mm)

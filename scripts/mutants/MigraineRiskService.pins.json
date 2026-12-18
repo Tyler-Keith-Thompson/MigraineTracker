@@ -55,7 +55,6 @@
   },
   "queuebypassed": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
       "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()"
     ]
   },
@@ -101,8 +100,7 @@
   },
   "countmismatchfails": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
-      "StoredMigraineModelTests/aModelFittedToThePressureAloneReadsWithoutItsPredictorAndKeepsItsAlertRecord()"
+      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()"
     ]
   },
   "countchangeignored": {

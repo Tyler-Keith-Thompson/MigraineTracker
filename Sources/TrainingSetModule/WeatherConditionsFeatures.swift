@@ -1,6 +1,6 @@
 extension TrainingExample {
-    /// The weather source's conditions at an hour besides its pressure: each one's value and how it
-    /// changed, and the precipitation's totals, in fixed units whatever the source gave.
+    /// The weather source's conditions at an hour besides its pressure: how each one changed, and
+    /// the precipitation's hour and totals, in fixed units whatever the source gave.
     ///
     /// A condition is `nil` when the weather source has no value for it at the hour, as for hours
     /// kept before the app asked for the conditions. Nothing missing is filled in.

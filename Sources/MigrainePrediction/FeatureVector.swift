@@ -1,39 +1,48 @@
 import TrainingSetModule
 
-/// One hour's features as the regression reads them: fifty-two numbers in a fixed order, each `nil`
-/// when the history doesn't have it.
+/// One hour's features as the regression reads them: the numbers of a ``FeatureSet`` in a fixed
+/// order, each `nil` when the history doesn't have it.
 ///
 /// The order is the weather series' pressure level and its changes over 1, 3, 6, 12 and 24 hours,
 /// then the barometer's, the same six, all in hectopascals; the barometer's are all `nil` for an
-/// hour it has no pressure at. Then the weather source's conditions, five numbers each: the
-/// temperature, the dew point, the apparent temperature (degrees Celsius), the relative humidity,
-/// the cloud cover (percent), the wind speed and the gusts (kilometers an hour), each its level and
-/// its changes over 3, 6, 12 and 24 hours; and last the precipitation (millimeters), the hour's and
-/// its totals over 3, 6, 12 and 24 hours. A condition's five are all `nil` for an hour it has no
-/// value at.
+/// hour it has no pressure at. With the conditions, the weather source's come next, four numbers
+/// each: the temperature, the dew point, the apparent temperature (degrees Celsius), the relative
+/// humidity, the cloud cover (percent), the wind speed and the gusts (kilometers an hour), each its
+/// changes over 3, 6, 12 and 24 hours; and last the precipitation (millimeters), five numbers, the
+/// hour's and its totals over 3, 6, 12 and 24 hours. A condition's numbers are all `nil` for an
+/// hour it has no value at.
 struct FeatureVector: Hashable, Sendable {
-    /// How many numbers a vector holds.
-    static let count = 2 * pressureCount + 8 * conditionCount
+    /// How many numbers the pressure gives: each series' level and five changes.
+    static let pressureCount = 2 * seriesCount
+    /// How many numbers the weather's other conditions give: four changes each, and the
+    /// precipitation's hour and four totals.
+    static let conditionsCount = 7 * changeCount + precipitationCount
 
     /// How many numbers a pressure series gives: its level and five changes.
-    private static let pressureCount = 6
-    /// How many numbers a condition gives: its level and four changes, or the precipitation's hour and
-    /// four totals.
-    private static let conditionCount = 5
+    private static let seriesCount = 6
+    /// How many numbers a condition gives: its four changes.
+    private static let changeCount = 4
+    /// How many numbers the precipitation gives: its hour and four totals.
+    private static let precipitationCount = 5
 
     /// The numbers, each `nil` when it is missing.
     let values: [Double?]
 
-    /// The vector of `features`.
-    init(_ features: TrainingExample.Features) {
-        let conditions = features.conditions
-        values = features.weather.values
-            + (features.barometer?.values ?? Self.missing(Self.pressureCount))
-            + [
-                conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,
-                conditions.cloudCover, conditions.windSpeed, conditions.windGusts
-            ].flatMap { $0?.values ?? Self.missing(Self.conditionCount) }
-            + (conditions.precipitation?.values ?? Self.missing(Self.conditionCount))
+    /// The vector of `features`' numbers in `set`.
+    init(_ features: TrainingExample.Features, set: FeatureSet) {
+        let pressure = features.weather.values + (features.barometer?.values ?? Self.missing(Self.seriesCount))
+        switch set {
+        case .pressure:
+            values = pressure
+        case .pressureAndConditions:
+            let conditions = features.conditions
+            values = pressure
+                + [
+                    conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,
+                    conditions.cloudCover, conditions.windSpeed, conditions.windGusts
+                ].flatMap { $0?.values ?? Self.missing(Self.changeCount) }
+                + (conditions.precipitation?.values ?? Self.missing(Self.precipitationCount))
+        }
     }
 
     /// Whether every number it has is finite.
@@ -55,9 +64,9 @@ extension TrainingExample.SeriesFeatures {
 }
 
 extension TrainingExample.ConditionFeatures {
-    /// The condition's level and changes, in the vector's order.
+    /// The condition's changes, in the vector's order.
     fileprivate var values: [Double?] {
-        [level, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]
+        [threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]
     }
 }
 

@@ -462,6 +462,64 @@ struct MigraineRiskServiceTests {
         }
     }
 
+    // Seventy-five days of weather with the humidity, and a migraine every 60 hours. A model kept
+    // for 29 of them weighs the pressure alone; the 30th fits it again, weighing the conditions too.
+    @Test func theThirtiethMigraineFitsTheModelAgainWithTheConditions() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                let hectopascals = 1_010 + Double(hour % 7)
+                let humidity = 50 + Double(hour % 11) * 2
+                return PressureReading(
+                    pressure: Measurement(value: hectopascals, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: humidity)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let trainingSet = try TrainingSet(
+                entries: readings.map(PressureHistoryEntry.reading),
+                migraineStarts: starts,
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            )
+            let keptFor29 = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 29)
+            try await Container.migraineModelStore().keep(StoredMigraineModel(
+                predictor: keptFor29,
+                trainedThrough: trainedThrough,
+                migrainesLogged: 29,
+                alert: HighRiskAlert()
+            )).execute()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            _ = await risks.next()
+            let actual = try await Container.migraineModelStore().model().execute()
+
+            #expect(actual?.predictor == expected)
+            #expect(actual?.migrainesLogged == 30)
+            #expect(expected != keptFor29)
+        }
+    }
+
     // A model that can't be read is fitted again, and a model that can't be kept still gives the risk.
     @Test func aStoreThatFailsStillGivesTheRisk() async throws {
         try await withTestContainer {

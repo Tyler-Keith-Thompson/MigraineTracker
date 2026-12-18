@@ -6,18 +6,23 @@ import Mockable
 import Testing
 @testable import MigraineRiskService
 
-// A model kept before the weather's conditions joined the features holds twelve means and
-// deviations and twenty-four weights. Each test writes one by encoding a model of this version and
-// cutting its numbers to that length, so the rest of the file is as this version writes it.
+// A model kept before the feature sets names none: one kept before the weather's conditions joined
+// the features holds twelve means and deviations and twenty-four weights, and one kept while the
+// conditions' levels were features fifty-two and a hundred and four. Each test writes one by
+// encoding a model of this version and swapping in such a predictor, so the rest of the file is as
+// this version writes it.
 @Suite(.timeLimit(.minutes(1)))
 struct StoredMigraineModelTests {
-    @Test func aModelFittedToThePressureAloneReadsWithoutItsPredictorAndKeepsItsAlertRecord() throws {
+    @Test(arguments: [12, 52])
+    func aModelKeptBeforeTheFeatureSetsReadsWithoutItsPredictorAndKeepsItsAlertRecord(features: Int) throws {
         let alert = HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
         let current = StoredMigraineModel(
             predictor: .logisticRegression(try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "means": [Double](repeating: 0.25, count: 52),
-                "deviations": [Double](repeating: 1.5, count: 52),
-                "weights": [Double](repeating: 0.5, count: 104),
+                "featureSet": "pressureAndConditions",
+                "means": [Double](repeating: 0.25, count: 45),
+                "deviations": [Double](repeating: 1.5, count: 45),
+                "varies": [Bool](repeating: true, count: 90),
+                "weights": [Double](repeating: 0.5, count: 90),
                 "bias": -0.125
             ]))),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
@@ -26,9 +31,9 @@ struct StoredMigraineModelTests {
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
         stored["predictor"] = ["logisticRegression": ["_0": [
-            "means": [Double](repeating: 0.25, count: 12),
-            "deviations": [Double](repeating: 1.5, count: 12),
-            "weights": [Double](repeating: 0.5, count: 24),
+            "means": [Double](repeating: 0.25, count: features),
+            "deviations": [Double](repeating: 1.5, count: features),
+            "weights": [Double](repeating: 0.5, count: 2 * features),
             "bias": -0.125
         ]]]
         let expected = StoredMigraineModel(
@@ -43,8 +48,8 @@ struct StoredMigraineModelTests {
         #expect(actual == expected)
     }
 
-    // Only another number of features reads as no predictor; a predictor of this version's
-    // features that is damaged otherwise fails as it did.
+    // Only other features read as no predictor; a predictor of this version's features that is
+    // damaged otherwise fails as it did.
     @Test func aPredictorWithADeviationOfZeroDoesNotDecode() throws {
         let current = StoredMigraineModel(
             predictor: .pressureDropRule,
@@ -54,9 +59,11 @@ struct StoredMigraineModelTests {
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
         stored["predictor"] = ["logisticRegression": ["_0": [
-            "means": [Double](repeating: 0.25, count: 52),
-            "deviations": [Double](repeating: 1.5, count: 51) + [0],
-            "weights": [Double](repeating: 0.5, count: 104),
+            "featureSet": "pressure",
+            "means": [Double](repeating: 0.25, count: 12),
+            "deviations": [Double](repeating: 1.5, count: 11) + [0],
+            "varies": [Bool](repeating: true, count: 24),
+            "weights": [Double](repeating: 0.5, count: 24),
             "bias": -0.125
         ]]]
         let data = try JSONSerialization.data(withJSONObject: stored)

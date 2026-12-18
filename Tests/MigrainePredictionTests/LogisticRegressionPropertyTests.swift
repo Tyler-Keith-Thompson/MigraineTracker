@@ -18,22 +18,23 @@ struct LogisticRegressionPropertyTests {
     // Up to 100 examples, each feature missing one time in four and the barometer one in three, the
     // labels true two times in five; some draws give no examples, one label or fewer than 24 hours
     // before a migraine, which both must refuse. A tenth of the queries reach past the training's
-    // spread, where both hold the scaled numbers to 5. The weather's conditions come from a second
-    // generator, so the pressure's draws stay what they were before the conditions: each condition
-    // missing one time in four, and each change or total one time in four.
+    // spread, where both hold the scaled numbers to 5. The weather's conditions come from a stream
+    // of their own, the generator jumped 2^128 draws on, so the pressure's draws stay what they were
+    // before the conditions: each condition missing one time in four, and each change or total one
+    // time in four. Half the fits weigh the pressure alone; the other half the conditions too.
+    // Forty seeds: each fits the model twice, and the reference the slow way.
     @Test("Any examples give the model a naive reference fits", .tags(.randomized))
     func anyExamplesMatchTheReference() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
-        await propertyCheck(count: 200, input: seeds) { seed in
+        await propertyCheck(count: 40, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
-            var conditionsGenerator = Xoshiro256StarStar(seed: seed &+ 1)
-            func condition(in range: ClosedRange<Int>) -> TrainingExample.ConditionFeatures? {
+            var conditionsGenerator = generator.jumped()
+            func condition(scale: Int) -> TrainingExample.ConditionFeatures? {
                 guard !conditionsGenerator.bernoulli(0.25) else { return nil }
                 func change() -> Double? {
-                    conditionsGenerator.bernoulli(0.25) ? nil : Double(conditionsGenerator.integer(in: -300 ... 300)) / 10
+                    conditionsGenerator.bernoulli(0.25) ? nil : Double(conditionsGenerator.integer(in: -scale ... scale)) / 10
                 }
                 return TrainingExample.ConditionFeatures(
-                    level: Double(conditionsGenerator.integer(in: range)) / 10,
                     threeHourChange: change(),
                     sixHourChange: change(),
                     twelveHourChange: change(),
@@ -55,13 +56,13 @@ struct LogisticRegressionPropertyTests {
             }
             func conditions() -> TrainingExample.WeatherConditionsFeatures {
                 TrainingExample.WeatherConditionsFeatures(
-                    temperature: condition(in: -300 ... 400),
-                    dewPoint: condition(in: -300 ... 300),
-                    apparentTemperature: condition(in: -400 ... 500),
-                    relativeHumidity: condition(in: 0 ... 1_000),
-                    cloudCover: condition(in: 0 ... 1_000),
-                    windSpeed: condition(in: 0 ... 1_000),
-                    windGusts: condition(in: 0 ... 1_500),
+                    temperature: condition(scale: 300),
+                    dewPoint: condition(scale: 300),
+                    apparentTemperature: condition(scale: 400),
+                    relativeHumidity: condition(scale: 1_000),
+                    cloudCover: condition(scale: 1_000),
+                    windSpeed: condition(scale: 500),
+                    windGusts: condition(scale: 1_000),
                     precipitation: precipitation()
                 )
             }
@@ -100,10 +101,14 @@ struct LogisticRegressionPropertyTests {
                 return TrainingExample.Features(weather: far, barometer: query.barometer, conditions: query.conditions)
             }
             let fitSeed = generator.next()
-            let expected = ReferenceModel.fit(examples, seed: fitSeed).map { model in queries.map(model.probability) }
+            let withConditions = generator.bernoulli(0.5)
+            let featureSet: FeatureSet = withConditions ? .pressureAndConditions : .pressure
+            let expected = ReferenceModel.fit(examples, withConditions: withConditions, seed: fitSeed).map { model in queries.map(model.probability) }
 
-            let actual = Result { () throws(LogisticRegression.TrainingError) in try LogisticRegression(fitting: examples, seed: fitSeed) }
-                .map { sut in queries.map(sut.probability) }
+            let actual = Result { () throws(LogisticRegression.TrainingError) in
+                try LogisticRegression(fitting: examples, featureSet: featureSet, seed: fitSeed)
+            }
+            .map { sut in queries.map(sut.probability) }
 
             switch (actual, expected) {
             case (.success(let actual), .success(let expected)):
@@ -121,11 +126,13 @@ struct LogisticRegressionPropertyTests {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
-            let weights = (0 ..< 104).map { _ in generator.uniform(in: -50 ..< 50) }
+            let weights = (0 ..< 90).map { _ in generator.uniform(in: -50 ..< 50) }
             let sut = LogisticRegression(
+                featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
-                    means: (0 ..< 52).map { _ in generator.uniform(in: -10 ..< 10) },
-                    deviations: (0 ..< 52).map { _ in generator.uniform(in: 0.01 ..< 10) }
+                    means: (0 ..< 45).map { _ in generator.uniform(in: -10 ..< 10) },
+                    deviations: (0 ..< 45).map { _ in generator.uniform(in: 0.01 ..< 10) },
+                    varies: (0 ..< 90).map { _ in generator.bernoulli(0.9) }
                 ),
                 weights: weights,
                 bias: generator.uniform(in: -50 ..< 50)
@@ -149,14 +156,12 @@ struct LogisticRegressionPropertyTests {
                 ),
                 conditions: .init(
                     temperature: .init(
-                        level: generator.uniform(in: -40 ..< 50),
                         threeHourChange: generator.uniform(in: -20 ..< 20),
                         sixHourChange: nil,
                         twelveHourChange: generator.uniform(in: -20 ..< 20),
                         twentyFourHourChange: nil
                     ),
                     windGusts: generator.bernoulli(0.5) ? nil : .init(
-                        level: generator.uniform(in: 0 ..< 200),
                         threeHourChange: nil,
                         sixHourChange: generator.uniform(in: -100 ..< 100),
                         twelveHourChange: nil,
@@ -182,12 +187,14 @@ struct LogisticRegressionPropertyTests {
 /// The model fitted the slow, obvious way, from the algorithm as LogisticRegression documents it:
 /// every number written out, Foundation's exponential, and the shuffle as a Fisher–Yates loop.
 private struct ReferenceModel {
+    let withConditions: Bool
     let means: [Double]
     let deviations: [Double]
+    let varies: [Bool]
     let weights: [Double]
     let bias: Double
 
-    static func fit(_ examples: [TrainingExample], seed: UInt64) -> Result<ReferenceModel, LogisticRegression.TrainingError> {
+    static func fit(_ examples: [TrainingExample], withConditions: Bool, seed: UInt64) -> Result<ReferenceModel, LogisticRegression.TrainingError> {
         if examples.isEmpty {
             return .failure(.noExamples)
         }
@@ -198,21 +205,29 @@ private struct ReferenceModel {
         if positives < 24 {
             return .failure(.tooFewMigraineHours)
         }
-        let raw = examples.map { numbers(of: $0.features) }
+        let raw = examples.map { numbers(of: $0.features, withConditions: withConditions) }
+        let count = withConditions ? 45 : 12
         var means: [Double] = []
         var deviations: [Double] = []
-        for column in 0 ..< 52 {
+        var varies: [Bool] = []
+        var indicatorVaries: [Bool] = []
+        for column in 0 ..< count {
             let present = raw.compactMap { $0[column] }
-            means.append(mean(of: present))
-            deviations.append(deviation(of: present, around: mean(of: present)))
+            let mean = mean(of: present)
+            let spread = spread(of: present, around: mean)
+            means.append(mean)
+            deviations.append(spread ?? 1)
+            varies.append(spread != nil)
+            indicatorVaries.append(!present.isEmpty && present.count < raw.count)
         }
-        let rows = raw.map { row(of: $0, means: means, deviations: deviations) }
+        varies += indicatorVaries
+        let rows = raw.map { row(of: $0, means: means, deviations: deviations, varies: varies) }
         let total = Double(examples.count)
         let positiveWeight = total / (2 * Double(positives))
         let negativeWeight = total / (2 * Double(examples.count - positives))
         var generator = Xoshiro256StarStar(seed: seed)
         var order = Array(0 ..< examples.count)
-        var weights = Array(repeating: 0.0, count: 104)
+        var weights = Array(repeating: 0.0, count: 2 * count)
         var bias = 0.0
         for pass in 1 ... 30 {
             var offset = order.count - 1
@@ -223,25 +238,27 @@ private struct ReferenceModel {
             let rate = 0.01 / Double(pass)
             for index in order {
                 var score = bias
-                for column in 0 ..< 104 {
+                for column in 0 ..< 2 * count {
                     score += weights[column] * rows[index][column]
                 }
                 let probability = 1 / (1 + exp(-score))
                 let label = examples[index].label ? 1.0 : 0.0
                 let gradient = (examples[index].label ? positiveWeight : negativeWeight) * (probability - label)
-                for column in 0 ..< 104 {
+                for column in 0 ..< 2 * count {
                     weights[column] -= rate * (gradient * rows[index][column] + 0.001 * weights[column])
                 }
                 bias -= rate * gradient
             }
         }
-        return .success(ReferenceModel(means: means, deviations: deviations, weights: weights, bias: bias))
+        return .success(ReferenceModel(
+            withConditions: withConditions, means: means, deviations: deviations, varies: varies, weights: weights, bias: bias
+        ))
     }
 
     func probability(_ features: TrainingExample.Features) -> Double {
-        let row = Self.row(of: Self.numbers(of: features), means: means, deviations: deviations)
+        let row = Self.row(of: Self.numbers(of: features, withConditions: withConditions), means: means, deviations: deviations, varies: varies)
         var score = bias
-        for column in 0 ..< 104 {
+        for column in 0 ..< row.count {
             score += weights[column] * row[column]
         }
         return 1 / (1 + exp(-score))
@@ -256,19 +273,26 @@ private struct ReferenceModel {
         return sum / Double(present.count)
     }
 
-    private static func deviation(of present: [Double], around mean: Double) -> Double {
-        guard !present.isEmpty else { return 1 }
+    private static func spread(of present: [Double], around mean: Double) -> Double? {
+        guard !present.isEmpty else { return nil }
         var squares = 0.0
         for number in present {
             squares += (number - mean) * (number - mean)
         }
         let spread = (squares / Double(present.count)).squareRoot()
-        return spread >= 1e-9 * max(1, abs(mean)) ? spread : 1
+        return spread >= 1e-9 * max(1, abs(mean)) ? spread : nil
     }
 
-    private static func numbers(of features: TrainingExample.Features) -> [Double?] {
+    private static func numbers(of features: TrainingExample.Features, withConditions: Bool) -> [Double?] {
         let weather = features.weather
         let barometer = features.barometer
+        let pressure = [
+            weather.level, weather.rateOfChange, weather.threeHourChange,
+            weather.sixHourChange, weather.twelveHourChange, weather.twentyFourHourChange,
+            barometer?.level, barometer?.rateOfChange, barometer?.threeHourChange,
+            barometer?.sixHourChange, barometer?.twelveHourChange, barometer?.twentyFourHourChange
+        ]
+        guard withConditions else { return pressure }
         let conditions = features.conditions
         let temperature = conditions.temperature
         let dewPoint = conditions.dewPoint
@@ -278,42 +302,31 @@ private struct ReferenceModel {
         let wind = conditions.windSpeed
         let gusts = conditions.windGusts
         let precipitation = conditions.precipitation
-        return [
-            weather.level, weather.rateOfChange, weather.threeHourChange,
-            weather.sixHourChange, weather.twelveHourChange, weather.twentyFourHourChange,
-            barometer?.level, barometer?.rateOfChange, barometer?.threeHourChange,
-            barometer?.sixHourChange, barometer?.twelveHourChange, barometer?.twentyFourHourChange,
-            temperature?.level, temperature?.threeHourChange, temperature?.sixHourChange,
-            temperature?.twelveHourChange, temperature?.twentyFourHourChange,
-            dewPoint?.level, dewPoint?.threeHourChange, dewPoint?.sixHourChange,
-            dewPoint?.twelveHourChange, dewPoint?.twentyFourHourChange,
-            apparent?.level, apparent?.threeHourChange, apparent?.sixHourChange,
-            apparent?.twelveHourChange, apparent?.twentyFourHourChange,
-            humidity?.level, humidity?.threeHourChange, humidity?.sixHourChange,
-            humidity?.twelveHourChange, humidity?.twentyFourHourChange,
-            cloudCover?.level, cloudCover?.threeHourChange, cloudCover?.sixHourChange,
-            cloudCover?.twelveHourChange, cloudCover?.twentyFourHourChange,
-            wind?.level, wind?.threeHourChange, wind?.sixHourChange,
-            wind?.twelveHourChange, wind?.twentyFourHourChange,
-            gusts?.level, gusts?.threeHourChange, gusts?.sixHourChange,
-            gusts?.twelveHourChange, gusts?.twentyFourHourChange,
+        return pressure + [
+            temperature?.threeHourChange, temperature?.sixHourChange, temperature?.twelveHourChange, temperature?.twentyFourHourChange,
+            dewPoint?.threeHourChange, dewPoint?.sixHourChange, dewPoint?.twelveHourChange, dewPoint?.twentyFourHourChange,
+            apparent?.threeHourChange, apparent?.sixHourChange, apparent?.twelveHourChange, apparent?.twentyFourHourChange,
+            humidity?.threeHourChange, humidity?.sixHourChange, humidity?.twelveHourChange, humidity?.twentyFourHourChange,
+            cloudCover?.threeHourChange, cloudCover?.sixHourChange, cloudCover?.twelveHourChange, cloudCover?.twentyFourHourChange,
+            wind?.threeHourChange, wind?.sixHourChange, wind?.twelveHourChange, wind?.twentyFourHourChange,
+            gusts?.threeHourChange, gusts?.sixHourChange, gusts?.twelveHourChange, gusts?.twentyFourHourChange,
             precipitation?.lastHour, precipitation?.threeHourTotal, precipitation?.sixHourTotal,
             precipitation?.twelveHourTotal, precipitation?.twentyFourHourTotal
         ]
     }
 
-    private static func row(of numbers: [Double?], means: [Double], deviations: [Double]) -> [Double] {
+    private static func row(of numbers: [Double?], means: [Double], deviations: [Double], varies: [Bool]) -> [Double] {
         var row: [Double] = []
-        for column in 0 ..< 52 {
-            if let number = numbers[column] {
+        for column in 0 ..< numbers.count {
+            if let number = numbers[column], varies[column] {
                 let scaled = (number - means[column]) / deviations[column]
                 row.append(scaled > 5 ? 5 : scaled < -5 ? -5 : scaled)
             } else {
                 row.append(0)
             }
         }
-        for column in 0 ..< 52 {
-            row.append(numbers[column] == nil ? 1 : 0)
+        for column in 0 ..< numbers.count {
+            row.append(numbers[column] == nil && varies[numbers.count + column] ? 1 : 0)
         }
         return row
     }

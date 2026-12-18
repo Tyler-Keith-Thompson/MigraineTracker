@@ -579,6 +579,26 @@ struct TrainingSetTests {
         #expect(actual == expected)
     }
 
+    // A second before Date.distantPast is finite and within half an hour of a whole hour, so only the
+    // dates' range keeps it from counting toward the 3-hour change of the hour three after it.
+    @Test func aReadingASecondBeforeTheRepresentableDatesLeavesTheChangesMissing() throws {
+        let earliest = Date.distantPast
+        let entries = [(earliest.addingTimeInterval(-1), 1_000.0), (earliest.addingTimeInterval(3 * 3_600), 1_006)].map { date, pressure in
+            PressureHistoryEntry.reading(PressureReading(
+                pressure: Measurement(value: pressure, unit: .hectopascals),
+                timestamp: date,
+                source: .weather
+            ))
+        }
+        let hours = earliest ..< earliest.addingTimeInterval(4 * 3_600)
+        let expected: [Double?] = [nil]
+
+        let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hours)
+
+        let actual = sut.examples.map(\.features.weather.threeHourChange)
+        #expect(actual == expected)
+    }
+
     @Test func aMigraineStartingAtTheHourDoesNotLabelIt() throws {
         let midnight = Date(timeIntervalSince1970: 1_797_379_200)
         let entries = [PressureHistoryEntry.reading(PressureReading(

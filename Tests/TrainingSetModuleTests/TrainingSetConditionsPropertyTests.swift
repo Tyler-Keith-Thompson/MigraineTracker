@@ -128,7 +128,6 @@ private struct ReferenceConditions {
         ) -> TrainingExample.ConditionFeatures? {
             guard let now = value(read, plausible: plausible, at: hour) else { return nil }
             return TrainingExample.ConditionFeatures(
-                level: now,
                 threeHourChange: value(read, plausible: plausible, at: hour - 3).map { now - $0 },
                 sixHourChange: value(read, plausible: plausible, at: hour - 6).map { now - $0 },
                 twelveHourChange: value(read, plausible: plausible, at: hour - 12).map { now - $0 },

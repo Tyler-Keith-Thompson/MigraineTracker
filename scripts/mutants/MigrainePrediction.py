@@ -11,6 +11,8 @@
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
 
+import re
+
 TESTS = ["MigrainePredictionTests"]
 
 L = "LogisticRegression.swift"
@@ -22,14 +24,29 @@ D = "PressureDropRule.swift"
 A = "HighRiskAlert.swift"
 P = "MigrainePredictor.swift"
 
+# The weather's conditions in the vector's order, whole, so a mutant can swap two of them.
+CONDITIONS = (
+    "[\n"
+    "                    conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,\n"
+    "                    conditions.cloudCover, conditions.windSpeed, conditions.windGusts\n"
+    "                ]"
+)
+
+
+def swapped(text, first, second):
+    """`text` with the conditions `first` and `second` swapped."""
+    return re.sub(rf"conditions\.({first}|{second})\b", lambda m: f"conditions.{second if m.group(1) == first else first}", text)
+
+
 MUTANTS = [
     # Fitting. Each mutant keeps its `old` beside its `new`, so a later one on the same text picks
     # the original copy with `nth=`.
     Mutant("emptyaccepted", L, "guard !examples.isEmpty else { throw .noExamples }", "", mode="stmt"),
     Mutant("toofewaccepted", L, "guard positives >= Double(Self.minimumMigraineHours) else { throw .tooFewMigraineHours }", "", mode="stmt"),
     Mutant("minimumstrict", L, "positives >= Double(Self.minimumMigraineHours)", "positives > Double(Self.minimumMigraineHours)"),
-    # The fourth 24 in the file, after three in comments.
-    Mutant("minimumwidth", L, "24", "StandardScaler.width", nth=3),
+    # The fourth 24 in the file, after three in doc comments: a minimum as wide as a row with the
+    # conditions.
+    Mutant("minimumwidth", L, "24", "90", nth=3),
     Mutant("notfiniteaccepted", L, "guard vectors.allSatisfy(\\.isFinite) else { throw .notFinite }", "", mode="stmt"),
     Mutant("missingasnotfinite", V, "$0?.isFinite ?? true", "$0?.isFinite ?? false"),
     Mutant("onelabelnoneaccepted", L, "positives > 0", "positives >= 0"),
@@ -53,7 +70,9 @@ MUTANTS = [
         "labels[index] == 1 ? labelWeights.positive : labelWeights.negative",
         "labels[index] == 1 ? labelWeights.negative : labelWeights.positive",
     ),
-    Mutant("biasdropped", L, "zip(weights, row).reduce(bias) { $0 + $1.0 * $1.1 }", "zip(weights, row).reduce(0) { $0 + $1.0 * $1.1 }"),
+    Mutant("biasdropped", L, "row.indices.reduce(bias) { $0 + weights[$1] * row[$1] }", "row.indices.reduce(0) { $0 + weights[$1] * row[$1] }"),
+    Mutant("featuresetignored", L, "FeatureVector($0.features, set: featureSet)", "FeatureVector($0.features, set: .pressure)"),
+    Mutant("predictsotherfeatures", L, "FeatureVector(features, set: featureSet)", "FeatureVector(features, set: .pressureAndConditions)"),
     Mutant("sigmoidnegated", L, "1 / (1 + Fdlibm.exp(-score))", "1 / (1 + Fdlibm.exp(score))"),
     Mutant("sigmoidlowbranch", L, "exponential / (1 + exponential)", "1 / (1 + exponential)"),
     # Scaling and missing values.
@@ -66,8 +85,8 @@ MUTANTS = [
     Mutant("notscaled", S, "($0 - means[column]) / deviations[column]", "$0 - means[column]", nth=1),
     Mutant("indicatorflipped", S, "$0 == nil ? 1 : 0", "$0 == nil ? 0 : 1"),
     Mutant("emptymeannonzero", S, "isEmpty ? 0 : reduce(0, +) / Double(count)", "isEmpty ? 1 : reduce(0, +) / Double(count)"),
-    Mutant("emptydeviationzero", S, "guard !isEmpty else { return 1 }", "guard !isEmpty else { return 0 }", mode="stmt"),
-    Mutant("zerodeviationkept", S, "deviation >= StandardScaler.smallestDeviation(around: mean) ? deviation : 1", "deviation"),
+    Mutant("emptydeviationzero", S, "guard !isEmpty else { return nil }", "guard !isEmpty else { return 0 }", mode="stmt"),
+    Mutant("zerodeviationkept", S, "deviation >= StandardScaler.smallestDeviation(around: mean) ? deviation : nil", "deviation"),
     Mutant("roundingdeviationkept", S, "deviation >= StandardScaler.smallestDeviation(around: mean)", "deviation > 0"),
     Mutant("epsilonabsolute", S, "1e-9 * Swift.max(1, abs(mean))", "1e-9"),
     Mutant("epsilonnofloor", S, "1e-9 * Swift.max(1, abs(mean))", "1e-9 * abs(mean)"),
@@ -75,19 +94,30 @@ MUTANTS = [
     Mutant("limitwider", S, "5.0", "6.0"),
     Mutant("clampnoceiling", S, "Swift.min(Swift.max(self, -limit), limit)", "Swift.max(self, -limit)"),
     Mutant("clampnofloor", S, "Swift.min(Swift.max(self, -limit), limit)", "Swift.min(self, limit)"),
+    # Numbers that didn't vary over the training.
+    Mutant("constantvaluesvary", S, "spreads.map { $0 != nil }", "spreads.map { _ in true }"),
+    Mutant("constantindicatorsvary", S, "columns.map { !$0.isEmpty && $0.count < vectors.count }", "columns.map { _ in true }"),
+    Mutant("indicatorofnonevaries", S, "!$0.isEmpty && $0.count < vectors.count", "$0.count < vectors.count"),
+    Mutant("indicatorofallvaries", S, "!$0.isEmpty && $0.count < vectors.count", "!$0.isEmpty"),
+    Mutant("variesunapplied", S, "varies ? number : 0", "number"),
     Mutant(
         "sampledeviation", S,
         "(map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(count)).squareRoot()",
         "(map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(count - 1)).squareRoot()",
     ),
-    Mutant("barometerasweather", V, "features.barometer?.values ?? Self.missing(Self.pressureCount)", "features.weather.values"),
-    Mutant("precipitationleftout", V, "conditions.precipitation?.values ?? Self.missing(Self.conditionCount)", "Self.missing(Self.conditionCount)"),
+    Mutant("barometerasweather", V, "features.barometer?.values ?? Self.missing(Self.seriesCount)", "features.weather.values"),
+    Mutant("precipitationleftout", V, "conditions.precipitation?.values ?? Self.missing(Self.precipitationCount)", "Self.missing(Self.precipitationCount)"),
     Mutant("precipitationasgusts", V, "conditions.precipitation?.values", "conditions.windGusts?.values"),
-    Mutant("dewpointastemperature", V, "conditions.dewPoint", "conditions.temperature"),
+    # The conditions in the same unit, swapped in pairs, which a test of either's values alone can't
+    # tell apart. Expressions first: each wraps the original after its own copy and the one before's,
+    # so the one after them on the same text picks the third, the original, with `nth=2`.
+    Mutant("humiditycloudcoverswapped", V, CONDITIONS, swapped(CONDITIONS, "relativeHumidity", "cloudCover")),
+    Mutant("windgustsswapped", V, CONDITIONS, swapped(CONDITIONS, "windSpeed", "windGusts")),
+    Mutant("dewpointastemperature", V, "conditions.dewPoint", "conditions.temperature", nth=2),
     Mutant(
-        "conditionlevelleftout", V,
-        "[level, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
-        "[nil, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
+        "conditionchangesswapped", V,
+        "[threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
+        "[sixHourChange, threeHourChange, twelveHourChange, twentyFourHourChange]",
     ),
     Mutant(
         "precipitationtotalsswapped", V,
@@ -100,10 +130,15 @@ MUTANTS = [
         "[nil, rateOfChange, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
     ),
     # Decoding.
-    Mutant("meanscountunchecked", C, "means.count == FeatureVector.count", "true"),
-    Mutant("deviationscountunchecked", C, "deviations.count == FeatureVector.count", "true"),
-    Mutant("countmismatchascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt"),
-    Mutant("weightscountunchecked", C, "weights.count == StandardScaler.width", "true"),
+    Mutant("meanscountunchecked", C, "means.count == count", "true"),
+    Mutant("deviationscountunchecked", C, "deviations.count == count", "true"),
+    Mutant("variescountunchecked", C, "varies.count == 2 * count", "true"),
+    # The second throw, of a set whose numbers don't fit it; the first, of no set, after it.
+    Mutant("countmismatchascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt", nth=1),
+    Mutant("nosetascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt", nth=0),
+    Mutant("weightscountunchecked", C, "weights.count == 2 * count", "true"),
+    Mutant("featuresetencodedwrong", C, "try container.encode(featureSet.rawValue, forKey: .featureSet)", "try container.encode(\"pressure\", forKey: .featureSet)", mode="stmt"),
+    Mutant("variesencodedwrong", C, "try container.encode(scaler.varies, forKey: .varies)", "try container.encode(scaler.varies.map { _ in true }, forKey: .varies)", mode="stmt"),
     Mutant("infinityaccepted", C, "(means + weights + [bias]).allSatisfy(\\.isFinite)", "true"),
     Mutant("zerodeviationaccepted", C, "$0.isFinite && $0 > 0", "$0.isFinite"),
     Mutant("biasencodedwrong", C, "try container.encode(bias, forKey: .bias)", "try container.encode(0.0, forKey: .bias)", mode="stmt"),
@@ -133,6 +168,10 @@ MUTANTS = [
     # The predictor.
     Mutant("ruleuntilfour", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
     Mutant("ruleuntilsix", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),
-    Mutant("predictorseedignored", P, "LogisticRegression(fitting: examples, seed: seed)", "LogisticRegression(fitting: examples)"),
+    Mutant("predictorseedignored", P, "LogisticRegression(fitting: examples, featureSet: featureSet, seed: seed)", "LogisticRegression(fitting: examples, featureSet: featureSet)"),
+    Mutant("conditionsfrom29", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged >= Self.conditionFeaturesMigraines - 1"),
+    Mutant("conditionsfrom31", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged > Self.conditionFeaturesMigraines", nth=1),
+    Mutant("conditionsfromthefirstfit", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "true", nth=1),
+    Mutant("conditionsnever", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "false", nth=1),
     Mutant("probabilitylevelignored", P, "RiskLevel(probability: probability)", ".low"),
 ]

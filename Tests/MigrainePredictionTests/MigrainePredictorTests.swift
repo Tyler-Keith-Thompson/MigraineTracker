@@ -48,7 +48,7 @@ struct MigrainePredictorTests {
                 label: hour % 6 == 5
             )
         }
-        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, seed: 52))
+        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: .pressure, seed: 52))
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
 
@@ -73,9 +73,43 @@ struct MigrainePredictorTests {
                 label: hour % 6 == 5
             )
         }
-        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, seed: 7))
+        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: .pressure, seed: 7))
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 5, seed: 7)
+
+        #expect(actual == expected)
+    }
+
+    // The same examples, conditions and all: with 29 migraines logged the model weighs the pressure
+    // alone, and from 30 the conditions too.
+    @Test(arguments: [(29, FeatureSet.pressure), (30, .pressureAndConditions), (31, .pressureAndConditions)])
+    func theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged: Int, featureSet: FeatureSet) throws {
+        func features(at hour: Int) -> TrainingExample.Features {
+            let humidity = TrainingExample.ConditionFeatures(
+                threeHourChange: Double(hour % 5),
+                sixHourChange: nil,
+                twelveHourChange: nil,
+                twentyFourHourChange: nil
+            )
+            return TrainingExample.Features(
+                weather: .init(
+                    level: 1_010,
+                    rateOfChange: 0,
+                    threeHourChange: -Double(hour % 6),
+                    sixHourChange: nil,
+                    twelveHourChange: nil,
+                    twentyFourHourChange: nil
+                ),
+                barometer: nil,
+                conditions: .init(relativeHumidity: humidity)
+            )
+        }
+        let examples = (0 ..< 240).map { hour in
+            TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(at: hour), label: hour % 6 == 5)
+        }
+        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: featureSet, seed: 52))
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged)
 
         #expect(actual == expected)
     }
@@ -155,10 +189,15 @@ struct MigrainePredictorTests {
     // A weight of -1 on the three-hour change, scaled by 1 around 0: a fall of ln 3 hPa gives three
     // quarters, a high risk, and no change a half, a moderate one.
     @Test func theModelsRiskIsTheLevelOfItsProbability() {
-        var weights = [Double](repeating: 0, count: 104)
+        var weights = [Double](repeating: 0, count: 24)
         weights[2] = -1
         let model = LogisticRegression(
-            scaler: StandardScaler(means: Array(repeating: 0, count: 52), deviations: Array(repeating: 1, count: 52)),
+            featureSet: .pressure,
+            scaler: StandardScaler(
+                means: Array(repeating: 0, count: 12),
+                deviations: Array(repeating: 1, count: 12),
+                varies: Array(repeating: true, count: 24)
+            ),
             weights: weights,
             bias: 0
         )
@@ -189,12 +228,17 @@ struct MigrainePredictorTests {
     }
 
     @Test func aStoredPredictorDecodesToTheSamePredictor() throws {
-        var weights = [Double](repeating: 0, count: 104)
+        var weights = [Double](repeating: 0, count: 90)
         weights[5] = -0.75
         let expected = [
             MigrainePredictor.pressureDropRule,
             .logisticRegression(LogisticRegression(
-                scaler: StandardScaler(means: Array(repeating: 2, count: 52), deviations: Array(repeating: 3, count: 52)),
+                featureSet: .pressureAndConditions,
+                scaler: StandardScaler(
+                    means: Array(repeating: 2, count: 45),
+                    deviations: Array(repeating: 3, count: 45),
+                    varies: (0 ..< 90).map { $0 % 3 != 0 }
+                ),
                 weights: weights,
                 bias: -1.5
             ))
