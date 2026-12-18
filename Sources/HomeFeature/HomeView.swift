@@ -31,8 +31,9 @@ import UIKit
 ///
 /// The unit is the one the person picked in Settings, read again each time the screen appears.
 ///
-/// Under the trend is the risk of a migraine in the next 24 hours, in large type (see
-/// `MigraineRiskModel`), worked out again each time a migraine is logged or removed here.
+/// Under the trend is the risk of the person's main kind of pain in the next 24 hours, in large type,
+/// and under it a smaller line for each other kind they have logged (see `MigraineRiskModel`), all of
+/// it worked out again each time an entry is logged or removed here.
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person has let the app use their
@@ -52,6 +53,8 @@ import UIKit
 ///
 /// Under it, a smaller full-width "Log another kind of pain" button opens a panel at the top of what
 /// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
+/// At the accessibility text sizes that button is at the end of what scrolls instead, so the large
+/// button and the words above it keep the room.
 /// Joint pain then asks where, which the person may skip, and Other asks for a short name; the kind
 /// picked is logged as the large button logs, with the same words and Undo.
 ///
@@ -101,6 +104,7 @@ public struct HomeView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -125,7 +129,10 @@ public struct HomeView: View {
                         painKindPicker
                         migraineLogAnswer
                         content
-                        riskModel.view()
+                        riskModel.view(mainKind: mainKind)
+                        if dynamicTypeSize.isAccessibilitySize {
+                            otherKindButton
+                        }
                     }
                     .padding(margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -154,11 +161,17 @@ public struct HomeView: View {
         // they run to more lines than a pinned bar could hold and leave room for the pressure, and
         // at the end of what scrolls they would start below what shows. Undo goes with the words it
         // takes back, which leave room for it above the pinned button at every text size.
+        // At the accessibility sizes the two pinned buttons took two fifths of the screen and hid
+        // Undo at the scroll's edge, so there the rarer "Log another kind of pain" goes to the end
+        // of what scrolls, and one-tap logging stays pinned.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            LogButtons(mainKind: mainKind, isBusy: logState.isBusy, spacing: lineSpacing) {
-                log(mainKind)
-            } openPicker: {
-                picking = PainKindPicker.Choice()
+            VStack(spacing: lineSpacing) {
+                MainKindButton(mainKind: mainKind, isBusy: logState.isBusy) {
+                    log(mainKind)
+                }
+                if !dynamicTypeSize.isAccessibilitySize {
+                    otherKindButton
+                }
             }
             .padding(.horizontal, margin)
             .padding(.vertical, lineSpacing)
@@ -219,58 +232,20 @@ public struct HomeView: View {
     @ViewBuilder private func pressure(_ shown: ShownPressure) -> some View {
         switch shown {
         case .weather(let weather, barometer: nil):
-            pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+            PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
         case .weather(let weather, barometer: let barometer?):
             VStack(spacing: messageSpacing) {
-                pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
                 LocalPressureView(label: LocalPressureLabel(barometer, in: unit, locale: locale))
             }
         case .weatherWithoutBarometer(let weather, let error):
             VStack(spacing: messageSpacing) {
-                pressure(PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
                 LocalPressureView(label: LocalPressureLabel(error))
             }
         case .barometer(let barometer):
-            pressure(PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+            PressureReadingView(label: PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
         }
-    }
-
-    private func pressure(_ label: PressureReadingLabel) -> some View {
-        VStack(spacing: lineSpacing) {
-            // At the largest text sizes the figure is wider than the screen: it takes the largest
-            // of these that fits on one line, rather than wrap or truncate a digit.
-            ViewThatFits(in: .horizontal) {
-                figure(label.pressure)
-                figure(label.pressure).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                figure(label.pressure).dynamicTypeSize(...DynamicTypeSize.large)
-            }
-            Text(label.unit)
-                .font(.titleBold)
-                .foregroundStyle(Color.textSecondary)
-            if let source = label.source {
-                Text(source)
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            // Wraps rather than truncates at the largest text sizes, where the stack around it
-            // would otherwise hold it to one line.
-            Text(label.updated)
-                .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(label.accessibilityLabel)
-        .accessibilityIdentifier("pressure")
-    }
-
-    private func figure(_ text: String) -> some View {
-        Text(text)
-            .displayFont()
-            .foregroundStyle(Color.textPrimary)
     }
 
     private func message(title: String, detail: String) -> some View {
@@ -318,6 +293,12 @@ public struct HomeView: View {
                 picking = nil
             }
             .id(Self.painKindPickerID)
+        }
+    }
+
+    private var otherKindButton: some View {
+        OtherKindButton(isBusy: logState.isBusy) {
+            picking = PainKindPicker.Choice()
         }
     }
 

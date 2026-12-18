@@ -2,6 +2,7 @@ import Afluent
 import DependencyInjection
 import EnvelopeEncryption
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import Mockable
 import Testing
@@ -12,23 +13,52 @@ import Testing
 // test ends. A model whose weights are whole quarters, so their bytes and their text are known.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineModelStoreTests {
-    @Test func aStoreInMemoryHoldsNothingAtFirstAndThenTheModelKept() async throws {
+    @Test func aStoreInMemoryHoldsNothingAtFirstAndThenEachKindsModelKept() async throws {
+        try await withTestContainer {
+            Container.migraineModelStore.useProduction()
+            let models: [PainKind.Category: StoredMigraineModel] = [
+                PainKind.migraine.category: StoredMigraineModel(
+                    predictor: .insufficientData(.migraines(remaining: 3)),
+                    trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+                    migrainesLogged: 3,
+                    alert: HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+                ),
+                PainKind.other(name: try PainName("Sinus pain")).category: StoredMigraineModel(
+                    predictor: .insufficientData(.migraineHours),
+                    trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+                    migrainesLogged: 6,
+                    alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
+                )
+            ]
+            let sut = Container.migraineModelStore()
+
+            let actualFirst = try await sut.models().execute()
+            try await sut.keep(models).execute()
+            let actual = try await sut.models().execute()
+
+            #expect(actualFirst.isEmpty)
+            #expect(actual == models)
+        }
+    }
+
+    // Keeping replaces every kind kept: a kind left out is kept no more.
+    @Test func keepingReplacesEveryKindKept() async throws {
         try await withTestContainer {
             Container.migraineModelStore.useProduction()
             let model = StoredMigraineModel(
-                predictor: .insufficientData(.migraines(remaining: 3)),
+                predictor: nil,
                 trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
-                migrainesLogged: 3,
-                alert: HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+                migrainesLogged: 2,
+                alert: HighRiskAlert()
             )
+            let expected = [PainKind.headache.category: model]
             let sut = Container.migraineModelStore()
 
-            let actualFirst = try await sut.model().execute()
-            try await sut.keep(model).execute()
-            let actual = try await sut.model().execute()
+            try await sut.keep([PainKind.migraine.category: model, PainKind.backPain.category: model]).execute()
+            try await sut.keep(expected).execute()
+            let actual = try await sut.models().execute()
 
-            #expect(actualFirst == nil)
-            #expect(actual == model)
+            #expect(actual == expected)
         }
     }
 
@@ -49,8 +79,8 @@ struct MigraineModelStoreTests {
             given(dataKeys).dataKey().willReturn(key)
             Container.dataKeyStore.register { dataKeys }
             // Built directly: two stores over one file, as two launches make, where the factory gives one.
-            try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).keep(model).execute()
-            return try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).model().execute()
+            try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).keep([PainKind.migraine.category: model]).execute()
+            return try await _MigraineModelStore(.file(url), dataKeys: KeychainDataKey()).models().execute()[PainKind.migraine.category]
         }
 
         #expect(actual == model)
@@ -63,7 +93,7 @@ struct MigraineModelStoreTests {
         let actual = try await withTestContainer {
             Container.migraineModelFileStore.useProduction()
             Container.dataKeyStore.register { MockDataKeyStore() }
-            return try await Container.migraineModelFileStore(url).model().execute()
+            return try await Container.migraineModelFileStore(url).models().execute()[PainKind.migraine.category]
         }
 
         #expect(actual == nil)
@@ -107,8 +137,8 @@ struct MigraineModelStoreTests {
             given(dataKeys).dataKey().willReturn(DataKey())
             Container.dataKeyStore.register { dataKeys }
             let sut = Container.migraineModelFileStore(url)
-            try await sut.keep(model).execute()
-            return (bytes: try Data(contentsOf: url), model: try await sut.model().execute())
+            try await sut.keep([PainKind.migraine.category: model]).execute()
+            return (bytes: try Data(contentsOf: url), model: try await sut.models().execute()[PainKind.migraine.category])
         }
 
         #expect(actual.model == model)
@@ -135,10 +165,10 @@ struct MigraineModelStoreTests {
                 .dataKey().willReturn(DataKey())
             Container.dataKeyStore.register { dataKeys }
             let sut = Container.migraineModelFileStore(url)
-            try await sut.keep(model).execute()
+            try await sut.keep([PainKind.migraine.category: model]).execute()
 
             await #expect(throws: MigraineModelStoreError.wrongDataKey) {
-                try await sut.model().execute()
+                try await sut.models().execute()[PainKind.migraine.category]
             }
         }
     }
@@ -160,13 +190,13 @@ struct MigraineModelStoreTests {
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
             let sut = Container.migraineModelFileStore(url)
-            try await sut.keep(model).execute()
+            try await sut.keep([PainKind.migraine.category: model]).execute()
             var bytes = try Data(contentsOf: url)
             bytes[bytes.count - 1] ^= 1
             try bytes.write(to: url)
 
             await #expect(throws: MigraineModelStoreError.damaged) {
-                try await sut.model().execute()
+                try await sut.models().execute()[PainKind.migraine.category]
             }
         }
     }
@@ -189,7 +219,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.damaged) {
-                try await sut.model().execute()
+                try await sut.models().execute()[PainKind.migraine.category]
             }
         }
     }
@@ -211,7 +241,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.missingDataKey) {
-                try await sut.model().execute()
+                try await sut.models().execute()[PainKind.migraine.category]
             }
             verify(dataKeys).makeDataKey().called(.never)
         }
@@ -235,7 +265,7 @@ struct MigraineModelStoreTests {
             given(dataKeys).makeDataKey().willReturn(key)
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
-            try await Container.migraineModelFileStore(url).keep(model).execute()
+            try await Container.migraineModelFileStore(url).keep([PainKind.migraine.category: model]).execute()
             verify(dataKeys).makeDataKey().called(.once)
             return try Data(contentsOf: url).prefix(16)
         }
@@ -264,7 +294,7 @@ struct MigraineModelStoreTests {
                 .makeDataKey().willThrow(DataKeyError.alreadyExists)
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
-            try await Container.migraineModelFileStore(url).keep(model).execute()
+            try await Container.migraineModelFileStore(url).keep([PainKind.migraine.category: model]).execute()
             return try Data(contentsOf: url).prefix(16)
         }
 
@@ -289,7 +319,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.cannotUnwrapDataKey) {
-                try await sut.keep(model).execute()
+                try await sut.keep([PainKind.migraine.category: model]).execute()
             }
         }
         #expect(!FileManager.default.fileExists(atPath: directory.path))
@@ -313,7 +343,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.dataKeyUnavailable) {
-                try await sut.keep(model).execute()
+                try await sut.keep([PainKind.migraine.category: model]).execute()
             }
         }
     }
@@ -333,7 +363,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.cannotRead) {
-                try await sut.model().execute()
+                try await sut.models().execute()[PainKind.migraine.category]
             }
         }
     }
@@ -360,7 +390,7 @@ struct MigraineModelStoreTests {
             let sut = Container.migraineModelFileStore(url)
 
             await #expect(throws: MigraineModelStoreError.cannotSave) {
-                try await sut.keep(model).execute()
+                try await sut.keep([PainKind.migraine.category: model]).execute()
             }
         }
     }
@@ -390,7 +420,7 @@ struct MigraineModelStoreTests {
                 given(dataKeys).dataKey().willReturn(DataKey())
                 Container.dataKeyStore.register { dataKeys }
                 Container.migraineModelFileStore.useProduction()
-                try await Container.migraineModelFileStore(url).keep(model).execute()
+                try await Container.migraineModelFileStore(url).keep([PainKind.migraine.category: model]).execute()
             }
             let actualProtection = try FileManager.default.attributesOfItem(atPath: url.path)[.protectionKey] as? FileProtectionType
             let actualExcluded = try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup

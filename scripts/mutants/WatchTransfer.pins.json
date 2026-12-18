@@ -1,8 +1,6 @@
 {
   "startkeyrenamed": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
-      "MigraineEntryUserInfoTests/aMigraineWithNoEndOrSeverityCarriesItsIdentifierAndStartAlone()",
       "MigraineEntryUserInfoTests/aTimeOfOtherThanEightBytesThrowsMalformedUserInfo(_:_:)",
       "MigraineEntryUserInfoTests/aTimeThatIsNotFiniteThrowsMalformedUserInfo(_:_:)",
       "MigraineEntryUserInfoTests/userInfoLaidOutByHandReadsBackAsItsMigraine()",
@@ -58,8 +56,6 @@
   },
   "littleendian": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineEntryUserInfoTests/aMigraineWithAnEndAndASeverityCarriesThemToo()",
-      "MigraineEntryUserInfoTests/aMigraineWithNoEndOrSeverityCarriesItsIdentifierAndStartAlone()",
       "MigraineEntryUserInfoTests/aSeverityThisVersionDoesNotKnowReadsAsNone()",
       "MigraineEntryUserInfoTests/everySeverityTravelsUnchanged(_:)",
       "MigraineEntryUserInfoTests/keysThisVersionDoesNotKnowAreIgnored()",
@@ -756,9 +752,25 @@
       "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()"
     ]
   },
+  "absentkindkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/aKindTheRisksNoLongerHoldSendsNoLevel()"
+    ]
+  },
+  "onlymigrainerecorded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/pickingAnotherMainKindSendsThatKindsLevel()",
+      "PressureReportSenderTests/pickingAnotherMainKindWhileTheRisksCannotBeWorkedOutSendsThatKindsLastLevel()"
+    ]
+  },
   "unavailableclears": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSenderTests/aRiskThatCouldNotBeWorkedOutLeavesTheLastLevel()"
+    ]
+  },
+  "mainkindignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSenderTests/pickingAnotherMainKindSendsThatKindsLevel()"
     ]
   },
   "reportnotheld": {

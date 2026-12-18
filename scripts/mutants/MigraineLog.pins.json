@@ -366,6 +366,11 @@
       "MigraineLogSealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
     ]
   },
+  "layoutonelengthwrong": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindSealingTests/aStoreWrittenBeforeEntriesHadAKindReadsBackEveryEntryAsAMigraine()"
+    ]
+  },
   "hourroundedup": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
@@ -1264,6 +1269,89 @@
       "MainPainKindPreferenceTests/aKeptValueThatIsNoKindCountsAsNoPick(stored:)",
       "MainPainKindPreferenceTests/aKeptValueThatIsNotDataCountsAsNoPick()",
       "MainPainKindPreferenceTests/aPersonWhoHasNotPickedAKindLogsMigraines()"
+    ]
+  },
+  "jointkeepslocation": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/aCategoryIsWrittenAsItsKindWithNoLocation()"
+    ]
+  },
+  "headacheasmigraine": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/twoKindsAreOneCategoryExactlyWhenTheReferenceSaysSo()"
+    ]
+  },
+  "backpainasjoint": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/twoKindsAreOneCategoryExactlyWhenTheReferenceSaysSo()"
+    ]
+  },
+  "othernamenotfolded": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/categoriesSortAsTheKindsAreListedThenByName()",
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
+    ]
+  },
+  "equalbykind": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
+    ]
+  },
+  "hashedbykind": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)",
+      "PainKindCategoryTests/twoKindsAreOneCategoryExactlyWhenTheReferenceSaysSo()"
+    ]
+  },
+  "sortedbackwards": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/categoriesSortAsTheKindsAreListedThenByName()"
+    ]
+  },
+  "casekept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/categoriesSortAsTheKindsAreListedThenByName()",
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
+    ]
+  },
+  "whitespacekept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
+    ]
+  },
+  "newlineskept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
+    ]
+  },
+  "decodedasmigraine": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindCategoryTests/aCategoryDecodesAsItWasEncoded(kind:)"
+    ]
+  },
+  "onemoreplural": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/moreEntriesOfAKindAreCounted(counted:expected:)"
+    ]
+  },
+  "moreheadacheasmigraine": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/moreEntriesOfAKindAreCounted(counted:expected:)"
+    ]
+  },
+  "moreepisodessingular": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/moreEntriesOfAKindAreCounted(counted:expected:)"
+    ]
+  },
+  "pluralheadache": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/eachKindsEntriesAreNamedUncounted(kind:expected:)"
+    ]
+  },
+  "pluralepisodes": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/eachKindsEntriesAreNamedUncounted(kind:expected:)"
     ]
   }
 }

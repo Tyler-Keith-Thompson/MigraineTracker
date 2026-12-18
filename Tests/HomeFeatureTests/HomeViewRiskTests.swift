@@ -56,7 +56,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.insufficientData(.migraines(remaining: 3)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 3))]))
                         continuation.finish()
                     }
                 }
@@ -122,7 +122,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(probability: 0.6, migrainesLogged: 6)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 6))]))
                         continuation.finish()
                     }
                 }
@@ -178,7 +178,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
                         continuation.finish()
                     }
                 }
@@ -235,7 +235,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.noRecentWeather)
+                        continuation.yield(.assessed([PainKind.migraine.category: .noRecentWeather]))
                         continuation.finish()
                     }
                 }
@@ -343,7 +343,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
                         continuation.finish()
                     }
                 }
@@ -402,7 +402,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
                         continuation.finish()
                     }
                 }
@@ -460,7 +460,7 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
                         continuation.finish()
                     }
                 }

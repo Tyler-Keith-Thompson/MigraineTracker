@@ -46,7 +46,7 @@ struct MigraineRiskServiceTests {
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 1))
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 1))])
             let expectedKept = StoredMigraineModel(
                 predictor: .insufficientData(.migraines(remaining: 1)),
                 trainedThrough: midnight,
@@ -57,7 +57,7 @@ struct MigraineRiskServiceTests {
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
-            let actualKept = try await Container.migraineModelStore().model().execute()
+            let actualKept = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
 
             #expect(actual == expected)
             #expect(actualKept == expectedKept)
@@ -66,9 +66,9 @@ struct MigraineRiskServiceTests {
         }
     }
 
-    // With no migraines and no weather at all, what the history lacks for a model comes first: it
-    // is what the person can do something about, and the weather wouldn't give a risk without it.
-    @Test func withNoMigrainesFiveAreNeededWhateverTheWeather() async throws {
+    // With no entries and no weather at all, no kind is assessed, and the migraine's risk is the five
+    // it needs: what the person can do something about, as the weather wouldn't give a risk without it.
+    @Test func withNoEntriesNoKindIsAssessedAndFiveMigrainesAreNeededWhateverTheWeather() async throws {
         await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
@@ -78,13 +78,15 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200 + 20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+            let expected = RiskAssessments<PainKind.Category>.assessed([:])
+            let expectedMigraine = RiskAssessment.insufficientData(.migraines(remaining: 5))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
 
             #expect(actual == expected)
+            #expect(actual?.assessment(of: PainKind.migraine.category) == expectedMigraine)
         }
     }
 
@@ -117,13 +119,13 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(midnight.addingTimeInterval((12 * 24 + 4) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.noRecentWeather
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .noRecentWeather])
             let expectedTrainedThrough = midnight.addingTimeInterval((11 * 24 + 4) * 3_600)
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
-            let actualKept = try await Container.migraineModelStore().model().execute()
+            let actualKept = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
             let actualFitted = if case .logisticRegression? = actualKept?.predictor { true } else { false }
 
             #expect(actual == expected)
@@ -156,12 +158,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight.addingTimeInterval(-20 * 3_600),
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(
                     pressure: Measurement(value: 1_014, unit: .hectopascals),
@@ -180,7 +182,7 @@ struct MigraineRiskServiceTests {
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
 
-            #expect(actual?.level == expected)
+            #expect(actual?.assessment(of: PainKind.migraine.category).level == expected)
         }
     }
 
@@ -206,12 +208,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(
                     pressure: Measurement(value: 1_020, unit: .hectopascals),
@@ -232,7 +234,7 @@ struct MigraineRiskServiceTests {
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
 
-            #expect(actual?.level == expected)
+            #expect(actual?.assessment(of: PainKind.migraine.category).level == expected)
         }
     }
 
@@ -253,7 +255,7 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.unavailable
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .unavailable])
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -275,7 +277,7 @@ struct MigraineRiskServiceTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.unavailable
+            let expected = RiskAssessments<PainKind.Category>.unavailable
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -334,15 +336,17 @@ struct MigraineRiskServiceTests {
                 Issue.record("Five migraines and twelve days of weather fit no model")
                 return
             }
-            let expected = RiskAssessment.risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 5))
+            let expected = RiskAssessments<PainKind.Category>.assessed([
+                PainKind.migraine.category: .risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 5))
+            ])
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
-            let actualKept = try await Container.migraineModelStore().model().execute()
+            let actualKept = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
 
             #expect(actual == expected)
-            #expect(actual?.level == .high)
+            #expect(actual?.assessment(of: PainKind.migraine.category).level == .high)
             #expect(actualKept?.predictor == expectedPredictor)
             #expect(actualKept?.trainedThrough == trainedThrough)
             #expect(actualKept?.migrainesLogged == 5)
@@ -382,7 +386,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
             )
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { kept }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -394,7 +398,9 @@ struct MigraineRiskServiceTests {
                 migraineStarts: [],
                 hours: midnight.addingTimeInterval(-2 * 3_600) ..< now
             ).examples.last?.features)
-            let expected = RiskAssessment.risk(MigraineRisk(probability: model.probability(of: features), migrainesLogged: 6))
+            let expected = RiskAssessments<PainKind.Category>.assessed([
+                PainKind.migraine.category: .risk(MigraineRisk(probability: model.probability(of: features), migrainesLogged: 6))
+            ])
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -438,7 +444,7 @@ struct MigraineRiskServiceTests {
                 alert: alert
             )
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { kept }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -450,7 +456,7 @@ struct MigraineRiskServiceTests {
             Container.migraineRiskNotifications.register { notifications }
             // Two readings hold no hour before a migraine with a day before it, so no model fits and
             // there is no risk, nor a notification; the history isn't read again for the hour's features.
-            let expectedRisk = RiskAssessment.insufficientData(.migraineHours)
+            let expectedRisk = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraineHours)])
             let expectedKept = StoredMigraineModel(
                 predictor: .insufficientData(.migraineHours),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
@@ -464,7 +470,7 @@ struct MigraineRiskServiceTests {
 
             #expect(actual == expectedRisk)
             verify(history).entries(in: .any).called(.once)
-            verify(store).keep(.value(expectedKept)).called(.once)
+            verify(store).keep(.value([PainKind.migraine.category: expectedKept])).called(.once)
             verify(notifications).post(.any).called(.never)
         }
     }
@@ -475,17 +481,18 @@ struct MigraineRiskServiceTests {
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(-2 * 86_400))).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)
             ]).execute()
             let kept = StoredMigraineModel(
-                predictor: .insufficientData(.migraines(remaining: 5)),
+                predictor: .insufficientData(.migraines(remaining: 4)),
                 trainedThrough: midnight.addingTimeInterval(-25 * 3_600),
-                migrainesLogged: 0,
+                migrainesLogged: 1,
                 alert: HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
             )
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { kept }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -494,9 +501,9 @@ struct MigraineRiskServiceTests {
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             // The alert record carries over to the model fitted again, as no risk was worked out.
             let expected = StoredMigraineModel(
-                predictor: .insufficientData(.migraines(remaining: 5)),
+                predictor: .insufficientData(.migraines(remaining: 4)),
                 trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
-                migrainesLogged: 0,
+                migrainesLogged: 1,
                 alert: HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
             )
 
@@ -504,7 +511,7 @@ struct MigraineRiskServiceTests {
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()
 
-            verify(store).keep(.value(expected)).called(.once)
+            verify(store).keep(.value([PainKind.migraine.category: expected])).called(.once)
         }
     }
 
@@ -525,7 +532,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
             )
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { kept }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -543,7 +550,7 @@ struct MigraineRiskServiceTests {
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()
 
-            verify(store).keep(.value(expected)).called(.once)
+            verify(store).keep(.value([PainKind.migraine.category: expected])).called(.once)
         }
     }
 
@@ -580,12 +587,12 @@ struct MigraineRiskServiceTests {
                 hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             )
             let keptFor29 = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 29)
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: keptFor29,
                 trainedThrough: trainedThrough,
                 migrainesLogged: 29,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
@@ -597,7 +604,7 @@ struct MigraineRiskServiceTests {
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()
-            let actual = try await Container.migraineModelStore().model().execute()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
 
             #expect(actual?.predictor == expected)
             #expect(actual?.migrainesLogged == 30)
@@ -612,19 +619,20 @@ struct MigraineRiskServiceTests {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
+            try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_379_200 - 86_400))).execute()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)
             ]).execute()
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.damaged }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.damaged }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.cannotSave }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 4))])
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -657,12 +665,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight,
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
                 PressureReading(
@@ -715,12 +723,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight,
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
                 PressureReading(
@@ -741,7 +749,7 @@ struct MigraineRiskServiceTests {
             var risks = sut.risks().makeAsyncIterator()
             let actual = await risks.next()
 
-            #expect(actual?.level == expected)
+            #expect(actual?.assessment(of: PainKind.migraine.category).level == expected)
             verify(notifications).post(.any).called(.never)
         }
     }
@@ -769,12 +777,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight,
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             let now = midnight.addingTimeInterval(24 * 3_600 + 20 * 60)
             try await Container.pressureHistoryStore().append([
                 PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
@@ -796,7 +804,7 @@ struct MigraineRiskServiceTests {
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()
-            let actual = try await Container.migraineModelStore().model().execute()?.alert
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]?.alert
 
             #expect(actual == expected)
         }
@@ -861,15 +869,15 @@ struct MigraineRiskServiceTests {
                 }).execute()
                 await testClock.advance(by: .seconds((step.hour - hour) * 3_600))
                 hour = step.hour
-                let kept = try await Container.migraineModelStore().model().execute()
-                try await Container.migraineModelStore().keep(StoredMigraineModel(
+                let kept = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+                try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                     predictor: .logisticRegression(model),
                     trainedThrough: midnight.addingTimeInterval(Double(step.hour - 24) * 3_600),
                     migrainesLogged: 5,
                     alert: kept?.alert ?? HighRiskAlert()
-                )).execute()
+                )]).execute()
                 var risks = sut.risks().makeAsyncIterator()
-                actualLevels.append(await risks.next()?.level)
+                actualLevels.append(await risks.next()?.assessment(of: PainKind.migraine.category).level)
             }
 
             #expect(actualLevels == expectedLevels)
@@ -899,12 +907,12 @@ struct MigraineRiskServiceTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight,
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
@@ -921,7 +929,7 @@ struct MigraineRiskServiceTests {
             ]
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
-            let expectedFirst = RiskAssessment.noRecentWeather
+            let expectedFirst = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .noRecentWeather])
             let expectedSecond = RiskLevel.high
             let sut = Container.migraineRiskService()
             // A stream of its own first: its first risk is the one it asked for, and what `run` works
@@ -938,7 +946,7 @@ struct MigraineRiskServiceTests {
             await running.value
 
             #expect(actualFirst == expectedFirst)
-            #expect(actualSecond?.level == expectedSecond)
+            #expect(actualSecond?.assessment(of: PainKind.migraine.category).level == expectedSecond)
         }
     }
 

@@ -44,6 +44,28 @@ extension PainKind {
         case .jointPain, .backPain, .other: count == 1 ? "1 episode of \(name)" : "\(count) episodes of \(name)"
         }
     }
+
+    /// `count` more entries of the kind: "3 more migraines", "1 more headache", "2 more episodes of
+    /// joint pain".
+    ///
+    /// - Parameter count: How many more entries.
+    public func counted(more count: Int) -> String {
+        switch self {
+        case .migraine: count == 1 ? "1 more migraine" : "\(count) more migraines"
+        case .headache: count == 1 ? "1 more headache" : "\(count) more headaches"
+        case .jointPain, .backPain, .other: count == 1 ? "1 more episode of \(name)" : "\(count) more episodes of \(name)"
+        }
+    }
+
+    /// The kind's entries, uncounted, as a noun inside a sentence: "migraines", "headaches",
+    /// "episodes of joint pain".
+    public var plural: String {
+        switch self {
+        case .migraine: "migraines"
+        case .headache: "headaches"
+        case .jointPain, .backPain, .other: "episodes of \(name)"
+        }
+    }
 }
 
 extension JointLocation {

@@ -40,7 +40,7 @@ struct MigraineRiskServiceAlertRecordTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
             }
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -53,7 +53,10 @@ struct MigraineRiskServiceAlertRecordTests {
             let expected: [RiskLevel?] = [.high, .high]
 
             let sut = Container.migraineRiskService()
-            let actual = [try await sut.assessment().execute().level, try await sut.assessment().execute().level]
+            let migraine = PainKind.migraine.category
+            let first = try await sut.assessment().execute().assessment(of: migraine).level
+            let second = try await sut.assessment().execute().assessment(of: migraine).level
+            let actual = [first, second]
 
             #expect(actual == expected)
             verify(notifications).post(.any).called(.once)
@@ -87,7 +90,7 @@ struct MigraineRiskServiceAlertRecordTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
             }
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.cannotRead }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.cannotRead }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
@@ -100,7 +103,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let expected = RiskLevel.high
 
             let sut = Container.migraineRiskService()
-            let actual = try await sut.assessment().execute().level
+            let actual = try await sut.assessment().execute().assessment(of: PainKind.migraine.category).level
 
             #expect(actual == expected)
             verify(notifications).post(.any).called(.never)
@@ -133,14 +136,14 @@ struct MigraineRiskServiceAlertRecordTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
             }
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval((12 * 24 + 4) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.noRecentWeather
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .noRecentWeather])
 
             let sut = Container.migraineRiskService()
             let actual = try await sut.assessment().execute()
@@ -156,15 +159,19 @@ struct MigraineRiskServiceAlertRecordTests {
             Container.migraineRiskService.useProduction()
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
+            for day in 1 ... 2 {
+                let start = Date(timeIntervalSince1970: 1_797_379_200 - Double(day) * 86_400)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
             let store = MockMigraineModelStore()
-            given(store).model().willProduce { DeferredTask { throw MigraineModelStoreError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.dataKeyUnavailable }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 3))])
 
             let sut = Container.migraineRiskService()
             let actual = try await sut.assessment().execute()
@@ -206,12 +213,12 @@ struct MigraineRiskServiceAlertRecordTests {
             for day in 16 ... 20 {
                 try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
             }
-            try await Container.migraineModelStore().keep(StoredMigraineModel(
+            try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: .logisticRegression(model),
                 trainedThrough: midnight,
                 migrainesLogged: 5,
                 alert: HighRiskAlert()
-            )).execute()
+            )]).execute()
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
@@ -234,7 +241,8 @@ struct MigraineRiskServiceAlertRecordTests {
             let second = Task { try await sut.assessment().execute() }
             try await posted.execute()
             try release.send()
-            let actual = [try await first.value.level, try await second.value.level]
+            let migraine = PainKind.migraine.category
+            let actual = [try await first.value.assessment(of: migraine).level, try await second.value.assessment(of: migraine).level]
 
             #expect(actual == expected)
             verify(notifications).post(.any).called(.once)
@@ -278,7 +286,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 4))
+            let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 4))])
             let sut = Container.migraineRiskService()
             let queued = Task { try await sut.assessment().execute() }
             try await reading.execute()
@@ -306,7 +314,8 @@ struct MigraineRiskServiceAlertRecordTests {
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
-            let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+            // No entries, so no kind is assessed.
+            let expected = RiskAssessments<PainKind.Category>.assessed([:])
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
             _ = await risks.next()

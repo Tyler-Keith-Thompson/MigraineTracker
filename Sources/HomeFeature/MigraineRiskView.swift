@@ -1,12 +1,18 @@
 import DesignSystem
+import MigraineLog
 import SwiftUI
 
-/// The migraine risk under the home screen's pressure: the level in large type with a symbol, what
-/// it is for and what decided it under it, all of it one sentence for VoiceOver, and, while the
-/// person hasn't been asked, an offer to notify them when it turns high.
+/// The risks under the home screen's pressure: the main kind's level in large type with a symbol,
+/// what it is for and what decided it under it, all of it one sentence for VoiceOver; under it, in
+/// smaller type, a line for each other kind logged; and, while the person hasn't been asked, an offer
+/// to notify them when a risk turns high.
 struct MigraineRiskView: View {
-    /// What the view shows and speaks.
+    /// What the view shows and speaks of the main kind's risk.
     let label: MigraineRiskLabel
+    /// A line for each other kind logged, in the order they show.
+    let others: [KindRiskLabel]
+    /// The main kind, which the offer's button names.
+    let kind: PainKind
     /// Whether the offer of a notification shows, and whether its button is on.
     let offer: Offer
     /// What the offer's button does.
@@ -51,11 +57,36 @@ struct MigraineRiskView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("migraineRisk")
+            if !others.isEmpty {
+                VStack(spacing: lineSpacing) {
+                    ForEach(others, id: \.text) { other in
+                        otherKindLine(other)
+                    }
+                }
+            }
             if offer != .none {
                 notificationOffer
             }
         }
         .multilineTextAlignment(.center)
+    }
+
+    // Smaller than the main kind's title, so the risk the screen is for stands out, and as large as a
+    // section's heading, so each still reads at a glance.
+    private func otherKindLine(_ other: KindRiskLabel) -> some View {
+        titleLayout {
+            if let symbolName = other.symbolName {
+                Image(systemName: symbolName)
+                    .accessibilityHidden(true)
+            }
+            Text(other.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.title2Regular)
+        .foregroundStyle(Color.textPrimary)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(other.accessibilityLabel)
+        .accessibilityIdentifier("otherKindRisk")
     }
 
     private var titleLayout: AnyLayout {
@@ -79,7 +110,8 @@ struct MigraineRiskView: View {
             .tint(Color.actionSecondary)
             .controlSize(.large)
             .disabled(offer == .asking)
-            .accessibilityLabel("Notify me when the migraine risk turns high")
+            // Every kind's risk notifies, so with more than one the label names none.
+            .accessibilityLabel(others.isEmpty ? "Notify me when the \(kind.name) risk turns high" : "Notify me when a risk turns high")
             .accessibilityIdentifier("notifyMe")
         }
     }

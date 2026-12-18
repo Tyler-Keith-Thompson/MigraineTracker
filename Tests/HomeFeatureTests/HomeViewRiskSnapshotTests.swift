@@ -72,7 +72,7 @@ struct HomeViewRiskSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
-                    continuation.yield(.risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)))
+                    continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
                     continuation.finish()
                 }
             }
@@ -110,6 +110,111 @@ struct HomeViewRiskSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(text: "Falling")
                     _ = try view.find(viewWithAccessibilityIdentifier: "notifyMe")
+                }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func homeViewShowingTheMainKindsRiskAndALineForEachOtherKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_349_320)
+            let history = [
+                PressureReading(
+                    pressure: Measurement(value: 1_020.0, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-24 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 1_015.0, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-3 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(pressure: Measurement(value: 1_013.25, unit: .hectopascals), timestamp: now, source: .weather)
+            ]
+            let reading = PressureReading(pressure: Measurement(value: 101.325, unit: .kilopascals), timestamp: now, source: .barometer)
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let saved = SingleValueSubject<Void>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
+            given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).currentLocation().willProduce {
+                DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            Container.migraineLogClock.register { MockWallClock() }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce {
+                AsyncStream { continuation in
+                    continuation.yield(.assessed([
+                        PainKind.jointPain(nil).category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 9)),
+                        PainKind.migraine.category: .insufficientData(.migraines(remaining: 2)),
+                        PainKind.headache.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 7))
+                    ]))
+                    continuation.finish()
+                }
+            }
+            given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.jointPain(.knees))
+            Container.mainPainKindPreference.register { mainKind }
+            let sut = HomeView()
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let continuation = try await started.execute()
+            continuation.yield(reading)
+            try await saved.execute()
+            // The trend shows once the history is read, and the risks once the service answers, each
+            // apart from the readings. The person refused notifications, so no offer shows.
+            let inspection = sut.inspection
+            try await wait(
+                until: (try? await inspection.inspect { view in
+                    _ = try view.find(text: "Falling")
+                    _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
                 timeout: .seconds(5)
             )
@@ -173,7 +278,7 @@ struct HomeViewRiskSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
-                    continuation.yield(.insufficientData(.migraines(remaining: 3)))
+                    continuation.yield(.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 3))]))
                     continuation.finish()
                 }
             }
@@ -235,12 +340,52 @@ struct HomeViewRiskSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func theRiskInEachState(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let states: [String: MigraineRiskView] = [
-            "highWithOffer": MigraineRiskView(label: MigraineRiskLabel(MigraineRisk(probability: 0.9, migrainesLogged: 6)), offer: .shown) {},
-            "model": MigraineRiskView(label: MigraineRiskLabel(MigraineRisk(probability: 0.2, migrainesLogged: 8)), offer: .none) {},
-            "oneMoreMigraine": MigraineRiskView(label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1)), offer: .none) {},
-            "threeMoreMigraines": MigraineRiskView(label: MigraineRiskLabel(InsufficientData.migraines(remaining: 3)), offer: .none) {},
-            "migraineHours": MigraineRiskView(label: MigraineRiskLabel(InsufficientData.migraineHours), offer: .none) {},
-            "noRecentWeather": MigraineRiskView(label: .noRecentWeather, offer: .none) {}
+            "highWithOffer": MigraineRiskView(
+                label: MigraineRiskLabel(MigraineRisk(probability: 0.9, migrainesLogged: 6), of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .shown
+            ) {},
+            "model": MigraineRiskView(
+                label: MigraineRiskLabel(MigraineRisk(probability: 0.2, migrainesLogged: 8), of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "oneMoreMigraine": MigraineRiskView(
+                label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1), of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "threeMoreMigraines": MigraineRiskView(
+                label: MigraineRiskLabel(InsufficientData.migraines(remaining: 3), of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "migraineHours": MigraineRiskView(
+                label: MigraineRiskLabel(InsufficientData.migraineHours, of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "noRecentWeather": MigraineRiskView(
+                label: .noRecentWeather(of: .migraine),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "jointPainWithOtherKinds": MigraineRiskView(
+                label: MigraineRiskLabel(MigraineRisk(probability: 0.9, migrainesLogged: 9), of: .jointPain(nil)),
+                others: [
+                    KindRiskLabel(.insufficientData(.migraines(remaining: 2)), of: .migraine),
+                    KindRiskLabel(.risk(MigraineRisk(probability: 0.6, migrainesLogged: 7)), of: .headache),
+                    KindRiskLabel(.insufficientData(.migraineHours), of: .backPain)
+                ],
+                kind: .jointPain(nil),
+                offer: .shown
+            ) {}
         ]
 
         for name in states.keys.sorted() {

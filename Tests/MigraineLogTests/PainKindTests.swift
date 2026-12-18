@@ -74,4 +74,33 @@ struct PainKindTests {
 
         #expect(actual == expected)
     }
+
+    @Test(arguments: [
+        ((PainKind.migraine, 1), "1 more migraine"),
+        ((.migraine, 3), "3 more migraines"),
+        ((.headache, 1), "1 more headache"),
+        ((.headache, 5), "5 more headaches"),
+        ((.jointPain(nil), 1), "1 more episode of joint pain"),
+        ((.jointPain(.hips), 2), "2 more episodes of joint pain in the hips"),
+        ((.backPain, 4), "4 more episodes of back pain"),
+        ((.other(name: try PainName("Sinus pain")), 2), "2 more episodes of Sinus pain")
+    ] as [((PainKind, Int), String)])
+    func moreEntriesOfAKindAreCounted(counted: (kind: PainKind, count: Int), expected: String) {
+        let actual = counted.kind.counted(more: counted.count)
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        (PainKind.migraine, "migraines"),
+        (.headache, "headaches"),
+        (.jointPain(nil), "episodes of joint pain"),
+        (.backPain, "episodes of back pain"),
+        (.other(name: try PainName("Sinus pain")), "episodes of Sinus pain")
+    ] as [(PainKind, String)])
+    func eachKindsEntriesAreNamedUncounted(kind: PainKind, expected: String) {
+        let actual = kind.plural
+
+        #expect(actual == expected)
+    }
 }

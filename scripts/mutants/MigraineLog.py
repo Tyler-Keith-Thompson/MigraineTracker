@@ -43,6 +43,7 @@ P = "PainKind.swift"
 N = "PainName.swift"
 C = "PainKind+Codable.swift"
 D = "PainKind+Words.swift"
+G = "PainKind+Category.swift"
 M = "MainPainKindPreference.swift"
 E = "MigraineEntry.swift"
 
@@ -278,4 +279,22 @@ MUTANTS = [
     Mutant("mainkindnottold", M, "picks.send(kind)", "", mode="stmt"),
     Mutant("mainkinddefaultheadache", M, ".migraine", ".headache"),
     Mutant("mainkindsubscribedlate", M, "subscription.next()", "picks.makeSubscription().next()"),
+    # The category each risk model is for.
+    Mutant("jointkeepslocation", G, "self.kind = .jointPain(nil)", "self.kind = kind", mode="stmt"),
+    Mutant("headacheasmigraine", G, "key = .headache", "key = .migraine", mode="stmt"),
+    Mutant("backpainasjoint", G, "key = .backPain", "key = .jointPain", mode="stmt"),
+    Mutant("othernamenotfolded", G, "key = .other(name.folded)", "key = .other(name.description)", mode="stmt"),
+    Mutant("equalbykind", G, "lhs.key == rhs.key", "lhs.kind == rhs.kind"),
+    Mutant("hashedbykind", G, "hasher.combine(key)", "hasher.combine(kind)", mode="stmt"),
+    Mutant("sortedbackwards", G, "lhs.key < rhs.key", "lhs.key > rhs.key"),
+    Mutant("casekept", G, "description.folding(options: .caseInsensitive, locale: nil)", "description"),
+    Mutant("whitespacekept", G, "folded.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }", "folded.unicodeScalars"),
+    Mutant("newlineskept", G, "CharacterSet.whitespacesAndNewlines", "CharacterSet.whitespaces"),
+    Mutant("decodedasmigraine", G, "self = try PainKind(from: decoder).category", "self = PainKind.migraine.category", mode="stmt"),
+    # The words a risk names a kind with.
+    Mutant("onemoreplural", D, "\"1 more migraine\"", "\"1 more migraines\""),
+    Mutant("moreheadacheasmigraine", D, "\"\\(count) more headaches\"", "\"\\(count) more migraines\""),
+    Mutant("moreepisodessingular", D, "\"1 more episode of \\(name)\"", "\"1 more episodes of \\(name)\""),
+    Mutant("pluralheadache", D, "\"headaches\"", "\"migraines\"", nth=1),
+    Mutant("pluralepisodes", D, "\"episodes of \\(name)\"", "name"),
 ]

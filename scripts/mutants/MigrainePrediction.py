@@ -23,6 +23,7 @@ K = "RiskLevel.swift"
 M = "MigraineRisk.swift"
 A = "HighRiskAlert.swift"
 P = "MigrainePredictor.swift"
+RA = "RiskAssessments.swift"
 
 # The weather's conditions in the vector's order, whole, so a mutant can swap two of them.
 CONDITIONS = (
@@ -169,4 +170,8 @@ MUTANTS = [
     Mutant("conditionsnever", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "false", nth=1),
     Mutant("probabilitylevelignored", M, "RiskLevel(probability: probability)", ".low"),
     Mutant("probabilitydropped", M, "self.probability = probability", "self.probability = 0", mode="stmt"),
+    # Each kind's assessment.
+    Mutant("unloggedkindunavailable", RA, "assessments[kind] ?? .insufficientData(.migraines(remaining: MigrainePredictor.migrainesNeeded))", "assessments[kind] ?? .unavailable"),
+    Mutant("unloggedkindwantsone", RA, "MigrainePredictor.migrainesNeeded", "1"),
+    Mutant("unreadablelognodata", RA, "RiskAssessment.unavailable", "RiskAssessment.insufficientData(.migraines(remaining: 5))"),
 ]

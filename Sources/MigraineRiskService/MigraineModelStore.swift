@@ -2,43 +2,50 @@ import Afluent
 import DependencyInjection
 import EnvelopeEncryption
 import Foundation
+import MigraineLog
 import Mockable
 import os
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a MigraineModelStoreError or, once cancelled, CancellationError.
-/// The model the risk service fitted, kept sealed between launches: the fitted model is health data,
-/// as it is learned from the person's migraines (MT-35).
+/// The models the risk service fitted, one for each kind of pain, kept sealed between launches: a
+/// fitted model is health data, as it is learned from the person's own entries (MT-35).
 @Mockable
 public protocol MigraineModelStore: Sendable {
-    /// The model kept, or `nil` when none is, as work that runs when it is executed.
+    /// Each kind's model kept, none when no model is, as work that runs when it is executed.
     ///
-    /// - Returns: Work that yields the model, and throws ``MigraineModelStoreError/cannotRead`` when
-    ///   the file couldn't be read, ``MigraineModelStoreError/wrongDataKey`` when the model was sealed
-    ///   under another key, ``MigraineModelStoreError/damaged`` when it was changed after it was
-    ///   sealed or isn't a model this version reads, the data key's errors when the key couldn't be
-    ///   had, or `CancellationError` when it was cancelled.
-    func model() -> any AsynchronousUnitOfWork<StoredMigraineModel?>
+    /// A store an earlier version kept, of one model, gives it as the migraine's
+    /// (``/MigraineLog/PainKind/migraine``), its alert record and all.
+    ///
+    /// - Returns: Work that yields the models, and throws ``MigraineModelStoreError/cannotRead`` when
+    ///   the file couldn't be read, ``MigraineModelStoreError/wrongDataKey`` when the models were
+    ///   sealed under another key, ``MigraineModelStoreError/damaged`` when they were changed after
+    ///   they were sealed or aren't models this version reads, the data key's errors when the key
+    ///   couldn't be had, or `CancellationError` when it was cancelled.
+    func models() -> any AsynchronousUnitOfWork<[PainKind.Category: StoredMigraineModel]>
 
-    /// Keeps `model` in place of the one kept, as work that runs when it is executed.
+    /// Keeps `models` in place of every one kept, as work that runs when it is executed; a kind kept
+    /// before and not in `models` is kept no more.
     ///
-    /// - Parameter model: The model to keep.
-    /// - Returns: Work that keeps it, and throws ``MigraineModelStoreError/cannotSave`` when it
+    /// - Parameter models: Each kind's model.
+    /// - Returns: Work that keeps them, and throws ``MigraineModelStoreError/cannotSave`` when they
     ///   couldn't be sealed or written, the data key's errors when the key couldn't be had, or
-    ///   `CancellationError` when it was cancelled. The one kept before stays when it throws one of
+    ///   `CancellationError` when it was cancelled. The ones kept before stay when it throws one of
     ///   the store's errors.
-    func keep(_ model: StoredMigraineModel) -> any AsynchronousUnitOfWork<Void>
+    func keep(_ models: [PainKind.Category: StoredMigraineModel]) -> any AsynchronousUnitOfWork<Void>
 }
 
 // An actor: a read and a write of the one file mustn't interleave, and the service calls one at a
 // time, so the hops cost nothing that matters.
-// The file is the data key's identifier (16 bytes) and the model sealed under it: AES-256-GCM over
-// the model's JSON, bound to a label, so another record sealed under the same key won't open as a
-// model. Written whole and atomically, so a write cut short leaves the last one whole. A model is a
-// few hundred bytes, read once a launch and written at most once an hour and once per risk, so JSON
-// costs nothing that matters and keeps the format readable once opened.
+// The file is the data key's identifier (16 bytes) and the models sealed under it: AES-256-GCM over
+// their JSON (StoredMigraineModels), bound to a label, so another record sealed under the same key
+// won't open as models. Written whole and atomically, so a write cut short leaves the last one
+// whole. A model is a few hundred bytes, a person logs a few kinds, and the file is read once a
+// launch and written at most once an hour and once per risk, so JSON costs nothing that matters and
+// keeps the format readable once opened. One file for every kind rather than one each: the service
+// reads and keeps them all at each risk, and one file is one read and one atomic write.
 actor _MigraineModelStore: MigraineModelStore {
-    /// Where the model is kept.
+    /// Where the models are kept.
     enum Storage: Sendable {
         /// In memory, for as long as the store lives.
         case inMemory
@@ -60,34 +67,34 @@ actor _MigraineModelStore: MigraineModelStore {
         self.dataKeys = dataKeys
     }
 
-    nonisolated func model() -> any AsynchronousUnitOfWork<StoredMigraineModel?> {
+    nonisolated func models() -> any AsynchronousUnitOfWork<[PainKind.Category: StoredMigraineModel]> {
         DeferredTask { try await self.read() }
     }
 
-    nonisolated func keep(_ model: StoredMigraineModel) -> any AsynchronousUnitOfWork<Void> {
-        DeferredTask { try await self.write(model) }
+    nonisolated func keep(_ models: [PainKind.Category: StoredMigraineModel]) -> any AsynchronousUnitOfWork<Void> {
+        DeferredTask { try await self.write(models) }
     }
 
-    /// The model the storage holds, opened.
-    private func read() throws(MigraineModelStoreError) -> StoredMigraineModel? {
-        guard let bytes = try sealedBytes() else { return nil }
+    /// The models the storage holds, opened.
+    private func read() throws(MigraineModelStoreError) -> [PainKind.Category: StoredMigraineModel] {
+        guard let bytes = try sealedBytes() else { return [:] }
         let key = try dataKeys.dataKey(sealedModelExists: true)
         guard bytes.count > Self.identifierLength else { throw .damaged }
         guard bytes.prefix(Self.identifierLength) == key.identifier else { throw .wrongDataKey }
         do {
             let message = try key.open(bytes.dropFirst(Self.identifierLength), authenticating: Self.authenticatedData)
-            return try JSONDecoder().decode(StoredMigraineModel.self, from: message)
+            return try JSONDecoder().decode(StoredMigraineModels.self, from: message).models
         } catch {
             throw .damaged
         }
     }
 
-    /// Seals `model` and puts it in the storage.
-    private func write(_ model: StoredMigraineModel) throws(MigraineModelStoreError) {
+    /// Seals `models` and puts them in the storage.
+    private func write(_ models: [PainKind.Category: StoredMigraineModel]) throws(MigraineModelStoreError) {
         let key = try dataKeys.dataKey(sealedModelExists: try sealedBytes() != nil)
         let bytes: Data
         do {
-            bytes = try key.identifier + key.seal(JSONEncoder().encode(model), authenticating: Self.authenticatedData)
+            bytes = try key.identifier + key.seal(JSONEncoder().encode(StoredMigraineModels(models)), authenticating: Self.authenticatedData)
         } catch {
             throw .cannotSave
         }
@@ -122,7 +129,8 @@ actor _MigraineModelStore: MigraineModelStore {
 
     /// The length of a data key's identifier, which the file begins with.
     private static let identifierLength = 16
-    /// What the model is sealed bound to.
+    // The label an earlier version sealed its one model under, so its file opens.
+    /// What the models are sealed bound to.
     private static let authenticatedData = Data("MigraineRiskService stored model".utf8)
 }
 
@@ -147,15 +155,15 @@ extension URL {
 }
 
 extension Container {
-    // Cached: the store in memory holds the model, and a second one would hold another.
-    /// The store the risk service keeps its model in: in memory, under a key made with it, unless the
+    // Cached: the store in memory holds the models, and a second one would hold others.
+    /// The store the risk service keeps its models in: in memory, under a key made with it, unless the
     /// app registers the file store in its place.
     public static let migraineModelStore = Factory(scope: .cached) {
         _MigraineModelStore(.inMemory, dataKeys: EphemeralDataKey()) as MigraineModelStore
     }
 
     // Cached for each URL: two stores over one file could interleave their writes.
-    /// The model kept in the file at a URL, which the app registers as ``migraineModelStore``; every
+    /// The models kept in the file at a URL, which the app registers as ``migraineModelStore``; every
     /// resolution with the same URL gets the same store.
     ///
     /// It is sealed under the data key ``/EnvelopeEncryption/DataKeyStore`` keeps

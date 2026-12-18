@@ -241,8 +241,12 @@ MUTANTS = [
     ),
     Mutant("risknotwritten", T, "context[Key.risk] = risk.map { Data($0.rawValue.utf8) }", "", mode="stmt"),
     Mutant("riskkey", T, "\"risk\"", "\"level\""),
-    Mutant("risknotkept", O, "risk = level", "_ = level", mode="stmt"),
-    Mutant("unavailableclears", O, "guard assessment != .unavailable else { return nil }", "", mode="stmt"),
+    Mutant("risknotkept", O, "risk.record(assessments)", "", mode="stmt"),
+    Mutant("absentkindkept", O, "Set(last.keys).union(assessments.byKind.keys)", "Set(assessments.byKind.keys)"),
+    Mutant("onlymigrainerecorded", O, "Set(last.keys).union(assessments.byKind.keys)", "Set(last.keys).union([PainKind.migraine.category])"),
+    Mutant("unavailableclears", O, "assessment != .unavailable", "true"),
+    Mutant("lastlevelforgotten", O, "last[kind] = assessment.level", "", mode="stmt"),
+    Mutant("mainkindignored", O, "risk.level(of: mainKind.category)", "risk.level(of: PainKind.migraine.category)"),
     # The report kept for the complications: in memory.
     Mutant("reportnotheld", E, "kept = report", "", mode="stmt"),
     Mutant("reportreadnone", E, "await self.kept", "PressureReport?.none"),
@@ -288,7 +292,7 @@ MUTANTS = [
            mode="stmt"),
     Mutant("reloadaftercancel", F, "return", "", mode="stmt"),
     Mutant("reloadafterfailure", F, "continue", "", mode="stmt"),
-    Mutant("riskssentwithout", O, "sent = await sendIfNew(after: sent, risk: risk)", "sent = await sendIfNew(after: sent, risk: nil)", mode="stmt", nth=1),
+    Mutant("riskssentwithout", O, "risk.level(of: mainKind.category)", "RiskLevel?.none"),
 
     # The kind travels with each migraine; one without reads as a migraine. Sorting the kind's keys
     # isn't planted: without it the bytes may still come out sorted, so no test pins it reliably.

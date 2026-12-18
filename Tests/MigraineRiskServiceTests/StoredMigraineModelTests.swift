@@ -1,6 +1,7 @@
 import DependencyInjection
 import EnvelopeEncryption
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import Mockable
 import Testing
@@ -158,9 +159,86 @@ struct StoredMigraineModelTests {
             given(dataKeys).dataKey().willReturn(key)
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
-            return try await Container.migraineModelFileStore(url).model().execute()
+            return try await Container.migraineModelFileStore(url).models().execute()[PainKind.migraine.category]
         }
 
         #expect(actual == expected)
+    }
+
+    // MT-56: a store an earlier version kept holds one model, the migraine's, as the whole file. It
+    // reads as the migraine's, alert record and all, so an update doesn't notify a second time the
+    // day it is installed.
+    @Test func aFileOfOneModelKeptBeforeTheKindsReadsAsTheMigrainesKeepingItsAlertRecord() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let key = DataKey()
+        let model = StoredMigraineModel(
+            predictor: .insufficientData(.migraineHours),
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 6,
+            alert: HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+        )
+        let sealed = try key.seal(JSONEncoder().encode(model), authenticating: Data("MigraineRiskService stored model".utf8))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try (key.identifier + sealed).write(to: url)
+        let expected = [PainKind.migraine.category: model]
+
+        let actual = try await withTestContainer {
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys).dataKey().willReturn(key)
+            Container.dataKeyStore.register { dataKeys }
+            Container.migraineModelFileStore.useProduction()
+            return try await Container.migraineModelFileStore(url).models().execute()
+        }
+
+        #expect(actual == expected)
+    }
+
+    // Each kind is written as its kind and its model, in the kinds' order, so a reader of the opened
+    // file sees which model is whose.
+    @Test func eachKindIsWrittenAsItsKindAndItsModel() throws {
+        let model = StoredMigraineModel(
+            predictor: nil,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 2,
+            alert: HighRiskAlert()
+        )
+        let file = StoredMigraineModels([PainKind.backPain.category: model, PainKind.jointPain(.knees).category: model])
+        let expected: [[String: String]] = [["kind": "jointPain"], ["kind": "backPain"]]
+
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(file)) as? [String: Any])
+        let actual = (json["models"] as? [[String: Any]])?.map { $0["kind"] as? [String: String] }
+
+        #expect(actual == expected)
+    }
+
+    @Test func aFileOfNoModelsReadsAsNone() throws {
+        let data = Data(#"{"models": []}"#.utf8)
+
+        let actual = try JSONDecoder().decode(StoredMigraineModels.self, from: data).models
+
+        #expect(actual.isEmpty)
+    }
+
+    // A kind a later version knows and this one doesn't fails the whole file, as a damaged one does,
+    // rather than drop that kind's alert record unseen.
+    @Test func aFileWithAKindThisVersionDoesNotKnowDoesNotDecode() throws {
+        let model = StoredMigraineModel(
+            predictor: nil,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 2,
+            alert: HighRiskAlert()
+        )
+        let file = StoredMigraineModels([PainKind.migraine.category: model])
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(file)) as? [String: Any])
+        var pairs = try #require(json["models"] as? [[String: Any]])
+        pairs[0]["kind"] = ["kind": "neckPain"]
+        json["models"] = pairs
+        let data = try JSONSerialization.data(withJSONObject: json)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(StoredMigraineModels.self, from: data)
+        }
     }
 }

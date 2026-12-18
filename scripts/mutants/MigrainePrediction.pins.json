@@ -507,5 +507,24 @@
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "MigraineRiskTests/aRiskKeepsItsProbabilityAndTheMigrainesLogged()"
     ]
+  },
+  "unloggedkindunavailable": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskAssessmentsTests/aKindNeverLoggedNeedsFiveEntries()",
+      "RiskAssessmentsTests/eachKindsAssessmentIsTheReferencesLookup()",
+      "RiskAssessmentsTests/noKindsAssessedLeavesEveryKindNeedingFive()"
+    ]
+  },
+  "unloggedkindwantsone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskAssessmentsTests/aKindNeverLoggedNeedsFiveEntries()",
+      "RiskAssessmentsTests/eachKindsAssessmentIsTheReferencesLookup()",
+      "RiskAssessmentsTests/noKindsAssessedLeavesEveryKindNeedingFive()"
+    ]
+  },
+  "unreadablelognodata": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskAssessmentsTests/whenTheLogCannotBeReadEveryKindIsUnavailableAndNoneIsAssessed()"
+    ]
   }
 }
