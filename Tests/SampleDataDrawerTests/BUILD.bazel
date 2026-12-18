@@ -43,6 +43,7 @@ apple_resource_bundle(
 # `resources:simulator:1` runs one simulator test at a time (.bazelrc).
 ios_unit_test(
     name = "SampleDataDrawerTests",
+    env = {"SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"},
     size = "medium",
     minimum_os_version = "26.0",
     runner = "//tools/test_host:runner",

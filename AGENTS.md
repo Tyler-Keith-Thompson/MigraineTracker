@@ -165,7 +165,8 @@ modules, which build on services, which hold no UI (Seams and composition, below
   They run `@MainActor`, `.serialized`, under `withMainSerialExecutor`, each with its own
   `withTestContainer`. The main actor rules out a test's own serial executor (Tests), and
   `withMainSerialExecutor`'s process-wide hook is safe here because Bazel runs each test target
-  in a process of its own. The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
+  in a process of its own, and each simulator target one suite at a time (`SERIAL_SUITES_ENV` in
+  `scripts/modules.py`; Swift Testing would otherwise run its suites side by side). The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
   one hook production code carries for tests.
 - **Snapshot tests** pin how each state renders: light and dark, and Dynamic Type at `.xSmall` and
   `.accessibility5`, through `assertBazelSnapshot`. Each sets every trait it renders by, the color
@@ -382,8 +383,8 @@ library with none of that can skip this section.
   and nothing suspends between a reader's gate and its read. `QueueExecutor` needs Dispatch, so
   such tests sit under `#if canImport(Dispatch)`. swift-concurrency-extras'
   `withMainSerialExecutor` swaps a process-wide hook, so it is safe only while each test target runs
-  in a process of its own, as Bazel runs them; suites sharing a process would swap it under each
-  other.
+  in a process of its own, as Bazel runs them, and its suites one at a time, as the simulator targets
+  run theirs (`SERIAL_SUITES_ENV`); suites running side by side would swap it under each other.
   A suite that awaits carries `.timeLimit(.minutes(1))`, so a hang fails rather than stalls.
 - **Unhappy paths.** Every failure a seam can produce (a timeout, no network, a malformed
   response, a missing resource) has a test of what the caller sees.

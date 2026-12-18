@@ -330,6 +330,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityLabel: deleteLabel).button().tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         let dialog = try view.find(ViewType.ConfirmationDialog.self)
                         actualTitle = try dialog.title().string()
@@ -395,6 +400,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Delete").tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
                     }
@@ -448,6 +458,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Delete").tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.ConfirmationDialog.self).find(button: "Cancel").tap()
                     }
@@ -511,6 +526,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Delete").tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
                     }
@@ -599,6 +619,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Delete").tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
                     }
@@ -661,6 +686,11 @@ struct HistoryViewTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Delete").tap()
                     }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
                     }

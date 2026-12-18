@@ -1285,6 +1285,15 @@ def test_support_build_bazel():
     )
 
 
+# Swift Testing runs a target's suites in parallel, and `.serialized` orders only the tests inside
+# one suite. The simulator tests host views (ViewHosting) and swap the process-wide main serial
+# executor (withMainSerialExecutor), so two suites at once can each see the other's work, and a
+# search fails now and then (MT-65: 2 or 3 runs in 20 of HistoryFeatureTests). One suite at a time
+# ends that. The variable is Swift Testing's own; switch to its replacement once the option stops
+# being experimental.
+SERIAL_SUITES_ENV = '"SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"'
+
+
 def env_inherit_attr(name):
     """The `env_inherit` line for test target `name`'s runners (TEST_ENVIRONMENT), or nothing."""
     variables = TEST_ENVIRONMENT.get(name)
@@ -1432,7 +1441,7 @@ def platform_half_bazel(name, deps, srcs, tags, env_attr, platform):
         "# runner's, not the tests': the module a --test_filter's Swift Testing suites are matched against.\n"
         f"{bazel_name}_unit_test(\n"
         f'    name = "{name}{stem}Simulator",\n'
-        f'    env = {{"PRODUCT_MODULE_NAME": "{name}"}},\n'
+        f'    env = {{"PRODUCT_MODULE_NAME": "{name}", {SERIAL_SUITES_ENV}}},\n'
         # The runner hands the simulator only the variables listed here, as rules_apple's does.
         f"{env_attr}"
         f'    size = "{TEST_SIZES.get(name, "medium")}",\n'
@@ -1500,7 +1509,7 @@ def simulator_half_bazel(name, deps, srcs, tags, env_attr):
         "# at a time (.bazelrc).\n"
         "ios_unit_test(\n"
         f'    name = "{name}Simulator",\n'
-        f'    env = {{"PRODUCT_MODULE_NAME": "{name}"}},\n'
+        f'    env = {{"PRODUCT_MODULE_NAME": "{name}", {SERIAL_SUITES_ENV}}},\n'
         # The runner hands the simulator only the variables listed here, as rules_apple's does.
         f"{env_attr}"
         f'    size = "{TEST_SIZES.get(name, "medium")}",\n'
@@ -1562,6 +1571,7 @@ def simulator_test_build_bazel(name, deps, size):
         f"# `{SIMULATOR_TEST_TAG}` runs one simulator test at a time (.bazelrc).\n"
         "ios_unit_test(\n"
         f'    name = "{name}",\n'
+        f"    env = {{{SERIAL_SUITES_ENV}}},\n"
         f"{env_inherit_attr(name)}"
         f'    size = "{size}",\n'
         f'    minimum_os_version = "{IOS_MINIMUM}",\n'

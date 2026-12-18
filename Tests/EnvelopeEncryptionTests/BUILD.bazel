@@ -80,7 +80,7 @@ swift_library(
 # runner's, not the tests': the module a --test_filter's Swift Testing suites are matched against.
 watchos_unit_test(
     name = "EnvelopeEncryptionTestsWatchSimulator",
-    env = {"PRODUCT_MODULE_NAME": "EnvelopeEncryptionTests"},
+    env = {"PRODUCT_MODULE_NAME": "EnvelopeEncryptionTests", "SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"},
     size = "medium",
     minimum_os_version = "26.0",
     runner = "//tools/watchos:runner",

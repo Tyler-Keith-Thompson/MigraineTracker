@@ -81,7 +81,7 @@ swift_library(
 # at a time (.bazelrc).
 ios_unit_test(
     name = "LocationServiceTestsSimulator",
-    env = {"PRODUCT_MODULE_NAME": "LocationServiceTests"},
+    env = {"PRODUCT_MODULE_NAME": "LocationServiceTests", "SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"},
     size = "medium",
     minimum_os_version = "26.0",
     runner = "//tools/test_host:runner",
