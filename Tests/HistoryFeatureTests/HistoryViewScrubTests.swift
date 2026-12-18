@@ -59,6 +59,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -75,6 +78,7 @@ struct HistoryViewScrubTests {
                     "Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM",
                     "Weather, sea level", "1010 hPa", "Change over 3 hours: -3.0 hPa",
                     "Your phone's barometer", "No reading", "Change over 3 hours: —",
+                    "Temperature", "No reading", "Humidity", "No reading",
                     "No migraine started",
                     "Add a migraine here",
                     "Clear the time"
@@ -141,6 +145,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -157,6 +164,7 @@ struct HistoryViewScrubTests {
                     "Dec 15, 2026, 3:00\u{2009}–\u{2009}4:00\u{202F}PM",
                     "Weather, sea level", "No reading", "Change over 3 hours: —",
                     "Your phone's barometer", "1001 hPa", "Change over 3 hours: —",
+                    "Temperature", "No reading", "Humidity", "No reading",
                     "Migraine started at 3:30\u{202F}PM",
                     "Add a migraine here",
                     "Clear the time"
@@ -223,6 +231,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -237,7 +248,8 @@ struct HistoryViewScrubTests {
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedStart = twoPM
                 let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
-                    + "change over 3 hours -3.0 hectopascals. Phone barometer pressure, no reading. No migraine started."
+                    + "change over 3 hours -3.0 hectopascals. Phone barometer pressure, no reading. "
+                    + "Temperature, no reading. Relative humidity, no reading. No migraine started."
                 var actualStarts: [Date?]?
                 var actualValues: [String]?
 
@@ -305,6 +317,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -320,6 +335,7 @@ struct HistoryViewScrubTests {
                     "Touch and slide along a chart to see any time",
                     "Weather, sea level", "—", "Change over 3 hours: —",
                     "Your phone's barometer", "—", "Change over 3 hours: —",
+                    "Temperature", "—", "Humidity", "—",
                     "Migraines: —",
                     "Add a migraine here",
                     "Clear the time"
@@ -395,6 +411,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -523,6 +542,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -612,6 +634,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -704,6 +729,9 @@ struct HistoryViewScrubTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -718,7 +746,8 @@ struct HistoryViewScrubTests {
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let nineAM = twoPM.addingTimeInterval(-5 * 3_600)
                 let expectedFirst = "December 15, 2026, 9:00\u{2009}–\u{2009}10:00\u{202F}AM. Weather sea-level pressure 1015 hectopascals, "
-                    + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. No migraine started."
+                    + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. "
+                    + "Temperature, no reading. Relative humidity, no reading. No migraine started."
                 let expectedStarts = [nineAM, nineAM + 3_600, nineAM]
                 var actualStarts: [Date?] = []
                 var actualFirst: String?

@@ -17,8 +17,9 @@ import WeatherHistory
 /// Only a weather reading with conditions counts as the hour's weather reading. So the first fill,
 /// when the history holds none from the last 90 days, goes back 90 days, asking again for the hours
 /// it holds only the pressure for, which it kept before the app asked for more; compaction then
-/// keeps the reading with conditions of the two. After that a fill looks at the last two days, and
-/// back to the newest weather reading with conditions beyond them when they hold none. Each reading
+/// keeps the reading with conditions of the two. Until that fill succeeds, each one goes back the 90
+/// days again. After that a fill looks at the last two days, and back to the newest weather reading
+/// with conditions beyond them when they hold no weather reading at all. Each reading
 /// is stored sealed, like the barometer's, with its source set to
 /// ``/BarometerService/PressureSource/weather``; barometer readings are kept beside them and never
 /// count as the hour's weather reading.
@@ -116,13 +117,24 @@ private struct FillWindow {
     /// The window of a fill up to `now`, read from `historyStore`.
     init(until now: Date, in historyStore: PressureHistoryStore) async throws {
         let recent = DateInterval(start: now.addingTimeInterval(-_WeatherFill.recentSpan), end: now)
-        let recentWeather = try await historyStore.readings(in: recent).execute().weatherTimestamps
+        let recentReadings = try await historyStore.readings(in: recent).execute()
+        let recentWeather = recentReadings.weatherTimestamps
         guard recentWeather.isEmpty else {
             interval = recent
             held = recentWeather
             return
         }
         let earlier = DateInterval(start: now.addingTimeInterval(-_WeatherFill.firstSpan), end: recent.start)
+        // Weather readings in the last two days but none with conditions: the refill of the hours
+        // kept before the app asked for them hasn't succeeded yet. It asks for the whole first span
+        // without reading the 90 days, which would decrypt every barometer reading in them on every
+        // fill until it does (each trigger while offline). Safe: the refill stores every hour at
+        // once, after which the last two days hold readings with conditions.
+        guard !recentReadings.holdsWeather else {
+            interval = DateInterval(start: earlier.start, end: now)
+            held = []
+            return
+        }
         let newest = try await historyStore.readings(in: earlier).execute().weatherTimestamps.max()
         interval = DateInterval(start: newest ?? earlier.start, end: now)
         held = newest.map { [$0] } ?? []
@@ -134,6 +146,11 @@ extension [PressureReading] {
     /// taken.
     fileprivate var weatherTimestamps: [Date] {
         filter { $0.source == .weather && $0.conditions != nil }.map(\.timestamp)
+    }
+
+    /// Whether any of these readings is from the weather source, with its conditions or without.
+    fileprivate var holdsWeather: Bool {
+        contains { $0.source == .weather }
     }
 }
 

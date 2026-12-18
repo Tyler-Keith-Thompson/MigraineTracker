@@ -33,6 +33,9 @@ struct SettingsViewTests {
             try await withTestContainer {
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 var inchesOfMercurySelected: Bool?
                 var hectopascalsSelected: Bool?
 
@@ -58,6 +61,9 @@ struct SettingsViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 var inchesOfMercurySelected: Bool?
                 var hectopascalsSelected: Bool?
 
@@ -90,6 +96,9 @@ struct SettingsViewTests {
             try await withTestContainer {
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 let expectedPick = PressureUnit.hectopascals
                 var inchesOfMercurySelected: Bool?
                 var hectopascalsSelected: Bool?
@@ -124,6 +133,9 @@ struct SettingsViewTests {
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 given(unitPreference).setUnit(.any).willReturn()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 var inchesOfMercurySelected: Bool?
 
                 let sut = SettingsView()
@@ -160,6 +172,9 @@ struct SettingsViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 var actual: String?
 
                 let sut = SettingsView()
@@ -181,6 +196,9 @@ struct SettingsViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 var actual: Bool?
 
                 let sut = SettingsView()
@@ -206,6 +224,9 @@ struct SettingsViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 let record = MockOnboardingRecord()
@@ -249,6 +270,9 @@ struct SettingsViewTests {
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 let expectedLinks = 6
                 var actualLinks: Int?
                 var settingsAfterBack: Bool?

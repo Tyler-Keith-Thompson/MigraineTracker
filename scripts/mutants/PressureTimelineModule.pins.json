@@ -494,6 +494,143 @@
       "TimelineScrubTests/aStepWhileScrubbingHoldsTheMomentSteppedTo()"
     ]
   },
+  "conditionanysource": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/onlyTheWeatherSourcesReadingsWithTheConditionCount()"
+    ]
+  },
+  "conditionboundsinunit": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aTemperatureOutsideMinusAHundredToAHundredCelsiusIsDamaged(temperature:counts:)"
+    ]
+  },
+  "conditionunconverted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()"
+    ]
+  },
+  "temperaturefloor": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelineTests/aTemperatureOutsideMinusAHundredToAHundredCelsiusIsDamaged(temperature:counts:)"
+    ]
+  },
+  "temperatureceiling": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelineTests/aTemperatureOutsideMinusAHundredToAHundredCelsiusIsDamaged(temperature:counts:)"
+    ]
+  },
+  "humidityfloor": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelineTests/aHumidityOutsideZeroToAHundredPercentIsDamaged(humidity:counts:)"
+    ]
+  },
+  "humidityceiling": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelineTests/aHumidityOutsideZeroToAHundredPercentIsDamaged(humidity:counts:)"
+    ]
+  },
+  "conditionshortest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart()",
+      "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
+      "ConditionTimelineTests/hourlyHumiditiesMakeOnePointAnHourInPercent()",
+      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
+      "ConditionTimelineTests/oneValueIsOnePointWhoseRangeIsItself()",
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
+      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
+    ]
+  },
+  "conditionemptywidth": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/withNoValueTheLineIsEmptyAnHourWideWithNoRange()"
+    ]
+  },
+  "conditionbucketrounded": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart()",
+      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
+      "ConditionTimelineTests/oneValueIsOnePointWhoseRangeIsItself()"
+    ]
+  },
+  "conditionpointatend": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart()",
+      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
+      "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
+      "ConditionTimelineTests/hourlyHumiditiesMakeOnePointAnHourInPercent()",
+      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
+      "ConditionTimelineTests/oneValueIsOnePointWhoseRangeIsItself()",
+      "ConditionTimelineTests/onlyTheWeatherSourcesReadingsWithTheConditionCount()",
+      "PressureMomentsConditionsTests/aConditionWithNoPointInTheMomentHasNoValue()",
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
+      "PressureMomentsConditionsTests/aMomentHoldsEachConditionsValueInIt()",
+      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
+    ]
+  },
+  "conditionunsorted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
+      "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
+      "ConditionTimelineTests/hourlyHumiditiesMakeOnePointAnHourInPercent()",
+      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
+      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
+    ]
+  },
+  "conditionmeanfirst": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart()"
+    ]
+  },
+  "conditionrangefromhighest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()"
+    ]
+  },
+  "conditionrangetolowest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()"
+    ]
+  },
+  "conditionwidthignored": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
+      "PressureMomentsConditionsTests/aConditionsValueIsTheMeanOfItsPointsInTheMoment()"
+    ]
+  },
+  "conditionwidthfromempty": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsConditionsTests/aConditionsLineWithNoPointLeavesTheWidthToTheOthersAndReadsNothing()"
+    ]
+  },
+  "conditiontimesignored": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
+      "PressureMomentsConditionsTests/aConditionsValueIsTheMeanOfItsPointsInTheMoment()"
+    ]
+  },
+  "conditionedgesignored": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
+    ]
+  },
+  "conditionsnotread": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsConditionsTests/aConditionsValueInAWiderMomentIsTheMeanOfItsPointsInIt()",
+      "PressureMomentsConditionsTests/aConditionsValueIsTheMeanOfItsPointsInTheMoment()",
+      "PressureMomentsConditionsTests/aMomentHoldsEachConditionsValueInIt()"
+    ]
+  },
   "backdatealwaysstart": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
@@ -614,7 +751,6 @@
   },
   "backdatefarthest": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
-      "BackdatedStartPropertyTests/anyMomentMatchesTheReference()",
       "BackdatedStartTests/theNearestOfSeveralMigrainesIsTheOneNamed()"
     ]
   },

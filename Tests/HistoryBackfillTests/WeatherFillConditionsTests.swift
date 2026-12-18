@@ -50,6 +50,92 @@ struct WeatherFillConditionsTests {
         }
     }
 
+    // While the last two days hold weather readings with only their pressure, as they do until the
+    // refill succeeds (offline, say), each fill asks for the whole 90 days without reading the
+    // history before those two days, which would open every barometer reading there every time.
+    @Test func whileTheLastTwoDaysHoldOnlyPressureOnlyWeatherTheFillNeverReadsTheDaysBefore() async {
+        await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_434_400)
+            let pressureOnly = [
+                PressureReading(
+                    pressure: Measurement(value: 1_012, unit: .hectopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_426_000),
+                    source: .weather
+                )
+            ]
+            let recent = DateInterval(start: now.addingTimeInterval(-2 * 86_400), end: now)
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { pressureOnly }.eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { historyStore }
+            let locationService = MockLocationService()
+            given(locationService).lastKnownLocation().willProduce {
+                DeferredTask<LocationService::Coordinate?> { LocationService::Coordinate(latitude: 39.74, longitude: -104.99) }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let weatherHistory = MockWeatherHistoryService()
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                DeferredTask<[PressureReading]> { throw WeatherHistoryError.transportFailed }.eraseToAnyUnitOfWork()
+            }
+            Container.weatherHistoryService.register { weatherHistory }
+            Container.storedWeatherReadings.useProduction()
+            Container.weatherFill.useProduction()
+            // The first hour start after 2026-09-17T15:20Z, to the end of 15:00 today.
+            let expected = DateInterval(start: Date(timeIntervalSince1970: 1_789_660_800), end: Date(timeIntervalSince1970: 1_797_436_800))
+            let sut = Container.weatherFill()
+
+            _ = try? await sut.fill(until: now).execute()
+            _ = try? await sut.fill(until: now.addingTimeInterval(60)).execute()
+
+            verify(historyStore).readings(in: .value(recent)).called(.once)
+            verify(historyStore).readings(in: .any).called(2)
+            verify(weatherHistory).hourlyWeather(at: .any, in: .value(expected), from: .value(.forecast)).called(2)
+        }
+    }
+
+    // Only barometer readings in the last two days, and a weather reading with conditions from
+    // 06:00 on 2026-12-10: the barometer's aren't weather readings without conditions, so the fill
+    // starts the hour after that one rather than 90 days back.
+    @Test func barometerReadingsInTheLastTwoDaysLeaveTheFillGoingBackToTheNewestWeatherReading() async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_434_400)
+            // 2026-12-10T06:00Z.
+            let newest = Date(timeIntervalSince1970: 1_796_882_400)
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 1_013, unit: .hectopascals),
+                    timestamp: newest,
+                    source: .weather,
+                    conditions: WeatherConditions()
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 840, unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-3_600),
+                    source: .barometer
+                )
+            ]
+            Container.pressureHistoryStore.useProduction()
+            try await Container.pressureHistoryStore().append(readings).execute()
+            let locationService = MockLocationService()
+            given(locationService).lastKnownLocation().willProduce {
+                DeferredTask<LocationService::Coordinate?> { LocationService::Coordinate(latitude: 39.74, longitude: -104.99) }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let weatherHistory = MockWeatherHistoryService()
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.weatherHistoryService.register { weatherHistory }
+            Container.storedWeatherReadings.useProduction()
+            Container.weatherFill.useProduction()
+            let expected = DateInterval(start: newest.addingTimeInterval(3_600), end: Date(timeIntervalSince1970: 1_797_436_800))
+            let sut = Container.weatherFill()
+
+            _ = try await sut.fill(until: now).execute()
+
+            verify(weatherHistory).hourlyWeather(at: .any, in: .value(expected), from: .value(.forecast)).called(.once)
+        }
+    }
+
     // 13:00 and 14:00 are kept with only their pressure, and the source now gives them with their
     // conditions. The fill keeps the new readings; compaction then keeps them alone; and the next
     // fill counts the hours as held, looking only at the last two days.

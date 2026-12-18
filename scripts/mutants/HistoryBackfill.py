@@ -65,7 +65,11 @@ MUTANTS = [
     Mutant("recentwindowskipped", F, "recentWeather.isEmpty", "true"),
     Mutant("newestignored", F, "newest ?? earlier.start", "earlier.start"),
     Mutant("newestnotheld", F, "newest.map { [$0] } ?? []", "[]"),
-    Mutant("barometercounted", F, "$0.source == .weather", "true"),
+    # `$0.source == .weather` in order: the weather timestamps' filter, then holdsWeather's.
+    Mutant("barometercounted", F, "$0.source == .weather", "true", nth=0),
+    Mutant("pressureonlyreadsearlier", F, "!recentReadings.holdsWeather", "true"),
+    Mutant("pressureonlyfillsrecent", F, "interval = DateInterval(start: earlier.start, end: now)", "interval = recent", mode="stmt"),
+    Mutant("barometerholdsweather", F, "contains { $0.source == .weather }", "!isEmpty"),
     Mutant("pressureonlycounted", F, "$0.conditions != nil", "true"),
     Mutant("afterfillskipped", W, "await Self.run(afterFill)", "", mode="stmt"),
     Mutant("activeintervalshort", W, "Duration.seconds(15 * 60)", "Duration.seconds(14 * 60)"),

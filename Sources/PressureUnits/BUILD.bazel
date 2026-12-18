@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time the person picks one, and the one way every screen converts, rounds and writes a pressure.
+# The unit pressure is shown in, inches of mercury unless the person picks hectopascals, told to whatever listens each time the person picks one, and the one way every screen converts, rounds and writes a pressure; and the unit temperature is shown in, the region's (Fahrenheit or Celsius) until the person picks one.
 swift_library(
     name = "PressureUnits",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

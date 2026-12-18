@@ -60,6 +60,9 @@ struct RootViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -152,6 +155,9 @@ struct RootViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -214,6 +220,9 @@ struct RootViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

@@ -446,17 +446,15 @@ struct WeatherHistoryServiceTests {
         }
     }
 
-    // The recorded answer without one series, or without the units of one.
-    @Test(arguments: [
-        "pressure_msl", "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
-        "precipitation", "cloud_cover", "wind_speed_10m", "wind_gusts_10m"
-    ], ["hourly", "hourly_units"])
-    func anAnswerMissingASeriesOrItsUnitThrowsMalformedResponse(series: String, part: String) async throws {
+    // The recorded answer without the pressure, or without its unit: the one series every reading
+    // needs.
+    @Test(arguments: ["hourly", "hourly_units"])
+    func anAnswerMissingThePressureOrItsUnitThrowsMalformedResponse(part: String) async throws {
         try await withTestContainer {
             let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
             var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
             var section = try #require(answer[part] as? [String: Any])
-            section[series] = nil
+            section["pressure_msl"] = nil
             answer[part] = section
             let body = try JSONSerialization.data(withJSONObject: answer)
             let transport = MockRESTServiceTransport()
@@ -480,6 +478,133 @@ struct WeatherHistoryServiceTests {
             }
 
             await #expect(throws: WeatherHistoryError.malformedResponse) { try await execute() }
+        }
+    }
+
+    // The recorded answer holding a condition's series but not its unit, which leaves no way to
+    // tell the values are in the one the request named.
+    @Test(arguments: [
+        "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "cloud_cover",
+        "wind_speed_10m", "wind_gusts_10m"
+    ])
+    func aConditionTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series: String) async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            var units = try #require(answer["hourly_units"] as? [String: Any])
+            units[series] = nil
+            answer["hourly_units"] = units
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let sut = Container.weatherHistoryService()
+
+            func execute() async throws {
+                _ = try await sut.hourlyWeather(
+                    at: Coordinate(latitude: 39.74, longitude: -104.99),
+                    in: DateInterval(start: Date(timeIntervalSince1970: 1_797_206_400), duration: 3_600),
+                    from: .forecast
+                ).execute()
+            }
+
+            await #expect(throws: WeatherHistoryError.malformedResponse) { try await execute() }
+        }
+    }
+
+    // The recorded answer without one condition's series, with its unit or without: every hour
+    // still comes back, with that condition nil and the pressure and the rest as recorded. The
+    // first hour, 00:00, as the first test reads it, but for the one left out.
+    @Test(arguments: [
+        "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "cloud_cover",
+        "wind_speed_10m", "wind_gusts_10m"
+    ], [true, false])
+    func aConditionTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series: String, keepsItsUnit: Bool) async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            var hourly = try #require(answer["hourly"] as? [String: Any])
+            hourly[series] = nil
+            answer["hourly"] = hourly
+            if !keepsItsUnit {
+                var units = try #require(answer["hourly_units"] as? [String: Any])
+                units[series] = nil
+                answer["hourly_units"] = units
+            }
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let start = Date(timeIntervalSince1970: 1_797_206_400)
+            let location = Coordinate(latitude: 39.74, longitude: -104.99)
+            let temperature = Measurement(value: -0.5, unit: UnitTemperature.celsius)
+            let dewPoint = Measurement(value: -20.2, unit: UnitTemperature.celsius)
+            let apparent = Measurement(value: -4.8, unit: UnitTemperature.celsius)
+            let wind = Measurement(value: 3.6, unit: UnitSpeed.kilometersPerHour)
+            let gusts = Measurement(value: 38.9, unit: UnitSpeed.kilometersPerHour)
+            let precipitation = Measurement(value: 0, unit: UnitLength.millimeters)
+            let expectedConditions: [String: WeatherConditions] = [
+                "temperature_2m": WeatherConditions(
+                    relativeHumidity: 21, dewPoint: dewPoint, apparentTemperature: apparent, windSpeed: wind, windGusts: gusts,
+                    precipitation: precipitation, cloudCover: 5
+                ),
+                "relative_humidity_2m": WeatherConditions(
+                    temperature: temperature, dewPoint: dewPoint, apparentTemperature: apparent, windSpeed: wind, windGusts: gusts,
+                    precipitation: precipitation, cloudCover: 5
+                ),
+                "dew_point_2m": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, apparentTemperature: apparent, windSpeed: wind, windGusts: gusts,
+                    precipitation: precipitation, cloudCover: 5
+                ),
+                "apparent_temperature": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, dewPoint: dewPoint, windSpeed: wind, windGusts: gusts,
+                    precipitation: precipitation, cloudCover: 5
+                ),
+                "precipitation": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, dewPoint: dewPoint, apparentTemperature: apparent, windSpeed: wind,
+                    windGusts: gusts, cloudCover: 5
+                ),
+                "cloud_cover": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, dewPoint: dewPoint, apparentTemperature: apparent, windSpeed: wind,
+                    windGusts: gusts, precipitation: precipitation
+                ),
+                "wind_speed_10m": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, dewPoint: dewPoint, apparentTemperature: apparent, windGusts: gusts,
+                    precipitation: precipitation, cloudCover: 5
+                ),
+                "wind_gusts_10m": WeatherConditions(
+                    temperature: temperature, relativeHumidity: 21, dewPoint: dewPoint, apparentTemperature: apparent, windSpeed: wind,
+                    precipitation: precipitation, cloudCover: 5
+                )
+            ]
+            let expectedCount = 48
+            let expectedFirst = PressureReading(
+                pressure: Measurement(value: 1_015.7, unit: .hectopascals),
+                timestamp: start,
+                source: .weather,
+                location: location,
+                conditions: expectedConditions[series, default: WeatherConditions()]
+            )
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(at: location, in: DateInterval(start: start, duration: 48 * 3_600), from: .forecast).execute()
+
+            #expect(actual.count == expectedCount)
+            #expect(actual.first == expectedFirst)
         }
     }
 

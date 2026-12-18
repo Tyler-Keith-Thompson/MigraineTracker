@@ -70,6 +70,23 @@
       "WeatherFillTests/barometerReadingsNeverCountAsTheHoursWeatherReading()"
     ]
   },
+  "pressureonlyreadsearlier": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillConditionsTests/whileTheLastTwoDaysHoldOnlyPressureOnlyWeatherTheFillNeverReadsTheDaysBefore()"
+    ]
+  },
+  "pressureonlyfillsrecent": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",
+      "WeatherFillConditionsTests/weatherHoursKeptWithOnlyTheirPressureAreAskedForAgainNinetyDaysBack()",
+      "WeatherFillConditionsTests/whileTheLastTwoDaysHoldOnlyPressureOnlyWeatherTheFillNeverReadsTheDaysBefore()"
+    ]
+  },
+  "barometerholdsweather": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillConditionsTests/barometerReadingsInTheLastTwoDaysLeaveTheFillGoingBackToTheNewestWeatherReading()"
+    ]
+  },
   "pressureonlycounted": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",

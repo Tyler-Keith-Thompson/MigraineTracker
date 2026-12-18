@@ -23,11 +23,11 @@ struct HourlyWeather: Decodable, Sendable {
     /// - Parameters:
     ///   - location: Where the readings were taken; each reading carries it.
     ///   - interval: The hours to keep: those at or after its start and before its end.
-    /// - Throws: ``WeatherHistoryError/malformedResponse`` when a series is in another unit than
-    ///   the request asked for, a series and the hours differ in length, or an hour isn't a GMT date
-    ///   and time.
+    /// - Throws: ``WeatherHistoryError/malformedResponse`` when the pressure, or a condition the
+    ///   answer holds, is in another unit than the request asked for or has no unit, a series and
+    ///   the hours differ in length, or an hour isn't a GMT date and time.
     func readings(at location: Coordinate, in interval: DateInterval) throws(WeatherHistoryError) -> [PressureReading] {
-        guard hourlyUnits == .requested, hourly.isAligned else {
+        guard hourly.isAligned, hourly.isIn(hourlyUnits) else {
             throw .malformedResponse
         }
         var readings: [PressureReading] = []
@@ -64,27 +64,31 @@ extension Date {
 // Beside HourlyWeather rather than inside it, so its coding keys nest only one level deep.
 /// The hourly series of an Open-Meteo answer: arrays of the same length, one entry per hour, each
 /// entry `nil` for an hour the source has no value for.
+///
+/// The hours and the pressure are required. Each condition's series is `nil` when the answer leaves
+/// it out, and reads as `nil` at every hour, so an answer without one condition still gives the
+/// pressure and the rest.
 struct HourlySeries: Decodable, Sendable {
     /// The start of each hour, in GMT, as "2026-12-14T15:00".
     let time: [String]
     /// The pressure reduced to mean sea level, in hectopascals.
     let pressureMSL: [Double?]
     /// The air temperature two meters above the ground, in degrees Celsius.
-    let temperature: [Double?]
+    let temperature: [Double?]?
     /// The relative humidity two meters above the ground, in percent.
-    let relativeHumidity: [Double?]
+    let relativeHumidity: [Double?]?
     /// The dew point two meters above the ground, in degrees Celsius.
-    let dewPoint: [Double?]
+    let dewPoint: [Double?]?
     /// The apparent temperature, in degrees Celsius.
-    let apparentTemperature: [Double?]
+    let apparentTemperature: [Double?]?
     /// The water that fell in the hour before, in millimeters.
-    let precipitation: [Double?]
+    let precipitation: [Double?]?
     /// The sky clouds cover, in percent.
-    let cloudCover: [Double?]
+    let cloudCover: [Double?]?
     /// The mean wind speed ten meters above the ground, in kilometers an hour.
-    let windSpeed: [Double?]
+    let windSpeed: [Double?]?
     /// The fastest gusts in the hour before, ten meters above the ground, in kilometers an hour.
-    let windGusts: [Double?]
+    let windGusts: [Double?]?
 
     // The request asks for every series but the time by these names (`requestedVariables`), so the
     // two never disagree.
@@ -101,15 +105,36 @@ struct HourlySeries: Decodable, Sendable {
         case windGusts = "wind_gusts_10m"
     }
 
+    // Kept as nil rather than filled with an array of nils when decoded, so the unit check can tell
+    // a series the answer left out from one it holds.
+    /// The series this answer holds, by name: the pressure, and each condition it doesn't leave out.
+    private var series: [CodingKeys: [Double?]] {
+        let conditions: [CodingKeys: [Double?]?] = [
+            .temperature: temperature,
+            .relativeHumidity: relativeHumidity,
+            .dewPoint: dewPoint,
+            .apparentTemperature: apparentTemperature,
+            .precipitation: precipitation,
+            .cloudCover: cloudCover,
+            .windSpeed: windSpeed,
+            .windGusts: windGusts
+        ]
+        return conditions.compactMapValues { $0 }.merging([.pressureMSL: pressureMSL]) { $1 }
+    }
+
     /// The hourly variables a request asks for, as the source names them, comma-separated.
     static var requestedVariables: String {
         CodingKeys.allCases.filter { $0 != .time }.map { $0.rawValue }.joined(separator: ",")
     }
 
-    /// Whether every series has a value, or a `nil`, for each hour.
+    /// Whether every series the answer holds has a value, or a `nil`, for each hour.
     var isAligned: Bool {
-        [pressureMSL, temperature, relativeHumidity, dewPoint, apparentTemperature, precipitation, cloudCover, windSpeed, windGusts]
-            .allSatisfy { $0.count == time.count }
+        series.values.allSatisfy { $0.count == time.count }
+    }
+
+    /// Whether `units` names the unit the request asked for for every series the answer holds.
+    func isIn(_ units: HourlyUnits) -> Bool {
+        series.keys.allSatisfy { units.unit(of: $0) == HourlyUnits.requested[$0] }
     }
 
     /// The weather besides the pressure at the hour at `index`, in the units the request asks for.
@@ -117,55 +142,45 @@ struct HourlySeries: Decodable, Sendable {
     /// - Parameter index: An index of ``time``, which every series shares once ``isAligned``.
     func conditions(at index: Int) -> WeatherConditions {
         WeatherConditions(
-            temperature: temperature[index].map { Measurement(value: $0, unit: .celsius) },
-            relativeHumidity: relativeHumidity[index],
-            dewPoint: dewPoint[index].map { Measurement(value: $0, unit: .celsius) },
-            apparentTemperature: apparentTemperature[index].map { Measurement(value: $0, unit: .celsius) },
-            windSpeed: windSpeed[index].map { Measurement(value: $0, unit: .kilometersPerHour) },
-            windGusts: windGusts[index].map { Measurement(value: $0, unit: .kilometersPerHour) },
-            precipitation: precipitation[index].map { Measurement(value: $0, unit: .millimeters) },
-            cloudCover: cloudCover[index]
+            temperature: temperature?[index].map { Measurement(value: $0, unit: .celsius) },
+            relativeHumidity: relativeHumidity?[index],
+            dewPoint: dewPoint?[index].map { Measurement(value: $0, unit: .celsius) },
+            apparentTemperature: apparentTemperature?[index].map { Measurement(value: $0, unit: .celsius) },
+            windSpeed: windSpeed?[index].map { Measurement(value: $0, unit: .kilometersPerHour) },
+            windGusts: windGusts?[index].map { Measurement(value: $0, unit: .kilometersPerHour) },
+            precipitation: precipitation?[index].map { Measurement(value: $0, unit: .millimeters) },
+            cloudCover: cloudCover?[index]
         )
     }
 }
 
 // Checked rather than trusted: the values are kept as numbers without their units, so an answer in
 // Fahrenheit or miles an hour would be kept as though it were in Celsius or kilometers an hour.
-/// The unit of each hourly series of an Open-Meteo answer, as it writes them.
+/// The unit of each hourly series of an Open-Meteo answer, as it writes them, by the series' names.
 struct HourlyUnits: Decodable, Sendable, Hashable {
-    let pressureMSL: String
-    let temperature: String
-    let relativeHumidity: String
-    let dewPoint: String
-    let apparentTemperature: String
-    let precipitation: String
-    let cloudCover: String
-    let windSpeed: String
-    let windGusts: String
+    /// The unit of each series, by the name the source gives it.
+    private let units: [String: String]
 
-    enum CodingKeys: String, CodingKey {
-        case pressureMSL = "pressure_msl"
-        case temperature = "temperature_2m"
-        case relativeHumidity = "relative_humidity_2m"
-        case dewPoint = "dew_point_2m"
-        case apparentTemperature = "apparent_temperature"
-        case precipitation
-        case cloudCover = "cloud_cover"
-        case windSpeed = "wind_speed_10m"
-        case windGusts = "wind_gusts_10m"
+    init(from decoder: any Decoder) throws {
+        units = try decoder.singleValueContainer().decode([String: String].self)
+    }
+
+    /// The unit the answer names for `series`, or `nil` when it names none.
+    func unit(of series: HourlySeries.CodingKeys) -> String? {
+        units[series.rawValue]
     }
 
     /// The units a request asks for: hectopascals, degrees Celsius, percent, millimeters and
     /// kilometers an hour.
-    static let requested = HourlyUnits(
-        pressureMSL: "hPa",
-        temperature: "°C",
-        relativeHumidity: "%",
-        dewPoint: "°C",
-        apparentTemperature: "°C",
-        precipitation: "mm",
-        cloudCover: "%",
-        windSpeed: "km/h",
-        windGusts: "km/h"
-    )
+    static let requested: [HourlySeries.CodingKeys: String] = [
+        .pressureMSL: "hPa",
+        .temperature: "°C",
+        .relativeHumidity: "%",
+        .dewPoint: "°C",
+        .apparentTemperature: "°C",
+        .precipitation: "mm",
+        .cloudCover: "%",
+        .windSpeed: "km/h",
+        .windGusts: "km/h"
+    ]
 }

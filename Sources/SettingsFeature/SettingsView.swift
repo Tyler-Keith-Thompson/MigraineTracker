@@ -4,23 +4,26 @@ import OnboardingFeature
 import PressureUnits
 import SwiftUI
 
-/// The settings screen: the unit every pressure in the app shows in, picked from two large rows,
-/// and two large buttons, one that shows the onboarding again and one that lists the studies it
-/// cites.
+/// The settings screen: the unit every pressure in the app shows in and the unit every temperature
+/// shows in, each picked from two large rows, and two large buttons, one that shows the onboarding
+/// again and one that lists the studies it cites.
 ///
-/// The row for the person's unit is marked with a checkmark, a fill and VoiceOver's "selected".
-/// Tapping the other row picks it, and the pick is kept for later launches. The onboarding and the
+/// The row for each of the person's units is marked with a checkmark, a fill and VoiceOver's
+/// "selected". Tapping the other row picks it, and the pick is kept for later launches. Until the
+/// person picks a temperature unit, the one of their region is marked. The onboarding and the
 /// sources show in the screen's place, and finishing or skipping the one, or Back on the other,
 /// returns to the settings.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
+    @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
     @State private var state = ViewState.settings
-    // The preference isn't observable, so the screen keeps the unit it shows and writes each pick
-    // through to the preference.
+    // The preferences aren't observable, so the screen keeps the units it shows and writes each
+    // pick through to its preference.
     @State private var unit: PressureUnit
+    @State private var temperatureUnit: TemperatureUnit
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -34,11 +37,13 @@ public struct SettingsView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the pressure unit preference from the current container.
+    /// The screen, resolving the pressure and temperature unit preferences from the current
+    /// container.
     public init() {
-        // Through the macro's stored resolver, since `unitPreference` is a computed property of
+        // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
         _unit = State(initialValue: _unitPreference.wrappedValue.unit)
+        _temperatureUnit = State(initialValue: _temperaturePreference.wrappedValue.unit)
     }
 
     public var body: some View {
@@ -76,7 +81,24 @@ public struct SettingsView: View {
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(PressureUnit.allCases, id: \.self) { option in
-                        row(option)
+                        row(option.name, symbol: option.dimension.symbol, isSelected: option == unit) {
+                            unit = option
+                            unitPreference.setUnit(option)
+                        }
+                    }
+                }
+
+                // Beside the pressure's, as the history screen shows both.
+                VStack(alignment: .leading, spacing: rowSpacing) {
+                    Text("Temperature unit")
+                        .font(.titleBold)
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(TemperatureUnit.allCases, id: \.self) { option in
+                        row(option.name, symbol: option.dimension.symbol, isSelected: option == temperatureUnit) {
+                            temperatureUnit = option
+                            temperaturePreference.setUnit(option)
+                        }
                     }
                 }
 
@@ -117,17 +139,15 @@ public struct SettingsView: View {
 
     // The whole row is the button, full width and at least 64 points tall, so it is easy to hit.
     // The chosen one differs by more than its color: a filled checkmark, bold text and a fill.
-    private func row(_ option: PressureUnit) -> some View {
-        let isSelected = option == unit
+    /// The row of a unit named `name`, with `symbol`, which `pick` picks.
+    private func row(_ name: String, symbol: String, isSelected: Bool, pick: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button {
-            pick(option)
-        } label: {
+        return Button(action: pick) {
             rowLayout {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.titleBold)
                     .accessibilityHidden(true)
-                Text("\(option.name) (\(option.dimension.symbol))")
+                Text("\(name) (\(symbol))")
                     .font(isSelected ? .title2Bold : .title2Regular)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -148,7 +168,7 @@ public struct SettingsView: View {
         }
         .buttonStyle(.plain)
         // The name alone: VoiceOver would spell the symbol out letter by letter.
-        .accessibilityLabel(option.name)
+        .accessibilityLabel(name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -158,11 +178,6 @@ public struct SettingsView: View {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: rowSpacing))
             : AnyLayout(HStackLayout(spacing: rowSpacing))
-    }
-
-    private func pick(_ option: PressureUnit) {
-        unit = option
-        unitPreference.setUnit(option)
     }
 }
 
@@ -184,6 +199,16 @@ extension PressureUnit {
         switch self {
         case .inchesOfMercury: "Inches of mercury"
         case .hectopascals: "Hectopascals"
+        }
+    }
+}
+
+extension TemperatureUnit {
+    /// The unit's name, as its row writes it before the symbol and VoiceOver says it.
+    fileprivate var name: String {
+        switch self {
+        case .fahrenheit: "Fahrenheit"
+        case .celsius: "Celsius"
         }
     }
 }

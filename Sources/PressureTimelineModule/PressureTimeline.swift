@@ -196,18 +196,3 @@ extension PressureSource {
         }
     }
 }
-
-extension [PressureTimeline.Point] {
-    // Each point's time is a whole number of whole-second widths from the reference date, exact in a
-    // double, so the next bucket's start is exactly a width on.
-    /// The points, in order, split into runs of buckets `width` seconds apart.
-    fileprivate func runs(width: TimeInterval) -> [[PressureTimeline.Point]] {
-        reduce(into: [[PressureTimeline.Point]]()) { runs, point in
-            if let previous = runs.last?.last, previous.time.addingTimeInterval(width) == point.time {
-                runs[runs.count - 1].append(point)
-            } else {
-                runs.append([point])
-            }
-        }
-    }
-}

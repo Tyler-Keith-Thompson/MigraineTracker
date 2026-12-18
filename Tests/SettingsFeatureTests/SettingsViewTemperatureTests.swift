@@ -1,0 +1,119 @@
+import Afluent
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import Mockable
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import PressureUnits
+@testable import SettingsFeature
+
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
+//
+// The temperature unit's rows, found by the text each shows and read through its accessibility
+// traits, which is how VoiceOver tells the person which unit is picked.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct SettingsViewTemperatureTests {
+    // The preference gives the region's unit until the person picks one; here Celsius.
+    @Test func theTemperatureUnitThePreferenceGivesIsSelected() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.celsius)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                var fahrenheitSelected: Bool?
+                var celsiusSelected: Bool?
+                var headerIsHeader: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        fahrenheitSelected = try view.find(button: "Fahrenheit (°F)").accessibilityTraits().contains(.isSelected)
+                        celsiusSelected = try view.find(button: "Celsius (°C)").accessibilityTraits().contains(.isSelected)
+                        headerIsHeader = try view.find(text: "Temperature unit").accessibilityTraits().contains(.isHeader)
+                    }
+                }
+
+                #expect(fahrenheitSelected == false)
+                #expect(celsiusSelected == true)
+                #expect(headerIsHeader == true)
+                verify(temperaturePreference).setUnit(.any).called(.never)
+            }
+        }
+    }
+
+    // The real preference, over a defaults suite of the test's own, unique to the run and removed
+    // when the test ends: after the tap, a preference made afresh over defaults opened afresh on
+    // the same suite, as the next launch makes them, reads the person's pick.
+    @Test func tappingCelsiusSelectsItAndKeepsThePickForTheNextLaunch() async throws {
+        let suiteName = "SettingsViewTemperatureTests.pickCelsius.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set("fahrenheit", forKey: "temperatureUnit")
+        let reopened = try #require(UserDefaults(suiteName: suiteName))
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitDefaults.register { defaults }
+                Container.temperatureUnitPreference.useProduction()
+                let expectedPick = TemperatureUnit.celsius
+                var fahrenheitSelected: Bool?
+                var celsiusSelected: Bool?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Celsius (°C)").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        fahrenheitSelected = try view.find(button: "Fahrenheit (°F)").accessibilityTraits().contains(.isSelected)
+                        celsiusSelected = try view.find(button: "Celsius (°C)").accessibilityTraits().contains(.isSelected)
+                    }
+                }
+                Container.temperatureUnitDefaults.register { reopened }
+                // Made directly: the factory caches the first preference, which holds the first defaults.
+                let actualPick = _TemperatureUnitPreference().unit
+
+                #expect(fahrenheitSelected == false)
+                #expect(celsiusSelected == true)
+                #expect(actualPick == expectedPick)
+                verify(unitPreference).setUnit(.any).called(.never)
+            }
+        }
+    }
+
+    // Each row reads its unit's name alone, as VoiceOver would spell a symbol out letter by letter.
+    @Test func eachTemperatureRowIsNamedByItsUnitAlone() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let expected = ["Fahrenheit", "Celsius"]
+                var actual: [String]?
+
+                let sut = SettingsView()
+                try await ViewHosting.host(sut) {
+                    try await sut.inspection.inspect { view in
+                        actual = try ["Fahrenheit (°F)", "Celsius (°C)"].map { try view.find(button: $0).accessibilityLabel().string() }
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+}

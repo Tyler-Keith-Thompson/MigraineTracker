@@ -213,7 +213,6 @@
   },
   "zerosigned": {
     "//Tests/PressureUnitsTests:PressureUnitsTests": [
-      "PressureChangeFormatStylePropertyTests/hectopascalsAreTheSignedRoundedTenths()",
       "PressureChangeFormatStyleTests/aChangeThatRoundsToZeroHasNoSign(unit:expected:)"
     ]
   },
@@ -303,6 +302,73 @@
   "notstandarddefaults": {
     "//Tests/PressureUnitsTests:PressureUnitsTests": [
       "PressureUnitPreferenceTests/theAppsPreferenceIsKeptInItsStandardDefaults()"
+    ]
+  },
+  "regioninverted": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitTests/aRegionMeasuringInUSUnitsReadsFahrenheitAndEveryOtherCelsius(identifier:unit:)",
+      "TemperatureUnitTests/everyLocalesUnitMatchesItsMeasurementSystem()",
+      "TemperatureUnitTests/thePersonsOwnMeasurementSystemDecidesOverTheirRegions(system:unit:)"
+    ]
+  },
+  "regionbycode": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitTests/everyLocalesUnitMatchesItsMeasurementSystem()",
+      "TemperatureUnitTests/thePersonsOwnMeasurementSystemDecidesOverTheirRegions(system:unit:)"
+    ]
+  },
+  "fahrenheitdimension": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitTests/eachUnitIsFoundationsUnitOfTheSameName()"
+    ]
+  },
+  "celsiusdimension": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitTests/eachUnitIsFoundationsUnitOfTheSameName()"
+    ]
+  },
+  "temperaturepickignored": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsThePick()",
+      "TemperatureUnitPreferenceTests/theUnitSetIsTheUnitRead(unit:)"
+    ]
+  },
+  "temperaturepickunread": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsThePick()",
+      "TemperatureUnitPreferenceTests/aPickKeptUnderPressureUnitIsRead()",
+      "TemperatureUnitPreferenceTests/theUnitSetIsTheUnitRead(unit:)"
+    ]
+  },
+  "temperaturekeyrenamed": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aPickKeptUnderPressureUnitIsRead()"
+    ]
+  },
+  "temperaturepickuntold": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aPickMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "TemperatureUnitPreferenceTests/aPickReachesAReaderOfTheUpdatesAtOnce()",
+      "TemperatureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "TemperatureUnitPreferenceTests/theSameUnitPickedAgainArrivesAgain()"
+    ]
+  },
+  "temperatureupdatesdropped": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aPickMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "TemperatureUnitPreferenceTests/aPickReachesAReaderOfTheUpdatesAtOnce()",
+      "TemperatureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "TemperatureUnitPreferenceTests/theSameUnitPickedAgainArrivesAgain()"
+    ]
+  },
+  "temperaturepreferencenotcached": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/aPickThroughOneResolutionReachesTheUpdatesOfAnother()"
+    ]
+  },
+  "temperaturenotstandarddefaults": {
+    "//Tests/PressureUnitsTests:PressureUnitsTests": [
+      "TemperatureUnitPreferenceTests/theAppsPreferenceIsKeptInItsStandardDefaults()"
     ]
   }
 }

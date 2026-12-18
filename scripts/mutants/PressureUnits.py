@@ -12,6 +12,11 @@
 # runs and any value there is equivalent. The `return self` for a pressure that isn't finite or is
 # beyond Decimal's range is planted (`nonfiniterounded`).
 #
+# Not planted: the region fallback in TemperatureUnitPreference.swift's `unit`. The test of a
+# preference with no pick expects `TemperatureUnit(region: .autoupdatingCurrent)`, which is the
+# machine's own region, so a fixed unit planted there is caught on a machine of one region and not
+# another. TemperatureUnitTests pins the region rule itself (`regionbycode`, `regioninverted`).
+#
 # PressureUnits.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -22,6 +27,8 @@ U = "PressureUnit.swift"
 F = "PressureFormatStyle.swift"
 P = "PressureUnitPreference.swift"
 C = "PressureChangeFormatStyle.swift"
+TU = "TemperatureUnit.swift"
+TP = "TemperatureUnitPreference.swift"
 
 # The number style and the spoken measurement, each a whole expression, so a mutant can drop the
 # locale from one.
@@ -86,4 +93,22 @@ MUTANTS = [
     Mutant("updatesdropped", P, "AsyncStream(unfolding: { try? await subscription.next() })", "AsyncStream<PressureUnit> { $0.finish() }"),
     Mutant("preferencenotcached", P, ".cached", "Scope.unique as Scope"),
     Mutant("notstandarddefaults", P, "Factory { UserDefaults.standard }", "Factory { UserDefaults(suiteName: \"PressureUnitsMutant\") ?? .standard }"),
+    Mutant("regioninverted", TU, "region.measurementSystem == .us", "region.measurementSystem != .us"),
+    Mutant("regionbycode", TU, "region.measurementSystem == .us", "region.region == .unitedStates"),
+    # The dimension switch's values: the third `.fahrenheit` and `.celsius` in the file, past the
+    # ternary in init(region:) and each case's own name.
+    Mutant("fahrenheitdimension", TU, ".fahrenheit", ".kelvin", nth=2),
+    Mutant("celsiusdimension", TU, ".celsius", ".kelvin", nth=2),
+    Mutant("temperaturepickignored", TP, "        defaults.set(unit.rawValue, forKey: Self.key)", "", mode="stmt"),
+    Mutant("temperaturepickunread", TP, "defaults.string(forKey: Self.key).flatMap(TemperatureUnit.init(rawValue:))", "TemperatureUnit?.none"),
+    Mutant("temperaturekeyrenamed", TP, "\"temperatureUnit\"", "\"pressureUnit\""),
+    Mutant("temperaturepickuntold", TP, "        picks.send(unit)", "", mode="stmt"),
+    Mutant("temperatureupdatesdropped", TP, "AsyncStream(unfolding: { try? await subscription.next() })", "AsyncStream<TemperatureUnit> { $0.finish() }"),
+    Mutant("temperaturepreferencenotcached", TP, ".cached", "Scope.unique as Scope"),
+    Mutant(
+        "temperaturenotstandarddefaults",
+        TP,
+        "Factory { UserDefaults.standard }",
+        "Factory { UserDefaults(suiteName: \"PressureUnitsMutant\") ?? .standard }",
+    ),
 ]

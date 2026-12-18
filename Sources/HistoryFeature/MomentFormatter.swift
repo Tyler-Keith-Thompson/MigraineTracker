@@ -51,6 +51,11 @@ struct MomentFormatter {
         return "Change over 3 hours: \(change.digits) \(change.symbol)"
     }
 
+    /// A weather condition's value in the moment with its unit, "68°F" or "64%", or "No reading".
+    func value(of reading: PressureMoment.ConditionReading) -> String {
+        reading.value.map { reading.condition.written($0, locale: locale) } ?? "No reading"
+    }
+
     /// The migraines that started in the moment: "Migraine started at 3:12 PM", "2 migraines
     /// started", "No migraine started", or that they can't be shown.
     func migraines(of moment: PressureMoment) -> String {
@@ -66,7 +71,8 @@ struct MomentFormatter {
 
     /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
     /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
-    /// pressure, no reading. No migraine started."
+    /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. No
+    /// migraine started."
     func spoken(_ moment: PressureMoment) -> String {
         let readings = moment.readings.map { reading in
             guard let pressure = reading.pressure?.formatted(pressureStyle) else {
@@ -77,9 +83,15 @@ struct MomentFormatter {
             }
             return "\(reading.source.spokenName) \(pressure.spoken), change over 3 hours \(change.spoken)."
         }
+        let conditions = moment.conditions.map { reading in
+            guard let value = reading.value else {
+                return "\(reading.condition.spokenName), no reading."
+            }
+            return "\(reading.condition.spokenName) \(reading.condition.spoken(value, locale: locale))."
+        }
         let migraines = migraines(of: moment)
         let ending = migraines.hasSuffix(".") ? migraines : "\(migraines)."
-        return ([time(of: moment, spoken: true) + "."] + readings + [ending]).joined(separator: " ")
+        return ([time(of: moment, spoken: true) + "."] + readings + conditions + [ending]).joined(separator: " ")
     }
 
     private var pressureStyle: PressureFormatStyle {

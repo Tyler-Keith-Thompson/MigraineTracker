@@ -18,6 +18,8 @@ M = "PressureMoments.swift"
 O = "PressureMoment.swift"
 S = "TimelineScrub.swift"
 B = "BackdatedStart.swift"
+C = "ConditionTimeline.swift"
+P = "TimedPoint.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -56,13 +58,13 @@ MUTANTS = [
     Mutant("pointatend", T, "Date(timeIntervalSinceReferenceDate: bucket * width)", "Date(timeIntervalSinceReferenceDate: (bucket + 1) * width)"),
     Mutant("unsorted", T, "totals.keys.sorted()", "Array(totals.keys)"),
     # Segments.
-    Mutant("nogaps", T, "previous.time.addingTimeInterval(width) == point.time", "true"),
-    Mutant("alwaysgaps", T, "previous.time.addingTimeInterval(width) == point.time", "false"),
+    Mutant("nogaps", P, "previous.time.addingTimeInterval(width) == point.time", "true"),
+    Mutant("alwaysgaps", P, "previous.time.addingTimeInterval(width) == point.time", "false"),
     # The range.
     Mutant("rangefromhighest", T, "lowest ... highest", "highest ... highest"),
     Mutant("rangetolowest", T, "lowest ... highest", "lowest ... lowest"),
     # The moments: their width and span.
-    Mutant("widthnarrowest", M, r"drawn.map(\.bucketWidth).max()", r"drawn.map(\.bucketWidth).min()"),
+    Mutant("widthnarrowest", M, "drawn.max()", "drawn.min()"),
     Mutant("widthfromempty", M, "timelines.filter { !$0.segments.isEmpty }", "timelines"),
     Mutant("spannomigraines", M, "(times + self.migraines).min()", "times.min()"),
     Mutant("spanlatestnomigraines", M, "(times + self.migraines).max()", "times.max()"),
@@ -76,7 +78,12 @@ MUTANTS = [
     Mutant("holdsnostart", M, "start <= date && date < end", "start < date && date < end"),
     # The readings.
     Mutant("earlierhour", M, "start - Self.threeHours", "start - 3_600"),
-    Mutant("changeanywidth", M, "width <= Self.threeHours ? series.mean(in: earlier) : nil", "series.mean(in: earlier)"),
+    Mutant(
+        "changeanywidth",
+        M,
+        "width <= Self.threeHours ? series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) } : nil",
+        "series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) }",
+    ),
     Mutant("changestrict", M, "width <= Self.threeHours", "width < Self.threeHours"),
     Mutant("changereversed", M, "now - $0", "$0 - now"),
     Mutant("meanfirst", M, "inside.reduce(0, +) / Double(inside.count)", "inside[0]"),
@@ -107,6 +114,39 @@ MUTANTS = [
     Mutant("stepbackfromlast", S, "span.end", "span.end - width"),
     Mutant("stepzero", S, "steps != 0", "true"),
     Mutant("stepreversed", S, "start + Double(steps) * width", "start - Double(steps) * width"),
+    # A weather condition's line: which readings count.
+    Mutant("conditionanysource", C, "reading.source == .weather", "true"),
+    Mutant("conditiontemperatureundamaged", C, "ConditionTimeline.countedTemperatures.contains(temperature.converted(to: .celsius).value)", "true"),
+    Mutant("conditionboundsinunit", C, "temperature.converted(to: .celsius).value", "temperature.value"),
+    Mutant("conditionunconverted", C, "temperature.converted(to: unit.dimension).value", "temperature.value"),
+    Mutant("conditionhumidityundamaged", C, "ConditionTimeline.countedHumidities.contains($0) ? $0 : nil", "$0"),
+    Mutant("temperaturefloor", C, "-100 ... 100", "-99.9 ... 100"),
+    # The mutant before this one leaves the range once, in its original branch.
+    Mutant("temperatureceiling", C, "-100 ... 100", "-100 ... 99.9"),
+    # The humidities' `0 ... 100` comes after the end of the temperatures' `-100 ... 100`, which the
+    # two mutants before leave once, in their original branch.
+    Mutant("humidityfloor", C, "0 ... 100", "0.1 ... 100", nth=1),
+    # The mutant before this one leaves it once, in its original branch.
+    Mutant("humidityceiling", C, "0 ... 100", "0 ... 99.9", nth=1),
+    # Its buckets and points.
+    # The second `Self.spacing`, after the one an empty timeline takes.
+    Mutant("conditionshortest", C, "Self.spacing", "60", nth=1),
+    Mutant("conditionemptywidth", C, "            bucketWidth = Self.spacing", "            bucketWidth = 60", mode="stmt"),
+    Mutant("conditionbucketrounded", C, "(sample.time.timeIntervalSinceReferenceDate / width).rounded(.down)", "(sample.time.timeIntervalSinceReferenceDate / width).rounded()"),
+    Mutant("conditionpointatend", C, "Date(timeIntervalSinceReferenceDate: bucket * width)", "Date(timeIntervalSinceReferenceDate: (bucket + 1) * width)"),
+    Mutant("conditionunsorted", C, "totals.keys.sorted()", "Array(totals.keys)"),
+    Mutant("conditionmeanfirst", C, "values.reduce(0, +) / Double(values.count)", "values[0]"),
+    Mutant("conditionrangefromhighest", C, "lowest ... highest", "highest ... highest"),
+    Mutant("conditionrangetolowest", C, "lowest ... highest", "lowest ... lowest"),
+    # The conditions in the moments.
+    Mutant("conditionwidthignored", M, "conditions.filter { !$0.segments.isEmpty }.map(\\.bucketWidth)", "[TimeInterval]()"),
+    # The mutant before this one leaves the filter once, in its original branch.
+    Mutant("conditionwidthfromempty", M, "conditions.filter { !$0.segments.isEmpty }", "conditions"),
+    # The lines in order: those the span is read from, then those the gap edges are.
+    Mutant("conditiontimesignored", M, "series.map(\\.line) + conditionSeries.map(\\.line)", "series.map(\\.line)", nth=0),
+    Mutant("conditionedgesignored", M, "series.map(\\.line) + conditionSeries.map(\\.line)", "series.map(\\.line)", nth=1),
+    # The pressure's mean in the moment comes first, then the condition's.
+    Mutant("conditionsnotread", M, "series.line.mean(in: interval)", "Double?.none", nth=1),
     # The start a migraine added at a moment takes.
     Mutant("backdatealwaysstart", B, "moment.duration <= Self.longestMomentByItsStart", "true"),
     Mutant("backdatealwaysmiddle", B, "moment.duration <= Self.longestMomentByItsStart", "false"),

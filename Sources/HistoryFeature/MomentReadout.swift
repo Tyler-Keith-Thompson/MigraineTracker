@@ -4,8 +4,8 @@ import PressureTimelineModule
 import SwiftUI
 
 /// What the history screen's line charts show at the moment selected on them, in large type: when
-/// it was, each source's pressure there and its change over the three hours before, the migraines
-/// that started in it, a button that adds a migraine there and one that clears the selection; or,
+/// it was, each source's pressure there and its change over the three hours before, the weather's
+/// temperature and humidity there, the migraines that started in it, a button that adds a migraine there and one that clears the selection; or,
 /// with none selected, how to pick one, over the same rows with dashes and both buttons off, so the
 /// charts don't move when a finger touches down.
 ///
@@ -18,6 +18,9 @@ struct MomentReadout: View {
     let moment: PressureMoment?
     /// The sources the rows name, in order, for the rows shown while no moment is selected.
     let sources: [PressureSource]
+    /// The conditions the rows under the sources' name, in order, for the rows shown while no moment
+    /// is selected.
+    let conditions: [ConditionTimeline.Condition]
     /// The haptics the scrub has called for, which the feedback plays on each change of.
     let pulse: TimelineScrub.Pulse
     /// How the moment is written.
@@ -43,6 +46,9 @@ struct MomentReadout: View {
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(sources, id: \.self) { source in
                 row(source, reading: moment?.readings.first { $0.source == source })
+            }
+            ForEach(conditions, id: \.self) { condition in
+                row(condition, reading: moment?.conditions.first { $0.condition == condition })
             }
             Text(moment.map(formatter.migraines(of:)) ?? "Migraines: —")
                 .font(.title2Regular)
@@ -75,6 +81,19 @@ struct MomentReadout: View {
                 .foregroundStyle(Color.textPrimary)
             Text(reading.map(formatter.change(of:)) ?? "Change over 3 hours: —")
                 .font(.title2Regular)
+                .foregroundStyle(Color.textPrimary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ condition: ConditionTimeline.Condition, reading: PressureMoment.ConditionReading?) -> some View {
+        VStack(alignment: .leading, spacing: lineSpacing) {
+            Text(condition.title)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.textSecondary)
+            Text(reading.map(formatter.value(of:)) ?? "—")
+                .font(.titleBold)
                 .foregroundStyle(Color.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -5,7 +5,9 @@ import Foundation
 /// select the same one: buckets of the widest timeline's ``PressureTimeline/bucketWidth``, from the
 /// one holding the earliest point or migraine to the one holding the latest.
 ///
-/// Only timelines with a point count towards the width and the span. Each moment starts on a whole
+/// Only timelines with a point count towards the width and the span, a condition's
+/// (``ConditionTimeline``) as a pressure's do. A condition's value in a moment is the mean of its
+/// points that start in it, as a narrower pressure line's is; it has no change. Each moment starts on a whole
 /// number of widths from the reference date, as the timelines' buckets do, so a moment of the widest
 /// timeline holds exactly its one point there. A narrower timeline's pressure in a moment is the mean
 /// of its points that start in it, each standing for the same stretch of time, so it is the average
@@ -24,20 +26,27 @@ public struct PressureMoments: Sendable {
     /// From the first moment's start to the last moment's end, or `nil` when there are no moments.
     public let span: DateInterval?
     private let series: [Series]
+    private let conditionSeries: [ConditionSeries]
     private let migraines: [Date]
 
-    /// The moments of `timelines`, which hold `migraines`.
+    /// The moments of `timelines` and `conditions`, which hold `migraines`.
     ///
     /// - Parameters:
-    ///   - timelines: The lines the moments are cut from, in the order each moment's readings take.
+    ///   - timelines: The pressure lines the moments are cut from, in the order each moment's
+    ///     readings take.
+    ///   - conditions: The weather conditions' lines the moments are cut from too, in the order each
+    ///     moment's conditions take.
     ///   - migraines: When each migraine started, in any order.
     /// - Complexity: O(*p* + *m* log *m*) for *p* points and *m* migraines.
-    public init(timelines: [PressureTimeline], migraines: [Date]) {
+    public init(timelines: [PressureTimeline], conditions: [ConditionTimeline] = [], migraines: [Date]) {
         series = timelines.map(Series.init)
+        conditionSeries = conditions.map(ConditionSeries.init)
         self.migraines = migraines.sorted()
-        let drawn = timelines.filter { !$0.segments.isEmpty }
-        let times = series.flatMap { [$0.times.first, $0.times.last].compactMap(\.self) }
-        guard let width = drawn.map(\.bucketWidth).max(),
+        let drawn = timelines.filter { !$0.segments.isEmpty }.map(\.bucketWidth)
+            + conditions.filter { !$0.segments.isEmpty }.map(\.bucketWidth)
+        let lines = series.map(\.line) + conditionSeries.map(\.line)
+        let times = lines.flatMap { [$0.times.first, $0.times.last].compactMap(\.self) }
+        guard let width = drawn.max(),
               let earliest = (times + self.migraines).min(),
               let latest = (times + self.migraines).max() else {
             width = nil
@@ -64,17 +73,20 @@ public struct PressureMoments: Sendable {
         return PressureMoment(
             interval: interval,
             readings: series.map { series in
-                let pressure = series.mean(in: interval)
-                let before = width <= Self.threeHours ? series.mean(in: earlier) : nil
+                let pressure = series.line.mean(in: interval).map { Measurement(value: $0, unit: series.unit) }
+                let before = width <= Self.threeHours ? series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) } : nil
                 return PressureMoment.Reading(
                     source: series.source,
                     pressure: pressure,
                     threeHourChange: pressure.flatMap { now in before.map { now - $0 } }
                 )
             },
+            conditions: conditionSeries.map { series in
+                PressureMoment.ConditionReading(condition: series.condition, value: series.line.mean(in: interval))
+            },
             migraines: migraines.filter(interval.holds),
-            isGapEdge: series.contains { series in
-                zip(series.times, series.edges).contains { time, edge in edge && interval.holds(time) }
+            isGapEdge: (series.map(\.line) + conditionSeries.map(\.line)).contains { line in
+                zip(line.times, line.edges).contains { time, edge in edge && interval.holds(time) }
             }
         )
     }
@@ -84,39 +96,60 @@ public struct PressureMoments: Sendable {
 }
 
 extension PressureMoments {
-    /// One timeline's points laid out for searching: their times in order, their pressures, and
-    /// which of them stand at a gap.
+    /// One pressure timeline laid out for searching, with the source and unit of its pressures.
     private struct Series: Sendable {
         let source: PressureSource
         let unit: UnitPressure
-        let times: [Date]
-        let values: [Double]
-        let edges: [Bool]
+        let line: Line
 
         init(_ timeline: PressureTimeline) {
             source = timeline.source
             unit = timeline.unit.dimension
-            let segments = timeline.segments
-            let points = segments.flatMap(\.points)
+            line = Line(timeline.segments.map(\.points)) { $0.pressure.value }
+        }
+    }
+
+    /// One condition's timeline laid out for searching, with the condition it follows.
+    private struct ConditionSeries: Sendable {
+        let condition: ConditionTimeline.Condition
+        let line: Line
+
+        init(_ timeline: ConditionTimeline) {
+            condition = timeline.condition
+            line = Line(timeline.segments.map(\.points)) { $0.value }
+        }
+    }
+
+    /// A timeline's points laid out for searching: their times in order, their values, and which of
+    /// them stand at a gap.
+    private struct Line: Sendable {
+        let times: [Date]
+        let values: [Double]
+        let edges: [Bool]
+
+        /// The line of `segments`, each the points of one run, oldest first, each point measuring
+        /// `value`.
+        init<Point: TimedPoint>(_ segments: [[Point]], value: (Point) -> Double) {
+            let points = segments.flatMap(\.self)
             times = points.map(\.time)
-            values = points.map(\.pressure.value)
+            values = points.map(value)
             // A segment's first point follows a gap unless it opens the line, and its last point
             // comes before one unless it closes the line.
             edges = segments.indices.flatMap { index in
-                segments[index].points.indices.map { position in
+                segments[index].indices.map { position in
                     (position == 0 && index > 0)
-                        || (position == segments[index].points.count - 1 && index < segments.count - 1)
+                        || (position == segments[index].count - 1 && index < segments.count - 1)
                 }
             }
         }
 
-        /// The mean of the points that start in `interval`, or `nil` when none does.
-        func mean(in interval: DateInterval) -> Measurement<UnitPressure>? {
+        /// The mean of the values of the points that start in `interval`, or `nil` when none does.
+        func mean(in interval: DateInterval) -> Double? {
             let inside = zip(times, values).filter { time, _ in interval.holds(time) }.map(\.1)
             guard !inside.isEmpty else {
                 return nil
             }
-            return Measurement(value: inside.reduce(0, +) / Double(inside.count), unit: unit)
+            return inside.reduce(0, +) / Double(inside.count)
         }
     }
 }

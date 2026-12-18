@@ -1,5 +1,4 @@
 import BarometerService
-import Charts
 import DesignSystem
 import PressureTimelineModule
 import PressureUnits
@@ -43,10 +42,6 @@ struct PressureTimelinePanel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-    // The screen's main charts, so taller than the histograms' 220 points: at 300 a week's daily
-    // swing and each migraine's mark read apart on a phone's width, still under a screen's height at
-    // the largest text. Scaled, rather than fixed, so it grows with the axis labels' text.
-    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 300
 
     /// The starts of the migraines the chart marks: all of them while the marks are shown, none
     /// while they're hidden or not known.
@@ -71,7 +66,7 @@ struct PressureTimelinePanel: View {
                     .accessibilityHidden(true)
                 chart
                 if dynamicTypeSize.isAccessibilitySize {
-                    ends
+                    TimelineEnds(span: span)
                 }
             }
         }
@@ -79,106 +74,30 @@ struct PressureTimelinePanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var chart: some View {
-        Chart {
-            ForEach(Array(timeline.segments.enumerated()), id: \.offset) { index, segment in
-                // A series per segment, so the line stops at each gap rather than crossing it.
-                ForEach(segment.points, id: \.time) { point in
-                    LineMark(
-                        x: .value("Time", point.time),
-                        y: .value("Pressure", point.pressure.value),
-                        series: .value("Stretch", index)
-                    )
-                    .foregroundStyle(Color.chartLine)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                }
-                // A line of one point draws nothing, so a lone point shows as a dot.
-                if segment.points.count == 1, let point = segment.points.first {
-                    PointMark(x: .value("Time", point.time), y: .value("Pressure", point.pressure.value))
-                        .foregroundStyle(Color.chartLine)
-                }
-            }
-            ForEach(Array(markedMigraines.enumerated()), id: \.offset) { _, start in
-                RuleMark(x: .value("Migraine", start))
-                    .foregroundStyle(Color.chartMarker)
-                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
-            }
-            // At the moment's start, where its point stands. Solid, wider and in the text's shade,
-            // so it reads apart from the blue line and the dashed red migraines.
-            if let selected {
-                RuleMark(x: .value("Selected", selected.interval.start))
-                    .foregroundStyle(Color.textPrimary)
-                    .lineStyle(StrokeStyle(lineWidth: 3))
-            }
-        }
-        .chartXScale(domain: domain)
-        .chartXSelection(value: selection)
-        .chartYScale(domain: .automatic(includesZero: false))
-        // Aligned, so the first and last labels sit inside the chart rather than cut off at its
-        // edges. At the accessibility sizes even two dates don't fit under the line, so the chart's
-        // ends are written under it instead (`ends`).
-        .chartXAxis {
-            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine()
-                AxisTick()
-                if !dynamicTypeSize.isAccessibilitySize, let time = value.as(Date.self) {
-                    AxisValueLabel {
-                        Text(time.formatted(timeStyle))
-                            .font(.bodyRegular)
-                            .foregroundStyle(Color.textSecondary)
-                    }
-                }
-            }
-        }
-        .chartYAxis {
-            AxisMarks(values: .automatic(desiredCount: dynamicTypeSize.isAccessibilitySize ? 2 : 4)) { value in
-                AxisGridLine()
-                AxisTick()
-                if let pressure = value.as(Double.self) {
-                    AxisValueLabel {
-                        Text(Measurement(value: pressure, unit: timeline.unit.dimension).formatted(style).digits)
-                            .font(.bodyRegular)
-                            .foregroundStyle(Color.textSecondary)
-                    }
-                }
-            }
-        }
-        .frame(height: chartHeight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(timeline.source.spokenName) over time, \(period.span)")
-        .accessibilityValue(selected.map(formatter.spoken) ?? summary)
-        .accessibilityAdjustableAction(adjust)
-        // On the chart, where VoiceOver steps to a moment, so a person adds a migraine there without
-        // first finding the readout's button; offered only while a moment is selected.
-        .accessibilityActions {
-            if let selected, let addMigraine {
-                Button("Add a migraine here") {
-                    addMigraine(selected)
-                }
-            }
-        }
-        .accessibilityChartDescriptor(self)
-        .accessibilityIdentifier(timeline.source.timelineIdentifier)
+    private var chart: TimelineChart {
+        let unit = timeline.unit.dimension
+        let style = style
+        return TimelineChart(
+            segments: timeline.segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.pressure.value) } },
+            valueTitle: "Pressure",
+            axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
+            spokenValue: { Measurement(value: $0, unit: unit).formatted(style).spoken },
+            name: timeline.source.spokenName,
+            summary: summary,
+            span: span,
+            period: period,
+            markedMigraines: markedMigraines,
+            selected: selected,
+            formatter: formatter,
+            identifier: timeline.source.timelineIdentifier,
+            scrub: scrub,
+            addMigraine: addMigraine
+        )
     }
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
     func adjust(_ direction: AccessibilityAdjustmentDirection) {
-        switch direction {
-        case .increment: scrub(.step(1))
-        case .decrement: scrub(.step(-1))
-        @unknown default: break
-        }
-    }
-
-    // The chart reports the time under the finger while it's down and nil once it lifts, which
-    // keeps the moment rather than dropping it; the moment's start is what it reads back.
-    /// The time the chart's selection stands at, which a drag moves.
-    private var selection: Binding<Date?> {
-        Binding {
-            selected?.interval.start
-        } set: { date in
-            scrub(date.map(TimelineScrub.Action.drag) ?? .lift)
-        }
+        TimelineChart.adjust(direction, scrub: scrub)
     }
 
     /// What the chart draws, in words under its title: the unit, and the marks while there are any.
@@ -187,43 +106,17 @@ struct PressureTimelinePanel: View {
         return markedMigraines.isEmpty ? unit : "\(unit). Dashed lines: migraines"
     }
 
-    /// The dates at the chart's two ends, under its left and right edges, for the accessibility
-    /// sizes, where the chart has no room to label its times.
-    private var ends: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(domain.lowerBound.formatted(timeStyle))
-            Spacer(minLength: lineSpacing)
-            Text(domain.upperBound.formatted(timeStyle))
-        }
-        .font(.bodyRegular)
-        .foregroundStyle(Color.textSecondary)
-        .accessibilityHidden(true)
-    }
-
-    // The period's own start, so the charts of every source and period line up with the time they
-    // name; for the whole history, which has no start of its own, the earliest point or migraine. A
-    // point stands at its bucket's start, which can come before the period's.
-    /// The times the chart spans, up to the end of the period.
-    private var domain: ClosedRange<Date> {
-        let firstPoint = timeline.segments.first?.points.first?.time ?? interval.start
-        let others = period == .all ? migraines ?? [] : [interval.start]
-        let start = (others + [firstPoint]).min() ?? firstPoint
-        return min(start, interval.end) ... interval.end
-    }
-
-    // Hours across a day or two, days across a few months, and months beyond.
-    /// How the chart writes a time, by how long it spans, in the screen's locale, calendar and time
-    /// zone.
-    private var timeStyle: Date.FormatStyle {
-        let span = domain.upperBound.timeIntervalSince(domain.lowerBound)
-        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
-        if span <= 2 * 86_400 {
-            return style.hour()
-        } else if span <= 120 * 86_400 {
-            return style.month(.abbreviated).day()
-        } else {
-            return style.month(.abbreviated).year()
-        }
+    /// The times the chart spans, and how it writes them.
+    private var span: TimelineSpan {
+        TimelineSpan(
+            firstPoint: timeline.segments.first?.points.first?.time,
+            period: period,
+            interval: interval,
+            migraines: migraines,
+            locale: locale,
+            calendar: calendar,
+            timeZone: timeZone
+        )
     }
 
     /// How the axis and VoiceOver write a pressure: the timeline's unit, the screen's locale.
@@ -243,60 +136,7 @@ struct PressureTimelinePanel: View {
         let pressures = lowest == highest
             ? "All at \(lowest.spoken)."
             : "From \(lowest.digits) to \(highest.spoken)."
-        return "\(pressures) \(marks)"
-    }
-
-    /// The migraines' part of what VoiceOver says.
-    private var marks: String {
-        // Unknown before hidden: the button that hides them isn't there while they're unknown.
-        guard let migraines else {
-            return "Migraines can't be shown right now."
-        }
-        return switch (showsMigraines, migraines.count) {
-        case (false, _): "Migraines hidden."
-        case (true, 0): "No migraines in this period."
-        case (true, 1): "1 migraine marked."
-        case (true, let count): "\(count) migraines marked."
-        }
-    }
-}
-
-extension PressureTimelinePanel: @MainActor AXChartDescriptorRepresentable {
-    /// The chart as an Audio Graph: time across, pressure up, and the line's points as one series.
-    func makeChartDescriptor() -> AXChartDescriptor {
-        let points = timeline.segments.flatMap(\.points)
-        let times = points.map(\.time.timeIntervalSinceReferenceDate)
-        let pressures = points.map(\.pressure.value)
-        let timeStyle = timeStyle
-        let style = style
-        let unit = timeline.unit.dimension
-        let xAxis = AXNumericDataAxisDescriptor(
-            title: "Time",
-            range: (times.min() ?? 0) ... (times.max() ?? 0),
-            gridlinePositions: []
-        ) { time in
-            Date(timeIntervalSinceReferenceDate: time).formatted(timeStyle)
-        }
-        let yAxis = AXNumericDataAxisDescriptor(
-            title: "Pressure",
-            range: (pressures.min() ?? 0) ... (pressures.max() ?? 0),
-            gridlinePositions: []
-        ) { pressure in
-            Measurement(value: pressure, unit: unit).formatted(style).spoken
-        }
-        let series = AXDataSeriesDescriptor(
-            name: timeline.source.spokenName,
-            isContinuous: true,
-            dataPoints: zip(times, pressures).map { AXDataPoint(x: $0, y: $1) }
-        )
-        return AXChartDescriptor(
-            title: "\(timeline.source.spokenName) over time, \(period.span)",
-            summary: summary,
-            xAxis: xAxis,
-            yAxis: yAxis,
-            additionalAxes: [],
-            series: [series]
-        )
+        return "\(pressures) \(TimelineChart.marks(migraines, shown: showsMigraines))"
     }
 }
 

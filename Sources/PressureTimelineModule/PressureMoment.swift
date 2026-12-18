@@ -2,7 +2,8 @@ import BarometerService
 import Foundation
 
 /// One stretch of time a person can select on the history's line charts: when it starts and ends,
-/// each source's pressure in it and the change over the three hours before, the migraines that
+/// each source's pressure in it and the change over the three hours before, each weather condition's
+/// value in it, the migraines that
 /// started in it, and whether a line breaks in it.
 ///
 /// ``PressureMoments`` makes them; see it for how a stretch is cut and what each value means.
@@ -11,6 +12,8 @@ public struct PressureMoment: Hashable, Sendable {
     public let interval: DateInterval
     /// Each timeline's pressure in the moment, in the order the timelines were given.
     public let readings: [Reading]
+    /// Each weather condition's value in the moment, in the order its timelines were given.
+    public let conditions: [ConditionReading]
     /// When each migraine that started in the moment started, oldest first.
     public let migraines: [Date]
     /// Whether a line starts or ends at a gap in the moment: a point in it is the first of a
@@ -36,6 +39,17 @@ extension PressureMoment {
         /// timeline's unit, or `nil` when either has no point or a moment lasts longer than three
         /// hours.
         public let threeHourChange: Measurement<UnitPressure>?
+    }
+}
+
+extension PressureMoment {
+    /// One condition's timeline's value in a moment.
+    public struct ConditionReading: Hashable, Sendable {
+        /// The condition the timeline follows, and the unit of its values.
+        public let condition: ConditionTimeline.Condition
+        /// The mean of the timeline's points in the moment, in the condition's unit, or `nil` when
+        /// the timeline has none there.
+        public let value: Double?
     }
 }
 

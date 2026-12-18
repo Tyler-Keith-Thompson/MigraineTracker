@@ -10,7 +10,8 @@ import UIKit
 
 // Each unit picked, in light and dark, at the smallest text size and the largest accessibility
 // one. Each sets the color scheme and the text size, or the image takes the simulator's own
-// settings. The screen starts no work, so it is drawn as soon as it is hosted.
+// settings. The screen starts no work, so it is drawn as soon as it is hosted. At the accessibility
+// size the window is as tall as the screen's content, so the image holds both units' rows.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SettingsViewSnapshotTests {
@@ -20,13 +21,17 @@ struct SettingsViewSnapshotTests {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
@@ -34,7 +39,7 @@ struct SettingsViewSnapshotTests {
             assertBazelSnapshot(
                 of: controller,
                 as: .image(
-                    on: .iPhone13,
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
                     perceptualPrecision: 0.98,
                     traits: UITraitCollection { traits in
                         traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
@@ -47,18 +52,22 @@ struct SettingsViewSnapshotTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func settingsViewWithHectopascals(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+    func settingsViewWithHectopascalsAndCelsius(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.hectopascals)
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.celsius)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
@@ -66,7 +75,7 @@ struct SettingsViewSnapshotTests {
             assertBazelSnapshot(
                 of: controller,
                 as: .image(
-                    on: .iPhone13,
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
                     perceptualPrecision: 0.98,
                     traits: UITraitCollection { traits in
                         traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)

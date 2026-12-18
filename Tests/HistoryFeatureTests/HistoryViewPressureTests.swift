@@ -51,6 +51,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -139,6 +142,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -203,6 +209,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -300,6 +309,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -352,6 +364,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -420,6 +435,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(now)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -467,6 +485,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -515,6 +536,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.pressureHistoryStore.register { historyStore }
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()
@@ -559,6 +583,9 @@ struct HistoryViewPressureTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so the screen showing writes nothing to Health.
                 let healthService = MockHealthService()

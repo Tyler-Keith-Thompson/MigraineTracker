@@ -3,19 +3,20 @@ import Foundation
 import PressureTimelineModule
 import SwiftUI
 
-/// The history screen's pressure charts: each source's pressure over time, the weather's then the
-/// barometer's, with the migraines of the period marked, behind a button that hides the marks or
-/// shows them again; then, under a heading of their own, each source's histogram in the same order;
-/// or a sentence when the history can't be read.
+/// The history screen's charts: each source's pressure over time, the weather's then the
+/// barometer's, then the weather's temperature and its humidity over time, with the migraines of
+/// the period marked, behind a button that hides the marks or shows them again; then, under a
+/// heading of their own, each source's histogram in the same order; or a sentence when the history
+/// can't be read.
 ///
-/// A source with no readings in the period says so in place of its line and has no histogram; the
-/// heading shows only while a histogram does. The button shows only while a line has a point to
-/// draw and the migraines are known.
+/// A source with no readings in the period says so in place of its line and has no histogram, and
+/// a condition with no value says so in place of its line; the heading shows only while a histogram
+/// does. The button shows only while a line has a point to draw and the migraines are known.
 ///
-/// Between the two lines, while either has a point, the readout of the moment selected on them:
-/// both lines select the same moment, so dragging along either moves the mark on both. Its button,
-/// and a VoiceOver action on each line, add a migraine at the moment; what the screen shows for
-/// adding it follows the readout.
+/// Between the two pressure lines, while any line has a point, the readout of the moment selected
+/// on them: every line selects the same moment, so dragging along any moves the mark on all. Its
+/// button, and a VoiceOver action on each line, add a migraine at the moment; what the screen shows
+/// for adding it follows the readout.
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
@@ -52,7 +53,7 @@ struct PressureChartsSection<Adding: View>: View {
             )
             // The lines first: where the pressure went around each migraine is what people read the
             // screen for, and the bars, which drop the time, are harder to read.
-            if migraineStarts != nil, !(charts.weatherTimeline.segments.isEmpty && charts.barometerTimeline.segments.isEmpty) {
+            if migraineStarts != nil, charts.hasLines {
                 MigraineMarkerToggle(showsMigraines: $showsMigraines)
             }
             PressureTimelinePanel(
@@ -72,6 +73,7 @@ struct PressureChartsSection<Adding: View>: View {
                 MomentReadout(
                     moment: moment,
                     sources: [.weather, .barometer],
+                    conditions: [charts.temperatureTimeline.condition, charts.humidityTimeline.condition],
                     pulse: selection.pulse,
                     formatter: formatter,
                     addMigraine: moment.flatMap { moment in addMigraine.map { add in { add(moment) } } }
@@ -93,6 +95,21 @@ struct PressureChartsSection<Adding: View>: View {
                 scrub: scrub,
                 addMigraine: addMigraine
             )
+            // Under the pressure's lines, which are what the screen is for; the same width of time
+            // and the same marks, so a migraine's mark reads across all four.
+            ForEach([charts.temperatureTimeline, charts.humidityTimeline], id: \.condition) { timeline in
+                ConditionTimelinePanel(
+                    timeline: timeline,
+                    period: charts.period,
+                    interval: charts.interval,
+                    migraines: migraineStarts?.filter(charts.interval.contains),
+                    showsMigraines: showsMigraines,
+                    selected: moment,
+                    formatter: formatter,
+                    scrub: scrub,
+                    addMigraine: addMigraine
+                )
+            }
             // Each line says when its source has nothing for the period, and an empty histogram
             // draws nothing, so with both empty the heading would stand over nothing.
             if !(charts.weather.buckets.isEmpty && charts.barometer.buckets.isEmpty) {

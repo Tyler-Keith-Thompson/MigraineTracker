@@ -1,0 +1,446 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import Clocks
+import ConcurrencyExtras
+import DependencyInjection
+import Foundation
+import HealthService
+import MigraineLog
+import MigraineLogging
+import Mockable
+import PressureHistory
+import PressureTimelineModule
+import PressureUnits
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import HistoryFeature
+
+// withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
+// process. Bazel runs one process per target, and the main actor rules out a per-test
+// QueueExecutor, so it stays.
+//
+// The weather's temperature and humidity lines under the pressure's. The pressure history and the
+// log are the real ones, in memory. The wall clock is a mock at Tuesday, December 15, 2026,
+// 3:52 PM UTC (1_797_349_920); 2:00 PM is 1_797_343_200. Each line chart is found by its
+// accessibility identifier, and the marks it draws through its panel.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct HistoryViewConditionsTests {
+    // Each hour of the last day: 10 to 14 °C and 40 to 60 percent.
+    @Test func theTemperatureAndHumidityLinesDrawTheWeathersConditionsInThePersonsUnitMarkingEachMigraine() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = (1 ... 24).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_013, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather,
+                        conditions: WeatherConditions(
+                            temperature: Measurement(value: 10 + Double(hour % 5), unit: .celsius),
+                            relativeHumidity: 40 + Double(hour % 3) * 10
+                        )
+                    )
+                }
+                let migraine = now - 3_600
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.celsius)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let expectedTemperatureValue = "From 10 to 14 degrees Celsius. 1 migraine marked."
+                let expectedHumidityValue = "From 40 to 60 percent. 1 migraine marked."
+                let expectedLabels = ["Temperature over time, past week", "Relative humidity over time, past week"]
+                let expectedMarks = [[migraine], [migraine]]
+                let expectedCaptions = ["Temperature in °C. Dashed lines: migraines", "Relative humidity in %. Dashed lines: migraines"]
+                var actualHumidityValue: String?
+                var actualLabels: [String]?
+                var actualMarks: [[Date]]?
+                var actualCaptions: [Bool]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find { chart in
+                                try chart.accessibilityIdentifier() == "temperatureTimeline"
+                                    && chart.accessibilityValue().string() == expectedTemperatureValue
+                            }
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualHumidityValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
+                        actualLabels = try ["temperatureTimeline", "humidityTimeline"].map {
+                            try view.find(viewWithAccessibilityIdentifier: $0).accessibilityLabel().string()
+                        }
+                        actualMarks = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualCaptions = expectedCaptions.map { (try? view.find(text: $0)) != nil }
+                    }
+                }
+
+                #expect(actualHumidityValue == expectedHumidityValue)
+                #expect(actualLabels == expectedLabels)
+                #expect(actualMarks == expectedMarks)
+                #expect(actualCaptions == [true, true])
+            }
+        }
+    }
+
+    // 20 °C is 68 °F.
+    @Test func theTemperatureLineIsInTheUnitThePersonPicked() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = [
+                    PressureReading(
+                        pressure: Measurement(value: 1_013, unit: .hectopascals),
+                        timestamp: now - 3_600,
+                        source: .weather,
+                        conditions: WeatherConditions(temperature: Measurement(value: 20, unit: .celsius))
+                    )
+                ]
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                let expectedValue = "All at 68 degrees Fahrenheit. No migraines in this period."
+                var actualCaption: Bool?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find { chart in
+                                try chart.accessibilityIdentifier() == "temperatureTimeline" && chart.accessibilityValue().string() == expectedValue
+                            }
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualCaption = (try? view.find(text: "Temperature in °F")) != nil
+                    }
+                }
+
+                #expect(actualCaption == true)
+            }
+        }
+    }
+
+    // 2:00 PM holds 12 °C and 55 percent.
+    @Test func aSelectedMomentShowsTheWeathersTemperatureAndHumidityInTheReadoutAndOnEveryChart() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let weather = [
+                    PressureReading(
+                        pressure: Measurement(value: 1_010, unit: .hectopascals),
+                        timestamp: twoPM,
+                        source: .weather,
+                        conditions: WeatherConditions(temperature: Measurement(value: 12, unit: .celsius), relativeHumidity: 55)
+                    ),
+                    PressureReading(
+                        pressure: Measurement(value: 1_011, unit: .hectopascals),
+                        timestamp: twoPM + 3_600,
+                        source: .weather,
+                        conditions: WeatherConditions(temperature: Measurement(value: 13, unit: .celsius), relativeHumidity: 50)
+                    )
+                ]
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.celsius)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: now - 86_400 * 2)).execute()
+                let expectedRows = ["Temperature", "12°C", "Humidity", "55%"]
+                let expectedStarts: [Date?] = [twoPM, twoPM]
+                let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
+                    + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. "
+                    + "Temperature 12 degrees Celsius. Relative humidity 55 percent. No migraine started."
+                var actualRows: [String]?
+                var actualStarts: [Date?]?
+                var actualValue: String?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panel = try view.find(ConditionTimelinePanel.self)
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        let texts = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualRows = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 4, texts.count)]) }
+                        actualStarts = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                        actualValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
+                    }
+                }
+
+                #expect(actualRows == expectedRows)
+                #expect(actualStarts == expectedStarts)
+                #expect(actualValue == expectedValue)
+            }
+        }
+    }
+
+    @Test func aPeriodWithNoConditionsSaysSoInPlaceOfEachConditionsLine() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = [
+                    PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: now - 3_600, source: .weather)
+                ]
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                let expectedSentences = ["No temperature data for this period yet.", "No humidity data for this period yet."]
+                let expectedTitles = ["Temperature, over time", "Humidity, over time"]
+                var actualSentences: [Bool]?
+                var actualTitles: [Bool]?
+                var actualCharts: [Bool]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualSentences = expectedSentences.map { (try? view.find(text: $0)) != nil }
+                        actualTitles = expectedTitles.map { (try? view.find(text: $0)) != nil }
+                        actualCharts = ["temperatureTimeline", "humidityTimeline"].map { identifier in
+                            (try? view.find(viewWithAccessibilityIdentifier: identifier)) != nil
+                        }
+                    }
+                }
+
+                #expect(actualSentences == [true, true])
+                #expect(actualTitles == [true, true])
+                #expect(actualCharts == [false, false])
+            }
+        }
+    }
+
+    @Test func theButtonHidesTheMarksOnTheConditionsLinesTooAndShowsThemAgain() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = [7_200.0, 3_600].map { ago in
+                    PressureReading(
+                        pressure: Measurement(value: 1_010, unit: .hectopascals),
+                        timestamp: now - ago,
+                        source: .weather,
+                        conditions: WeatherConditions(temperature: Measurement(value: 5, unit: .celsius), relativeHumidity: 80)
+                    )
+                }
+                let migraine = now - 5_400
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.celsius)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let hiddenValue = "All at 80 percent. Migraines hidden."
+                let expectedHidden: [[Date]] = [[], []]
+                let expectedShown = [[migraine], [migraine]]
+                var actualHidden: [[Date]]?
+                var actualHiddenValue: String?
+                var actualShownAgain: [[Date]]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
+                            _ = try view.find(button: "Hide migraines")
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Hide migraines").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualHidden = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualHiddenValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
+                        try view.find(button: "Show migraines").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualShownAgain = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                    }
+                }
+
+                #expect(actualHidden == expectedHidden)
+                #expect(actualHiddenValue == hiddenValue)
+                #expect(actualShownAgain == expectedShown)
+            }
+        }
+    }
+
+    // VoiceOver's swipe up on the humidity line selects the first moment, 2:00 PM, on every line.
+    @Test func voiceOverStepsTheSelectionOnEveryLineFromAConditionsLine() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let weather = [twoPM, twoPM + 3_600].map { time in
+                    PressureReading(
+                        pressure: Measurement(value: 1_010, unit: .hectopascals),
+                        timestamp: time,
+                        source: .weather,
+                        conditions: WeatherConditions(relativeHumidity: 70)
+                    )
+                }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.celsius)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                try await Container.pressureHistoryStore().append(weather).execute()
+                let expectedPressureStarts: [Date?] = [twoPM, twoPM]
+                let expectedConditionStarts: [Date?] = [twoPM, twoPM]
+                var actualPressureStarts: [Date?]?
+                var actualConditionStarts: [Date?]?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
+                        }) != nil,
+                        timeout: .seconds(10)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panel = try #require(try view.findAll(ConditionTimelinePanel.self).first {
+                            try $0.actualView().timeline.condition == .relativeHumidity
+                        })
+                        try panel.actualView().adjust(.increment)
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualPressureStarts = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                        actualConditionStarts = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                    }
+                }
+
+                #expect(actualPressureStarts == expectedPressureStarts)
+                #expect(actualConditionStarts == expectedConditionStarts)
+            }
+        }
+    }
+}

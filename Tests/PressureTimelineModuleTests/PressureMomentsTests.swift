@@ -307,10 +307,10 @@ struct PressureMomentsTests {
 
     @Test func aMomentCallsForAnImpactWithAMigraineOrAGapEdgeAndASelectionOtherwise() {
         let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_379_200), duration: 3_600)
-        let plain = PressureMoment(interval: interval, readings: [], migraines: [], isGapEdge: false)
-        let migraine = PressureMoment(interval: interval, readings: [], migraines: [interval.start], isGapEdge: false)
-        let edge = PressureMoment(interval: interval, readings: [], migraines: [], isGapEdge: true)
-        let both = PressureMoment(interval: interval, readings: [], migraines: [interval.start], isGapEdge: true)
+        let plain = PressureMoment(interval: interval, readings: [], conditions: [], migraines: [], isGapEdge: false)
+        let migraine = PressureMoment(interval: interval, readings: [], conditions: [], migraines: [interval.start], isGapEdge: false)
+        let edge = PressureMoment(interval: interval, readings: [], conditions: [], migraines: [], isGapEdge: true)
+        let both = PressureMoment(interval: interval, readings: [], conditions: [], migraines: [interval.start], isGapEdge: true)
         let expected: [PressureMoment.Feedback] = [.selection, .impact, .impact, .impact]
 
         let actual = [plain, migraine, edge, both].map(\.feedback)

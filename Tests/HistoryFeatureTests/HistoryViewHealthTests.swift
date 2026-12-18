@@ -46,6 +46,9 @@ struct HistoryViewHealthTests {
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 try await Container.migraineLogStore().append(entry).execute()
                 let emptyLog = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 let expected = entry
@@ -119,6 +122,9 @@ struct HistoryViewHealthTests {
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 try await Container.migraineLogStore().append(entry).execute()
                 let queue = Container.healthWriteQueue()
                 queue.enqueueWithoutWaiting {
@@ -189,6 +195,9 @@ struct HistoryViewHealthTests {
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 try await Container.migraineLogStore().append(entry).execute()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 let expectedEntries: [MigraineEntry] = []
@@ -246,6 +255,9 @@ struct HistoryViewHealthTests {
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 let expected = "That migraine wasn't deleted. Try again."
 
                 let sut = HistoryView()

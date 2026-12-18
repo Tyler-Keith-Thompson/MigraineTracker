@@ -71,6 +71,7 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
+    @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
@@ -113,8 +114,8 @@ public struct HistoryView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the migraine log and its clock, the Health service and queue, the record
-    /// of migraines not kept yet, the pressure history, the pressure unit preference and the history
-    /// clock from the current container.
+    /// of migraines not kept yet, the pressure history, the pressure and temperature unit preferences
+    /// and the history clock from the current container.
     public init() { }
 
     public var body: some View {
@@ -330,14 +331,16 @@ public struct HistoryView: View {
 
     // Up to now by the log's clock, which the migraines are dated by too. The charts keep showing the
     // last period's until the new one's are ready.
-    /// Reads the entries of `period` from the history and charts them in the person's unit.
+    /// Reads the entries of `period` from the history and charts them in the person's units.
     private func loadPressure(over period: HistoryPeriod) async {
         let unit = unitPreference.unit
+        let temperatureUnit = temperaturePreference.unit
         let interval = period.interval(endingAt: clock.now, in: calendar)
         let newState: PressureState
         do {
             let entries = try await historyStore.entries(in: interval).execute()
-            newState = .loaded(await PressureCharts.charting(entries, over: period, in: interval, unit: unit), TimelineScrub())
+            let charts = await PressureCharts.charting(entries, over: period, in: interval, unit: unit, temperatureUnit: temperatureUnit)
+            newState = .loaded(charts, TimelineScrub())
         } catch is CancellationError {
             return
         } catch let error as PressureHistoryError {

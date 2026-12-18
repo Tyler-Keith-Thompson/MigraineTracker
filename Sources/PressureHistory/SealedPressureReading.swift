@@ -216,6 +216,9 @@ extension PressureReading {
 }
 
 extension WeatherConditions {
+    // Eight conditions use every bit of the one presence byte, so a ninth needs layout 3 (a wider
+    // presence field, and the fixed length that follows from it): added here alone, its bit would
+    // shift out of the byte and the value would read back as nil, with nothing to say it was lost.
     /// How many values a sealed reading keeps for the conditions.
     fileprivate static let sealedCount = 8
 

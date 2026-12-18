@@ -280,9 +280,23 @@
       "WeatherHistoryServiceTests/anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series:unit:)"
     ]
   },
-  "gustsalignmentunchecked": {
+  "gustsnotaseries": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aConditionTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series:)",
+      "WeatherHistoryServiceTests/anAnswerInAnotherUnitThanTheRequestNamedThrowsMalformedResponse(series:unit:)",
       "WeatherHistoryServiceTests/anAnswerWithASeriesOfAnotherLengthThanTheHoursThrowsMalformedResponse(series:)"
+    ]
+  },
+  "absentseriesrequired": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aConditionTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)"
+    ]
+  },
+  "absentunitaccepted": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/aConditionTheAnswerHoldsWithoutItsUnitThrowsMalformedResponse(series:)",
+      "WeatherHistoryServiceTests/anAnswerMissingThePressureOrItsUnitThrowsMalformedResponse(part:)"
     ]
   },
   "alignedwithpressure": {

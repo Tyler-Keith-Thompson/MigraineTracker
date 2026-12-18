@@ -44,7 +44,8 @@ struct HistoryViewSnapshotTests {
                 }.eraseToAnyUnitOfWork()
             }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
-            // day's ripple on it, and two hours of the barometer's, a minute apart, lower and steadier.
+            // day's ripple on it, its temperature and humidity swinging each day against each other,
+            // and two hours of the barometer's, a minute apart, lower and steadier.
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
                 let swing: Double = 9 * sin(Double(hour) / 18)
@@ -52,7 +53,11 @@ struct HistoryViewSnapshotTests {
                 return PressureReading(
                     pressure: Measurement(value: 1_013 + swing + ripple, unit: .hectopascals),
                     timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions(
+                        temperature: Measurement(value: 8 + 6 * sin(Double(hour) * .pi / 12), unit: .celsius),
+                        relativeHumidity: 65 - 20 * sin(Double(hour) * .pi / 12)
+                    )
                 )
             }
             let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
@@ -85,8 +90,11 @@ struct HistoryViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 9_800 : 2_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 13_000 : 3_500
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -145,7 +153,8 @@ struct HistoryViewSnapshotTests {
                 }.eraseToAnyUnitOfWork()
             }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
-            // day's ripple on it, and two hours of the barometer's, a minute apart, lower and steadier.
+            // day's ripple on it, its temperature and humidity swinging each day against each other,
+            // and two hours of the barometer's, a minute apart, lower and steadier.
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
                 let swing: Double = 9 * sin(Double(hour) / 18)
@@ -153,7 +162,11 @@ struct HistoryViewSnapshotTests {
                 return PressureReading(
                     pressure: Measurement(value: 1_013 + swing + ripple, unit: .hectopascals),
                     timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions(
+                        temperature: Measurement(value: 8 + 6 * sin(Double(hour) * .pi / 12), unit: .celsius),
+                        relativeHumidity: 65 - 20 * sin(Double(hour) * .pi / 12)
+                    )
                 )
             }
             let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
@@ -186,8 +199,11 @@ struct HistoryViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 9_800 : 2_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 13_000 : 3_500
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -263,7 +279,8 @@ struct HistoryViewSnapshotTests {
                 }.eraseToAnyUnitOfWork()
             }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
-            // day's ripple on it, and two hours of the barometer's, a minute apart, lower and steadier.
+            // day's ripple on it, its temperature and humidity swinging each day against each other,
+            // and two hours of the barometer's, a minute apart, lower and steadier.
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let weather = (1 ... 168).map { (hour: Int) -> PressureReading in
                 let swing: Double = 9 * sin(Double(hour) / 18)
@@ -271,7 +288,11 @@ struct HistoryViewSnapshotTests {
                 return PressureReading(
                     pressure: Measurement(value: 1_013 + swing + ripple, unit: .hectopascals),
                     timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                    source: .weather
+                    source: .weather,
+                    conditions: WeatherConditions(
+                        temperature: Measurement(value: 8 + 6 * sin(Double(hour) * .pi / 12), unit: .celsius),
+                        relativeHumidity: 65 - 20 * sin(Double(hour) * .pi / 12)
+                    )
                 )
             }
             let barometer = (1 ... 120).map { (minute: Int) -> PressureReading in
@@ -304,8 +325,11 @@ struct HistoryViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
             let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = 2_700
+            let height: CGFloat = 3_500
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -383,6 +407,9 @@ struct HistoryViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.pressureHistoryStore.useProduction()
             Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
             let words = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_600 : 844
 

@@ -80,6 +80,9 @@ struct HistoryViewCatchUpTests {
                 let undoClock = TestClock()
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.register { migraineLog }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -216,6 +219,9 @@ struct HistoryViewCatchUpTests {
                 let undoClock = TestClock()
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.register { migraineLog }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -352,6 +358,9 @@ struct HistoryViewCatchUpTests {
                 let undoClock = TestClock()
                 Container.pressureHistoryStore.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.migraineLogStore.register { migraineLog }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()

@@ -19,7 +19,7 @@ extension HistoryView {
 }
 
 /// The charts the history screen draws of one period's readings: a histogram and a line over time
-/// for each source.
+/// for each source, and a line over time of the weather's temperature and of its humidity.
 struct PressureCharts: Equatable {
     /// The period the readings were taken in.
     let period: HistoryPeriod
@@ -33,27 +33,44 @@ struct PressureCharts: Equatable {
     let weatherTimeline: PressureTimeline
     /// The phone barometer's pressure over time.
     let barometerTimeline: PressureTimeline
+    /// The weather source's temperature over time.
+    let temperatureTimeline: ConditionTimeline
+    /// The weather source's relative humidity over time.
+    let humidityTimeline: ConditionTimeline
+
+    /// Whether any line has a point to draw.
+    var hasLines: Bool {
+        !(weatherTimeline.segments.isEmpty && barometerTimeline.segments.isEmpty
+            && temperatureTimeline.segments.isEmpty && humidityTimeline.segments.isEmpty)
+    }
 
     // The migraines are passed in rather than kept, since the list can lose one to a deletion while
     // the charts stay.
-    /// The moments a person can select on both lines, holding those of `migraines` in the period.
+    /// The moments a person can select on every line, holding those of `migraines` in the period.
     ///
     /// - Parameter migraines: When each migraine the person logged started, or nil while they
     ///   aren't known.
-    /// - Returns: The moments of the weather's line and the barometer's, in that order.
+    /// - Returns: The moments of the weather's line and the barometer's, in that order, with the
+    ///   temperature's and the humidity's, in that order.
     func moments(migraines: [Date]?) -> PressureMoments {
-        PressureMoments(timelines: [weatherTimeline, barometerTimeline], migraines: migraines?.filter(interval.contains) ?? [])
+        PressureMoments(
+            timelines: [weatherTimeline, barometerTimeline],
+            conditions: [temperatureTimeline, humidityTimeline],
+            migraines: migraines?.filter(interval.contains) ?? []
+        )
     }
 
     // Off the main actor: a month of the barometer's readings, one a minute while the app was open,
     // is too many to count between frames.
-    /// The charts of `entries`, read for `period` over `interval`, in `unit`.
+    /// The charts of `entries`, read for `period` over `interval`, with pressures in `unit` and
+    /// temperatures in `temperatureUnit`.
     @concurrent
     static func charting(
         _ entries: [PressureHistoryEntry],
         over period: HistoryPeriod,
         in interval: DateInterval,
-        unit: PressureUnit
+        unit: PressureUnit,
+        temperatureUnit: TemperatureUnit
     ) async -> PressureCharts {
         let readings = entries.flatMap(\.countedReadings)
         return PressureCharts(
@@ -62,7 +79,9 @@ struct PressureCharts: Equatable {
             weather: PressureHistogram(readings: readings, source: .weather, unit: unit),
             barometer: PressureHistogram(readings: readings, source: .barometer, unit: unit),
             weatherTimeline: PressureTimeline(entries: entries, source: .weather, unit: unit),
-            barometerTimeline: PressureTimeline(entries: entries, source: .barometer, unit: unit)
+            barometerTimeline: PressureTimeline(entries: entries, source: .barometer, unit: unit),
+            temperatureTimeline: ConditionTimeline(entries: entries, condition: .temperature(temperatureUnit)),
+            humidityTimeline: ConditionTimeline(entries: entries, condition: .relativeHumidity)
         )
     }
 }
