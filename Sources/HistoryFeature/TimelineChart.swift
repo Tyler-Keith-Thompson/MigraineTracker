@@ -4,8 +4,9 @@ import PressureTimelineModule
 import SwiftUI
 
 /// One line over the history screen's period, as the pressure and the weather conditions' panels
-/// draw it: the line's runs, a dashed upright line at the start of each migraine marked, and a solid
-/// one at the moment selected on the screen's lines.
+/// draw it: the line's runs, a dashed upright line at the start of each entry marked, in its kind's
+/// color with its kind's symbol over it once the marks hold a kind other than a migraine, and a
+/// solid one at the moment selected on the screen's lines.
 ///
 /// The line breaks between runs, and a run of one point shows as a dot. A finger dragged along the
 /// chart selects the moment under it; lifting the finger keeps it selected. VoiceOver reads the
@@ -29,8 +30,8 @@ struct TimelineChart: View {
     let span: TimelineSpan
     /// The period the line covers, which VoiceOver names.
     let period: HistoryPeriod
-    /// The starts of the migraines the chart marks.
-    let markedMigraines: [Date]
+    /// The entries the chart marks.
+    let marks: PainMarks
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
     /// How VoiceOver says the moment selected.
@@ -46,6 +47,10 @@ struct TimelineChart: View {
     // swing and each migraine's mark read apart on a phone's width, still under a screen's height at
     // the largest text. Scaled, rather than fixed, so it grows with the axis labels' text.
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 300
+    // Fixed rather than scaled: a mark's symbol stands for its kind, which the key names in text
+    // that grows, and a symbol grown with the text would hide the line under it.
+    private let symbolSize: CGFloat = 10
+    private let symbolSpacing: CGFloat = 4
 
     var body: some View {
         Chart {
@@ -66,10 +71,26 @@ struct TimelineChart: View {
                         .foregroundStyle(Color.chartLine)
                 }
             }
-            ForEach(Array(markedMigraines.enumerated()), id: \.offset) { _, start in
-                RuleMark(x: .value("Migraine", start))
-                    .foregroundStyle(Color.chartMarker)
-                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            ForEach(Array(marks.marked.enumerated()), id: \.offset) { _, entry in
+                let style = PainMarkStyle(entry.kind.category)
+                // The symbol only once the kinds need telling apart, so a log of migraines alone
+                // keeps its plain dashed lines.
+                if marks.distinguishesKinds {
+                    RuleMark(x: .value("Pain", entry.start))
+                        .foregroundStyle(style.color)
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                        // Overflow left alone: a symbol by the trailing axis, resolved, moved the axis's labels
+                        // from one drawing to the next.
+                        .annotation(position: .top, spacing: symbolSpacing, overflowResolution: .init(x: .disabled, y: .disabled)) {
+                            style.symbol
+                                .fill(style.color)
+                                .frame(width: symbolSize, height: symbolSize)
+                        }
+                } else {
+                    RuleMark(x: .value("Pain", entry.start))
+                        .foregroundStyle(style.color)
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                }
             }
             // At the moment's start, where its point stands. Solid, wider and in the text's shade,
             // so it reads apart from the blue line and the dashed red migraines.
@@ -112,6 +133,8 @@ struct TimelineChart: View {
             }
         }
         .frame(height: chartHeight)
+        // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
+        .padding(.top, marks.distinguishesKinds ? symbolSize + symbolSpacing : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name) over time, \(period.span)")
         .accessibilityValue(selected.map(formatter.spoken) ?? summary)
@@ -152,21 +175,6 @@ struct TimelineChart: View {
             selected?.interval.start
         } set: { date in
             scrub(date.map(TimelineScrub.Action.drag) ?? .lift)
-        }
-    }
-
-    /// The migraines' part of what VoiceOver says a line holds: how many are marked, that they're
-    /// hidden, or that they can't be shown while `migraines` aren't known.
-    static func marks(_ migraines: [Date]?, shown: Bool) -> String {
-        // Unknown before hidden: the button that hides them isn't there while they're unknown.
-        guard let migraines else {
-            return "Migraines can't be shown right now."
-        }
-        return switch (shown, migraines.count) {
-        case (false, _): "Migraines hidden."
-        case (true, 0): "No migraines in this period."
-        case (true, 1): "1 migraine marked."
-        case (true, let count): "\(count) migraines marked."
         }
     }
 }

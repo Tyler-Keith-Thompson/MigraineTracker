@@ -4,13 +4,16 @@
 An iPhone app (SwiftUI, from the owner's project template) for people whose migraines follow
 changes in barometric pressure, starting with the owner's father and wife. It records the pressure
 where the person is, keeps a long history, lets them log a migraine with one tap, and trains an
-on-device model on their own history to warn them before one is likely. Above all it is easy to read
+on-device model on their own history to warn them before one is likely. Since 2026-12-17 it covers
+weather-related pain of any kind the person logs (headache, joint pain, back pain, or one they name),
+migraine first, each kind learned on its own; the name stays Headfront. Above all it is easy to read
 and use: big buttons, large text, dark mode.
 
 ## In scope
 - Recording barometric pressure at the person's location, from the iPhone's barometer and location
   and from national weather sources (US first), and keeping a long local history of it.
-- Logging migraines (start, end, how bad) with large, one-tap controls.
+- Logging migraines and other kinds of pain (start, end, how bad, the kind) with large, one-tap
+  controls, the person's main kind one tap away.
 - An on-device model that learns from the person's pressure history and migraine log, and the
   predictions and alerts it produces.
 - A histogram of the history and a map of the pressure around the person.

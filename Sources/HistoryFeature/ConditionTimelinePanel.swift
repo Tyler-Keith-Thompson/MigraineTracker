@@ -3,8 +3,9 @@ import PressureTimelineModule
 import SwiftUI
 
 /// One weather condition over the history screen's period, the temperature or the humidity, as a
-/// line, with a dashed upright line at the start of each migraine logged in the period while the
-/// marks are shown, or, under the same title, a sentence saying the period holds no value of it.
+/// line, with a dashed upright line at the start of each entry logged in the period that the filter
+/// shows, in its kind's color, while the marks are shown, or, under the same title, a sentence
+/// saying the period holds no value of it.
 ///
 /// It draws and reads as the pressure panels do (``PressureTimelinePanel``): the line breaks where
 /// the history has a gap, a finger dragged along it selects the moment under it on every line of
@@ -17,11 +18,9 @@ struct ConditionTimelinePanel: View {
     let period: HistoryPeriod
     /// The span of time the period covered when it was read, which the chart spans.
     let interval: DateInterval
-    /// When each migraine in the period started, or nil while they aren't known; then none is
-    /// marked and VoiceOver says they can't be shown.
-    let migraines: [Date]?
-    /// Whether the migraines are marked.
-    let showsMigraines: Bool
+    /// The entries of the period the chart marks; while they aren't known none is marked and
+    /// VoiceOver says they can't be shown.
+    let marks: PainMarks
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
     /// How VoiceOver says the moment selected.
@@ -35,12 +34,6 @@ struct ConditionTimelinePanel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-
-    /// The starts of the migraines the chart marks: all of them while the marks are shown, none
-    /// while they're hidden or not known.
-    var markedMigraines: [Date] {
-        showsMigraines ? migraines ?? [] : []
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
@@ -79,7 +72,7 @@ struct ConditionTimelinePanel: View {
             summary: summary,
             span: span,
             period: period,
-            markedMigraines: markedMigraines,
+            marks: marks,
             selected: selected,
             formatter: formatter,
             identifier: condition.timelineIdentifier,
@@ -96,7 +89,7 @@ struct ConditionTimelinePanel: View {
     /// What the chart draws, in words under its title: the unit, and the marks while there are any.
     private var caption: String {
         let unit = "\(timeline.condition.spokenName) in \(timeline.condition.symbol)"
-        return markedMigraines.isEmpty ? unit : "\(unit). Dashed lines: migraines"
+        return marks.caption.map { "\(unit). \($0)" } ?? unit
     }
 
     /// The times the chart spans, and how it writes them.
@@ -105,7 +98,7 @@ struct ConditionTimelinePanel: View {
             firstPoint: timeline.segments.first?.points.first?.time,
             period: period,
             interval: interval,
-            migraines: migraines,
+            migraines: marks.entries?.map(\.start),
             locale: locale,
             calendar: calendar,
             timeZone: timeZone
@@ -124,6 +117,6 @@ struct ConditionTimelinePanel: View {
         let values = lowest == highest
             ? "All at \(condition.spoken(range.lowerBound, locale: locale))."
             : "From \(lowest) to \(condition.spoken(range.upperBound, locale: locale))."
-        return "\(values) \(TimelineChart.marks(migraines, shown: showsMigraines))"
+        return "\(values) \(marks.spoken(in: locale))"
     }
 }

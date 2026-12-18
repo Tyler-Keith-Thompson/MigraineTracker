@@ -92,8 +92,10 @@ struct HistoryViewTimelineTests {
                     )
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
-                        actualWeatherMarks = try panels.first { try $0.actualView().timeline.source == .weather }?.actualView().markedMigraines
-                        actualBarometerMarks = try panels.first { try $0.actualView().timeline.source == .barometer }?.actualView().markedMigraines
+                        let weather = try panels.first { try $0.actualView().timeline.source == .weather }
+                        actualWeatherMarks = try weather?.actualView().marks.marked.map(\.start)
+                        let barometer = try panels.first { try $0.actualView().timeline.source == .barometer }
+                        actualBarometerMarks = try barometer?.actualView().marks.marked.map(\.start)
                         actualBarometerValue = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
@@ -163,13 +165,13 @@ struct HistoryViewTimelineTests {
                         try view.find(button: "Hide migraines").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualHidden = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualHidden = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualHiddenValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                         actualShowButton = (try? view.find(button: "Show migraines")) != nil
                         try view.find(button: "Show migraines").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualShownAgain = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualShownAgain = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualShownAgainValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                     }
                 }
@@ -288,7 +290,7 @@ struct HistoryViewTimelineTests {
                     try await sut.inspection.inspect { view in
                         actualWeatherValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                         actualBarometerValue = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
-                        actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualButton = (try? view.find(viewWithAccessibilityIdentifier: "migraineMarkers")) != nil
                         actualCaptions = try view.findAll(ViewType.Text.self).map { try $0.string() }.filter { $0.hasPrefix("Pressure in") }
                     }

@@ -5,10 +5,11 @@ import PressureTimelineModule
 import SwiftUI
 
 /// The history screen's charts: each source's pressure over time, the weather's then the
-/// barometer's, then the weather's temperature and its humidity over time, with the migraines of
-/// the period marked, behind a button that hides the marks or shows them again; then, under a
-/// heading of their own, each source's histogram in the same order; or a sentence when the history
-/// can't be read.
+/// barometer's, then the weather's temperature and its humidity over time, with the entries of
+/// the period the filter shows marked, behind a button that hides the marks or shows them again,
+/// and the key to the marks under the lines once they mark a kind other than a migraine; then,
+/// under a heading of their own, each source's histogram in the same order; or a sentence when the
+/// history can't be read.
 ///
 /// A source with no readings in the period says so in place of its line and has no histogram, and
 /// a condition with no value says so in place of its line; the heading shows only while a histogram
@@ -21,10 +22,14 @@ import SwiftUI
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
-    /// Every entry the person logged, in any order, or nil while they aren't known (the log is being
-    /// read, or couldn't be); those in the charts' period are marked, whatever their kind, and the
-    /// readout names the kind of each in the moment selected.
+    /// Every entry the person logged that the filter shows, in any order, or nil while they aren't
+    /// known (the log is being read, or couldn't be); those in the charts' period are marked, each
+    /// by its kind, and the readout names the kind of each in the moment selected.
     let entries: [MigraineEntry]?
+    /// Which kinds the filter shows, which the marks' words follow.
+    let filter: PainKindFilter
+    /// Whether the log holds a kind other than a migraine, in or out of the period.
+    let logHoldsOtherKinds: Bool
     /// Whether the line charts mark the migraines.
     @Binding var showsMigraines: Bool
     /// Moves the selection on the lines by what the person did.
@@ -60,15 +65,20 @@ struct PressureChartsSection<Adding: View>: View {
             )
             // The lines first: where the pressure went around each migraine is what people read the
             // screen for, and the bars, which drop the time, are harder to read.
+            let marks = PainMarks(
+                entries: entries?.filter { charts.interval.contains($0.start) },
+                isShown: showsMigraines,
+                filter: filter,
+                logHoldsOtherKinds: logHoldsOtherKinds
+            )
             if migraineStarts != nil, charts.hasLines {
-                MigraineMarkerToggle(showsMigraines: $showsMigraines)
+                MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
             }
             PressureTimelinePanel(
                 timeline: charts.weatherTimeline,
                 period: charts.period,
                 interval: charts.interval,
-                migraines: migraineStarts?.filter(charts.interval.contains),
-                showsMigraines: showsMigraines,
+                marks: marks,
                 selected: moment,
                 formatter: formatter,
                 scrub: scrub,
@@ -95,8 +105,7 @@ struct PressureChartsSection<Adding: View>: View {
                 timeline: charts.barometerTimeline,
                 period: charts.period,
                 interval: charts.interval,
-                migraines: migraineStarts?.filter(charts.interval.contains),
-                showsMigraines: showsMigraines,
+                marks: marks,
                 selected: moment,
                 formatter: formatter,
                 scrub: scrub,
@@ -109,14 +118,15 @@ struct PressureChartsSection<Adding: View>: View {
                     timeline: timeline,
                     period: charts.period,
                     interval: charts.interval,
-                    migraines: migraineStarts?.filter(charts.interval.contains),
-                    showsMigraines: showsMigraines,
+                    marks: marks,
                     selected: moment,
                     formatter: formatter,
                     scrub: scrub,
                     addMigraine: addMigraine
                 )
             }
+            // Under all four lines, which share it, and over the histograms, which mark nothing.
+            PainMarkLegend(marks: marks)
             // Each line says when its source has nothing for the period, and an empty histogram
             // draws nothing, so with both empty the heading would stand over nothing.
             if !(charts.weather.buckets.isEmpty && charts.barometer.buckets.isEmpty) {

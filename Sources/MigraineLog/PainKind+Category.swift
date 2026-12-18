@@ -62,6 +62,21 @@ extension PainKind {
     }
 }
 
+extension PainKind.Category {
+    // Each category named by the first of its entries, so a list read newest first names a kind the
+    // way the person spelled it last.
+    /// The categories of `entries`, each once, in the order categories sort in.
+    ///
+    /// - Parameter entries: The entries, in any order.
+    /// - Returns: Each category an entry is of, named by the kind of the first entry of it.
+    /// - Complexity: O(*n* + *k* log *k*), where *n* is the number of entries and *k* the number of
+    ///   categories among them.
+    public static func present(in entries: some Sequence<MigraineEntry>) -> [PainKind.Category] {
+        var seen = Set<PainKind.Category>()
+        return entries.map(\.kind.category).filter { seen.insert($0).inserted }.sorted()
+    }
+}
+
 // Written as its kind (PainKind+Codable), so a reader of the bytes sees which kind, as for an entry.
 extension PainKind.Category: Codable {
     /// The category of the kind `decoder` holds.

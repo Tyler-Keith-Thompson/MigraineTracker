@@ -30,6 +30,18 @@ extension HistoryView {
             case .loading, .failed: nil
             }
         }
+
+        /// The categories of pain the log holds, in the order they sort in; none while it isn't
+        /// read.
+        var categories: [PainKind.Category] {
+            PainKind.Category.present(in: knownEntries ?? [])
+        }
+
+        /// Whether the log holds any kind other than a migraine, when the marks and the list tell
+        /// kinds apart.
+        var holdsOtherKinds: Bool {
+            categories.contains { $0 != PainKind.migraine.category }
+        }
     }
 }
 

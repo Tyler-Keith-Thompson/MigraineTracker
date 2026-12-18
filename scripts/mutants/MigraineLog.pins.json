@@ -74,10 +74,8 @@
       "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
       "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
       "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
-      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
       "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
       "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
-      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
       "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
     ]
   },
@@ -1324,6 +1322,24 @@
       "PainKindCategoryTests/namesThatDifferOnlyInCaseAndWhitespaceAreOneCategory(first:second:)"
     ]
   },
+  "presentunsorted": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()",
+      "PainKindFilterTests/entriesHoldEachCategoryOnceInTheOrderCategoriesSort()"
+    ]
+  },
+  "presentrepeats": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aCategoryIsNamedAsItsFirstEntrySpellsIt()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()",
+      "PainKindFilterTests/entriesHoldEachCategoryOnceInTheOrderCategoriesSort()"
+    ]
+  },
+  "presentnamedbylast": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aCategoryIsNamedAsItsFirstEntrySpellsIt()"
+    ]
+  },
   "decodedasmigraine": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "PainKindCategoryTests/aCategoryDecodesAsItWasEncoded(kind:)"
@@ -1352,6 +1368,66 @@
   "pluralepisodes": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "PainKindTests/eachKindsEntriesAreNamedUncounted(kind:expected:)"
+    ]
+  },
+  "choicesfromone": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aLogOfOneCategoryOffersNoChoice()",
+      "PainKindFilterTests/aPickOverALogOfOneCategoryIsAll()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "choicesfromthree": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aLogOfTwoCategoriesOffersAllThenEach()",
+      "PainKindFilterTests/aPickOfACategoryTheLogHoldsStands()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "choicesnoall": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aLogOfEveryCategoryOffersAllThenEachInTheOrderGiven()",
+      "PainKindFilterTests/aLogOfTwoCategoriesOffersAllThenEach()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "allexcludes": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/allIncludesEveryKind()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "onlyincludesall": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()",
+      "PainKindFilterTests/onlyACategoryIncludesItsEntriesWhereverTheJointAndHoweverTheNameIsSpelled()",
+      "PainKindFilterTests/onlyMigrainesLeavesOutAKindNamedMigraine()"
+    ]
+  },
+  "onlyexcludesit": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()",
+      "PainKindFilterTests/onlyACategoryIncludesItsEntriesWhereverTheJointAndHoweverTheNameIsSpelled()",
+      "PainKindFilterTests/onlyMigrainesLeavesOutAKindNamedMigraine()"
+    ]
+  },
+  "resolvedkeepsany": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aPickOfACategoryTheLogNoLongerHoldsIsAll()",
+      "PainKindFilterTests/aPickOverALogOfOneCategoryIsAll()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "resolvedalwaysall": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aPickOfACategoryTheLogHoldsStands()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
+    ]
+  },
+  "resolvedheldcategory": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindFilterTests/aPickOverALogOfOneCategoryIsAll()",
+      "PainKindFilterTests/categoriesChoicesPicksAndFilteringAgreeWithTheReference()"
     ]
   }
 }

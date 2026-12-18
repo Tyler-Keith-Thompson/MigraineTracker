@@ -5,15 +5,16 @@ import PressureUnits
 import SwiftUI
 
 /// One source's pressure over the history screen's period, as a line, with a dashed upright line at
-/// the start of each migraine logged in the period while the marks are shown, or, under the same
-/// title, a sentence saying the period holds no reading of the source.
+/// the start of each entry logged in the period that the filter shows, in its kind's color, while
+/// the marks are shown, or, under the same title, a sentence saying the period holds no reading of
+/// the source.
 ///
 /// The line breaks where the history has a gap, and a point with no neighbor shows as a dot. A
 /// finger dragged along the chart selects the moment under it, which a solid upright line marks on
 /// this chart and the screen's other line alike; lifting the finger keeps it selected.
 ///
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
-/// how many migraines are marked, that they're hidden, or that they can't be shown when the log
+/// how many of each kind are marked, that they're hidden, or that they can't be shown when the log
 /// isn't read; or, once a moment is selected, the moment. Swiping up or down steps the selection
 /// a moment on or back, a custom action adds a migraine at the moment selected, and the chart plays
 /// as an Audio Graph.
@@ -24,11 +25,9 @@ struct PressureTimelinePanel: View {
     let period: HistoryPeriod
     /// The span of time the period covered when it was read, which the chart spans.
     let interval: DateInterval
-    /// When each migraine in the period started, or nil while they aren't known; then none is
-    /// marked and VoiceOver says they can't be shown.
-    let migraines: [Date]?
-    /// Whether the migraines are marked.
-    let showsMigraines: Bool
+    /// The entries of the period the chart marks; while they aren't known none is marked and
+    /// VoiceOver says they can't be shown.
+    let marks: PainMarks
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
     /// How VoiceOver says the moment selected.
@@ -42,12 +41,6 @@ struct PressureTimelinePanel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-
-    /// The starts of the migraines the chart marks: all of them while the marks are shown, none
-    /// while they're hidden or not known.
-    var markedMigraines: [Date] {
-        showsMigraines ? migraines ?? [] : []
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
@@ -86,7 +79,7 @@ struct PressureTimelinePanel: View {
             summary: summary,
             span: span,
             period: period,
-            markedMigraines: markedMigraines,
+            marks: marks,
             selected: selected,
             formatter: formatter,
             identifier: timeline.source.timelineIdentifier,
@@ -103,7 +96,7 @@ struct PressureTimelinePanel: View {
     /// What the chart draws, in words under its title: the unit, and the marks while there are any.
     private var caption: String {
         let unit = "Pressure in \(timeline.unit.dimension.symbol)"
-        return markedMigraines.isEmpty ? unit : "\(unit). Dashed lines: migraines"
+        return marks.caption.map { "\(unit). \($0)" } ?? unit
     }
 
     /// The times the chart spans, and how it writes them.
@@ -112,7 +105,7 @@ struct PressureTimelinePanel: View {
             firstPoint: timeline.segments.first?.points.first?.time,
             period: period,
             interval: interval,
-            migraines: migraines,
+            migraines: marks.entries?.map(\.start),
             locale: locale,
             calendar: calendar,
             timeZone: timeZone
@@ -136,7 +129,7 @@ struct PressureTimelinePanel: View {
         let pressures = lowest == highest
             ? "All at \(lowest.spoken)."
             : "From \(lowest.digits) to \(highest.spoken)."
-        return "\(pressures) \(TimelineChart.marks(migraines, shown: showsMigraines))"
+        return "\(pressures) \(marks.spoken(in: locale))"
     }
 }
 

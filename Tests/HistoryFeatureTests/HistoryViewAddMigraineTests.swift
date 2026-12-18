@@ -128,7 +128,7 @@ struct HistoryViewAddMigraineTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().migraines?.sorted() }
+                        actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.entries?.map(\.start).sorted() }
                         actualPanelAfter = (try? view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")) != nil
                     }
                 }

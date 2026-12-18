@@ -56,6 +56,7 @@ K = "MigraineLogDataKeySource.swift"
 F = "FileProtection.swift"
 W = "WallClock.swift"
 V = "MigraineLogModelActor+RemoveAll.swift"
+Q = "PainKindFilter.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -290,6 +291,12 @@ MUTANTS = [
     Mutant("casekept", G, "description.folding(options: .caseInsensitive, locale: nil)", "description"),
     Mutant("whitespacekept", G, "folded.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }", "folded.unicodeScalars"),
     Mutant("newlineskept", G, "CharacterSet.whitespacesAndNewlines", "CharacterSet.whitespaces"),
+    # The categories a log holds, which the history's filter offers.
+    # Each the whole expression, as a later mutant's text must still occur once inside the earlier
+    # ones' switches.
+    Mutant("presentunsorted", G, "entries.map(\\.kind.category).filter { seen.insert($0).inserted }.sorted()", "entries.map(\\.kind.category).filter { seen.insert($0).inserted }"),
+    Mutant("presentrepeats", G, "entries.map(\\.kind.category).filter { seen.insert($0).inserted }.sorted()", "entries.map(\\.kind.category).sorted()"),
+    Mutant("presentnamedbylast", G, "entries.map(\\.kind.category).filter { seen.insert($0).inserted }.sorted()", "entries.reversed().map(\\.kind.category).filter { seen.insert($0).inserted }.sorted()"),
     Mutant("decodedasmigraine", G, "self = try PainKind(from: decoder).category", "self = PainKind.migraine.category", mode="stmt"),
     # The words a risk names a kind with.
     Mutant("onemoreplural", D, "\"1 more migraine\"", "\"1 more migraines\""),
@@ -297,4 +304,14 @@ MUTANTS = [
     Mutant("moreepisodessingular", D, "\"1 more episode of \\(name)\"", "\"1 more episodes of \\(name)\""),
     Mutant("pluralheadache", D, "\"headaches\"", "\"migraines\"", nth=1),
     Mutant("pluralepisodes", D, "\"episodes of \\(name)\"", "name"),
+    # The filter a screen shows the log by.
+    Mutant("choicesfromone", Q, "guard categories.count > 1 else { return [] }", "guard !categories.isEmpty else { return [] }", mode="stmt"),
+    Mutant("choicesfromthree", Q, "guard categories.count > 1 else { return [] }", "guard categories.count > 2 else { return [] }", mode="stmt"),
+    Mutant("choicesnoall", Q, "return [.all] + categories.map(PainKindFilter.only)", "return categories.map(PainKindFilter.only)", mode="stmt"),
+    Mutant("allexcludes", Q, "true", "false"),
+    Mutant("onlyincludesall", Q, "entry.kind.category == category", "true"),
+    Mutant("onlyexcludesit", Q, "entry.kind.category == category", "entry.kind.category != category"),
+    Mutant("resolvedkeepsany", Q, "Self.choices(among: categories).contains(self) ? self : .all", "self"),
+    Mutant("resolvedalwaysall", Q, "Self.choices(among: categories).contains(self) ? self : .all", ".all"),
+    Mutant("resolvedheldcategory", Q, "Self.choices(among: categories).contains(self) ? self : .all", "(self == .all || categories.contains { .only($0) == self }) ? self : .all"),
 ]

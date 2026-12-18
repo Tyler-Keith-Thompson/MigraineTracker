@@ -19,10 +19,18 @@ import SwiftUI
 /// history, a week to start with. Under them, two line charts, each with its own title and axes: the
 /// weather source's sea-level pressure, then the phone barometer's pressure where the phone was,
 /// from the readings it took while the app was open. Each line breaks where the history has a gap,
-/// with a dashed upright line at the start of each migraine logged in the period, which a
-/// full-width button above the lines hides or shows again; they show to start with. VoiceOver reads
-/// each line as one element: its name, its period, its range of pressures and how many migraines it
-/// marks. While the log can't be read, they mark nothing, the button is gone, and VoiceOver says so.
+/// with a dashed upright line at the start of each entry logged in the period, which a
+/// full-width button above the lines hides or shows again; they show to start with. Each kind of
+/// pain has its own color, and once an entry marked isn't a migraine, its own symbol over each mark
+/// and a line of the key under the lines; a log of migraines alone shows neither. VoiceOver reads
+/// each line as one element: its name, its period, its range of pressures and how many of each kind
+/// it marks. While the log can't be read, they mark nothing, the button is gone, and VoiceOver says
+/// so.
+///
+/// Once the log holds two kinds or more, large buttons under the period's pick which to show: "All
+/// kinds", the first pick, or one kind alone, whose marks, entries in the readout and rows in the
+/// list are then all the screen shows. The pick holds across periods while the screen shows, and
+/// goes back to every kind when the last entry of its kind is deleted.
 ///
 /// A finger dragged along either line selects the moment under it on both, a solid upright line on
 /// each, with a light haptic each time it moves into another moment and a stronger one for a moment
@@ -52,7 +60,8 @@ import SwiftUI
 /// each time the screen appears; when the history can't be read, one sentence replaces the charts.
 ///
 /// Under the charts, under the heading "Your log", each entry shows its kind ("Migraine", "Joint pain
-/// in the knees"), the day and the time it started in large text, over a full-width "Delete" button.
+/// in the knees"), beside its symbol once the log holds another kind than migraine, the day and the
+/// time it started in large text, over a full-width "Delete" button.
 /// The button asks "Delete this migraine?", naming the entry's kind, before it deletes anything;
 /// once the person confirms, the migraine is removed from the log and the list is read again. A deletion the person
 /// confirmed runs to the end even when they leave the screen meanwhile. Once removed from the log,
@@ -84,6 +93,9 @@ public struct HistoryView: View {
     // The person's choice while the screen shows rather than a state read from anywhere; the marks
     // show to start with, since where migraines fall is what the lines are for.
     @State private var showsMigraines = true
+    // An input to what the charts, the readout and the list show, like the period; kept across periods
+    // while the screen lives. Read through `shownFilter`, since the entries it picks can be deleted.
+    @State private var filter = PainKindFilter.all
     // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
     // both would need a case for every pair.
     @State private var deletion = Deletion.idle
@@ -126,9 +138,12 @@ public struct HistoryView: View {
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 HistoryPeriodPicker(selection: $period)
+                PainKindFilterPicker(categories: state.categories, filter: $filter)
                 PressureChartsSection(
                     pressure: pressure,
-                    entries: state.knownEntries,
+                    entries: state.knownEntries?.filter(shownFilter.includes),
+                    filter: shownFilter,
+                    logHoldsOtherKinds: state.holdsOtherKinds,
                     showsMigraines: $showsMigraines,
                     scrub: scrub,
                     addMigraine: migraineAdder
@@ -206,7 +221,7 @@ public struct HistoryView: View {
             sentence("No migraines logged yet. Tap \"I have a migraine\" on Home when one starts.")
         case .entries(let entries):
             VStack(alignment: .leading, spacing: rowSpacing) {
-                ForEach(entries) { entry in
+                ForEach(entries.filter(shownFilter.includes)) { entry in
                     row(entry)
                 }
             }
@@ -225,7 +240,12 @@ public struct HistoryView: View {
     private func row(_ entry: MigraineEntry) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius)
         return VStack(alignment: .leading, spacing: rowSpacing) {
-            LoggedEntrySummary(entry: entry, day: dynamicTypeSize.isAccessibilitySize ? shortDay : day, timeOfDay: timeOfDay)
+            LoggedEntrySummary(
+                entry: entry,
+                day: dynamicTypeSize.isAccessibilitySize ? dates.shortDay : dates.day,
+                timeOfDay: dates.timeOfDay,
+                showsSymbol: state.holdsOtherKinds
+            )
             deleteButton(entry)
         }
         .padding(rowPadding)
@@ -260,7 +280,7 @@ public struct HistoryView: View {
         .disabled(deletion.isDeleting || addition.isSaving(entry))
         // VoiceOver reads the buttons apart from their rows, so each says which migraine it deletes,
         // and, while it's off for the save, why ("dimmed" alone wouldn't say).
-        .accessibilityLabel("Delete the \(entry.kind.name) of \(entry.start.formatted(day)) at \(entry.start.formatted(timeOfDay))")
+        .accessibilityLabel("Delete the \(entry.kind.name) of \(entry.start.formatted(dates.day)) at \(entry.start.formatted(dates.timeOfDay))")
         .accessibilityHint(addition.isSaving(entry) ? "It can be deleted once it's saved." : "")
         .accessibilityIdentifier("deleteMigraine")
         .accessibilityFocused($focus, equals: .deleteButton(entry.id))
@@ -279,22 +299,9 @@ public struct HistoryView: View {
         }
     }
 
-    /// The day a migraine started on, in the screen's locale, calendar and time zone.
-    private var day: Date.FormatStyle {
-        Date.FormatStyle(date: .complete, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
-    }
-
-    // At the accessibility sizes the day's full name and month's run past the width of the row and
-    // break inside a word; abbreviated, they wrap between words. VoiceOver reads the full ones.
-    /// The day a migraine started on, abbreviated, in the screen's locale, calendar and time zone.
-    private var shortDay: Date.FormatStyle {
-        Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
-            .weekday(.abbreviated)
-    }
-
-    /// The time of day a migraine started at, in the screen's locale, calendar and time zone.
-    private var timeOfDay: Date.FormatStyle {
-        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    /// How the screen writes when an entry started, in its locale, calendar and time zone.
+    private var dates: EntryDateStyles {
+        EntryDateStyles(locale: locale, calendar: calendar, timeZone: timeZone)
     }
 
     // Up to now by the log's clock, which is never before the year 1, so the interval's end is never
@@ -351,12 +358,14 @@ public struct HistoryView: View {
     /// Moves the selection on the line charts by what the person did, over the moments they show.
     private func scrub(_ action: TimelineScrub.Action) {
         guard case .loaded(let charts, let selection) = pressure else { return }
-        pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: state.migraineStarts)))
+        let starts = state.knownEntries?.filter(shownFilter.includes).map(\.start)
+        pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: starts)))
     }
 
-    /// The day and time a migraine added started at, in the screen's locale, calendar and time zone.
-    private var dayAndTime: Date.FormatStyle {
-        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    /// The filter the screen shows by: the person's pick while the log still holds its kind and
+    /// another, every kind otherwise.
+    private var shownFilter: PainKindFilter {
+        filter.resolved(among: state.categories)
     }
 
     // Now by the log's clock, which the migraines are dated by, and the period's start as the charts
@@ -372,7 +381,7 @@ public struct HistoryView: View {
     private var adding: MigraineAddition {
         MigraineAddition(
             addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
-            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dayAndTime,
+            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dates.dayAndTime,
             reload: load, calendar: calendar
         )
     }

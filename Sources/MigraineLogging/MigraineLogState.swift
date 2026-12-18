@@ -127,8 +127,8 @@ public enum MigraineLogState: Hashable, Sendable {
     ///   - unkept: The app's record of the migraines not kept yet, which no write to Health copies.
     ///   - queue: The shared queue every write to Health runs on, in order.
     ///   - undoClock: The clock Undo's time is kept by.
-    /// - Returns: ``logged(_:)`` or ``failed`` after ``saving(_:)``, ``kept(_:)`` once Undo's time
-    ///   runs out after ``logged(_:)``, ``removed`` or ``notRemoved`` after ``removing(_:)``, and
+    /// - Returns: ``logged(_:)`` or ``failed(_:)`` after ``saving(_:)``, ``kept(_:)`` once Undo's time
+    ///   runs out after ``logged(_:)``, ``removed(_:)`` or ``notRemoved(_:)`` after ``removing(_:)``, and
     ///   `nil` for every other state, or when Undo's wait is cancelled.
     public func outcome(
         log: MigraineLogStore,

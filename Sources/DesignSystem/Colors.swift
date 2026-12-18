@@ -69,3 +69,19 @@ extension Color {
     /// A mark on a chart that stands for an event, such as a migraine.
     public static let chartMarker = Color(light: 0xB3261E, dark: 0xFF8A80)
 }
+
+// A shade for each other kind of pain the history marks, apart from the migraines' red, the line's
+// blue and each other, and each drawn with a symbol of its own, so a kind reads by more than its
+// color. As a graphic, and as text, on the screen's background each passes WCAG AA's 4.5:1, more
+// than the 3:1 a graphic needs: headache 9.4:1 light and 8.8:1 dark, joint pain 6.6:1 and 8.6:1,
+// back pain 5.8:1 and 12.1:1, any other kind 7.6:1 and 9.4:1.
+extension Color {
+    /// A mark on a chart that stands for a headache.
+    public static let chartMarkerHeadache = Color(light: 0x6A1B9A, dark: 0xCE93D8)
+    /// A mark on a chart that stands for joint pain.
+    public static let chartMarkerJointPain = Color(light: 0x00695C, dark: 0x4DB6AC)
+    /// A mark on a chart that stands for back pain.
+    public static let chartMarkerBackPain = Color(light: 0xA64B00, dark: 0xFFB74D)
+    /// A mark on a chart that stands for a kind of pain the person named.
+    public static let chartMarkerOther = Color(light: 0x6D4C41, dark: 0xBCAAA4)
+}

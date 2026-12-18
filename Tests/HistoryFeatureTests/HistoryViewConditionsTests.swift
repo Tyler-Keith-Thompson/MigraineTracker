@@ -93,7 +93,7 @@ struct HistoryViewConditionsTests {
                         actualLabels = try ["temperatureTimeline", "humidityTimeline"].map {
                             try view.find(viewWithAccessibilityIdentifier: $0).accessibilityLabel().string()
                         }
-                        actualMarks = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualMarks = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualCaptions = expectedCaptions.map { (try? view.find(text: $0)) != nil }
                     }
                 }
@@ -362,12 +362,12 @@ struct HistoryViewConditionsTests {
                         try view.find(button: "Hide migraines").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualHidden = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualHidden = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualHiddenValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
                         try view.find(button: "Show migraines").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualShownAgain = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().markedMigraines }
+                        actualShownAgain = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                     }
                 }
 
