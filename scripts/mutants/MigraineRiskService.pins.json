@@ -94,6 +94,17 @@
       "MigraineRiskServiceTests/aModelKeptForAnEarlierHourIsFittedAgainForThisOne()"
     ]
   },
+  "missingpredictorused": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceTests/aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord()"
+    ]
+  },
+  "countmismatchfails": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
+      "StoredMigraineModelTests/aModelFittedToThePressureAloneReadsWithoutItsPredictorAndKeepsItsAlertRecord()"
+    ]
+  },
   "countchangeignored": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceTests/aModelKeptForFewerMigrainesIsFittedAgain()"

@@ -20,6 +20,7 @@ TESTS = ["MigraineRiskServiceTests"]
 R = "MigraineRiskService.swift"
 M = "MigraineModelStore.swift"
 K = "MigraineModelDataKeySource.swift"
+S = "StoredMigraineModel.swift"
 
 MUTANTS = [
     # Working out the risk. Each mutant keeps its `old` beside its `new`, so a later one on the same
@@ -44,12 +45,16 @@ MUTANTS = [
         "TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.last?.features",
         "TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.first?.features",
     ),
-    Mutant("countignored", R, "model.predictor.risk(for: features, migrainesLogged: migraines.count)", "model.predictor.risk(for: features, migrainesLogged: 0)"),
+    Mutant("countignored", R, "current.predictor.risk(for: features, migrainesLogged: migraines.count)", "current.predictor.risk(for: features, migrainesLogged: 0)"),
     Mutant("failureasnoweather", R, "return .unavailable", "return .noRecentWeather", mode="stmt"),
     # The model kept and fitted again.
     Mutant("hourignored", R, "stored.trainedThrough == trainedThrough", "true"),
+    Mutant("missingpredictorused", R, "stored.predictor", "Optional(stored.predictor ?? .pressureDropRule)"),
+    # A catch's pattern can't be put behind a switch, so its body stands in: rethrowing is the catch
+    # missing; a catch of every error is pinned by StoredMigraineModelTests but not planted.
+    Mutant("countmismatchfails", S, "            predictor = nil", "            throw LogisticRegression.FeatureCountMismatch()", mode="stmt"),
     Mutant("countchangeignored", R, "stored.migrainesLogged == migraines.count", "true"),
-    Mutant("neverreused", R, "return stored\n", "_ = stored\n", mode="stmt"),
+    Mutant("neverreused", R, "return CurrentModel(predictor: predictor, stored: stored)", "_ = stored", mode="stmt"),
     Mutant("ruleuntilsix", R, "migraines.count < MigrainePredictor.migrainesNeeded", "migraines.count <= MigrainePredictor.migrainesNeeded"),
     Mutant(
         "trainedthroughnow", R,

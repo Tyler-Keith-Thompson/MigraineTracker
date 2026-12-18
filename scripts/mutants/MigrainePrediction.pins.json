@@ -20,6 +20,20 @@
       "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
     ]
   },
+  "minimumwidth": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/aDayOfHoursBeforeAMigraineFits()",
+      "LogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(number:)",
+      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()",
+      "LogisticRegressionTests/aModelOfMigrainesAfterRainLearnsFromTheConditions()",
+      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
+      "LogisticRegressionTests/theSameExamplesAndSeedGiveTheSameModel()",
+      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
+      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
+    ]
+  },
   "notfiniteaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(number:)"
@@ -226,6 +240,40 @@
       "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
+  "precipitationleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/eachConditionTakesItsOwnFiveColumnsAfterThePressure()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+    ]
+  },
+  "precipitationasgusts": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/eachConditionTakesItsOwnFiveColumnsAfterThePressure()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+    ]
+  },
+  "dewpointastemperature": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/eachConditionTakesItsOwnFiveColumnsAfterThePressure()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+    ]
+  },
+  "conditionlevelleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/eachConditionTakesItsOwnFiveColumnsAfterThePressure()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+    ]
+  },
+  "precipitationtotalsswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/eachConditionTakesItsOwnFiveColumnsAfterThePressure()",
+      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+    ]
+  },
   "levelleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
@@ -235,12 +283,22 @@
   },
   "meanscountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesDoesNotDecode(counts:)"
+      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(counts:)"
+    ]
+  },
+  "deviationscountunchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(counts:)"
+    ]
+  },
+  "countmismatchascorrupt": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(counts:)"
     ]
   },
   "weightscountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesDoesNotDecode(counts:)"
+      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(counts:)"
     ]
   },
   "infinityaccepted": {

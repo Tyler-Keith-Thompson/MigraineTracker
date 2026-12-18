@@ -5,7 +5,7 @@
 ///
 /// Each of a ``FeatureVector``'s numbers becomes its distance from the mean of that number over the
 /// training examples that have it, in standard deviations, and 0, the mean, when it is missing.
-/// After the twelve scaled numbers come twelve indicators, 1 where a number is missing and 0 where
+/// After the scaled numbers come as many indicators, 1 where a number is missing and 0 where
 /// it isn't, so the regression learns what a missing number means instead of taking it for the mean.
 ///
 /// A scaled number is held to ``limit`` standard deviations either side of the mean, and a feature

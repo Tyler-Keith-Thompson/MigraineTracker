@@ -14,11 +14,13 @@ import TrainingSetModule
 /// How likely a migraine is to start in the 24 hours after an hour, fitted to the person's own
 /// training examples.
 ///
-/// **Features.** Each example's ``/TrainingSetModule/TrainingExample/Features`` become 24 numbers:
-/// the weather's and the barometer's level and changes over 1, 3, 6, 12 and 24 hours, each
-/// standardized to its distance from the mean of the examples that have it, in standard deviations
-/// (a feature that barely varies divided by 1 instead) and held to 5 either side, and 0 when it is
-/// missing; then, for each of those twelve, 1 when it is missing and 0 when it isn't. A missing
+/// **Features.** Each example's ``/TrainingSetModule/TrainingExample/Features`` become 104 numbers:
+/// fifty-two features, the weather's and the barometer's pressure level and changes over 1, 3, 6, 12
+/// and 24 hours, and the level and changes over 3, 6, 12 and 24 hours of each of the weather's other
+/// conditions (the precipitation's hour and totals over those hours), each standardized to its
+/// distance from the mean of the examples that have it, in standard deviations (a feature that
+/// barely varies divided by 1 instead) and held to 5 either side, and 0 when it is missing; then,
+/// for each of those fifty-two, 1 when it is missing and 0 when it isn't. A missing
 /// number is never guessed: its indicator says it is missing, and the model learns what that means.
 /// The means and deviations are kept with the model, so a prediction scales its features as the
 /// training did.
@@ -47,13 +49,15 @@ public struct LogisticRegression: Hashable, Sendable {
     /// How hard each step pulls the weights toward 0 (the L2 penalty), which keeps a feature that
     /// happens to line up with a few migraines from taking a large weight.
     public static let regularization = 0.001
-    // As many as the weights a row has (24), a whole day before one migraine: with fewer, each hour
-    // before a migraine weighs hundreds of times more than one that isn't (n / 2n₊ over a year of
-    // hours), so the model learns those few hours' noise rather than what comes before migraines.
-    // Rejected: five migraines' worth (120), which a history begun after most of the migraines
-    // logged, as the first weather fill's 90 days often is, would keep from the model for months.
+    // A whole day before one migraine: with fewer, each hour before a migraine weighs hundreds of
+    // times more than one that isn't (n / 2n₊ over a year of hours), so the model learns those few
+    // hours' noise rather than what comes before migraines; the penalty keeps the weights the
+    // conditions add from fitting that noise instead. Rejected: as many as the weights a row has
+    // (104 with the conditions) or five migraines' worth (120), which a history begun after most of
+    // the migraines logged, as the first weather fill's 90 days often is, would keep from the model
+    // for months.
     /// How many examples labelled `true`, hours before a migraine, a fit needs.
-    public static let minimumMigraineHours = StandardScaler.width
+    public static let minimumMigraineHours = 24
 
     /// How the features are scaled before they're weighed.
     let scaler: StandardScaler
@@ -115,7 +119,7 @@ public struct LogisticRegression: Hashable, Sendable {
     /// The probability the model gives a migraine starting in the 24 hours after an hour of
     /// `features`.
     ///
-    /// - Parameter features: The hour's pressure features.
+    /// - Parameter features: The hour's weather features.
     /// - Returns: A probability from 0 to 1.
     /// - Complexity: O(1).
     public func probability(of features: TrainingExample.Features) -> Double {

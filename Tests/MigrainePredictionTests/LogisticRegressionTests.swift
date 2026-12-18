@@ -30,11 +30,16 @@ struct LogisticRegressionTests {
                 twentyFourHourChange: nil
             )
         ))
-        let expectedMeans: [Double] = [1_005, 0, -4, 0, 0, 0, 990, 0, 0, 0, 0, 0]
+        // Neither has a weather condition: its forty features are all missing, scaled to 0.
+        let noConditions = [Double](repeating: 0, count: 40)
+        let conditionsMissing = [Double](repeating: 1, count: 40)
+        let expectedMeans: [Double] = [1_005, 0, -4, 0, 0, 0, 990, 0, 0, 0, 0, 0] + noConditions
         // A feature only one example has, or none, doesn't vary, and is divided by 1.
-        let expectedDeviations: [Double] = [5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-        let expectedFirstRow: [Double] = [-1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] + [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-        let expectedSecondRow: [Double] = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] + [0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1]
+        let expectedDeviations: [Double] = [5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] + conditionsMissing
+        let expectedFirstRow: [Double] = [-1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] + noConditions
+            + [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] + conditionsMissing
+        let expectedSecondRow: [Double] = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] + noConditions
+            + [0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1] + conditionsMissing
 
         let sut = StandardScaler(fitting: [first, second])
         let actualRows = [sut.row(first), sut.row(second)]
@@ -45,8 +50,8 @@ struct LogisticRegressionTests {
     }
 
     @Test func aScalerOfNoExamplesLeavesEveryFeatureAsItIs() {
-        let expectedMeans = [Double](repeating: 0, count: 12)
-        let expectedDeviations = [Double](repeating: 1, count: 12)
+        let expectedMeans = [Double](repeating: 0, count: 52)
+        let expectedDeviations = [Double](repeating: 1, count: 52)
 
         let sut = StandardScaler(fitting: [])
 
@@ -151,10 +156,10 @@ struct LogisticRegressionTests {
     // A weight of -1 on the three-hour change, scaled by 1 around 0: a fall of ln 3 hPa scores ln 3,
     // and the logistic function of ln 3 is 1 / (1 + 1/3), three quarters.
     @Test func theProbabilityIsTheLogisticFunctionOfTheWeighedFeatures() {
-        var weights = [Double](repeating: 0, count: 24)
+        var weights = [Double](repeating: 0, count: 104)
         weights[2] = -1
         let sut = LogisticRegression(
-            scaler: StandardScaler(means: Array(repeating: 0, count: 12), deviations: Array(repeating: 1, count: 12)),
+            scaler: StandardScaler(means: Array(repeating: 0, count: 52), deviations: Array(repeating: 1, count: 52)),
             weights: weights,
             bias: 0
         )
@@ -169,14 +174,17 @@ struct LogisticRegressionTests {
         #expect(abs(actual - expected) < 1e-12)
     }
 
-    // A weight of ln 3 on the barometer level's indicator: missing, it scores ln 3 and gives three
-    // quarters; present at its mean, it scores 0 and gives a half.
+    // A weight of ln 3 on the barometer level's indicator, the 7th of 52: missing, it scores ln 3 and
+    // gives three quarters; present at its mean, it scores 0 and gives a half.
     @Test func aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed() {
-        var weights = [Double](repeating: 0, count: 24)
-        weights[18] = log(3)
+        var weights = [Double](repeating: 0, count: 104)
+        weights[58] = log(3)
         weights[6] = 1
         let sut = LogisticRegression(
-            scaler: StandardScaler(means: [Double](repeating: 0, count: 6) + [1_000, 0, 0, 0, 0, 0], deviations: Array(repeating: 1, count: 12)),
+            scaler: StandardScaler(
+                means: [Double](repeating: 0, count: 6) + [1_000, 0, 0, 0, 0, 0] + [Double](repeating: 0, count: 40),
+                deviations: Array(repeating: 1, count: 52)
+            ),
             weights: weights,
             bias: 0
         )
@@ -447,7 +455,7 @@ struct LogisticRegressionTests {
     }
 
     // The bits of every weight and the intercept, fitted with seed 52 to two days of hours, one in two
-    // before a migraine after a fall, some with the barometer. They pin the shuffle, the scaling and
+    // before a migraine after a fall, some with the barometer and some of the weather's conditions. They pin the shuffle, the scaling and
     // fdlibm's exponential to the same bits on the Mac and in the watch simulator, which run this
     // same test (WATCH_SIMULATOR_TESTS).
     @Test func theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform() throws {
@@ -472,25 +480,161 @@ struct LogisticRegressionTests {
                         sixHourChange: nil,
                         twelveHourChange: change * 1.75,
                         twentyFourHourChange: nil
+                    ),
+                    conditions: .init(
+                        temperature: hour % 6 == 0 ? nil : .init(
+                            level: 10 + Double(hour % 9) * 0.5,
+                            threeHourChange: change * 0.25,
+                            sixHourChange: nil,
+                            twelveHourChange: change * -0.5,
+                            twentyFourHourChange: hour % 4 == 0 ? nil : change
+                        ),
+                        relativeHumidity: .init(
+                            level: 50 + Double(hour % 7) * 5,
+                            threeHourChange: -change * 2,
+                            sixHourChange: nil,
+                            twelveHourChange: nil,
+                            twentyFourHourChange: nil
+                        ),
+                        precipitation: hour % 5 == 0 ? nil : .init(
+                            lastHour: before ? 1.25 : 0,
+                            threeHourTotal: before ? 2.5 : 0.25,
+                            sixHourTotal: nil,
+                            twelveHourTotal: Double(hour % 4) * 1.5,
+                            twentyFourHourTotal: nil
+                        )
                     )
                 ),
                 label: before
             )
         }
         let expectedWeights: [UInt64] = [
-            4_583_639_093_964_007_798, 13_823_806_104_403_709_478, 13_823_806_104_403_709_476, 13_822_212_841_508_265_021,
-            13_823_806_104_403_709_476, 13_820_369_223_988_992_785, 4_585_403_489_325_852_983, 13_820_701_689_331_504_781,
-            13_820_701_689_331_504_782, 0, 13_820_701_689_331_504_782, 0,
-            0, 0, 0, 4_574_619_821_612_963_461,
-            0, 13_817_342_968_205_395_487, 13_795_886_964_679_582_749, 13_795_886_964_679_582_749,
-            13_795_886_964_679_582_749, 4_583_551_589_746_178_363, 13_795_886_964_679_582_749, 4_583_551_589_746_178_363
+            4_577_586_477_804_461_209, 13_821_999_012_148_704_098, 13_821_999_012_148_704_097, 13_819_682_255_004_512_139,
+            13_821_999_012_148_704_097, 13_818_235_497_371_679_118, 4_583_645_559_515_784_927, 13_818_567_673_347_912_131,
+            13_818_567_673_347_912_132, 0, 13_818_567_673_347_912_132, 0,
+            4_577_865_374_892_938_281, 13_819_484_127_405_953_830, 0, 4_596_112_090_551_178_022,
+            13_815_026_572_231_586_801, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 13_814_420_396_873_699_047,
+            4_598_626_975_293_928_289, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 4_598_942_381_450_903_638,
+            4_598_942_381_450_903_638, 0, 4_592_676_744_310_045_648, 0,
+            0, 0, 0, 4_563_623_150_296_999_852,
+            0, 13_815_334_407_784_613_921, 13_801_358_754_543_549_694, 13_801_358_754_543_549_694,
+            13_801_358_754_543_549_694, 4_577_631_271_945_360_497, 13_801_358_754_543_549_694, 4_577_631_271_945_360_497,
+            13_814_321_252_669_516_983, 13_814_321_252_669_516_983, 4_577_631_271_945_360_497, 13_814_321_252_669_516_983,
+            13_817_732_152_116_731_079, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 0,
+            0, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497,
+            4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_577_631_271_945_360_497, 4_563_623_150_296_999_852,
+            4_563_623_150_296_999_852, 4_577_631_271_945_360_497, 4_563_623_150_296_999_852, 4_577_631_271_945_360_497
         ]
-        let expectedBias: UInt64 = 4_583_557_440_393_368_952
+        let expectedBias: UInt64 = 4_577_637_090_934_982_399
 
         let sut = try LogisticRegression(fitting: examples, seed: 52)
 
         #expect(sut.weights.map(\.bitPattern) == expectedWeights)
         #expect(sut.bias.bitPattern == expectedBias)
+    }
+
+    // Each condition's five numbers sit where the vector's order puts them, after the twelve of the
+    // pressure, in degrees Celsius, percent, kilometers an hour and millimeters as given.
+    @Test func eachConditionTakesItsOwnFiveColumnsAfterThePressure() {
+        func condition(_ base: Double) -> TrainingExample.ConditionFeatures {
+            TrainingExample.ConditionFeatures(
+                level: base,
+                threeHourChange: base + 0.25,
+                sixHourChange: base + 0.5,
+                twelveHourChange: base + 0.75,
+                twentyFourHourChange: nil
+            )
+        }
+        let features = TrainingExample.Features(
+            weather: .init(
+                level: 1_000,
+                rateOfChange: nil,
+                threeHourChange: nil,
+                sixHourChange: nil,
+                twelveHourChange: nil,
+                twentyFourHourChange: nil
+            ),
+            barometer: nil,
+            conditions: .init(
+                temperature: condition(10),
+                dewPoint: condition(20),
+                apparentTemperature: nil,
+                relativeHumidity: condition(40),
+                cloudCover: condition(50),
+                windSpeed: condition(60),
+                windGusts: condition(70),
+                precipitation: .init(lastHour: 1, threeHourTotal: 2, sixHourTotal: nil, twelveHourTotal: 4, twentyFourHourTotal: 5)
+            )
+        )
+        func five(_ base: Double) -> [Double?] {
+            [base, base + 0.25, base + 0.5, base + 0.75, nil]
+        }
+        let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 11)
+        let missing = [Double?](repeating: nil, count: 5)
+        let expected: [Double?] = pressure + five(10) + five(20) + missing + five(40) + five(50) + five(60) + five(70) + [1, 2, nil, 4, 5]
+
+        let actual = FeatureVector(features).values
+
+        #expect(actual == expected)
+    }
+
+    // Steady pressure throughout; migraines follow hours after heavy rain and a fall in temperature,
+    // and none follows a dry, steady hour: a model fitted to them gives the wet hours the higher risk
+    // and the dry ones a low one, from the conditions alone.
+    @Test func aModelOfMigrainesAfterRainLearnsFromTheConditions() throws {
+        let pressure = TrainingExample.SeriesFeatures(
+            level: 1_013,
+            rateOfChange: 0,
+            threeHourChange: 0,
+            sixHourChange: 0,
+            twelveHourChange: 0,
+            twentyFourHourChange: 0
+        )
+        func weather(rain: Double, cooling: Double) -> TrainingExample.Features {
+            TrainingExample.Features(
+                weather: pressure,
+                barometer: nil,
+                conditions: .init(
+                    temperature: .init(
+                        level: 15 - cooling,
+                        threeHourChange: -cooling,
+                        sixHourChange: -cooling,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    precipitation: .init(
+                        lastHour: rain,
+                        threeHourTotal: rain * 3,
+                        sixHourTotal: rain * 6,
+                        twelveHourTotal: nil,
+                        twentyFourHourTotal: nil
+                    )
+                )
+            )
+        }
+        let examples = (0 ..< 288).map { (hour: Int) -> TrainingExample in
+            let time = Date(timeIntervalSince1970: Double(hour) * 3_600)
+            guard hour % 12 == 0 else {
+                return TrainingExample(hour: time, features: weather(rain: Double(hour % 3) * 0.25, cooling: 0), label: false)
+            }
+            return TrainingExample(hour: time, features: weather(rain: 6 + Double(hour % 5), cooling: 4), label: true)
+        }
+
+        let sut = try LogisticRegression(fitting: examples)
+
+        #expect(RiskLevel(probability: sut.probability(of: weather(rain: 8, cooling: 4))) == .high)
+        #expect(RiskLevel(probability: sut.probability(of: weather(rain: 0, cooling: 0))) == .low)
     }
 
     @Test func aStoredModelDecodesToTheSameModel() throws {
@@ -523,9 +667,10 @@ struct LogisticRegressionTests {
         #expect(actual == expected)
     }
 
-    // Each breaks one rule and keeps the others, so each pins its own check.
-    @Test(arguments: [[11, 12, 24], [12, 11, 24], [12, 12, 23]])
-    func aStoredModelOfOtherFeaturesDoesNotDecode(counts: [Int]) throws {
+    // Each breaks one rule and keeps the others, so each pins its own check; the first three are
+    // a model of the pressure alone, as versions before the weather's conditions kept.
+    @Test(arguments: [[12, 12, 24], [51, 52, 104], [52, 51, 104], [52, 52, 103]])
+    func aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(counts: [Int]) throws {
         let stored = try JSONSerialization.data(withJSONObject: [
             "means": [Double](repeating: 0, count: counts[0]),
             "deviations": [Double](repeating: 1, count: counts[1]),
@@ -533,15 +678,15 @@ struct LogisticRegressionTests {
             "bias": 0
         ])
 
-        #expect(throws: DecodingError.self) {
+        #expect(throws: LogisticRegression.FeatureCountMismatch()) {
             try JSONDecoder().decode(LogisticRegression.self, from: stored)
         }
     }
 
     @Test func aStoredModelWithADeviationOfZeroDoesNotDecode() throws {
-        let means = [Double](repeating: 0, count: 12)
-        let deviations = [Double](repeating: 1, count: 11) + [0]
-        let weights = [Double](repeating: 0, count: 24)
+        let means = [Double](repeating: 0, count: 52)
+        let deviations = [Double](repeating: 1, count: 51) + [0]
+        let weights = [Double](repeating: 0, count: 104)
         let stored = try JSONSerialization.data(withJSONObject: ["means": means, "deviations": deviations, "weights": weights, "bias": 0])
 
         #expect(throws: DecodingError.self) {
@@ -553,12 +698,12 @@ struct LogisticRegressionTests {
     @Test(arguments: ["means", "weights", "bias"])
     func aStoredModelWithAValueThatIsNotFiniteDoesNotDecode(key: String) throws {
         var model: [String: Any] = [
-            "means": [Double](repeating: 0, count: 12),
-            "deviations": [Double](repeating: 1, count: 12),
-            "weights": [Double](repeating: 0, count: 24),
+            "means": [Double](repeating: 0, count: 52),
+            "deviations": [Double](repeating: 1, count: 52),
+            "weights": [Double](repeating: 0, count: 104),
             "bias": 0.0
         ]
-        model[key] = key == "bias" ? Double.infinity : [Double](repeating: 0, count: key == "means" ? 11 : 23) + [.infinity]
+        model[key] = key == "bias" ? Double.infinity : [Double](repeating: 0, count: key == "means" ? 51 : 103) + [.infinity]
         let stored = try PropertyListSerialization.data(fromPropertyList: model, format: .binary, options: 0)
 
         #expect(throws: DecodingError.self) {
@@ -568,9 +713,9 @@ struct LogisticRegressionTests {
 
     @Test func aStoredModelInAPropertyListDecodes() throws {
         let model: [String: Any] = [
-            "means": [Double](repeating: 0, count: 12),
-            "deviations": [Double](repeating: 1, count: 12),
-            "weights": [Double](repeating: 0, count: 24),
+            "means": [Double](repeating: 0, count: 52),
+            "deviations": [Double](repeating: 1, count: 52),
+            "weights": [Double](repeating: 0, count: 104),
             "bias": 0.0
         ]
         let stored = try PropertyListSerialization.data(fromPropertyList: model, format: .binary, options: 0)

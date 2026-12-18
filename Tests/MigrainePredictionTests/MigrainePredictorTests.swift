@@ -155,10 +155,10 @@ struct MigrainePredictorTests {
     // A weight of -1 on the three-hour change, scaled by 1 around 0: a fall of ln 3 hPa gives three
     // quarters, a high risk, and no change a half, a moderate one.
     @Test func theModelsRiskIsTheLevelOfItsProbability() {
-        var weights = [Double](repeating: 0, count: 24)
+        var weights = [Double](repeating: 0, count: 104)
         weights[2] = -1
         let model = LogisticRegression(
-            scaler: StandardScaler(means: Array(repeating: 0, count: 12), deviations: Array(repeating: 1, count: 12)),
+            scaler: StandardScaler(means: Array(repeating: 0, count: 52), deviations: Array(repeating: 1, count: 52)),
             weights: weights,
             bias: 0
         )
@@ -189,12 +189,12 @@ struct MigrainePredictorTests {
     }
 
     @Test func aStoredPredictorDecodesToTheSamePredictor() throws {
-        var weights = [Double](repeating: 0, count: 24)
+        var weights = [Double](repeating: 0, count: 104)
         weights[5] = -0.75
         let expected = [
             MigrainePredictor.pressureDropRule,
             .logisticRegression(LogisticRegression(
-                scaler: StandardScaler(means: Array(repeating: 2, count: 12), deviations: Array(repeating: 3, count: 12)),
+                scaler: StandardScaler(means: Array(repeating: 2, count: 52), deviations: Array(repeating: 3, count: 52)),
                 weights: weights,
                 bias: -1.5
             ))

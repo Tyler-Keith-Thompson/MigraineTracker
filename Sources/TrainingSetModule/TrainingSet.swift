@@ -3,7 +3,7 @@ import Foundation
 import PressureHistory
 
 /// The examples the migraine model learns from: one for each whole hour that has a weather reading,
-/// with the pressure features of that hour, labelled with whether a migraine started in the hours
+/// with the weather features of that hour, labelled with whether a migraine started in the hours
 /// after it.
 ///
 /// Hours are whole hours of UTC, counted from 1970, with no calendar or time zone. An hour that
@@ -23,6 +23,18 @@ import PressureHistory
 /// change over the last 1, 3, 6, 12 and 24 hours. A change is missing when the series has no
 /// pressure at the earlier hour; the barometer's features are all missing when it has none at the
 /// hour itself. Nothing missing is filled in.
+///
+/// Beside the pressure come the weather source's other conditions
+/// (``TrainingExample/WeatherConditionsFeatures``), each read from the weather readings that carry it
+/// as the pressure is, in fixed units: the temperature, the dew point and the apparent temperature
+/// in degrees Celsius, the relative humidity and the cloud cover in percent, the wind speed and the
+/// gusts in kilometers an hour, each with its value at the hour and its change over the last 3, 6,
+/// 12 and 24 hours; and the precipitation in millimeters, the hour's and the totals of the last 3,
+/// 6, 12 and 24 hours. A condition is missing at an hour no reading gives it for, as for readings
+/// kept before the app asked for the conditions; a change or a total is missing when one of the
+/// hours it needs is. A value no surface weather could have (a temperature past 100 °C either way,
+/// a percentage outside 0 through 100, a wind past 500 km/h, precipitation below 0 or past 500 mm)
+/// is damaged and doesn't count.
 ///
 /// **The label** is `true` when a logged migraine started after the hour and no later than
 /// ``horizonInHours`` after it. Every hour keeps its example, those during or just after a migraine
@@ -60,7 +72,7 @@ public struct TrainingSet: Hashable, Sendable {
     ///
     /// - Parameters:
     ///   - entries: The history's entries from both sources, in any order, from at least a day before
-    ///     `hours` so the first examples have their 24-hour changes.
+    ///     `hours` so the first examples have their 24-hour changes and totals.
     ///   - migraineStarts: When each logged migraine started, in any order.
     ///   - hours: The hours to make examples for: every whole hour from its lower bound up to, not
     ///     including, its upper bound.
@@ -78,9 +90,11 @@ public struct TrainingSet: Hashable, Sendable {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
         }
+        let entries = Array(entries)
         let samples = entries.compactMap(\.sample)
-        let weather = HourlyLevels(samples: samples.filter { $0.source == .weather }, tolerance: Self.weatherTolerance)
-        let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }, tolerance: Self.barometerTolerance)
+        let weather = HourlyLevels(samples: samples.filter { $0.source == .weather }.map(\.timedValue), tolerance: Self.weatherTolerance)
+        let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)
+        let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)
         let starts = migraineStarts.map(\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()
         let horizon = Double(horizonInHours) * HourlyLevels.secondsPerHour
         var nextStart = starts.startIndex
@@ -101,7 +115,8 @@ public struct TrainingSet: Hashable, Sendable {
                     hour: Date(timeIntervalSince1970: time),
                     features: TrainingExample.Features(
                         weather: weatherFeatures,
-                        barometer: TrainingExample.SeriesFeatures(levels: barometer, at: hour)
+                        barometer: TrainingExample.SeriesFeatures(levels: barometer, at: hour),
+                        conditions: TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour)
                     ),
                     label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 )

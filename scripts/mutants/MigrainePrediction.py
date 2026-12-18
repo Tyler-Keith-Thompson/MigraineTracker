@@ -28,6 +28,8 @@ MUTANTS = [
     Mutant("emptyaccepted", L, "guard !examples.isEmpty else { throw .noExamples }", "", mode="stmt"),
     Mutant("toofewaccepted", L, "guard positives >= Double(Self.minimumMigraineHours) else { throw .tooFewMigraineHours }", "", mode="stmt"),
     Mutant("minimumstrict", L, "positives >= Double(Self.minimumMigraineHours)", "positives > Double(Self.minimumMigraineHours)"),
+    # The fourth 24 in the file, after three in comments.
+    Mutant("minimumwidth", L, "24", "StandardScaler.width", nth=3),
     Mutant("notfiniteaccepted", L, "guard vectors.allSatisfy(\\.isFinite) else { throw .notFinite }", "", mode="stmt"),
     Mutant("missingasnotfinite", V, "$0?.isFinite ?? true", "$0?.isFinite ?? false"),
     Mutant("onelabelnoneaccepted", L, "positives > 0", "positives >= 0"),
@@ -78,7 +80,20 @@ MUTANTS = [
         "(map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(count)).squareRoot()",
         "(map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(count - 1)).squareRoot()",
     ),
-    Mutant("barometerasweather", V, "features.barometer?.values ?? Array(repeating: nil, count: Self.count / 2)", "features.weather.values"),
+    Mutant("barometerasweather", V, "features.barometer?.values ?? Self.missing(Self.pressureCount)", "features.weather.values"),
+    Mutant("precipitationleftout", V, "conditions.precipitation?.values ?? Self.missing(Self.conditionCount)", "Self.missing(Self.conditionCount)"),
+    Mutant("precipitationasgusts", V, "conditions.precipitation?.values", "conditions.windGusts?.values"),
+    Mutant("dewpointastemperature", V, "conditions.dewPoint", "conditions.temperature"),
+    Mutant(
+        "conditionlevelleftout", V,
+        "[level, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
+        "[nil, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
+    ),
+    Mutant(
+        "precipitationtotalsswapped", V,
+        "[lastHour, threeHourTotal, sixHourTotal, twelveHourTotal, twentyFourHourTotal]",
+        "[lastHour, sixHourTotal, threeHourTotal, twelveHourTotal, twentyFourHourTotal]",
+    ),
     Mutant(
         "levelleftout", V,
         "[level, rateOfChange, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]",
@@ -86,6 +101,8 @@ MUTANTS = [
     ),
     # Decoding.
     Mutant("meanscountunchecked", C, "means.count == FeatureVector.count", "true"),
+    Mutant("deviationscountunchecked", C, "deviations.count == FeatureVector.count", "true"),
+    Mutant("countmismatchascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt"),
     Mutant("weightscountunchecked", C, "weights.count == StandardScaler.width", "true"),
     Mutant("infinityaccepted", C, "(means + weights + [bias]).allSatisfy(\\.isFinite)", "true"),
     Mutant("zerodeviationaccepted", C, "$0.isFinite && $0 > 0", "$0.isFinite"),

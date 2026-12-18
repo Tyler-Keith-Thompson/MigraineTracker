@@ -38,7 +38,7 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// `migrainesLogged` migraines.
     ///
     /// - Parameters:
-    ///   - features: The pressure features of the hour.
+    ///   - features: The weather features of the hour.
     ///   - migrainesLogged: How many migraines the person has logged.
     /// - Complexity: O(1).
     public func risk(for features: TrainingExample.Features, migrainesLogged: Int) -> MigraineRisk {

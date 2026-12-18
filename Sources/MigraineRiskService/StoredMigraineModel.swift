@@ -4,8 +4,9 @@ import MigrainePrediction
 /// What the risk service keeps between launches: the predictor it fitted, what it was fitted to, and
 /// the record of the last risk and alert.
 public struct StoredMigraineModel: Hashable, Sendable, Codable {
-    /// The predictor fitted to the history.
-    public let predictor: MigrainePredictor
+    /// The predictor fitted to the history, or `nil` when the one kept was fitted to other features
+    /// than this version's, which no risk may be worked out with.
+    public let predictor: MigrainePredictor?
     /// The end of the hours the predictor was fitted to, not included.
     public let trainedThrough: Date
     /// How many migraines were logged when it was fitted.
@@ -17,15 +18,42 @@ public struct StoredMigraineModel: Hashable, Sendable, Codable {
     /// `migrainesLogged` migraines logged, and the alert record `alert`.
     ///
     /// - Parameters:
-    ///   - predictor: The predictor fitted to the history.
+    ///   - predictor: The predictor fitted to the history, or `nil` when there is none to use.
     ///   - trainedThrough: The end of the hours it was fitted to, not included.
     ///   - migrainesLogged: How many migraines were logged when it was fitted.
     ///   - alert: The last risk worked out, and when the last alert went out.
-    public init(predictor: MigrainePredictor, trainedThrough: Date, migrainesLogged: Int, alert: HighRiskAlert) {
+    public init(predictor: MigrainePredictor?, trainedThrough: Date, migrainesLogged: Int, alert: HighRiskAlert) {
         self.predictor = predictor
         self.trainedThrough = trainedThrough
         self.migrainesLogged = migrainesLogged
         self.alert = alert
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case predictor
+        case trainedThrough
+        case migrainesLogged
+        case alert
+    }
+
+    // A model fitted to another version's features reads without its predictor rather than not at
+    // all, so the service fits it again and keeps the alert record: losing that record could send a
+    // second alert the day an update adds features.
+    /// The stored model `decoder` holds, without its predictor when that was fitted to other features
+    /// (``/MigrainePrediction/LogisticRegression/FeatureCountMismatch``).
+    ///
+    /// - Throws: What `decoder` and the model's parts throw, but not a predictor's
+    ///   ``/MigrainePrediction/LogisticRegression/FeatureCountMismatch``.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        do {
+            predictor = try container.decodeIfPresent(MigrainePredictor.self, forKey: .predictor)
+        } catch is LogisticRegression.FeatureCountMismatch {
+            predictor = nil
+        }
+        trainedThrough = try container.decode(Date.self, forKey: .trainedThrough)
+        migrainesLogged = try container.decode(Int.self, forKey: .migrainesLogged)
+        alert = try container.decode(HighRiskAlert.self, forKey: .alert)
     }
 
     /// The same model, with `alert` as its alert record.

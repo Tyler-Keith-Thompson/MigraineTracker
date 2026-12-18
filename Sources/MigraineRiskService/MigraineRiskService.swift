@@ -16,7 +16,8 @@ import TrainingSetModule
 /// **Fitting.** The model learns from the examples (``/TrainingSetModule/TrainingSet``) of the year
 /// of hours before the last whole hour less a day: the examples of the last day before now could
 /// still be followed by a migraine, so their labels aren't known yet. It is fitted again when that
-/// span moves on, once an hour, and when the number of migraines logged changes. Until
+/// span moves on, once an hour, when the number of migraines logged changes, and when the model kept
+/// was fitted to other features than this version's, keeping its alert record. Until
 /// ``/MigrainePrediction/MigrainePredictor/migrainesNeeded`` are logged, or when the examples hold
 /// none before a migraine, ``/MigrainePrediction/PressureDropRule`` decides instead, and the risk
 /// says so. The model is kept sealed in ``MigraineModelStore``.
@@ -184,7 +185,8 @@ struct _MigraineRiskService: MigraineRiskService {
             let stored = read.model
             // The one remembered first: it is the newest, whether or not the store kept it.
             let alert = lastAlert.record ?? read.alert
-            let model = try await currentModel(stored: stored, alert: alert ?? HighRiskAlert(), migraines: migraines, now: now)
+            let current = try await currentModel(stored: stored, alert: alert ?? HighRiskAlert(), migraines: migraines, now: now)
+            let model = current.stored
             let recent = try await history.entries(in: DateInterval(start: now.addingTimeInterval(-Self.featureSpan), end: now)).execute()
             let hours = now.addingTimeInterval(-Self.freshness) ..< now.addingTimeInterval(1)
             guard let features = try TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.last?.features else {
@@ -193,7 +195,7 @@ struct _MigraineRiskService: MigraineRiskService {
                 }
                 return .noRecentWeather
             }
-            let risk = model.predictor.risk(for: features, migrainesLogged: migraines.count)
+            let risk = current.predictor.risk(for: features, migrainesLogged: migraines.count)
             // Failing closed: the record that couldn't be read may say an alert went out within the
             // day, and keeping a model now would replace it with one that doesn't.
             guard let alert else {
@@ -232,17 +234,17 @@ struct _MigraineRiskService: MigraineRiskService {
         }
     }
 
-    /// `stored` when it is fitted to the hours and the migraines of now, and the model fitted to them
-    /// otherwise, with `alert` as its alert record.
+    /// `stored` when it holds a predictor fitted to the hours and the migraines of now, and the model
+    /// fitted to them otherwise, with `alert` as its alert record.
     private func currentModel(
         stored: StoredMigraineModel?,
         alert: HighRiskAlert,
         migraines: [MigraineEntry],
         now: Date
-    ) async throws -> StoredMigraineModel {
+    ) async throws -> CurrentModel {
         let trainedThrough = Self.wholeHour(before: now).addingTimeInterval(-TimeInterval(TrainingSet.defaultHorizonInHours) * 60 * 60)
-        if let stored, stored.trainedThrough == trainedThrough, stored.migrainesLogged == migraines.count {
-            return stored
+        if let stored, let predictor = stored.predictor, stored.trainedThrough == trainedThrough, stored.migrainesLogged == migraines.count {
+            return CurrentModel(predictor: predictor, stored: stored)
         }
         let predictor: MigrainePredictor
         if migraines.count < MigrainePredictor.migrainesNeeded {
@@ -254,11 +256,9 @@ struct _MigraineRiskService: MigraineRiskService {
             let trainingSet = try TrainingSet(entries: entries, migraineStarts: migraines.map(\.start), hours: hours)
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: migraines.count)
         }
-        return StoredMigraineModel(
+        return CurrentModel(
             predictor: predictor,
-            trainedThrough: trainedThrough,
-            migrainesLogged: migraines.count,
-            alert: alert
+            stored: StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: migraines.count, alert: alert)
         )
     }
 
@@ -291,6 +291,16 @@ struct _MigraineRiskService: MigraineRiskService {
     static func wholeHour(before date: Date) -> Date {
         Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600)
     }
+}
+
+/// The predictor the risk is worked out with, and the stored model that holds it.
+private struct CurrentModel {
+    // Apart from the stored model, whose predictor may be missing, so the risk is never worked out
+    // with none.
+    /// The predictor fitted to the hours and the migraines of now.
+    let predictor: MigrainePredictor
+    /// The model to keep, holding ``predictor``.
+    let stored: StoredMigraineModel
 }
 
 /// What reading the stored model came to.

@@ -31,43 +31,58 @@ struct Sample {
     static let dates = Date.distantPast.timeIntervalSince1970 ... Date.distantFuture.timeIntervalSince1970
 }
 
-/// One series' pressure at each whole hour it has one for: the latest reading taken at the hour or in
-/// the tolerance before it, by hours since 1970.
+/// One value of a series and when it was taken.
+struct TimedValue {
+    /// When it was taken, in seconds since 1970.
+    let time: TimeInterval
+    /// The value, in the series' unit.
+    let value: Double
+}
+
+extension Sample {
+    /// The reading's pressure and when it was taken.
+    var timedValue: TimedValue {
+        TimedValue(time: time, value: hectopascals)
+    }
+}
+
+/// One series' value at each whole hour it has one for: the latest taken at the hour or in the
+/// tolerance before it, by hours since 1970. Of values taken at the same moment, the lowest counts.
 struct HourlyLevels {
     /// The seconds in an hour.
     static let secondsPerHour: TimeInterval = 3_600
 
     // A dictionary of the hours that have a reading rather than an array over every hour in the
     // range: the range may run far past the readings, and the readings may be years apart.
-    private let latest: [Int: Sample]
+    private let latest: [Int: TimedValue]
 
-    // The tolerance is under an hour, so each reading gives the pressure of one hour at most: the
-    // first whole hour at or after it.
-    /// The levels `samples` give, each reading counting toward the hour it was taken at or the next
+    // The tolerance is under an hour, so each value gives the level of one hour at most: the first
+    // whole hour at or after it.
+    /// The levels `samples` give, each value counting toward the hour it was taken at or the next
     /// one, when that is no more than `tolerance` after it.
     ///
     /// - Complexity: O(*n*) for *n* samples, in any order.
-    init(samples: some Sequence<Sample>, tolerance: TimeInterval) {
+    init(samples: some Sequence<TimedValue>, tolerance: TimeInterval) {
         latest = samples.reduce(into: [:]) { latest, sample in
             let hour = Int((sample.time / Self.secondsPerHour).rounded(.up))
             guard Self.time(ofHour: hour) - sample.time <= tolerance else {
                 return
             }
-            if let kept = latest[hour], (kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals) {
+            if let kept = latest[hour], (kept.time, -kept.value) >= (sample.time, -sample.value) {
                 return
             }
             latest[hour] = sample
         }
     }
 
-    /// The hours that have a pressure, in no set order.
-    var hours: Dictionary<Int, Sample>.Keys {
+    /// The hours that have a value, in no set order.
+    var hours: Dictionary<Int, TimedValue>.Keys {
         latest.keys
     }
 
-    /// The pressure at `hour`, in hectopascals, or `nil` when the series has none then.
+    /// The value at `hour`, or `nil` when the series has none then.
     subscript(hour: Int) -> Double? {
-        latest[hour]?.hectopascals
+        latest[hour]?.value
     }
 
     /// When `hour` begins, in seconds since 1970.

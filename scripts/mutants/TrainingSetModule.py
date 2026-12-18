@@ -7,6 +7,9 @@
 #
 # Known equivalent mutants (they survive by design): none planted.
 #
+# Not planted: ConditionLevels' fallback for a variable without levels; init makes levels for every
+# variable, so the fallback never runs.
+#
 # Not planted: the migraine starts' date filter swapped for `isFinite`. A finite start past
 # `Date.distantFuture` is later than any hour plus any horizon (at most Int.max hours, about 3e22
 # seconds, against 1e300), so it labels nothing either way; only NaN, which the filter drops, can
@@ -21,6 +24,10 @@ TESTS = ["TrainingSetModuleTests"]
 T = "TrainingSet.swift"
 H = "HourlyLevels.swift"
 F = "SeriesFeatures.swift"
+C = "ConditionVariable.swift"
+CF = "ConditionFeatures.swift"
+P = "PrecipitationFeatures.swift"
+W = "WeatherConditionsFeatures.swift"
 
 EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
 STARTS = "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()"
@@ -56,9 +63,9 @@ MUTANTS = [
     Mutant("afterhourcounts", H, "(sample.time / Self.secondsPerHour).rounded(.up)", "(sample.time / Self.secondsPerHour).rounded()"),
     Mutant("toleranceexclusive", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "Self.time(ofHour: hour) - sample.time < tolerance"),
     Mutant("notolerance", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "true"),
-    Mutant("tiehighest", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "(kept.time, kept.hectopascals) >= (sample.time, sample.hectopascals)"),
-    Mutant("earliestcounts", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "(kept.time, kept.hectopascals) <= (sample.time, sample.hectopascals)"),
-    Mutant("firstcounts", H, "(kept.time, -kept.hectopascals) >= (sample.time, -sample.hectopascals)", "true"),
+    Mutant("tiehighest", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "(kept.time, kept.value) >= (sample.time, sample.value)"),
+    Mutant("earliestcounts", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "(kept.time, kept.value) <= (sample.time, sample.value)"),
+    Mutant("firstcounts", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "true"),
     # Which entries count.
     Mutant("summaryatstart", H, "hourly.start.addingTimeInterval(HourlyLevels.secondsPerHour)", "hourly.start"),
     Mutant("emptysummary", H, "hourly.count > 0", "hourly.count >= 0"),
@@ -79,4 +86,48 @@ MUTANTS = [
     Mutant("sixreversed", F, "level - $0", "$0 - level", nth=2),
     Mutant("twelvereversed", F, "level - $0", "$0 - level", nth=3),
     Mutant("twentyfourreversed", F, "level - $0", "$0 - level", nth=4),
+    # The weather's conditions.
+    Mutant("noconditions", T, "TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour)", "TrainingExample.WeatherConditionsFeatures()"),
+    Mutant("conditionstolerance", T, "Self.weatherTolerance", "Self.barometerTolerance", nth=1),
+    Mutant("conditionsanysource", C, "reading.source == .weather", "true"),
+    Mutant("conditionsdamageddates", C, "Sample.dates.contains(reading.timestamp.timeIntervalSince1970)", "true"),
+    Mutant("implausibleaccepted", C, "value.flatMap { plausible.contains($0) ? $0 : nil }", "value"),
+    Mutant("temperatureceiling", C, "-100 ... 100", "-100 ... 101"),
+    Mutant("temperaturefloor", C, "-100 ... 100", "-101 ... 100"),
+    # The temperatures' range holds the percentages' text, so theirs is the second.
+    Mutant("percentceiling", C, "0 ... 100", "0 ... 101", nth=1),
+    Mutant("percentfloor", C, "0 ... 100", "-1 ... 100", nth=1),
+    Mutant("windceiling", C, "0 ... 500", "0 ... 501", nth=0),
+    Mutant("windfloor", C, "0 ... 500", "-1 ... 500", nth=0),
+    Mutant("precipitationceiling", C, "0 ... 500", "0 ... 501", nth=1),
+    Mutant("precipitationfloor", C, "0 ... 500", "-1 ... 500", nth=1),
+    # Each unit's mutant keeps its `old` beside its `new`, so a later one on the same text finds the
+    # original copy once.
+    Mutant("temperatureunit", C, "conditions.temperature?.converted(to: .celsius).value", "conditions.temperature?.converted(to: .fahrenheit).value"),
+    Mutant("dewpointunit", C, "conditions.dewPoint?.converted(to: .celsius).value", "conditions.dewPoint?.converted(to: .fahrenheit).value"),
+    Mutant("apparentunit", C, "conditions.apparentTemperature?.converted(to: .celsius).value", "conditions.apparentTemperature?.converted(to: .fahrenheit).value"),
+    Mutant("windunit", C, "conditions.windSpeed?.converted(to: .kilometersPerHour).value", "conditions.windSpeed?.converted(to: .metersPerSecond).value"),
+    Mutant("gustsunit", C, "conditions.windGusts?.converted(to: .kilometersPerHour).value", "conditions.windGusts?.converted(to: .metersPerSecond).value"),
+    Mutant("precipitationunit", C, "conditions.precipitation?.converted(to: .millimeters).value", "conditions.precipitation?.converted(to: .centimeters).value"),
+    Mutant("dewpointastemperature", C, "conditions.dewPoint?.converted(to: .celsius).value", "conditions.temperature?.converted(to: .celsius).value"),
+    Mutant("humidityascloudcover", C, "conditions.relativeHumidity", "conditions.cloudCover"),
+    Mutant("gustsaswind", C, "conditions.windGusts?.converted(to: .kilometersPerHour).value", "conditions.windSpeed?.converted(to: .kilometersPerHour).value"),
+    Mutant("apparentfromtemperature", W, "levels[.apparentTemperature]", "levels[.temperature]"),
+    Mutant("cloudcoverfromhumidity", W, "levels[.cloudCover]", "levels[.relativeHumidity]"),
+    Mutant("conditionthreefourhours", CF, "levels[hour - 3]", "levels[hour - 4]"),
+    Mutant("conditionsixfivehours", CF, "levels[hour - 6]", "levels[hour - 5]"),
+    Mutant("conditiontwelvehours", CF, "levels[hour - 12]", "levels[hour - 11]"),
+    Mutant("conditiontwentyfourhours", CF, "levels[hour - 24]", "levels[hour - 23]"),
+    Mutant("conditionthreereversed", CF, "level - $0", "$0 - level", nth=0),
+    Mutant("conditionsixreversed", CF, "level - $0", "$0 - level", nth=1),
+    Mutant("conditiontwelvereversed", CF, "level - $0", "$0 - level", nth=2),
+    Mutant("conditiontwentyfourreversed", CF, "level - $0", "$0 - level", nth=3),
+    Mutant("totalthreetwohours", P, "levels.total(over: 3, upTo: hour)", "levels.total(over: 2, upTo: hour)"),
+    Mutant("totalsixfivehours", P, "levels.total(over: 6, upTo: hour)", "levels.total(over: 5, upTo: hour)"),
+    Mutant("totaltwelvehours", P, "levels.total(over: 12, upTo: hour)", "levels.total(over: 11, upTo: hour)"),
+    Mutant("totaltwentyfourhours", P, "levels.total(over: 24, upTo: hour)", "levels.total(over: 23, upTo: hour)"),
+    Mutant("totalstartsatone", P, "Optional(0.0)", "Optional(1.0)"),
+    Mutant("totalmissingasdry", P, "total.flatMap { total in self[hour - back].map { total + $0 } }", "total.map { total in total + (self[hour - back] ?? 0) }"),
+    # After totalmissingasdry, whose new text holds the same subscript.
+    Mutant("totalskipsthehour", P, "self[hour - back]", "self[hour - back - 1]", nth=1),
 ]

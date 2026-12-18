@@ -322,6 +322,68 @@ struct MigraineRiskServiceTests {
         }
     }
 
+    // A model kept before the weather's conditions joined the features reads without its predictor:
+    // fitted again, from the year of examples as well as the hour's features, though it was kept
+    // this hour for these migraines, and its alert record carries over, so the alert sent an hour
+    // ago still holds the next one back.
+    @Test func aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.migraineLogStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            let now = midnight.addingTimeInterval(20 * 60)
+            for day in 1 ... 6 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 1_020, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(-24 * 3_600),
+                    source: .weather
+                ),
+                PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: midnight, source: .weather)
+            ]
+            let history = MockPressureHistoryStore()
+            given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { history }
+            let alert = HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
+            let kept = StoredMigraineModel(
+                predictor: nil,
+                trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
+                migrainesLogged: 6,
+                alert: alert
+            )
+            let store = MockMigraineModelStore()
+            given(store).model().willProduce { DeferredTask { kept }.eraseToAnyUnitOfWork() }
+            given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineModelStore.register { store }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
+            given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            // Two readings hold no hour before a migraine with a day before it, so the rule decides.
+            let expectedRisk = RiskAssessment.risk(MigraineRisk(level: .high, basis: .pressureDropRule, migrainesLogged: 6))
+            let expectedKept = StoredMigraineModel(
+                predictor: .pressureDropRule,
+                trainedThrough: midnight.addingTimeInterval(-24 * 3_600),
+                migrainesLogged: 6,
+                alert: alert
+            )
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let actual = await risks.next()
+
+            #expect(actual == expectedRisk)
+            verify(history).entries(in: .any).called(.exactly(2))
+            verify(store).keep(.value(expectedKept)).called(.once)
+            verify(notifications).post(.any).called(.never)
+        }
+    }
+
     @Test func aModelKeptForAnEarlierHourIsFittedAgainForThisOne() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()

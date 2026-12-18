@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The migraine risk for the next 24 hours, worked out on the device from the pressure history and the migraine log: the model refitted each hour and each time the log's count changes, kept sealed under the data key, the risk after each fill and each time a screen asks, and a local notification when it turns high, at most once a day, once the person allows it.
+# The migraine risk for the next 24 hours, worked out on the device from the pressure history and the migraine log: the model refitted each hour, each time the log's count changes and when the one kept was fitted to other features, kept sealed under the data key, the risk after each fill and each time a screen asks, and a local notification when it turns high, at most once a day, once the person allows it.
 swift_library(
     name = "MigraineRiskService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

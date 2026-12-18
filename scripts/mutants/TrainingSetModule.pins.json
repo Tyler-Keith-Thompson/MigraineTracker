@@ -56,13 +56,10 @@
   "hoursunsorted": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aBarometerReadingCountsUpToFiveMinutesBeforeTheHour()",
       "TrainingSetTests/aOneHourHorizonLabelsOnlyTheHourBeforeAStart()",
-      "TrainingSetTests/aShorterHorizonLabelsOnlyTheHoursThatCloseToAStart()",
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
       "TrainingSetTests/damagedMigraineStartsDoNotHideSoundOnes()",
-      "TrainingSetTests/everyHourKeepsItsExampleThoseJustAfterAMigraineIncluded()",
-      "TrainingSetTests/hoursWithoutAWeatherReadingAreSkipped()"
+      "TrainingSetTests/everyHourKeepsItsExampleThoseJustAfterAMigraineIncluded()"
     ]
   },
   "anyhour": {
@@ -314,6 +311,287 @@
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
       "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "noconditions": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aConditionCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aTotalOverAnHourWithoutAValueIsMissingNotDry()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/conditionsCountWithoutTheirReadingsPressure()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()",
+      "TrainingSetConditionsTests/ofReadingsTakenAtOneMomentAnyWithTheConditionGivesItAndTheLowestCounts()",
+      "TrainingSetConditionsTests/oneReadingGivesItsConditionsWithNoChangesOrTotals()"
+    ]
+  },
+  "conditionstolerance": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aConditionCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()"
+    ]
+  },
+  "conditionsanysource": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aBarometerReadingsConditionsDoNotCount()"
+    ]
+  },
+  "implausibleaccepted": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "temperatureceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "temperaturefloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "percentceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "percentfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "windceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "windfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "precipitationceiling": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "precipitationfloor": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
+    ]
+  },
+  "temperatureunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/conditionsCountWithoutTheirReadingsPressure()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()",
+      "TrainingSetConditionsTests/ofReadingsTakenAtOneMomentAnyWithTheConditionGivesItAndTheLowestCounts()"
+    ]
+  },
+  "dewpointunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "apparentunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "windunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "gustsunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "precipitationunit": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aTotalOverAnHourWithoutAValueIsMissingNotDry()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "dewpointastemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "humidityascloudcover": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aConditionCountsUpToHalfAnHourBeforeTheHourAndNeverAfter()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()",
+      "TrainingSetConditionsTests/oneReadingGivesItsConditionsWithNoChangesOrTotals()"
+    ]
+  },
+  "gustsaswind": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/conditionsAreInFixedUnitsWhateverTheirUnit()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "apparentfromtemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "cloudcoverfromhumidity": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()",
+      "TrainingSetConditionsTests/oneReadingGivesItsConditionsWithNoChangesOrTotals()"
+    ]
+  },
+  "conditionthreefourhours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/conditionsCountWithoutTheirReadingsPressure()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "conditionsixfivehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "conditiontwelvehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "conditiontwentyfourhours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "conditionthreereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/conditionsCountWithoutTheirReadingsPressure()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "conditionsixreversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "conditiontwelvereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "conditiontwentyfourreversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/eachConditionLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "totalthreetwohours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "totalsixfivehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()"
+    ]
+  },
+  "totaltwelvehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()"
+    ]
+  },
+  "totaltwentyfourhours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsTests/eachTotalSumsItsOwnNumberOfHours()"
+    ]
+  },
+  "totalstartsatone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "totalmissingasdry": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/aTotalOverAnHourWithoutAValueIsMissingNotDry()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
+    ]
+  },
+  "totalskipsthehour": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetConditionsTests/aHistoryWithConditionsGivesTheHandWorkedConditionFeatures()",
+      "TrainingSetConditionsTests/everyConditionHasFeaturesOfItsOwn()"
     ]
   }
 }
