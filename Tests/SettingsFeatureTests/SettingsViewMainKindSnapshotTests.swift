@@ -1,5 +1,6 @@
 import BazelSnapshotTesting
 import CalendarService
+import CloudSync
 import DependencyInjection
 import MigraineLog
 import Mockable
@@ -28,10 +29,15 @@ struct SettingsViewMainKindSnapshotTests {
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.notDetermined)
             Container.calendarService.register { calendarService }
+            let deviceSync = MockDeviceSync()
+            given(deviceSync)
+                .status.willReturn(.syncing)
+                .statusUpdates().willProduce { AsyncStream { _ in } }
+            Container.deviceSync.register { deviceSync }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_400 : 1_500
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 9_600 : 1_500
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

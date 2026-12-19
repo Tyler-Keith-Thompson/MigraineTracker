@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import CalendarService
+import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -37,6 +38,11 @@ struct SettingsViewCalendarTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let expectedWhy = "Headfront can learn whether busy days come before your pain. "
                     + "It reads only how busy each day is, on this iPhone, and never what's on it."
                 var actualWhy: String?
@@ -73,6 +79,11 @@ struct SettingsViewCalendarTests {
                 given(calendarService).access.willReturn(.notDetermined)
                 given(calendarService).requestAccess().willProduce { DeferredTask { CalendarAccess.allowed }.eraseToAnyUnitOfWork() }
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let words = "Headfront uses how busy each day of your calendar is."
                 var buttonGone: Bool?
 
@@ -116,6 +127,11 @@ struct SettingsViewCalendarTests {
                 given(calendarService).access.willReturn(.notDetermined)
                 given(calendarService).requestAccess().willProduce { DeferredTask { CalendarAccess.refused }.eraseToAnyUnitOfWork() }
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let words = "Calendar access is off. You can turn it on in the Settings app, under Headfront."
                 var hectopascalsSelected: Bool?
 
@@ -168,6 +184,11 @@ struct SettingsViewCalendarTests {
                     }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 var disabledWhileAsking: Bool?
 
                 let sut = SettingsView()
@@ -208,6 +229,11 @@ struct SettingsViewCalendarTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(access)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 var actualWords: String?
                 var buttonGone: Bool?
 

@@ -7,7 +7,8 @@ import SwiftData
 // together under AES-256-GCM, the hour in the clear for range queries, and the hour bound in as
 // authenticated data behind a label of its own, so a summary can't be passed off as a reading, nor a
 // reading as a summary, nor either moved to another hour. The hour's start is the clear hour, so no
-// time is sealed. Every summary seals to the same length, with a location or without.
+// time is sealed. Every summary seals to the same length, with a location or without. Its sync
+// bookkeeping is a reading's (SealedPressureReading.swift).
 // An entity of its own rather than a kind of reading: a reading's layout has no room for a minimum,
 // a maximum and a count, and a second layout behind the reading's label would let one be read as the
 // other. CloudKit's rules hold as for readings: a default for each property, no relationships.
@@ -23,6 +24,11 @@ final class SealedHourlyPressure {
     var keyIdentifier = Data()
     /// The summary, sealed.
     var sealed = Data()
+    /// The record's name on every device that holds it, or empty for a record kept before records
+    /// had one.
+    var syncName = ""
+    /// Whether the person's other devices hold the record.
+    var synced = false
 
     /// `hourly` sealed under `dataKey`, filed in `hour`, the hour `hourly` starts.
     ///
@@ -35,6 +41,16 @@ final class SealedHourlyPressure {
         }
         self.hour = hour
         keyIdentifier = dataKey.identifier
+        syncName = UUID().uuidString
+    }
+
+    /// The record another of the person's devices sent, kept as it came and synced.
+    init(_ record: PressureHistoryRecord) {
+        hour = record.hour
+        keyIdentifier = record.keyIdentifier
+        sealed = record.sealed
+        syncName = record.name
+        synced = true
     }
 
     /// The summary this record holds, opened with `dataKey`, or nil when its source isn't one this
@@ -61,7 +77,7 @@ extension SealedHourlyPressure {
     /// The summary as it is sealed.
     fileprivate struct Plaintext {
         /// The layout this version writes, the first byte.
-        static let layout: UInt8 = 1
+        static let layout = UInt8(PressureHistoryRecord.Kind.hourly.layout)
         /// The bytes every summary's plaintext takes.
         static let byteCount = 51
 

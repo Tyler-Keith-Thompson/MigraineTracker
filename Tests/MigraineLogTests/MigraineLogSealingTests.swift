@@ -597,8 +597,8 @@ struct MigraineLogSealingTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 168-byte plaintext and the tag.
-        let expected = [196, 196]
+        // The nonce, the 177-byte plaintext and the tag.
+        let expected = [205, 205]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -666,11 +666,12 @@ struct MigraineLogSealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    // Big-endian fields at fixed offsets: layout 3, the identifier's bytes, the start, the end's
+    // Big-endian fields at fixed offsets: layout 4, the identifier's bytes, the start, the end's
     // flag and the end, the severity's code, then the kind's code, the joint location's, the name's
     // length and its slot of 64 bytes, then no triggers: their byte, the other's name's length and
-    // its slot of 64 bytes, all zeros.
-    @Test func anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindAndTriggers() async throws {
+    // its slot of 64 bytes, all zeros; then when it was appended, read from the phone's clock
+    // between the two times the test takes, and 0, as it isn't deleted.
+    @Test func anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindTriggersAndWhenItChanged() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
         let id = try #require(UUID(uuidString: "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0"))
@@ -690,20 +691,25 @@ struct MigraineLogSealingTests {
         let identifierBytes: [UInt8] = [0x0F, 0x1E, 0x2D, 0x3C, 0x4B, 0x5A, 0x69, 0x78, 0x87, 0x96, 0xA5, 0xB4, 0xC3, 0xD2, 0xE1, 0xF0]
         let startBytes = withUnsafeBytes(of: Double(1.5).bitPattern.bigEndian) { [UInt8]($0) }
         let endBytes = withUnsafeBytes(of: Double(-2).bitPattern.bigEndian) { [UInt8]($0) }
-        let layout: [UInt8] = [3]
+        let layout: [UInt8] = [4]
         let hasEnd: [UInt8] = [1]
         let moderate: [UInt8] = [2]
         let jointPainInTheKnees: [UInt8] = [3, 2]
         let noName = [UInt8](repeating: 0, count: 65)
         let noTriggers = [UInt8](repeating: 0, count: 66)
         let expected = Data(layout + identifierBytes + startBytes + hasEnd + endBytes + moderate + jointPainInTheKnees + noName + noTriggers)
+        let expectedDeleted: UInt8 = 0
         var actual: Data?
+        var before = Date.distantFuture
+        var after = Date.distantPast
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
                 Container.migraineLogFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
+                before = Date()
                 try await Container.migraineLogFileStore(url).append(entry).execute()
+                after = Date()
             }
             // Read with this version's model (SealedStoreVersion.swift).
             let container = try ModelContainer(
@@ -713,8 +719,13 @@ struct MigraineLogSealingTests {
             let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).first)
             actual = try dataKey.open(stored.sealed, authenticating: Data([UInt8(label.count)]) + label + hour)
         }
+        let plaintext = try #require(actual)
+        let modified = Date(timeIntervalSinceReferenceDate: Double(bitPattern: plaintext[168 ..< 176].reduce(0) { $0 << 8 | UInt64($1) }))
 
-        #expect(actual == expected)
+        #expect(plaintext.count == 177)
+        #expect(plaintext.prefix(168) == expected)
+        #expect(modified >= before && modified <= after)
+        #expect(plaintext.last == expectedDeleted)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 }

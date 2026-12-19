@@ -1,4 +1,5 @@
 import CalendarService
+import CloudSync
 import DependencyInjection
 import DesignSystem
 import MigraineLog
@@ -8,9 +9,10 @@ import SwiftUI
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
-/// for each kind, the offer to read how busy the person's calendar is, two large buttons, one that
-/// shows the onboarding again and one that lists the studies it cites, and last the credit for the
-/// weather and air quality data, with a link to each source and to their licence.
+/// for each kind, the offer to read how busy the person's calendar is, the switch that syncs the log
+/// and history with the person's other devices, two large buttons, one that shows the onboarding
+/// again and one that lists the studies it cites, and last the credit for the weather and air
+/// quality data, with a link to each source and to their licence.
 ///
 /// The row for each of the person's units is marked with a checkmark, a fill and VoiceOver's
 /// "selected". Tapping the other row picks it, and the pick is kept for later launches. Until the
@@ -24,11 +26,15 @@ import SwiftUI
 ///
 /// "Use your calendar" asks the person, with the system's question, to let the app read how busy
 /// each day of their calendar is; the section then says whether it does.
+///
+/// "Sync with your other devices" is a switch, on until the person turns it off, over where syncing
+/// stands in words, which follow each pass that ends while the screen shows.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
+    @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -46,6 +52,7 @@ public struct SettingsView: View {
     // Apart from `state` too: the calendar's answer shows within the settings. Here rather than in
     // the section, whose own state ViewInspector can't read.
     @State private var calendarStep: CalendarStep
+    @State private var syncStep: SyncStep // The sync's, here for the same reason.
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -60,7 +67,7 @@ public struct SettingsView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference and the calendar service from the current container.
+    /// preference, the calendar service and the device sync from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -70,6 +77,7 @@ public struct SettingsView: View {
         _mainKind = State(initialValue: kind)
         _otherName = State(initialValue: kind.otherName ?? "")
         _calendarStep = State(initialValue: CalendarStep(_calendarService.wrappedValue.access))
+        _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
     }
 
     public var body: some View {
@@ -132,6 +140,8 @@ public struct SettingsView: View {
 
                 // After the main kind, as both shape what the app learns, and before its own pages.
                 CalendarSection(step: $calendarStep, calendarService: calendarService)
+                // After the calendar, as both say what the app reads and where it goes.
+                SyncSection(step: $syncStep, deviceSync: deviceSync)
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     Text("About Headfront")

@@ -46,8 +46,8 @@ extension URL {
     // restored to another device brings the sealed readings without the key that opens them. That
     // store could never be read, and since it holds sealed readings no new key is made over it
     // (missingDataKey), so the history would stay shut for good; without the files, the restored
-    // app starts a history it can keep. Readings move between devices through the CloudKit private
-    // database (MT-20), not through backups.
+    // app starts a history it can keep. Readings move between devices through the app's own sync
+    // (CloudSync), not through backups.
     // Each file rather than the directory: the store sits in Application Support itself, beside
     // whatever else the app keeps there, which a flag on the directory would leave out too.
     // A failure is logged and the store opens anyway, as for the protection class: a store that

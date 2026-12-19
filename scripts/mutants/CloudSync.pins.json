@@ -1,0 +1,685 @@
+{
+  "switchkeepsaccount": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "switchalwayson": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "switchdoesntstop": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "switchwritefailuresyncing": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aSwitchWhoseStateCannotBeWrittenSaysUnavailable()"
+    ]
+  },
+  "readfailureoff": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aSyncStateThatCannotBeReadEndsThePassBeforeICloudIsAsked()"
+    ]
+  },
+  "othererrorsyncing": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordAStoreCannotKeepYetWaitsInTheSyncStateForTheNextPass()",
+      "DeviceSyncFailureTests/aSyncStateThatCannotBeWrittenEndsThePassBeforeAnythingIsFetched()"
+    ]
+  },
+  "unavailableasnoaccount": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountTheAppCannotUseSaysWhyAndFetchesNothing(account:expected:)"
+    ]
+  },
+  "offsyncs": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "restrictedasunavailable": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountTheAppCannotUseSaysWhyAndFetchesNothing(account:expected:)"
+    ]
+  },
+  "noaccountasunavailable": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountTheAppCannotUseSaysWhyAndFetchesNothing(account:expected:)"
+    ]
+  },
+  "notauthenticatedasunavailable": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aFailureOfICloudEndsThePassSayingWhy(stage:failure:)"
+    ]
+  },
+  "offlineasunavailable": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aFailureOfICloudEndsThePassSayingWhy(stage:failure:)",
+      "DeviceSyncFailureTests/withICloudFailingTheLogStillWorksAndWhatWasNotSentGoesLater()"
+    ]
+  },
+  "fullasunavailable": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aFailureOfICloudEndsThePassSayingWhy(stage:failure:)",
+      "DeviceSyncFailureTests/aSendThatSavesSomeRecordsMarksThoseAndSaysWhyTheOthersWerent()"
+    ]
+  },
+  "cancellationasstatus": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aCancellationDuringAPassThrowsCancellationError()"
+    ]
+  },
+  "accountchangenotretried": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountChangeDuringAPassStopsTheEngineAndStartsThePassAgain()",
+      "DeviceSyncAccountTests/anAccountThatKeepsChangingEndsThePassNotSyncing()"
+    ]
+  },
+  "accountchangeretriedforever": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountThatKeepsChangingEndsThePassNotSyncing()"
+    ]
+  },
+  "accountchangenotstopped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anAccountChangeDuringAPassStopsTheEngineAndStartsThePassAgain()",
+      "DeviceSyncAccountTests/anAccountThatKeepsChangingEndsThePassNotSyncing()"
+    ]
+  },
+  "accountchangekeepsenginestate": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/anAccountChangeForgetsTheEngineStateAndTheRecordsWaiting()"
+    ]
+  },
+  "accountchangekeepsinbox": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/anAccountChangeForgetsTheEngineStateAndTheRecordsWaiting()"
+    ]
+  },
+  "otheraccountmerged": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anotherAccountThanTheOneSyncedWithStopsTheSyncAndMergesNothing()"
+    ]
+  },
+  "otheraccountnotstopped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anotherAccountThanTheOneSyncedWithStopsTheSyncAndMergesNothing()"
+    ]
+  },
+  "adoptionkeepsenginestate": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/takingAnAccountStartsTheEngineStateAndTheRecordsWaitingAgain()"
+    ]
+  },
+  "adoptionkeepsinbox": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/takingAnAccountStartsTheEngineStateAndTheRecordsWaitingAgain()"
+    ]
+  },
+  "accountnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anotherAccountThanTheOneSyncedWithStopsTheSyncAndMergesNothing()",
+      "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()",
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()"
+    ]
+  },
+  "adoptionhistorynotresent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anotherAccountThanTheOneSyncedWithStopsTheSyncAndMergesNothing()",
+      "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()",
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "adoptionlognotresent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()",
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()"
+    ]
+  },
+  "zonedeletedhistorynotresent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()"
+    ]
+  },
+  "zonedeletedlognotresent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()"
+    ]
+  },
+  "zonedeletedignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()"
+    ]
+  },
+  "sendzonedeletedignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aZoneFoundDeletedDuringASendMarksEveryRecordUnsyncedAndNoneSent()"
+    ]
+  },
+  "sendzonedeletedmarkssent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aZoneFoundDeletedDuringASendMarksEveryRecordUnsyncedAndNoneSent()"
+    ]
+  },
+  "keptnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordThatDoesNotOpenUnderAKeyHeldIsDroppedAndTheRestKept()"
+    ]
+  },
+  "fetchnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordAStoreCannotKeepYetWaitsInTheSyncStateForTheNextPass()"
+    ]
+  },
+  "sendkeptnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
+    ]
+  },
+  "conflictsnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aConflictInASendThatFailsStillWaitsForTheNextPass()"
+    ]
+  },
+  "inboxreplaced": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()"
+    ]
+  },
+  "fetchstatenotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()"
+    ]
+  },
+  "sendfetchednotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
+    ]
+  },
+  "sendfetcheddropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
+    ]
+  },
+  "waitingdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()"
+    ]
+  },
+  "laterkindwaitingdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()"
+    ]
+  },
+  "laterenvelopeopened": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()"
+    ]
+  },
+  "hourlyasreading": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aSummaryThatArrivesIsKeptAsASummary()"
+    ]
+  },
+  "readingsnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()"
+    ]
+  },
+  "sendskipped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()",
+      "DeviceSyncConflictTests/aReadingICloudAlreadyHoldsIsMarkedSyncedAndNotSentAgain()",
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncConflictTests/anEntryICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()",
+      "DeviceSyncFailureTests/aFailureOfICloudEndsThePassSayingWhy(stage:failure:)",
+      "DeviceSyncFailureTests/aSendThatSavesSomeRecordsMarksThoseAndSaysWhyTheOthersWerent()",
+      "DeviceSyncFailureTests/iCloudCancellingThePassThrowsCancellationError(stage:)",
+      "DeviceSyncFailureTests/withICloudFailingTheLogStillWorksAndWhatWasNotSentGoesLater()",
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncScheduleTests/aSecondPassStartsOnlyOnceTheFirstHasEnded()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "batchoverfilled": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/recordsGoOutInRoundsFromTheStateEachLeaves()"
+    ]
+  },
+  "sendstatenotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/recordsGoOutInRoundsFromTheStateEachLeaves()"
+    ]
+  },
+  "readingconflictsunheld": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aReadingICloudAlreadyHoldsIsMarkedSyncedAndNotSentAgain()"
+    ]
+  },
+  "entryconflictsheld": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aConflictUnderAKeyNotHeldWaitsAndIsRetriedOnce()"
+    ]
+  },
+  "entriesnotmarked": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()",
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncConflictTests/anEntryICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()",
+      "DeviceSyncFailureTests/aSendThatSavesSomeRecordsMarksThoseAndSaysWhyTheOthersWerent()",
+      "DeviceSyncFailureTests/withICloudFailingTheLogStillWorksAndWhatWasNotSentGoesLater()",
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "readingsnotmarked": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()",
+      "DeviceSyncConflictTests/aReadingICloudAlreadyHoldsIsMarkedSyncedAndNotSentAgain()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()"
+    ]
+  },
+  "conflictsnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()"
+    ]
+  },
+  "conflictswaitingdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aConflictUnderAKeyNotHeldWaitsAndIsRetriedOnce()"
+    ]
+  },
+  "sendfailureignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aSendThatSavesSomeRecordsMarksThoseAndSaysWhyTheOthersWerent()"
+    ]
+  },
+  "conflictsretriedforever": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aConflictUnderAKeyNotHeldWaitsAndIsRetriedOnce()"
+    ]
+  },
+  "conflictsnotretried": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/anEntryICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()"
+    ]
+  },
+  "oneroundonly": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/recordsGoOutInRoundsFromTheStateEachLeaves()"
+    ]
+  },
+  "entrysentashourly": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "layoutnotsent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "statusnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/theStatusIsWhatTheLastPassFound()"
+    ]
+  },
+  "statusnottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncScheduleTests/eachPassThatEndsTellsWhereSyncingStands()",
+      "DeviceSyncScheduleTests/turningOffStopsTheRunningPassAndTakesEffectThoughItsCallerStopsWaiting()"
+    ]
+  },
+  "passesoverlap": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncScheduleTests/aSecondPassStartsOnlyOnceTheFirstHasEnded()"
+    ]
+  },
+  "changestopsitself": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()",
+      "DeviceSyncScheduleTests/turningOffStopsTheRunningPassAndTakesEffectThoughItsCallerStopsWaiting()"
+    ]
+  },
+  "laterlayoutread": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
+      "RecordKindTests/aKindInALaterLayoutIsNotRead(kind:)"
+    ]
+  },
+  "earlierlayoutwaits": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "RecordKindTests/aKindInItsLayoutOrAnEarlierOneIsRead(kind:)"
+    ]
+  },
+  "entrylayoutwrong": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "RecordKindTests/eachKindIsWrittenInItsStoresLayout(kind:expected:)",
+      "SyncEnvelopeTests/aPayloadOpensToTheKindLayoutHourAndRecordItWasSealedWith()"
+    ]
+  },
+  "hourlylayoutwrong": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "RecordKindTests/eachKindIsWrittenInItsStoresLayout(kind:expected:)"
+    ]
+  },
+  "hourlykindasreading": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "RecordKindTests/eachHistoryKindTravelsAsItsOwnKind(kind:expected:)"
+    ]
+  },
+  "kindlayoutnotsealed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
+      "SyncEnvelopeTests/aKindThisVersionDoesNotKnowOpensAsItWasSealed()",
+      "SyncEnvelopeTests/aPayloadOpensToTheKindLayoutHourAndRecordItWasSealedWith()",
+      "SyncEnvelopeTests/anyKindHourAndRecordOpenAsSealed()"
+    ]
+  },
+  "hournotsealed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordAStoreCannotKeepYetWaitsInTheSyncStateForTheNextPass()",
+      "DeviceSyncFailureTests/aRecordThatDoesNotOpenUnderAKeyHeldIsDroppedAndTheRestKept()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()"
+    ]
+  },
+  "notpadded": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/whatIsSentHoldsNoReadablePressureTimeLocationEntryOrKind()",
+      "SyncEnvelopeTests/aPayloadIsPaddedToWholeBlocks(recordLength:expectedPlaintext:)",
+      "SyncEnvelopeTests/aReadingASummaryAndAnEntryPayloadAreTheSameLength()",
+      "SyncEnvelopeTests/anyKindHourAndRecordOpenAsSealed()"
+    ]
+  },
+  "paddedafullblockover": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEnvelopeTests/aPayloadIsPaddedToWholeBlocks(recordLength:expectedPlaintext:)"
+    ]
+  },
+  "blocktoosmall": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/whatIsSentHoldsNoReadablePressureTimeLocationEntryOrKind()",
+      "SyncEnvelopeTests/aPayloadIsPaddedToWholeBlocks(recordLength:expectedPlaintext:)",
+      "SyncEnvelopeTests/aReadingASummaryAndAnEntryPayloadAreTheSameLength()",
+      "SyncEnvelopeTests/anyKindHourAndRecordOpenAsSealed()"
+    ]
+  },
+  "nameunauthenticated": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordThatDoesNotOpenUnderAKeyHeldIsDroppedAndTheRestKept()"
+    ]
+  },
+  "layoutunauthenticated": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEnvelopeTests/aPayloadSealedInTheEnvelopesLayoutOpens()",
+      "SyncEnvelopeTests/aPayloadUnderAnotherNameOrLayoutThrowsCannotOpen(binding:)"
+    ]
+  },
+  "fieldsunprefixed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEnvelopeTests/aPayloadSealedInTheEnvelopesLayoutOpens()"
+    ]
+  },
+  "labelchanged": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEnvelopeTests/aPayloadSealedInTheEnvelopesLayoutOpens()"
+    ]
+  },
+  "integermisread": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "SyncEnvelopeTests/aPayloadOpensToTheKindLayoutHourAndRecordItWasSealedWith()",
+      "SyncEnvelopeTests/aPayloadSealedInTheEnvelopesLayoutOpens()",
+      "SyncEnvelopeTests/anyKindHourAndRecordOpenAsSealed()"
+    ]
+  },
+  "sealedlengthignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncFailureTests/aRecordAStoreCannotKeepYetWaitsInTheSyncStateForTheNextPass()",
+      "DeviceSyncFailureTests/aRecordThatDoesNotOpenUnderAKeyHeldIsDroppedAndTheRestKept()",
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncStateTests/aSummaryThatArrivesIsKeptAsASummary()",
+      "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()",
+      "SyncEnvelopeTests/aKindThisVersionDoesNotKnowOpensAsItWasSealed()",
+      "SyncEnvelopeTests/aPayloadOpensToTheKindLayoutHourAndRecordItWasSealedWith()",
+      "SyncEnvelopeTests/aPayloadSealedInTheEnvelopesLayoutOpens()",
+      "SyncEnvelopeTests/anyKindHourAndRecordOpenAsSealed()"
+    ]
+  },
+  "syncerrornotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCancellationErrorMeansCancelledAndARecordSyncErrorMeansItself()"
+    ]
+  },
+  "taskcancellationasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCancellationErrorMeansCancelledAndARecordSyncErrorMeansItself()"
+    ]
+  },
+  "networkasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "quotaasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)",
+      "CloudSyncCloudKitTests/aPartialFailureMeansWhatItsFirstItemThatFailedForItsOwnReasonSays()"
+    ]
+  },
+  "notauthenticatedasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "temporarilyunavailableasnotauthenticated": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "operationcancelledasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "partialasfailure": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aPartialFailureMeansWhatItsFirstItemThatFailedForItsOwnReasonSays()"
+    ]
+  },
+  "batchfailuretelling": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/theMostTellingErrorPassesOverThoseThatFailedForAnother()"
+    ]
+  },
+  "othertyperead": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordOfAnotherTypeIsNotOneOfOurs()"
+    ]
+  },
+  "layoutnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordMadeWithTheSystemFieldsOfAVersionICloudHoldsIsThatRecord()",
+      "CloudSyncCloudKitTests/aRecordReadsBackAsItWasLaidOutInItsZone()",
+      "CloudSyncCloudKitTests/systemFieldsThatDoNotDecodeMakeANewRecord()"
+    ]
+  },
+  "keynotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordMadeWithTheSystemFieldsOfAVersionICloudHoldsIsThatRecord()",
+      "CloudSyncCloudKitTests/aRecordReadsBackAsItWasLaidOutInItsZone()",
+      "CloudSyncCloudKitTests/systemFieldsThatDoNotDecodeMakeANewRecord()"
+    ]
+  },
+  "payloadnotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordMadeWithTheSystemFieldsOfAVersionICloudHoldsIsThatRecord()",
+      "CloudSyncCloudKitTests/aRecordReadsBackAsItWasLaidOutInItsZone()",
+      "CloudSyncCloudKitTests/systemFieldsThatDoNotDecodeMakeANewRecord()"
+    ]
+  },
+  "systemfieldsignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordMadeWithTheSystemFieldsOfAVersionICloudHoldsIsThatRecord()"
+    ]
+  },
+  "recordnamelost": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/aRecordReadsBackAsItWasLaidOutInItsZone()",
+      "CloudSyncCloudKitTests/systemFieldsThatDoNotDecodeMakeANewRecord()",
+      "CloudSyncCloudKitTests/theSystemFieldsOfAnotherRecordTypeMakeANewRecord()"
+    ]
+  },
+  "othertypesystemfields": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudSyncCloudKitTests/theSystemFieldsOfAnotherRecordTypeMakeANewRecord()"
+    ]
+  },
+  "stalestatekept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()",
+      "SyncEngineEventsTests/withNoEngineEveryEventIsPassedOver()"
+    ]
+  },
+  "staleaccountchangekept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()"
+    ]
+  },
+  "stalefetchkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()"
+    ]
+  },
+  "stalezonedeletionkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()"
+    ]
+  },
+  "everyenginecurrent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()",
+      "SyncEngineEventsTests/withNoEngineEveryEventIsPassedOver()"
+    ]
+  },
+  "statenotupdated": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()",
+      "SyncEngineEventsTests/aSendThatSavedNothingThrowsItsFirstFailureAndLeavesWhatWasFetchedForTheNextCall()",
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "accountchangekeepsevents": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anAccountChangeFailsTheNextFetchAndSendAndForgetsWhatCame()"
+    ]
+  },
+  "zonedeletionforgotten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()",
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "fetchedsystemfieldslost": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordThatIsNotOursKeepsOnlyItsSystemFields()",
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "fetchedrecordlost": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()",
+      "SyncEngineEventsTests/aSendThatSavedNothingThrowsItsFirstFailureAndLeavesWhatWasFetchedForTheNextCall()",
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "fetchnotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "sendfetchnotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()"
+    ]
+  },
+  "sendfetchednothandedback": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()"
+    ]
+  },
+  "failedsenddropsfetched": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendThatSavedNothingThrowsItsFirstFailureAndLeavesWhatWasFetchedForTheNextCall()"
+    ]
+  },
+  "accountchangenotthrown": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anAccountChangeFailsTheNextFetchAndSendAndForgetsWhatCame()"
+    ]
+  },
+  "sendaccountchangenotthrown": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/anAccountChangeFailsTheNextFetchAndSendAndForgetsWhatCame()"
+    ]
+  },
+  "missingfilethrows": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncPropertyTests/editsAndDeletesOnTwoDevicesEndAsTheNaiveRuleSays()",
+      "DeviceSyncTwoDeviceTests/aReadingAndAnEntryWrittenOnOneDeviceAppearOnTheOther()",
+      "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
+      "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
+      "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
+      "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()",
+      "SyncStateStoreTests/theStateInAFileReadsBackWhatWasLastWrittenAndIsLeftOutOfBackups()"
+    ]
+  },
+  "unreadablenil": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncStateStoreTests/aStateFileThatCannotBeReadThrowsCannotRead()"
+    ]
+  },
+  "directorynotmade": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncStateStoreTests/theStateInAFileReadsBackWhatWasLastWrittenAndIsLeftOutOfBackups()"
+    ]
+  },
+  "writefailurequiet": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncStateStoreTests/aStateFileThatCannotBeWrittenThrowsCannotWrite()"
+    ]
+  },
+  "memorynotwritten": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncAccountTests/anotherAccountThanTheOneSyncedWithStopsTheSyncAndMergesNothing()",
+      "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()",
+      "DeviceSyncAccountTests/turnedOffAPassReachesNothingAndOnAgainTakesTheAccountSignedInNow()",
+      "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()",
+      "SyncStateStoreTests/theStateInMemoryReadsBackWhatWasLastWritten()"
+    ]
+  }
+}

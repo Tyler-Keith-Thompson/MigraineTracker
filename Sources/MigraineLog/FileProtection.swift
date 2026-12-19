@@ -52,7 +52,7 @@ extension URL {
     // restored to another device brings the sealed entries without the key that opens them. That
     // store could never be read, and since it holds sealed entries no new key is made over it
     // (missingDataKey), so the log would stay shut for good. Entries move between devices through
-    // the CloudKit private database (MT-20), not through backups.
+    // the app's own sync (CloudSync), not through backups.
     // Each file rather than the directory: the store sits in Application Support itself, beside
     // whatever else the app keeps there, which a flag on the directory would leave out too.
     // A failure is logged and the store opens anyway, as for the protection class.

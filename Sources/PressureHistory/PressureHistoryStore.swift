@@ -19,7 +19,7 @@ import Mockable
 ///
 /// Each reading and summary is sealed with AES-256-GCM under the data key before it reaches the
 /// store, its weather conditions and air quality included; only the hour it was taken in is kept in the clear, for
-/// range queries.
+/// range queries. Records travel to and from the person's other devices as they are kept, sealed.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
@@ -112,13 +112,52 @@ public protocol PressureHistoryStore: Sendable {
     ///   mean they weren't.
     /// - Complexity: O(*n*) for the *n* records kept.
     func removeAll() -> any AsynchronousUnitOfWork<Void>
+
+    /// Up to `limit` records the person's other devices don't hold, as work that runs when it is
+    /// executed: readings and hourly summaries sealed as kept, readings first.
+    ///
+    /// - Parameter limit: The most records to give.
+    /// - Returns: Work that yields the records, and throws ``PressureHistoryError/cannotOpenStore``
+    ///   and the data key's errors as ``entries(in:)`` does, ``PressureHistoryError/cannotFetch``
+    ///   when it couldn't be read, ``PressureHistoryError/cannotSave`` when a record kept before
+    ///   records were named couldn't be given a name, or `CancellationError` when it was cancelled.
+    func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[PressureHistoryRecord]>
+
+    /// Marks each kept record named as one of `records` as held by the person's other devices, as
+    /// work that runs when it is executed.
+    ///
+    /// - Parameter records: Records ``unsyncedRecords(limit:)`` gave, which the other devices now
+    ///   hold.
+    /// - Returns: Work that throws what ``unsyncedRecords(limit:)`` throws.
+    func markSynced(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void>
+
+    /// Keeps `records`, sent by another of the person's devices, as work that runs when it is
+    /// executed.
+    ///
+    /// Merged by name: a record the store holds already is kept once. A summary of an hour that
+    /// holds barometer readings or a summary here already is passed over, so no reading is counted
+    /// twice; compaction thins and sums up what is kept as it does any reading. Each record's key
+    /// must be held.
+    ///
+    /// - Parameter records: The records, in any order.
+    /// - Returns: Work that keeps all of them or none, and throws what ``unsyncedRecords(limit:)``
+    ///   throws, ``PressureHistoryError/wrongDataKey`` when a record is sealed under a key this
+    ///   device doesn't hold.
+    func receive(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void>
+
+    /// Marks every record as one the person's other devices don't hold, as work that runs when it
+    /// is executed, so each goes out again: to an iCloud account that never held them, say.
+    ///
+    /// - Returns: Work that throws what ``unsyncedRecords(limit:)`` throws.
+    /// - Complexity: O(*n*) for the *n* records kept.
+    func markAllUnsynced() -> any AsynchronousUnitOfWork<Void>
 }
 
-// SwiftData rather than SQLite (GRDB, or SQLite by hand): the history will sync through the
-// CloudKit private database (MT-20), which SwiftData does with a ModelConfiguration and no sync
-// code of the app's own. GRDB would need a CloudKit sync layer written and tested here. Rejected
-// for sealing: SQLCipher over the whole file, which is third-party, doesn't fit SwiftData, and
-// would leave the synced records in the clear.
+// SwiftData rather than SQLite (GRDB, or SQLite by hand): a model and a predicate on the clear hour
+// are all the store needs, with no SQL of the app's own. Its own CloudKit mirroring stays off, as it
+// would carry the hour in the clear; records travel sealed through the app's own sync, through the
+// calls below. Rejected for sealing: SQLCipher over the whole file, which is third-party, doesn't
+// fit SwiftData, and would leave the synced records in the clear.
 struct _PressureHistoryStore: PressureHistoryStore {
     private let handle: PressureHistoryModelActorHandle
 
@@ -158,6 +197,26 @@ struct _PressureHistoryStore: PressureHistoryStore {
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
         return DeferredTask { try await handle.modelActor().removeAll() }
+    }
+
+    func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[PressureHistoryRecord]> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().unsyncedRecords(limit: limit) }
+    }
+
+    func markSynced(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().markSynced(records) }
+    }
+
+    func receive(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().receive(records) }
+    }
+
+    func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor().markAllUnsynced() }
     }
 }
 

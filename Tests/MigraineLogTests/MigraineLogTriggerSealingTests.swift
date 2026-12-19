@@ -81,8 +81,8 @@ struct MigraineLogTriggerSealingTests {
         }
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 168-byte plaintext and the tag.
-        let expected = [196, 196, 196, 196]
+        // The nonce, the 177-byte plaintext and the tag.
+        let expected = [205, 205, 205, 205]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -150,8 +150,8 @@ struct MigraineLogTriggerSealingTests {
     }
 
     // The triggers' byte (stress and a strong smell), the other's name's length, its UTF-8 bytes and
-    // zeros to the end of its 64-byte slot, after the kind's 102 bytes.
-    @Test func anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros() async throws {
+    // zeros to the end of its 64-byte slot, after the kind's 102 bytes and before when it changed.
+    @Test func anEntrysPlaintextHoldsItsTriggersBitsTheOthersLengthItsBytesAndZerosAfterItsKind() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
         let triggers = Triggers([.stress, .strongSmell], other: try TriggerName("Jaw"))
@@ -180,7 +180,7 @@ struct MigraineLogTriggerSealingTests {
                 configurations: ModelConfiguration("MigraineLog", url: url, cloudKitDatabase: .none)
             )
             let stored = try #require(try ModelContext(container).fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).first)
-            actual = try dataKey.open(stored.sealed, authenticating: Data([UInt8(label.count)]) + label + hour).suffix(66)
+            actual = try dataKey.open(stored.sealed, authenticating: Data([UInt8(label.count)]) + label + hour).dropFirst(102).prefix(66)
         }
 
         #expect(actual == expected)
@@ -274,7 +274,8 @@ struct MigraineLogTriggerSealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    // An entry kept before entries had triggers takes them, and is sealed in this layout after.
+    // An entry kept before entries had triggers takes them, and is sealed in this version's layout
+    // after.
     @Test func anEntrySealedBeforeTriggersTakesThemWhenChanged() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
@@ -294,7 +295,7 @@ struct MigraineLogTriggerSealingTests {
         let header: Data = Data([2]) + withUnsafeBytes(of: id.uuid) { Data($0) } + bigEndian(start.timeIntervalSinceReferenceDate)
         let plaintext: Data = header + Data(count: 10) + Data([1, 0, 0]) + Data(count: 64)
         let expectedEntries = [MigraineEntry(id: id, start: start, end: nil, severity: nil, kind: .migraine, triggers: triggers)]
-        let expectedLayout: UInt8 = 3
+        let expectedLayout: UInt8 = 4
         var actualEntries: [MigraineEntry] = []
         var actualLayout: UInt8?
         do {

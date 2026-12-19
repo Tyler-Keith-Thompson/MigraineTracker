@@ -8,8 +8,9 @@ enum MigraineLogStorage: Sendable {
     /// In the file at a URL.
     case file(URL)
 
-    // Sync stays off until MT-20 turns on the CloudKit private database; `.automatic` would start
-    // it as soon as the app gained an iCloud entitlement.
+    // SwiftData's own CloudKit mirroring stays off: `.automatic` would start it with the app's
+    // iCloud entitlement, and carry the hour each record is filed in, in the clear. The records
+    // sync sealed through the app's own sync instead (MigraineLogStore's sync calls).
     /// The SwiftData configuration that keeps entries here.
     var configuration: ModelConfiguration {
         switch self {

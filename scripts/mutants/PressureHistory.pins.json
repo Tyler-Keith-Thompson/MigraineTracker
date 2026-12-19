@@ -188,7 +188,6 @@
       "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
       "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
       "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
     ]
   },
@@ -267,7 +266,40 @@
   },
   "hourroundedup": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+      "CompactionCancellationTests/aCompactionCancelledDuringItsFirstDayKeepsThatDayAndLeavesTheRestAsTheyWere()",
+      "PressureHistoryCompactionFileTests/aCompactionFailingOnALaterDayKeepsTheDaysBeforeItAndLeavesTheRest()",
+      "PressureHistoryCompactionFileTests/aDamagedReadingInAnOldHourIsLeftAsItIsAndOutOfTheSummary()",
+      "PressureHistoryCompactionFileTests/aStoreRewrittenFromOneKeptInTheClearCompacts()",
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()",
+      "PressureHistoryCompactionFileTests/recordsOfASourceTheHistoryDoesNotKeepInAnOldHourAreLeftAsTheyAre(sourceCode:)",
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/pressuresThatAreNotFiniteStayOutOfAnOldHoursSummaryAndAreLeftAsTheyAre()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()",
+      "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)",
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()",
+      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()",
+      "PressureHistorySyncRoundTripTests/ofTwoSummariesOfOneHourInOneBatchTheFirstIsKept()",
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()",
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()",
+      "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()",
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()",
+      "PressureHistorySyncTests/ofAnHoursSummaryAndItsBarometersReadingInOneBatchTheFirstStands(summaryFirst:)"
     ]
   },
   "hournotkept": {
@@ -277,7 +309,6 @@
       "PressureHistoryLocationTests/aReadingWithoutALocationComesBackWithout()",
       "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
       "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
-      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
       "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
       "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
@@ -327,7 +358,7 @@
   },
   "readingkeyunchecked": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)"
     ]
   },
   "damagedaswrongkey": {
@@ -1193,7 +1224,6 @@
       "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
       "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
       "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
     ]
   },
@@ -1216,8 +1246,8 @@
   },
   "wrongkeyskipped": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+      "PressureHistorySealingTests/aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)"
     ]
   },
   "compactskipped": {
@@ -1242,7 +1272,6 @@
       "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
       "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
       "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
     ]
   },
@@ -1359,8 +1388,7 @@
       "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
       "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
       "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
-      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()"
     ]
   },
   "summarykeyidentifiernotkept": {
@@ -1387,7 +1415,7 @@
   },
   "summaryreadkeyunchecked": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()"
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)"
     ]
   },
   "summarydamagedaswrongkey": {
@@ -1584,7 +1612,6 @@
       "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
       "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
       "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
     ]
   },
@@ -1606,7 +1633,6 @@
       "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
       "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
       "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
-      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
       "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()"
     ]
   },
@@ -2130,6 +2156,204 @@
       "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()",
       "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()",
       "PressureHistoryKeyringTests/readingsSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()"
+    ]
+  },
+  "unsyncedskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()",
+      "PressureHistorySyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()",
+      "PressureHistorySyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()",
+      "PressureHistorySyncTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromEachSyncCall()",
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()",
+      "PressureHistorySyncTests/anAppendedReadingGoesOutOnceAndNotAgainOnceMarkedSynced()",
+      "PressureHistorySyncTests/markAllUnsyncedSendsEveryRecordAgain()",
+      "PressureHistorySyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "marksyncedskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/anAppendedReadingGoesOutOnceAndNotAgainOnceMarkedSynced()"
+    ]
+  },
+  "receiveskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()",
+      "PressureHistorySyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()",
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
+    ]
+  },
+  "markallunsyncedskipped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "zerolimitunbounded": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "readinglimitignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "summarylimitignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/unsyncedRecordsFillsItsLimitWithReadingsThenSummaries()"
+    ]
+  },
+  "summariesbeyondlimit": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/unsyncedRecordsFillsItsLimitWithReadingsThenSummaries()"
+    ]
+  },
+  "summariesnotsent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
+    ]
+  },
+  "unnamedreadingsent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()"
+    ]
+  },
+  "unnamedsummarysent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()"
+    ]
+  },
+  "namesunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()"
+    ]
+  },
+  "readingsnotmarked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/anAppendedReadingGoesOutOnceAndNotAgainOnceMarkedSynced()"
+    ]
+  },
+  "summariesnotmarked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "unheldkeykept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()"
+    ]
+  },
+  "heldreadingkeptagain": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+    ]
+  },
+  "batchduplicatekept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+    ]
+  },
+  "receivedreadingdropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+    ]
+  },
+  "receivedsummarydropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
+    ]
+  },
+  "summaryoverbarometer": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()",
+      "PressureHistorySyncTests/aSummaryOfAnHourHoldingTheBarometersReadingsHereIsPassedOver()"
+    ]
+  },
+  "heldsummaryignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()"
+    ]
+  },
+  "weatherasbarometer": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()"
+    ]
+  },
+  "summedupreadingkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()",
+      "PressureHistorySyncTests/ofAnHoursSummaryAndItsBarometersReadingInOneBatchTheFirstStands(summaryFirst:)"
+    ]
+  },
+  "heldsummariesunseen": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()"
+    ]
+  },
+  "batchsummaryuncounted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/ofAnHoursSummaryAndItsBarometersReadingInOneBatchTheFirstStands(summaryFirst:)"
+    ]
+  },
+  "summedupweatherdropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()"
+    ]
+  },
+  "everyreadingthebarometers": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()"
+    ]
+  },
+  "marksyncedunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "receiveunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "markallunsaved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "readingsnotunsynced": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "summariesnotunsynced": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "receivedreadingunsynced": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+    ]
+  },
+  "receivedsummaryunsynced": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "readingnamelost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+    ]
+  },
+  "summarynamelost": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
+    ]
+  },
+  "summarysentasreading": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
     ]
   }
 }

@@ -63,6 +63,9 @@
 # record naming 3 is left unread like one of an unknown source, which the tests of unknown sources
 # pin with both 3 and 4.
 #
+# Not planted: a reading's and a summary's new name when they are sealed. A record without a name
+# is named before it goes out (unnamedreadingsent, unnamedsummarysent).
+#
 # PressureHistory.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -74,6 +77,8 @@ T = "PressureHistoryStorage.swift"
 A = "PressureHistoryModelActor.swift"
 H = "PressureHistoryModelActorHandle.swift"
 R = "SealedPressureReading.swift"
+SC = "PressureSource+SealedCode.swift"
+J = "PressureHistoryModelActor+Sync.swift"
 K = "PressureHistoryDataKeySource.swift"
 G = "PressureHistoryMigration.swift"
 P = "PlaintextPressureReading.swift"
@@ -240,12 +245,12 @@ MUTANTS = [
     Mutant("latitudenotsealed", R, "(location?.latitude ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("longitudenotsealed", R, "(location?.longitude ?? 0).bigEndianBytes", "Double(0).bigEndianBytes"),
     Mutant("littleendian", "BigEndianBytes.swift", "withUnsafeBytes(of: bigEndian) { Data($0) }", "withUnsafeBytes(of: littleEndian) { Data($0) }"),
-    Mutant("sourcecodechanged", R, "self = .barometer", "return nil", mode="stmt"),
-    Mutant("weathercodelost", R, "self = .weather", "return nil", mode="stmt"),
+    Mutant("sourcecodechanged", SC, "self = .barometer", "return nil", mode="stmt"),
+    Mutant("weathercodelost", SC, "self = .weather", "return nil", mode="stmt"),
     # The forecast's code read as the forecast. The two mutants before this one each write a
     # `return nil` of their own, so the decode's default is the sixth.
-    Mutant("forecastcoderead", R, "return nil", "if code == 3 { self = .forecast } else { return nil }", mode="stmt", nth=5),
-    Mutant("weatherreadasbarometer", R, "self = .weather", "self = .barometer", mode="stmt"),
+    Mutant("forecastcoderead", SC, "return nil", "if code == 3 { self = .forecast } else { return nil }", mode="stmt", nth=2),
+    Mutant("weatherreadasbarometer", SC, "self = .weather", "self = .barometer", mode="stmt"),
     Mutant("openedwrongunit", R, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
     Mutant("timestampopenedwrong", R, "Date(timeIntervalSinceReferenceDate: plaintext.timestamp)",
            "Date(timeIntervalSince1970: plaintext.timestamp)"),
@@ -427,4 +432,49 @@ MUTANTS = [
     Mutant("compactedreadingopenedwithcurrent", C, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=0),
     Mutant("compactedsummaryopenedwithcurrent", C, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=1),
     Mutant("otherkeysunasked", A, "dataKeys.dataKey(identifiedBy: identifier)", "dataKey"),
+    # The sync's calls on the store.
+    Mutant("unsyncedskipped", S, "try await handle.modelActor().unsyncedRecords(limit: limit)", "[]"),
+    Mutant("marksyncedskipped", S, "try await handle.modelActor().markSynced(records)", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("receiveskipped", S, "try await handle.modelActor().receive(records)", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("markallunsyncedskipped", S, "try await handle.modelActor().markAllUnsynced()", "_ = try await handle.modelActor()", mode="stmt"),
+    # What goes out: readings first, up to the limit, then summaries in what is left of it.
+    Mutant("zerolimitunbounded", J, "guard limit > 0 else { return [] }", "", mode="stmt"),
+    Mutant("readinglimitignored", J, "readings.fetchLimit = limit", "", mode="stmt"),
+    Mutant("summarylimitignored", J, "summaries.fetchLimit = limit - unsyncedReadings.count", "", mode="stmt"),
+    Mutant("summariesbeyondlimit", J, "unsyncedReadings.count < limit", "true"),
+    Mutant("summariesnotsent", J, "unsyncedReadings.count < limit", "false"),
+    # `record.syncName = UUID().uuidString` occurs for readings, then summaries.
+    Mutant("unnamedreadingsent", J, "record.syncName = UUID().uuidString", "", mode="stmt", nth=0),
+    Mutant("unnamedsummarysent", J, "record.syncName = UUID().uuidString", "", mode="stmt", nth=1),
+    Mutant("namesunsaved", J, "            try save()", "", mode="stmt", nth=0),
+    # What the others hold.
+    Mutant("readingsnotmarked", J, "readings.forEach { $0.synced = true }", "", mode="stmt"),
+    Mutant("summariesnotmarked", J, "summaries.forEach { $0.synced = true }", "", mode="stmt"),
+    # What arrives.
+    Mutant("unheldkeykept", J, "records.map(\\.keyIdentifier)", "[Data]()"),
+    Mutant("heldreadingkeptagain", J, "!held.contains(record.name)", "true"),
+    Mutant("batchduplicatekept", J, "held.insert(record.name)", "", mode="stmt"),
+    Mutant("receivedreadingdropped", J, "modelContext.insert(SealedPressureReading(record))", "", mode="stmt"),
+    Mutant("receivedsummarydropped", J, "modelContext.insert(SealedHourlyPressure(record))", "", mode="stmt"),
+    Mutant("summaryoverbarometer", J, "try !holdsTheBarometer(in: record.hour)", "true"),
+    Mutant("heldsummaryignored", J, "guard filed.summaries.isEmpty else { return true }", "", mode="stmt"),
+    Mutant("weatherasbarometer", J, "$0.value.source == .barometer", "true"),
+    # A barometer reading of an hour summed up here already.
+    Mutant("summedupreadingkept", J, "!summedUp.contains(record.hour)", "true"),
+    Mutant("heldsummariesunseen", J, "Array(Set(records.filter { $0.kind == .reading }.map(\\.hour)))", "[Int]()"),
+    Mutant("batchsummaryuncounted", J, "summedUp.insert(record.hour)", "", mode="stmt"),
+    Mutant("summedupweatherdropped", J, "!Self.isTheBarometers(record, keys: keys)", "false"),
+    Mutant("everyreadingthebarometers", J, "return reading.source == .barometer", "return true", mode="stmt"),
+    # `        try save()` occurs in the naming (inside its `if`), markSynced, receive, then markAllUnsynced.
+    Mutant("marksyncedunsaved", J, "        try save()", "", mode="stmt", nth=1),
+    Mutant("receiveunsaved", J, "        try save()", "", mode="stmt", nth=2),
+    Mutant("markallunsaved", J, "        try save()", "", mode="stmt", nth=3),
+    Mutant("readingsnotunsynced", J, "readings.forEach { $0.synced = false }", "", mode="stmt"),
+    Mutant("summariesnotunsynced", J, "summaries.forEach { $0.synced = false }", "", mode="stmt"),
+    Mutant("receivedreadingunsynced", R, "        synced = true", "", mode="stmt"),
+    Mutant("receivedsummaryunsynced", Q, "        synced = true", "", mode="stmt"),
+    Mutant("readingnamelost", R, "syncName = record.name", "syncName = UUID().uuidString", mode="stmt"),
+    Mutant("summarynamelost", Q, "syncName = record.name", "syncName = UUID().uuidString", mode="stmt"),
+    Mutant("summarysentasreading", J, "PressureHistoryRecord(name: syncName, kind: .hourly, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)",
+           "PressureHistoryRecord(name: syncName, kind: .reading, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)"),
 ]

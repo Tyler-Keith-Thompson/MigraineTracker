@@ -16,6 +16,7 @@
 @_exported import MigrainePrediction
 @_exported import MigraineLog
 @_exported import InsightsModule
+@_exported import CloudSync
 @_exported import MigraineRiskService
 @_exported import HealthService
 @_exported import MigraineLogging

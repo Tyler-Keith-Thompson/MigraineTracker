@@ -543,7 +543,10 @@ struct PressureHistorySealingTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    @Test func aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey() async throws {
+    // Unheld, or held but answered with another key than it names, as a keyring that went wrong
+    // might: the record's own check finds that one.
+    @Test(arguments: [false, true])
+    func aReadingSealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey: Bool) async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let readings = [
@@ -556,7 +559,11 @@ struct PressureHistorySealingTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-            .dataKey(identifiedBy: .any).willThrow(.missing)
+        if keyringAnswersAnotherKey {
+            given(dataKeys).dataKey(identifiedBy: .any).willReturn(DataKey())
+        } else {
+            given(dataKeys).dataKey(identifiedBy: .any).willThrow(.missing)
+        }
         let expected = PressureHistoryError.wrongDataKey
         var actual: PressureHistoryError?
         do {

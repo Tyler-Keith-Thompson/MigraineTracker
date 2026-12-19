@@ -173,6 +173,8 @@ struct MigraineLogRemoveFileStoreTests {
         let expectedRecords = 3
         var actualError: MigraineLogError?
         var actualRecords: Int?
+        var expectedSealed: Data?
+        var actualSealed: Data?
         do {
             defer { try? FileManager.default.removeItem(at: directory) }
             try await withTestContainer {
@@ -192,6 +194,7 @@ struct MigraineLogRemoveFileStoreTests {
                     configurations: ModelConfiguration("MigraineLog", url: url, cloudKitDatabase: .none)
                 )
                 let context = ModelContext(container)
+                expectedSealed = try context.fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).first?.sealed
                 let stored = try #require(try context.fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).last)
                 var sealed = stored.sealed
                 sealed[sealed.startIndex + 20] ^= 0x01
@@ -217,11 +220,15 @@ struct MigraineLogRemoveFileStoreTests {
                     for: SealedVersion.SealedMigraineEntry.self,
                     configurations: ModelConfiguration("MigraineLog", url: url, cloudKitDatabase: .none)
                 )
-                actualRecords = try ModelContext(container).fetchCount(FetchDescriptor<SealedVersion.SealedMigraineEntry>())
+                let context = ModelContext(container)
+                actualRecords = try context.fetchCount(FetchDescriptor<SealedVersion.SealedMigraineEntry>())
+                // The entry's own record as it was, not sealed again as a tombstone.
+                actualSealed = try context.fetch(FetchDescriptor<SealedVersion.SealedMigraineEntry>()).first?.sealed
             }
         }
 
         #expect(actualError == expectedError)
+        #expect(actualSealed == expectedSealed)
         #expect(actualRecords == expectedRecords)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }

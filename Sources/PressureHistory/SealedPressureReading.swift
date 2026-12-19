@@ -29,9 +29,10 @@ import SwiftData
 // one a reading is in. Rejected: an entity of the conditions' own, or the
 // air quality's, beside the reading, which a schema change and a join on every read would need, and
 // whose rows would put which hours the weather source filled in the clear.
-// The history will sync through the CloudKit private database (MT-20), which SwiftData supports
-// only for models with no unique attributes, no required relationships, and a default or an
-// optional for every property; this one has a default for each and no relationships.
+// A record keeps its sync bookkeeping in the clear beside the sealed reading: a random name, the
+// same on every device that holds the record, and whether the person's other devices hold it. Neither
+// says anything about the reading. A default for each property and no relationships, so a store from
+// before the bookkeeping opens by lightweight migration, each record unnamed and not synced.
 /// One reading as the store keeps it: sealed under the data key, filed by the hour it was taken in.
 @Model
 final class SealedPressureReading {
@@ -43,6 +44,11 @@ final class SealedPressureReading {
     var keyIdentifier = Data()
     /// The reading, sealed.
     var sealed = Data()
+    /// The record's name on every device that holds it, or empty for a record kept before records
+    /// had one, which ``PressureHistoryModelActor/unsyncedRecords(limit:)`` names.
+    var syncName = ""
+    /// Whether the person's other devices hold the record.
+    var synced = false
 
     /// `reading` sealed under `dataKey`.
     ///
@@ -56,6 +62,16 @@ final class SealedPressureReading {
         }
         self.hour = hour
         keyIdentifier = dataKey.identifier
+        syncName = UUID().uuidString
+    }
+
+    /// The record another of the person's devices sent, kept as it came and synced.
+    init(_ record: PressureHistoryRecord) {
+        hour = record.hour
+        keyIdentifier = record.keyIdentifier
+        sealed = record.sealed
+        syncName = record.name
+        synced = true
     }
 
     /// The reading this record holds, opened with `dataKey`, or nil when its source isn't one this
@@ -68,10 +84,23 @@ final class SealedPressureReading {
     /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
     ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
     func reading(openedWith dataKey: DataKey) throws(SealedRecordError) -> PressureReading? {
+        try Self.reading(sealed: sealed, hour: hour, keyIdentifier: keyIdentifier, key: dataKey)
+    }
+
+    /// The reading `record` holds, opened with `dataKey`, as ``reading(openedWith:)`` opens one
+    /// kept.
+    ///
+    /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
+    ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
+    static func reading(in record: PressureHistoryRecord, openedWith dataKey: DataKey) throws(SealedRecordError) -> PressureReading? {
+        try reading(sealed: record.sealed, hour: record.hour, keyIdentifier: record.keyIdentifier, key: dataKey)
+    }
+
+    private static func reading(sealed: Data, hour: Int, keyIdentifier: Data, key dataKey: DataKey) throws(SealedRecordError) -> PressureReading? {
         guard keyIdentifier == dataKey.identifier else { throw .wrongDataKey }
         let message: Data
         do {
-            message = try dataKey.open(sealed, authenticating: Self.authenticatedData(hour: hour))
+            message = try dataKey.open(sealed, authenticating: authenticatedData(hour: hour))
         } catch {
             throw .damaged
         }
@@ -113,7 +142,7 @@ extension SealedPressureReading {
     /// The reading as it is sealed.
     fileprivate struct Plaintext {
         /// The layout this version writes, the first byte.
-        static let layout: UInt8 = 4
+        static let layout = UInt8(PressureHistoryRecord.Kind.reading.layout)
         /// The bytes every reading's plaintext takes.
         static let byteCount = 201
         /// The layout readings were sealed in before they carried the ground's height.
@@ -366,32 +395,5 @@ extension AirQuality {
             olivePollen: values[9],
             ragweedPollen: values[10]
         )
-    }
-}
-
-extension PressureSource {
-    // A byte of its own per source rather than the raw value's text, whose length differs from one
-    // source to the next. Codes are never reused: a source that goes keeps its code unassigned.
-    // Hourly summaries name their source by the same codes. 3 is kept for the forecast, which the
-    // history refuses before it seals anything, so no version writes it.
-    /// The byte a sealed reading names this source by.
-    var code: UInt8 {
-        switch self {
-        case .barometer: 1
-        case .weather: 2
-        case .forecast: 3
-        }
-    }
-
-    /// The source `code` names, or nil when it names none the history keeps: a code this version
-    /// doesn't know, or the forecast's.
-    init?(code: UInt8) {
-        switch code {
-        case 1: self = .barometer
-        case 2: self = .weather
-        // The forecast's 3 too: no version keeps a forecast, so a record naming one wasn't written
-        // by the history, and is left unread like one of a source this version doesn't know.
-        default: return nil
-        }
     }
 }

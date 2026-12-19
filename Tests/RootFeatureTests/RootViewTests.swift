@@ -1,6 +1,7 @@
 import Afluent
 import BarometerService
 import CalendarService
+import CloudSync
 import Clocks
 import ConcurrencyExtras
 import DependencyInjection
@@ -286,6 +287,11 @@ struct RootViewTests {
                     .access.willReturn(.notDetermined)
                     .load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 Container.insightsCalendar.register { Calendar(identifier: .gregorian) }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)

@@ -16,6 +16,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/CalendarService",
+        "//Sources/CloudSync",
         "//Sources/RootFeature",
         "//Sources/InsightsFeature",
         "//Sources/Onboarding",

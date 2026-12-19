@@ -1,5 +1,6 @@
 import Afluent
 import CalendarService
+import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -35,6 +36,11 @@ struct SettingsViewDataSourcesTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let expectedTexts = [
                     "Data sources",
                     "Weather data by Open-Meteo.com.",

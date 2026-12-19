@@ -5,7 +5,8 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): updatetriggersnorollback and entrykeyunchecked. The trigger update's
+# Known equivalent mutants (they survive by design): updatetriggersnorollback, entrykeyunchecked and
+# remotekeyignored (below). The trigger update's
 # own rollback runs after save() failed, which has rolled back already, or after sealing a copy again
 # failed, which only a broken random source causes (see the `.cannotSave` below); it is there so a
 # second copy that failed to seal can't leave the first one changed in the context.
@@ -46,6 +47,26 @@
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
 #
+# Not planted: a tombstone's identifier, start and time. Nothing reads them: a tombstone holds no
+# entry, the sync merges records by name, and a tombstone wins over any entry, so two tombstones of
+# one entry come to the same. Its zeroed kind and triggers aren't planted either: no read opens
+# them, and the zeros keep a tombstone from saying what was deleted, which only its plaintext shows.
+#
+# Not planted: the removal's own rollback, which runs only when sealing a tombstone fails after
+# another was sealed, which only a broken random source causes (as for the `.cannotSave` above).
+#
+# Not planted: the append's time. An entry is appended once, so its first version is only ever
+# compared with a later change or a tombstone, whose times are planted (updatetriggersdatedepoch,
+# and the tombstone mutants).
+#
+# Not planted: a record's new name on append, and the hour a version that arrives is filed in. A
+# record without a name is named before it goes out (unnamedsentunnamed), and every version of one
+# name is filed in the same hour, as nothing changes an entry's start.
+#
+# remotekeyignored: a record keeps the key it was first sealed under through every change (each change
+# seals it again with key(of:)), so every version of one name names the same key, and copying it
+# changes nothing.
+#
 # MigraineLog.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -75,6 +96,9 @@ Z = "TriggerName.swift"
 X = "Trigger+Words.swift"
 B = "SealedMigraineEntry+Triggers.swift"
 U = "MigraineLogModelActor+Triggers.swift"
+PK = "SealedMigraineEntry+PainKind.swift"
+J = "MigraineLogModelActor+Sync.swift"
+L = "LastWriterWins.swift"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -192,8 +216,9 @@ MUTANTS = [
            "Data([UInt8(Data.authenticationLabel.count)]) + Data.authenticationLabel + Int64(hour).bigEndianBytes",
            "Data.authenticationLabel + Int64(hour).bigEndianBytes"),
     Mutant("labelchanged", R, 'Data("SealedMigraineEntry".utf8)', 'Data("SealedPressureReading".utf8)'),
-    Mutant("idnotsealed", R, "id = entry.id", "id = UUID()", mode="stmt"),
-    Mutant("startnotsealed", R, "start = entry.start.timeIntervalSinceReferenceDate", "start = 0", mode="stmt"),
+    # `id = entry.id` and the start occur first for an entry, then for its tombstone.
+    Mutant("idnotsealed", R, "id = entry.id", "id = UUID()", mode="stmt", nth=0),
+    Mutant("startnotsealed", R, "start = entry.start.timeIntervalSinceReferenceDate", "start = 0", mode="stmt", nth=0),
     Mutant("endnotsealed", R, "end = entry.end?.timeIntervalSinceReferenceDate", "end = nil", mode="stmt"),
     Mutant("severitynotsealed", R, "severity = entry.severity?.code ?? 0", "severity = 0", mode="stmt"),
     Mutant("layoutwrong", R, "Data([Self.layout])", "Data([2])"),
@@ -211,10 +236,11 @@ MUTANTS = [
     Mutant("severecodelost", R, "self = .severe", "return nil", mode="stmt"),
 
     # Reading and writing through the model actor.
-    Mutant("insertdropped", A, "modelContext.insert(try SealedMigraineEntry(entry, sealedWith: dataKey))",
-           "_ = try SealedMigraineEntry(entry, sealedWith: dataKey)", mode="stmt"),
+    Mutant("insertdropped", A, "modelContext.insert(try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey))",
+           "_ = try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey)", mode="stmt"),
     Mutant("savedropped", A, "try modelContext.save()", "", mode="stmt"),
-    Mutant("rollbackdropped", A, "modelContext.rollback()", "", mode="stmt"),
+    # The removal's own rollback comes first in the file; this is the save's.
+    Mutant("rollbackdropped", A, "modelContext.rollback()", "", mode="stmt", nth=1),
     Mutant("saveerrorasfetch", A, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
     # The fetch comes before the save in the file, so the `throw .cannotFetch` the mutant before this
     # one writes is after the fetch's own.
@@ -229,14 +255,14 @@ MUTANTS = [
     Mutant("unsorted", A, "$0.start < $1.start", "false"),
     # Removing an entry.
     Mutant("removewronghour", A, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) - 1"),
-    # Without its `try`, which a ternary can't hold to the right of its condition.
-    Mutant("removeidunchecked", A, "record.entry(openedWith: key(of: record)).id == entry.id", "true"),
+    Mutant("removeidunchecked", A, "opened.id == entry.id", "true"),
     Mutant("notfoundunthrown", A, "guard !matching.isEmpty else { throw .entryNotFound }", "", mode="stmt"),
     Mutant("notfoundasfetch", A, "throw .entryNotFound", "throw .cannotFetch", mode="stmt"),
-    Mutant("deletedropped", A, "modelContext.delete(record)", "", mode="stmt"),
-    # Each match deleted as it is opened, so a record in the hour that won't open leaves the ones
-    # before it pending for the next save.
-    Mutant("deletedasopened", A, "matching.append(record)", "matching.append(record)\nmodelContext.delete(record)", mode="stmt"),
+    Mutant("tombstonedropped", A, "try record.resealAsDeleted(opened, modified: removed, with: key(of: record))", "", mode="stmt"),
+    # Each match left as a tombstone as it is opened, so a record in the hour that won't open leaves
+    # the ones before it pending for the next save.
+    Mutant("tombstonedasopened", A, "matching.append((record, opened))",
+           "matching.append((record, opened))\ntry record.resealAsDeleted(opened, modified: Date(), with: key(of: record))", mode="stmt"),
     # `try save()` occurs first in the append.
     Mutant("removalunsaved", A, "try save()", "", mode="stmt", nth=1),
 
@@ -251,24 +277,27 @@ MUTANTS = [
     # The kind, sealed: its codes, the joint location's, the name's length and slot.
     Mutant("kindnotsealed", R, "kind = entry.kind", "kind = .migraine", mode="stmt"),
     Mutant("kindbytesdropped", R, "kind.bytes", "PainKind.migraine.bytes"),
-    Mutant("headacheopenedasmigraine", R, "self = .headache", "self = .migraine", mode="stmt"),
-    Mutant("backpainopenedasjoint", R, "self = .backPain", "self = .jointPain(nil)", mode="stmt"),
-    Mutant("locationnotsealed", R, "location?.code ?? 0", "0"),
-    Mutant("namelengthnotsealed", R, "UInt8(name.count)", "0"),
-    Mutant("namenotpadded", R, "Data(count: PainName.maximumByteCount - name.count)", "Data()"),
-    Mutant("kindopenedfromlocation", R, "bytes[35]", "bytes[36]"),
-    Mutant("layoutonereadasheadache", R, "kind = .migraine", "kind = .headache", mode="stmt", nth=1),
+    Mutant("headacheopenedasmigraine", PK, "self = .headache", "self = .migraine", mode="stmt"),
+    Mutant("backpainopenedasjoint", PK, "self = .backPain", "self = .jointPain(nil)", mode="stmt"),
+    Mutant("locationnotsealed", PK, "location?.code ?? 0", "0"),
+    Mutant("namelengthnotsealed", PK, "UInt8(name.count)", "0"),
+    Mutant("namenotpadded", PK, "Data(count: PainName.maximumByteCount - name.count)", "Data()"),
+    # Layout 3's and 2's kind, then layout 4's, which comes first in the file.
+    Mutant("kindopenedfromlocation", R, "bytes[35]", "bytes[36]", nth=1),
+    Mutant("layoutfourkindopenedfromlocation", R, "bytes[35]", "bytes[36]", nth=0),
+    # nth=2: `kindnotsealed` writes one ahead of it, and the tombstone's comes before layout 1's.
+    Mutant("layoutonereadasheadache", R, "kind = .migraine", "kind = .headache", mode="stmt", nth=2),
     Mutant("endflagunchecked", R, "guard bytes[25] <= 1 else { throw .damagedEntry }", "", mode="stmt"),
-    Mutant("namelengthunchecked", R, "length <= PainName.maximumByteCount", "true"),
-    Mutant("paddingunchecked", R, "slot.dropFirst(1 + length).allSatisfy({ $0 == 0 })", "true"),
-    Mutant("locationonotherkind", R, "code == 3 || location == 0", "true"),
-    Mutant("nameonotherkind", R, "code == 5 || length == 0", "true"),
-    Mutant("untrimmednameopened", R, "name.description == text", "true"),
-    Mutant("unknownkindasmigraine", R, "throw .damagedEntry", "self = .migraine", mode="stmt", nth=6),
-    Mutant("unknownlocationasnone", R, "throw .damagedEntry", "return nil", mode="stmt", nth=7),
-    Mutant("kneesopenedashands", R, "self = .knees", "self = .hands", mode="stmt"),
-    # nth=3: `severecodelost` writes a `return nil` ahead of the location's.
-    Mutant("locationzeroasother", R, "return nil", "self = .other", mode="stmt", nth=3),
+    Mutant("namelengthunchecked", PK, "length <= PainName.maximumByteCount", "true"),
+    Mutant("paddingunchecked", PK, "slot.dropFirst(1 + length).allSatisfy({ $0 == 0 })", "true"),
+    Mutant("locationonotherkind", PK, "code == 3 || location == 0", "true"),
+    Mutant("nameonotherkind", PK, "code == 5 || length == 0", "true"),
+    Mutant("untrimmednameopened", PK, "name.description == text", "true"),
+    Mutant("unknownkindasmigraine", PK, "throw .damagedEntry", "self = .migraine", mode="stmt", nth=3),
+    Mutant("unknownlocationasnone", PK, "throw .damagedEntry", "return nil", mode="stmt", nth=4),
+    Mutant("kneesopenedashands", PK, "self = .knees", "self = .hands", mode="stmt"),
+    # nth=1: the joint location accessor's `return nil` comes first.
+    Mutant("locationzeroasother", PK, "return nil", "self = .other", mode="stmt", nth=1),
 
     # The kind itself.
     Mutant("entrykindignored", E, "self.kind = kind", "self.kind = .migraine", mode="stmt", nth=0),
@@ -380,8 +409,9 @@ MUTANTS = [
     Mutant("triggerbitsmellclash", B, "1 << 7", "1 << 6"),
     # A case pattern isn't an expression, so layout 2 is planted on its identifier: read as no layout written.
     Mutant("layouttwonotread", R, "UInt8(2)", "UInt8(5)"),
-    Mutant("triggersnotopened", R, "bytes.count == Self.byteCount ? Triggers(code: bytes[102], name: bytes[103 ..< 168]) : Triggers()", "Triggers()"),
-    Mutant("triggersnotsealed", R, "kindBytes + triggers.sealedBytes", "kindBytes + Data(count: 66)"),
+    Mutant("triggersnotopened", R, "bytes.count == Self.byteCountWithoutVersion ? Triggers(code: bytes[102], name: bytes[103 ..< 168]) : Triggers()", "Triggers()"),
+    Mutant("layoutfourtriggersnotopened", R, "deleted ? Triggers() : try Triggers(code: bytes[102], name: bytes[103 ..< 168])", "Triggers()"),
+    Mutant("triggersnotsealed", R, "triggers.sealedBytes", "Data(count: 66)"),
     Mutant("triggersfromentrylost", R, "entry.triggers", "Triggers()"),
     Mutant("triggersfromplaintextlost", R, "plaintext.triggers", "Triggers()"),
     Mutant("replacingtriggerskeepsold", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
@@ -395,7 +425,8 @@ MUTANTS = [
     Mutant("updatetriggersotherhour", U, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
     Mutant("updatetriggersanyid", U, "opened.id == entry.id", "true"),
     Mutant("updatetriggersnotfoundquiet", U, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
-    Mutant("updatetriggersnotresealed", U, "                try record.reseal(opened.replacingTriggers(with: triggers), with: key(of: record))", None, mode="stmt"),
+    Mutant("updatetriggersnotresealed", U, "                try record.reseal(opened.replacingTriggers(with: triggers), modified: changed, with: key(of: record))", None, mode="stmt"),
+    Mutant("updatetriggersdatedepoch", U, "Date()", "Date(timeIntervalSinceReferenceDate: 0)"),
     Mutant("updatetriggersfrompassedcopy", U, "opened.replacingTriggers(with: triggers)", "entry.replacingTriggers(with: triggers)"),
     Mutant("updatetriggersnotsaved", U, "            try save()", None, mode="stmt"),
     Mutant("updatetriggersnorollback", U, "            modelContext.rollback()", None, mode="stmt"),
@@ -405,4 +436,52 @@ MUTANTS = [
     Mutant("otherkeyascurrent", A, "dataKeys.dataKey(identifiedBy: identifier)", "dataKey"),
     # `key(of: record)` occurs where the entry is opened, then where it is sealed again.
     Mutant("resealedundercurrent", U, "key(of: record)", "dataKey", nth=1),
+
+    # The version each record holds: when it was changed, and whether it is a tombstone.
+    Mutant("modifiednotsealed", R, "self.modified = modified.timeIntervalSinceReferenceDate", "self.modified = 0", mode="stmt", nth=0),
+    Mutant("tombstonenotdeleted", R, "deleted = true", "deleted = false", mode="stmt"),
+    Mutant("deletedflagnotread", R, "deleted = bytes[176] == 1", "deleted = false", mode="stmt"),
+    Mutant("modifiednotread", R, "modified = Double(bigEndian: bytes[168 ..< 176])", "", mode="stmt"),
+    Mutant("deletedflagunchecked", R, "guard bytes[176] <= 1 else { throw .damagedEntry }", "", mode="stmt"),
+    Mutant("versionbyteslost", R, "(modified ?? 0).bigEndianBytes + Data([deleted ? 1 : 0])", "Data(count: 9)"),
+    Mutant("deletedbytelost", R, "Data([deleted ? 1 : 0])", "Data([0])"),
+    Mutant("receivedunsynced", R, "        synced = true", "", mode="stmt"),
+
+    # The sync's calls on the store.
+    Mutant("unsyncedskipped", S, "try await handle.modelActor(for: .background).unsyncedRecords(limit: limit)", "[]"),
+    Mutant("marksyncedskipped", S, "try await handle.modelActor(for: .background).markSynced(records)", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    Mutant("receiveskipped", S, "try await handle.modelActor(for: .background).receive(records)", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    Mutant("markallunsyncedskipped", S, "try await handle.modelActor(for: .background).markAllUnsynced()", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    Mutant("zerolimitunbounded", J, "guard limit > 0 else { return [] }", "", mode="stmt"),
+    Mutant("limitignored", J, "descriptor.fetchLimit = limit", "", mode="stmt"),
+    Mutant("unnamedsentunnamed", J, "record.syncName = UUID().uuidString", "", mode="stmt"),
+    Mutant("markedwhatchanged", J, "sent[$0.syncName] == $0.sealed", "true"),
+    # `record.synced = true` occurs in markSynced, then where the remote version wins, then where both
+    # are the same; `try save()` in each call in turn; `record.synced = false` where the local version
+    # wins, then in markAllUnsynced.
+    Mutant("marksyncednothing", J, "record.synced = true", "", mode="stmt", nth=0),
+    Mutant("remotewinunsynced", J, "record.synced = true", "", mode="stmt", nth=1),
+    Mutant("sameunsynced", J, "record.synced = true", "", mode="stmt", nth=2),
+    Mutant("namesunsaved", J, "try save()", "", mode="stmt", nth=0),
+    Mutant("marksyncedunsaved", J, "try save()", "", mode="stmt", nth=1),
+    Mutant("receiveunsaved", J, "try save()", "", mode="stmt", nth=2),
+    Mutant("markallunsaved", J, "try save()", "", mode="stmt", nth=3),
+    Mutant("localwinsynced", J, "record.synced = false", "record.synced = true", mode="stmt", nth=0),
+    Mutant("markallnothing", J, "record.synced = false", "", mode="stmt", nth=1),
+    Mutant("remotewinsignored", J, "merge.remoteWins", "false"),
+    Mutant("sameignored", J, "merge.same", "false"),
+    Mutant("remotesealedignored", J, "record.sealed = remote.sealed", "", mode="stmt"),
+    Mutant("remotekeyignored", J, "record.keyIdentifier = remote.keyIdentifier", "", mode="stmt"),
+    Mutant("newrecordnotkept", J, "modelContext.insert(SealedMigraineEntry(remote.record))", "", mode="stmt"),
+    Mutant("lastinbatchwins", J, "!LastWriterWins.prefers(version, over: earlier.version)", "false"),
+    Mutant("damagedrecordthrows", J, "                continue", "                throw .damagedEntry", mode="stmt"),
+
+    # The last writer wins.
+    Mutant("tombstoneunpreferred", L, "remote.isDeleted != local.isDeleted", "false"),
+    Mutant("tombstoneloses", L, "return remote.isDeleted", "return local.isDeleted", mode="stmt"),
+    Mutant("untimedlast", L, "remote.modified ?? -.infinity", "remote.modified ?? .infinity"),
+    Mutant("earlierwins", L, "return localTime.isTotallyOrdered(belowOrEqualTo: remoteTime)", "return remoteTime.isTotallyOrdered(belowOrEqualTo: localTime)", mode="stmt"),
+    Mutant("timeignored", L, "remoteTime.isTotallyOrdered(belowOrEqualTo: localTime) != localTime.isTotallyOrdered(belowOrEqualTo: remoteTime)", "false"),
+    Mutant("tiebreakreversed", L, "local.plaintext.lexicographicallyPrecedes(remote.plaintext)", "remote.plaintext.lexicographicallyPrecedes(local.plaintext)"),
+    Mutant("sameversionreplaces", L, "local.plaintext.lexicographicallyPrecedes(remote.plaintext)", "true"),
 ]

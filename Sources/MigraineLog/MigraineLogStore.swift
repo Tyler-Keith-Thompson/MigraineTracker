@@ -7,10 +7,12 @@ import Mockable
 // throws is always a MigraineLogError or, once cancelled, CancellationError.
 /// Every migraine the person has logged, sealed and kept on the device, read back by time range,
 /// with what came before it changed when the person says, and removed when it was logged by
-/// mistake.
+/// mistake; and its records as they travel to and from the person's other devices.
 ///
 /// Each entry is sealed with AES-256-GCM under the data key before it reaches the store; only the
-/// hour it started in is kept in the clear, for range queries.
+/// hour it started in is kept in the clear, for range queries. Each change seals when it was made,
+/// and a removal leaves a sealed tombstone, so the person's other devices keep the last change and
+/// never bring a removed entry back.
 @Mockable
 public protocol MigraineLogStore: Sendable {
     /// Keeps `entry`, as work that runs when it is executed.
@@ -35,8 +37,9 @@ public protocol MigraineLogStore: Sendable {
     /// Removes `entry`, as work that runs when it is executed.
     ///
     /// The kept entry with the identifier of `entry` is removed, every copy of it when it was
-    /// appended more than once. It is looked for among the entries that started in the same hour as
-    /// `entry`, so pass the entry as it was appended or read back.
+    /// appended more than once; its record holds its tombstone after, which no read gives back, so
+    /// the removal reaches the person's other devices. It is looked for among the entries that
+    /// started in the same hour as `entry`, so pass the entry as it was appended or read back.
     ///
     /// - Parameter entry: The migraine to remove.
     /// - Returns: Work that removes the entry, and throws ``MigraineLogError/entryNotFound`` when no
@@ -101,10 +104,53 @@ public protocol MigraineLogStore: Sendable {
     ///   ``MigraineLogError/damagedEntry`` when an entry in the range was changed after it was
     ///   sealed, or `CancellationError` when it was cancelled.
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]>
+
+    /// Up to `limit` records the person's other devices don't hold as they are kept here, as work
+    /// that runs when it is executed: new ones, changed ones and tombstones, sealed as kept.
+    ///
+    /// - Parameter limit: The most records to give.
+    /// - Returns: Work that yields the records, in no set order, and throws what
+    ///   ``entries(in:)`` throws but ``MigraineLogError/damagedEntry``, or
+    ///   ``MigraineLogError/cannotSave`` when a record kept before records were named couldn't be
+    ///   given a name.
+    func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[MigraineLogRecord]>
+
+    /// Marks each kept record that still holds what one of `records` holds as held by the person's
+    /// other devices, as work that runs when it is executed; one changed since is left to go out
+    /// again.
+    ///
+    /// - Parameter records: Records ``unsyncedRecords(limit:)`` gave, which the other devices now
+    ///   hold.
+    /// - Returns: Work that throws what ``entries(in:)`` throws but
+    ///   ``MigraineLogError/damagedEntry``, or ``MigraineLogError/cannotSave`` when the store
+    ///   couldn't be written.
+    func markSynced(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void>
+
+    /// Keeps `records`, sent by another of the person's devices, as work that runs when it is
+    /// executed.
+    ///
+    /// Merged by name: a record the store doesn't hold is kept as it came; of a record it holds,
+    /// the version the last writer wins by stays, a tombstone over any entry, then the later change.
+    /// A record that doesn't open is passed over. Each record's key must be held: the store opens
+    /// each to merge it.
+    ///
+    /// - Parameter records: The records, in any order.
+    /// - Returns: Work that keeps all of them or none, and throws what ``entries(in:)`` throws but
+    ///   ``MigraineLogError/damagedEntry`` (a record sealed under a key this device doesn't hold
+    ///   throwing ``MigraineLogError/wrongDataKey``), or ``MigraineLogError/cannotSave`` when the
+    ///   store couldn't be written.
+    func receive(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void>
+
+    /// Marks every record as one the person's other devices don't hold, as work that runs when it
+    /// is executed, so each goes out again: to an iCloud account that never held them, say.
+    ///
+    /// - Returns: Work that throws what ``markSynced(_:)`` throws.
+    func markAllUnsynced() -> any AsynchronousUnitOfWork<Void>
 }
 
-// SwiftData, as for the pressure history, so the log syncs through the CloudKit private database
-// (MT-20) with no sync code of the app's own.
+// SwiftData, as for the pressure history; its own CloudKit mirroring stays off, as it would carry
+// the hour in the clear and resolve conflicts by its own rule: the records travel sealed through
+// the app's own sync instead, which reaches the store through the calls below.
 struct _MigraineLogStore: MigraineLogStore {
     private let handle: MigraineLogModelActorHandle
 
@@ -137,6 +183,26 @@ struct _MigraineLogStore: MigraineLogStore {
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]> {
         let handle = handle
         return DeferredTask { try await handle.modelActor(for: .background).entries(in: interval) }
+    }
+
+    func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[MigraineLogRecord]> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor(for: .background).unsyncedRecords(limit: limit) }
+    }
+
+    func markSynced(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor(for: .background).markSynced(records) }
+    }
+
+    func receive(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor(for: .background).receive(records) }
+    }
+
+    func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.modelActor(for: .background).markAllUnsynced() }
     }
 }
 

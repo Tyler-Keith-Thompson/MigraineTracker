@@ -33,6 +33,7 @@ struct MigraineTrackerApp: App {
     // in init(), after them.
     @LazyInjected(Container.weatherFillSchedule) private var weatherFillSchedule: WeatherFillSchedule
     private let keySharing: KeySharingTrigger
+    private let deviceSync: DeviceSyncTrigger
 
     init() {
         // No data key is made until key sharing has looked in the person's iCloud for another of
@@ -70,6 +71,16 @@ struct MigraineTrackerApp: App {
             Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
         }
 
+        // Where the sync with the person's other devices stands between launches (its iCloud
+        // account, where it left off, the records waiting for a key), beside the stores it syncs,
+        // protected as they are.
+        Container.syncStateStore.register {
+            Container.syncStateFile(.applicationSupportDirectory.appending(path: "DeviceSync.state"))
+        }
+        // Made after the stores on disk and the state file are registered, as it resolves them.
+        let deviceSync = DeviceSyncTrigger()
+        self.deviceSync = deviceSync
+
         // What the Apple Watch sends: migraines, kept in the log registered above, each once however
         // often it arrives, with a receipt back to the watch once kept, and the watch barometer's
         // readings, kept in the history registered above, each once. Made after the stores on disk
@@ -86,7 +97,12 @@ struct MigraineTrackerApp: App {
         // barometer's readings it receives couldn't be kept. In a launch to the front it runs
         // beside the one the scene's first activation runs; passes take turns, and the second
         // finds nothing new to write.
-        Task { await keySharing.share() }
+        // The sync with the person's other devices follows it: it waits for a data key, which the
+        // pass may bring. In the simulator, which can't reach CloudKit, it says it isn't syncing.
+        Task {
+            await keySharing.share()
+            await deviceSync.sync()
+        }
 
         // The weather's newest sea-level pressure, its trend and the migraine risk, sent to the watch
         // now, after each fill, each time the person picks a unit and each time the risk is worked
@@ -132,6 +148,12 @@ struct MigraineTrackerApp: App {
         #endif
     }
 
+    /// Runs `keySharing`'s pass, when there is one to run, then a pass of the sync.
+    private static func share(_ keySharing: KeySharingTrigger?, thenSync deviceSync: DeviceSyncTrigger) async {
+        await keySharing?.share()
+        await deviceSync.sync()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -147,11 +169,13 @@ struct MigraineTrackerApp: App {
                         // fetches sealed under the data key, so it waits for the pass when this
                         // device holds none yet, as the pass may bring the key or open the gate;
                         // otherwise the two run side by side, so a slow iCloud doesn't hold up the
-                        // weather. Leaving the front cancels both.
-                        async let shared: Void = keySharing.share()
-                        if await !keySharing.holdsDataKey() {
-                            await shared
+                        // weather. Leaving the front cancels all of it.
+                        // The sync follows the pass, as at launch, beside the fill.
+                        let holdsDataKey = await keySharing.holdsDataKey()
+                        if !holdsDataKey {
+                            await keySharing.share()
                         }
+                        async let shared: Void = Self.share(holdsDataKey ? keySharing : nil, thenSync: deviceSync)
                         await weatherFillSchedule.fillWhileActive()
                         await shared
                     case .background:

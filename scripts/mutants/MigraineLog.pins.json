@@ -827,9 +827,7 @@
   "removeidunchecked": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
-      "MigraineLogRemoveFileStoreTests/aDamagedEntryInTheSameHourThrowsDamagedEntryAndNothingIsRemoved()",
       "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
-      "MigraineLogRemoveFileStoreTests/anEntrySealedUnderAnotherKeyInTheSameHourThrowsWrongDataKey()",
       "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
       "MigraineLogRemoveTests/anEntryNeverKeptThrowsEntryNotFoundAndRemovesNothing()",
       "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
@@ -856,8 +854,9 @@
       "MigraineLogRemoveTests/removingFromAnEmptyLogThrowsEntryNotFound()"
     ]
   },
-  "deletedropped": {
+  "tombstonedropped": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
       "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
       "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()",
@@ -868,10 +867,15 @@
       "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
       "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
       "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
-      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()"
     ]
   },
-  "deletedasopened": {
+  "tombstonedasopened": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogRemoveFileStoreTests/aDamagedEntryInTheSameHourThrowsDamagedEntryAndNothingIsRemoved()"
     ]
@@ -1002,10 +1006,20 @@
   },
   "kindopenedfromlocation": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogTriggerSealingTests/aStoreWrittenBeforeEntriesHadTriggersReadsBackEveryEntryWithNone()",
+      "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
+      "MigraineLogTriggerSealingTests/triggersLaidOutAsThisVersionWritesThemOpen()"
+    ]
+  },
+  "layoutfourkindopenedfromlocation": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedWhileTheGateIsHeldMakesThisDevicesKeyAndIsKept()",
       "MigraineLogFileProtectionTests/storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens()",
       "MigraineLogFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
       "MigraineLogFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNothingOfTheEntry()",
       "MigraineLogFileStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirstAfterTheStoreIsReopened()",
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogKeyringTests/entriesSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()",
       "MigraineLogKindSealingTests/everyKindIsSealedAndReadBackUnchanged(kind:)",
       "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
       "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
@@ -1048,7 +1062,35 @@
       "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
       "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "MigraineLogStoreTests/oneAppendedEntryComesBack()",
-      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
+      "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()",
+      "MigraineLogSyncTests/aRecordChangedAfterItWentOutIsNotMarkedSyncedByTheOldVersion()",
+      "MigraineLogSyncTests/aRecordReceivedTwiceIsKeptOnce()",
+      "MigraineLogSyncTests/aRecordThatDoesNotOpenIsPassedOverAndTheRestAreKept()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()",
+      "MigraineLogTriggerFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheTriggersItHad()",
+      "MigraineLogTriggerFileStoreTests/anEntrySealedUnderAnotherKeyInTheSameHourThrowsWrongDataKey()",
+      "MigraineLogTriggerFileStoreTests/changedTriggersAreKeptWhenTheStoreIsReopened()",
+      "MigraineLogTriggerFileStoreTests/changedTriggersAreSealedInTheEntrysOwnRecord()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
+      "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
+      "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
+      "MigraineLogTriggerUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
+      "MigraineLogTriggerUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogTriggerUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()",
+      "MigraineLogTriggerUpdateTests/anEntrysTriggersAreChangedAndReadBack()",
+      "MigraineLogTriggerUpdateTests/anUpdateCancelledBeforeItRunsThrowsCancellationErrorAndChangesNothing()",
+      "MigraineLogTriggerUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogTriggerUpdateTests/everythingElseTheEntryHoldsIsKept()",
+      "MigraineLogTriggerUpdateTests/noTriggersClearTheOnesKept()",
+      "MigraineLogTriggerUpdateTests/nothingChangesUntilTheWorkIsExecuted()",
+      "MigraineLogTriggerUpdateTests/onlyTheTriggersChangeWhateverElseTheEntryPassedHolds()",
+      "MigraineLogTriggerUpdateTests/triggersChangedAgainReplaceTheLastOnes()"
     ]
   },
   "layoutonereadasheadache": {
@@ -1481,7 +1523,6 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerSealingTests/entriesSealToTheSameLengthWhateverTheirTriggers()",
-      "TriggerNameTests/aNameIsKeptExactlyWhenTheNaiveCheckPasses()",
       "TriggerNameTests/aNameOf64BytesIsKept()",
       "TriggerNameTests/spacesTrimmedAreNotCountedTowardTheLimit()",
       "TriggerNameTests/theLimitCountsBytesOfUTF8RatherThanCharacters()"
@@ -1524,7 +1565,6 @@
       "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
       "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
       "MigraineLogSealingTests/anEntrySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey()",
-      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindAndTriggers()",
       "MigraineLogSealingTests/entriesWithAndWithoutAnEndOrSeveritySealToTheSameLength()",
       "MigraineLogSealingTests/noFileOfTheStoreHoldsAnEntrysStartEndOrIdentifierInTheClear()",
       "MigraineLogStoreTests/aRangeGivesBackOnlyTheEntriesThatStartedInsideIt()",
@@ -1552,7 +1592,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/entriesSealToTheSameLengthWhateverTheirTriggers()",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerSealingTests/triggersLaidOutAsNoVersionWritesThrowDamagedEntry(_:)",
@@ -1646,7 +1685,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/eachTriggerIsSealedAsABitOfItsOwn(trigger:expected:)",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
@@ -1664,7 +1702,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/everythingElseTheEntryHoldsIsKept()"
     ]
@@ -1675,7 +1712,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/everythingElseTheEntryHoldsIsKept()",
       "MigraineLogTriggerUpdateTests/noTriggersClearTheOnesKept()"
@@ -1782,7 +1818,6 @@
       "MigraineLogTriggerFileStoreTests/changedTriggersAreKeptWhenTheStoreIsReopened()",
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/eachTriggerIsSealedAsABitOfItsOwn(trigger:expected:)",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)"
     ]
@@ -1792,7 +1827,6 @@
       "MigraineLogTriggerFileStoreTests/changedTriggersAreKeptWhenTheStoreIsReopened()",
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/eachTriggerIsSealedAsABitOfItsOwn(trigger:expected:)",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
@@ -1807,13 +1841,20 @@
   },
   "triggersnotopened": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogTriggerSealingTests/triggersLaidOutAsNoVersionWritesThrowDamagedEntry(_:)",
+      "MigraineLogTriggerSealingTests/triggersLaidOutAsThisVersionWritesThemOpen()"
+    ]
+  },
+  "layoutfourtriggersnotopened": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()",
       "MigraineLogTriggerFileStoreTests/changedTriggersAreKeptWhenTheStoreIsReopened()",
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
-      "MigraineLogTriggerSealingTests/triggersLaidOutAsNoVersionWritesThrowDamagedEntry(_:)",
-      "MigraineLogTriggerSealingTests/triggersLaidOutAsThisVersionWritesThemOpen()",
       "MigraineLogTriggerUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
       "MigraineLogTriggerUpdateTests/anEntrysTriggersAreChangedAndReadBack()",
       "MigraineLogTriggerUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
@@ -1829,7 +1870,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/eachTriggerIsSealedAsABitOfItsOwn(trigger:expected:)",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
@@ -1847,7 +1887,6 @@
       "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogTriggerPropertyTests/everySetOfTriggersIsSealedAndOpenedBackUnchanged()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()",
-      "MigraineLogTriggerSealingTests/anEntrysPlaintextEndsInItsTriggersBitsTheOthersLengthItsBytesAndZeros()",
       "MigraineLogTriggerSealingTests/eachTriggerIsSealedAsABitOfItsOwn(trigger:expected:)",
       "MigraineLogTriggerSealingTests/everyTriggerIsSealedAndReadBackUnchanged(triggers:)",
       "MigraineLogTriggerUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
@@ -1967,6 +2006,11 @@
       "MigraineLogTriggerUpdateTests/triggersChangedAgainReplaceTheLastOnes()"
     ]
   },
+  "updatetriggersdatedepoch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
   "updatetriggersfrompassedcopy": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogTriggerUpdateTests/onlyTheTriggersChangeWhateverElseTheEntryPassedHolds()"
@@ -1993,6 +2037,302 @@
   "resealedundercurrent": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()"
+    ]
+  },
+  "modifiednotsealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindTriggersAndWhenItChanged()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "tombstonenotdeleted": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()"
+    ]
+  },
+  "deletedflagnotread": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()"
+    ]
+  },
+  "modifiednotread": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "deletedflagunchecked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/anEntryWhoseDeletedByteIsNeitherZeroNorOneThrowsDamagedEntry()"
+    ]
+  },
+  "versionbyteslost": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()",
+      "MigraineLogSealingTests/anEntrysPlaintextIsItsLayoutIdentifierStartEndSeverityKindTriggersAndWhenItChanged()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()"
+    ]
+  },
+  "deletedbytelost": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogRemoveTests/aRemovedEntryNoLongerComesBack()",
+      "MigraineLogRemoveTests/anEntryAppendedTwiceIsRemovedOnceAndForAll()",
+      "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
+      "MigraineLogRemoveTests/anEntryIsFoundByItsIdentifierAmongThoseOfItsHour()",
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
+      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
+      "MigraineLogRemoveTests/removingOneEntryKeepsTheOthers()",
+      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()",
+      "MigraineLogTriggerPropertyTests/appendsChangesAndRemovalsKeepWhatAnArrayWould()",
+      "MigraineLogTriggerUpdateTests/anEntryRemovedThrowsEntryNotFound()"
+    ]
+  },
+  "receivedunsynced": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()"
+    ]
+  },
+  "unsyncedskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordChangedAfterItWentOutIsNotMarkedSyncedByTheOldVersion()",
+      "MigraineLogSyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()",
+      "MigraineLogSyncTests/aRecordReceivedTwiceIsKeptOnce()",
+      "MigraineLogSyncTests/aRecordThatDoesNotOpenIsPassedOverAndTheRestAreKept()",
+      "MigraineLogSyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aStoreThatCannotBeOpenedThrowsCannotOpenStoreFromEachSyncCall()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anAppendedEntryGoesOutOnceAndNotAgainOnceMarkedSynced()",
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()",
+      "MigraineLogSyncTests/markAllUnsyncedSendsEveryRecordAgain()",
+      "MigraineLogSyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "marksyncedskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/anAppendedEntryGoesOutOnceAndNotAgainOnceMarkedSynced()"
+    ]
+  },
+  "receiveskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordReceivedTwiceIsKeptOnce()",
+      "MigraineLogSyncTests/aRecordThatDoesNotOpenIsPassedOverAndTheRestAreKept()",
+      "MigraineLogSyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "markallunsyncedskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "zerolimitunbounded": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "limitignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
+    ]
+  },
+  "unnamedsentunnamed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()"
+    ]
+  },
+  "markedwhatchanged": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordChangedAfterItWentOutIsNotMarkedSyncedByTheOldVersion()"
+    ]
+  },
+  "marksyncednothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/anAppendedEntryGoesOutOnceAndNotAgainOnceMarkedSynced()"
+    ]
+  },
+  "remotewinunsynced": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/aVersionThatArrivesAndWinsIsHeldByTheOthersAndEachMarkIsSaved()"
+    ]
+  },
+  "sameunsynced": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/aStoresOwnVersionComingBackIsHeldByTheOthers()"
+    ]
+  },
+  "namesunsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()"
+    ]
+  },
+  "marksyncedunsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/aVersionThatArrivesAndWinsIsHeldByTheOthersAndEachMarkIsSaved()"
+    ]
+  },
+  "receiveunsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "markallunsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/aVersionThatArrivesAndWinsIsHeldByTheOthersAndEachMarkIsSaved()"
+    ]
+  },
+  "localwinsynced": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "markallnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "remotewinsignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "sameignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/aStoresOwnVersionComingBackIsHeldByTheOthers()"
+    ]
+  },
+  "remotesealedignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "newrecordnotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordReceivedTwiceIsKeptOnce()",
+      "MigraineLogSyncTests/aRecordThatDoesNotOpenIsPassedOverAndTheRestAreKept()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecord()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "lastinbatchwins": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncMergeTests/ofTwoVersionsOfAnEntryInOneBatchTheLastWriterWins()"
+    ]
+  },
+  "damagedrecordthrows": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSyncTests/aRecordThatDoesNotOpenIsPassedOverAndTheRestAreKept()"
+    ]
+  },
+  "tombstoneunpreferred": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/aTombstoneWinsOverAnEntryChangedLater()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()"
+    ]
+  },
+  "tombstoneloses": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/aTombstoneWinsOverAnEntryChangedLater()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()",
+      "MigraineLogSyncTests/aRemovalLeavesATombstoneThatGoesOutAndRemovesTheEntryOnTheOtherDevice()",
+      "MigraineLogSyncTests/aTombstoneWinsOverALaterEditOnAnotherDevice()",
+      "MigraineLogSyncTests/anEntryArrivingAfterItsTombstoneStaysDeleted()"
+    ]
+  },
+  "untimedlast": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/anEntrySealedBeforeEntriesWereSyncedLosesToAnyChange()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()"
+    ]
+  },
+  "earlierwins": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/anEntrySealedBeforeEntriesWereSyncedLosesToAnyChange()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()",
+      "LastWriterWinsTests/theLaterChangeWins()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "timeignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/aTimeThatIsNotANumberStillGivesOneWinner()",
+      "LastWriterWinsTests/anEntrySealedBeforeEntriesWereSyncedLosesToAnyChange()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()",
+      "LastWriterWinsTests/theLaterChangeWins()",
+      "MigraineLogSyncTests/concurrentEditsResolveToTheLaterChangeOnBothDevices()"
+    ]
+  },
+  "tiebreakreversed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/equalTimesFallToThePlaintextThatSortsLater()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()"
+    ]
+  },
+  "sameversionreplaces": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "LastWriterWinsTests/aVersionNeverTakesItsOwnPlace()",
+      "LastWriterWinsTests/equalTimesFallToThePlaintextThatSortsLater()",
+      "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()"
     ]
   }
 }

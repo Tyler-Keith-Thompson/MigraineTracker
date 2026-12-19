@@ -1,5 +1,6 @@
 import Afluent
 import CalendarService
+import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -33,6 +34,11 @@ struct SettingsViewTemperatureTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.celsius)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -78,6 +84,11 @@ struct SettingsViewTemperatureTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 Container.temperatureUnitDefaults.register { defaults }
                 Container.temperatureUnitPreference.useProduction()
                 let expectedPick = TemperatureUnit.celsius
@@ -119,6 +130,11 @@ struct SettingsViewTemperatureTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }

@@ -71,8 +71,8 @@ struct MigraineLogKindSealingTests {
         }
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 168-byte plaintext and the tag.
-        let expected = [196, 196, 196, 196]
+        // The nonce, the 177-byte plaintext and the tag.
+        let expected = [205, 205, 205, 205]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }

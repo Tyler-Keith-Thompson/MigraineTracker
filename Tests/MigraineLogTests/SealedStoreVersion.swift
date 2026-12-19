@@ -13,6 +13,8 @@ enum SealedVersion {
         var hour: Int = 0
         var keyIdentifier = Data()
         var sealed = Data()
+        var syncName = ""
+        var synced = false
 
         init(hour: Int, keyIdentifier: Data, sealed: Data) {
             self.hour = hour

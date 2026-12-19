@@ -217,7 +217,10 @@ struct PressureHistorySummarySealingTests {
 
     // A summary later in the store under another key: the check when the store opens reads the
     // earliest of each kind, so the read meets this one.
-    @Test func aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey() async throws {
+    // Unheld, or held but answered with another key than it names, as a keyring that went wrong
+    // might: the record's own check finds that one.
+    @Test(arguments: [false, true])
+    func aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey: Bool) async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -231,7 +234,11 @@ struct PressureHistorySummarySealingTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-            .dataKey(identifiedBy: .any).willThrow(.missing)
+        if keyringAnswersAnotherKey {
+            given(dataKeys).dataKey(identifiedBy: .any).willReturn(DataKey())
+        } else {
+            given(dataKeys).dataKey(identifiedBy: .any).willThrow(.missing)
+        }
         let expected = PressureHistoryError.wrongDataKey
         var actual: PressureHistoryError?
         do {

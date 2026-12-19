@@ -2,6 +2,7 @@ import Afluent
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
+import CloudSync
 import Clocks
 import DependencyInjection
 import HealthService
@@ -234,6 +235,11 @@ struct RootViewSnapshotTests {
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.notDetermined)
             Container.calendarService.register { calendarService }
+            let deviceSync = MockDeviceSync()
+            given(deviceSync)
+                .status.willReturn(.syncing)
+                .statusUpdates().willProduce { AsyncStream { _ in } }
+            Container.deviceSync.register { deviceSync }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
@@ -319,6 +325,11 @@ struct RootViewSnapshotTests {
                 .access.willReturn(.notDetermined)
                 .load(in: .any, calendar: .any).willProduce { _, _ in SingleValueSubject<CalendarLoad?>().eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let deviceSync = MockDeviceSync()
+            given(deviceSync)
+                .status.willReturn(.syncing)
+                .statusUpdates().willProduce { AsyncStream { _ in } }
+            Container.deviceSync.register { deviceSync }
             // Fixed, so the image doesn't turn on the simulator's region or time zone.
             Container.insightsCalendar.register {
                 var calendar = Calendar(identifier: .gregorian)

@@ -1,0 +1,192 @@
+import BarometerService
+import EnvelopeEncryption
+import Foundation
+import os
+import SwiftData
+
+// What the person's other devices need from the history, and what they send back: records as they
+// are kept, sealed, never opened on the way out. Readings and summaries never change once kept, so
+// what arrives is merged by name, and the receiving store's compaction then thins and sums up as it
+// does its own. A name alone doesn't keep a reading from counting twice, though: a reading compacted
+// away here is gone by name, and comes again with a full fetch (the sync turned off and on). So an
+// hour is summed up once, from whichever came first: a summary that arrives for an hour that holds
+// barometer readings or a summary here already is passed over, and a barometer reading that arrives
+// for an hour that holds a summary here already is passed over, as the summary holds it, or would
+// count it twice beside it. A reading of the barometer's that reaches an hour only after another
+// device summed it up is lost to that hour; hours are summed up past 90 days, so few do. The weather's
+// readings are never summed up, so each is kept.
+extension PressureHistoryModelActor {
+    private static let syncLogger = Logger(subsystem: "PressureHistory", category: "PressureHistorySync")
+
+    /// Up to `limit` records the person's other devices don't hold, readings first, each named first
+    /// when it has no name yet.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
+    ///   ``PressureHistoryError/cannotSave`` when a name can't be written.
+    func unsyncedRecords(limit: Int) throws(PressureHistoryError) -> [PressureHistoryRecord] {
+        // A fetch limit of 0 is none at all to SwiftData.
+        guard limit > 0 else { return [] }
+        var readings = FetchDescriptor<SealedPressureReading>(predicate: #Predicate { !$0.synced })
+        readings.fetchLimit = limit
+        let unsyncedReadings = try fetch(readings)
+        var summaries = FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { !$0.synced })
+        summaries.fetchLimit = limit - unsyncedReadings.count
+        let unsyncedSummaries = unsyncedReadings.count < limit ? try fetch(summaries) : []
+        var named = false
+        for record in unsyncedReadings where record.syncName.isEmpty {
+            record.syncName = UUID().uuidString
+            named = true
+        }
+        for record in unsyncedSummaries where record.syncName.isEmpty {
+            record.syncName = UUID().uuidString
+            named = true
+        }
+        if named {
+            try save()
+        }
+        return unsyncedReadings.map(\.record) + unsyncedSummaries.map(\.record)
+    }
+
+    // By name alone: a reading or summary never changes once kept, so one of the name holds what
+    // was sent.
+    /// Marks each kept record with the name and kind of one of `records` as held by the person's
+    /// other devices.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
+    ///   ``PressureHistoryError/cannotSave`` when it can't be written.
+    func markSynced(_ records: [PressureHistoryRecord]) throws(PressureHistoryError) {
+        let readingNames = records.filter { $0.kind == .reading }.map(\.name)
+        let summaryNames = records.filter { $0.kind == .hourly }.map(\.name)
+        let readings = try fetch(FetchDescriptor<SealedPressureReading>(predicate: #Predicate { readingNames.contains($0.syncName) }))
+            .filter { !$0.synced }
+        let summaries = try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { summaryNames.contains($0.syncName) }))
+            .filter { !$0.synced }
+        guard !readings.isEmpty || !summaries.isEmpty else { return }
+        readings.forEach { $0.synced = true }
+        summaries.forEach { $0.synced = true }
+        try save()
+    }
+
+    /// Keeps each of `records`, sent by another of the person's devices, that this device doesn't
+    /// hold by name; a summary of an hour that holds barometer readings or a summary here already,
+    /// and a barometer reading of an hour that holds a summary here already, are passed over.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read,
+    ///   ``PressureHistoryError/wrongDataKey`` when a record is sealed under a key this device
+    ///   doesn't hold, or what reading that key throws, or ``PressureHistoryError/cannotSave`` when
+    ///   the store can't be written; nothing is kept then.
+    func receive(_ records: [PressureHistoryRecord]) throws(PressureHistoryError) {
+        // Every key first: a record kept under a key this device doesn't hold would fail every read
+        // of its hour, as a store holding another key's history does.
+        let keys = try keys(identifiedBy: records.map(\.keyIdentifier))
+        let readingNames = records.filter { $0.kind == .reading }.map(\.name)
+        let summaryNames = records.filter { $0.kind == .hourly }.map(\.name)
+        let heldReadings = try fetch(FetchDescriptor<SealedPressureReading>(predicate: #Predicate { readingNames.contains($0.syncName) }))
+        var held = Set(heldReadings.map(\.syncName))
+        held.formUnion(try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { summaryNames.contains($0.syncName) })).map(\.syncName))
+        let readingHours = Array(Set(records.filter { $0.kind == .reading }.map(\.hour)))
+        var summedUp = Set(try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { readingHours.contains($0.hour) })).map(\.hour))
+        for record in records where !held.contains(record.name) {
+            held.insert(record.name)
+            switch record.kind {
+            case .reading:
+                guard !summedUp.contains(record.hour) || !Self.isTheBarometers(record, keys: keys) else {
+                    Self.syncLogger.debug("A reading of an hour summed up here already was passed over")
+                    continue
+                }
+                modelContext.insert(SealedPressureReading(record))
+            case .hourly:
+                // A summary inserted earlier in the batch counts, as the fetch sees what is pending.
+                guard try !holdsTheBarometer(in: record.hour) else {
+                    Self.syncLogger.debug("A summary of an hour held here already was passed over")
+                    continue
+                }
+                modelContext.insert(SealedHourlyPressure(record))
+                summedUp.insert(record.hour)
+            }
+        }
+        try save()
+    }
+
+    /// Marks every record as one the person's other devices don't hold, so each goes out again, as
+    /// to an iCloud account that never held them.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
+    ///   ``PressureHistoryError/cannotSave`` when it can't be written.
+    func markAllUnsynced() throws(PressureHistoryError) {
+        let readings = try fetch(FetchDescriptor<SealedPressureReading>(predicate: #Predicate { $0.synced }))
+        let summaries = try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { $0.synced }))
+        guard !readings.isEmpty || !summaries.isEmpty else { return }
+        readings.forEach { $0.synced = false }
+        summaries.forEach { $0.synced = false }
+        try save()
+    }
+
+    /// Whether `record` holds a reading of the barometer's.
+    private static func isTheBarometers(_ record: PressureHistoryRecord, keys: [Data: DataKey]) -> Bool {
+        // A reading that doesn't open is kept as it came, as any other reading that arrives: reads
+        // skip it, as they skip one damaged here.
+        guard let key = keys[record.keyIdentifier], let reading = try? SealedPressureReading.reading(in: record, openedWith: key) else {
+            return false
+        }
+        return reading.source == .barometer
+    }
+
+    /// Whether the store holds a summary, or a reading of the barometer's, filed in `hour`; a
+    /// record that doesn't open says nothing.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
+    ///   ``PressureHistoryError/wrongDataKey`` when a record there is sealed under a key not held.
+    private func holdsTheBarometer(in hour: Int) throws(PressureHistoryError) -> Bool {
+        let filed = try records(filedIn: hour ... hour)
+        guard filed.summaries.isEmpty else { return true }
+        let keys = try keys(identifiedBy: filed.keyIdentifiers)
+        let dataKey = dataKey
+        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in
+            try record.reading(openedWith: keys[record.keyIdentifier] ?? dataKey)
+        }
+        return readings.contains { $0.value.source == .barometer }
+    }
+
+    /// Writes what was inserted and changed since the last save.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotSave`` when the store can't be written; the changes
+    ///   are then rolled back.
+    private func save() throws(PressureHistoryError) {
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            let error = error as NSError
+            Self.syncLogger.error("Saving failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotSave
+        }
+    }
+
+    /// The records `descriptor` finds.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read.
+    private func fetch<Model: PersistentModel>(_ descriptor: FetchDescriptor<Model>) throws(PressureHistoryError) -> [Model] {
+        do {
+            return try modelContext.fetch(descriptor)
+        } catch {
+            let error = error as NSError
+            Self.syncLogger.error("Fetching records failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            throw .cannotFetch
+        }
+    }
+}
+
+extension SealedPressureReading {
+    /// The record as it travels to the person's other devices.
+    var record: PressureHistoryRecord {
+        PressureHistoryRecord(name: syncName, kind: .reading, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)
+    }
+}
+
+extension SealedHourlyPressure {
+    /// The record as it travels to the person's other devices.
+    var record: PressureHistoryRecord {
+        PressureHistoryRecord(name: syncName, kind: .hourly, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)
+    }
+}

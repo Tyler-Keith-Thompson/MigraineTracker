@@ -1,6 +1,7 @@
 import Afluent
 import BarometerService
 import CalendarService
+import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -44,6 +45,11 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let rows = ["Migraine", "Headache", "Joint pain", "Back pain", expectedSelected.hasPrefix("Other:") ? expectedSelected : "Other"]
                 var actualSelected: [String] = []
 
@@ -84,6 +90,11 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 var rowSelected: Bool?
 
                 let sut = SettingsView()
@@ -118,6 +129,11 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
@@ -151,6 +167,11 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 let expectedKind = PainKind.other(name: try PainName("Sinus pain"))
                 var otherSelected: Bool?
 
@@ -198,6 +219,11 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let deviceSync = MockDeviceSync()
+                given(deviceSync)
+                    .status.willReturn(.syncing)
+                    .statusUpdates().willProduce { AsyncStream { _ in } }
+                Container.deviceSync.register { deviceSync }
                 var actualProblem: String?
 
                 let sut = SettingsView()

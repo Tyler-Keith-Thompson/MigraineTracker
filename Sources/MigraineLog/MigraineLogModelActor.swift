@@ -46,12 +46,15 @@ actor MigraineLogModelActor: ModelActor {
         return key
     }
 
-    /// Saves `entry`.
+    // The time a change is made is read here, where it is sealed: it is the version the person's
+    // devices keep the last of (LastWriterWins.swift), a value rather than a dependency to swap, and
+    // no screen shows it.
+    /// Saves `entry`, changed now.
     ///
     /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed or the store can't be
     ///   written; the entry is then dropped.
     func append(_ entry: MigraineEntry) throws(MigraineLogError) {
-        modelContext.insert(try SealedMigraineEntry(entry, sealedWith: dataKey))
+        modelContext.insert(try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey))
         try save()
     }
 
@@ -60,8 +63,10 @@ actor MigraineLogModelActor: ModelActor {
     // record with the identifier goes, as an entry appended twice is one migraine kept twice.
     // A record in that hour that won't open throws, as a read of the hour would, rather than be
     // passed over: it may be the very entry asked for, and nothing is removed while that's unknown.
+    // Each is sealed again as a tombstone rather than deleted, so the removal reaches the person's
+    // other devices and the entry can't come back from one of them.
     /// Removes every kept entry with the identifier of `entry`, looking among those filed in the hour
-    /// `entry` started in.
+    /// `entry` started in, leaving its tombstone.
     ///
     /// - Parameter entry: The entry to remove, with the start it was kept with.
     /// - Throws: ``MigraineLogError/entryNotFound`` when no entry filed in that hour has its
@@ -73,15 +78,24 @@ actor MigraineLogModelActor: ModelActor {
         let hour = SealedMigraineEntry.hour(of: entry.start)
         // Every record is opened before any is deleted, so one that won't open leaves no deletion
         // pending for the next save to write.
-        var matching: [SealedMigraineEntry] = []
-        for record in try records(filedFrom: hour, through: hour) where try record.entry(openedWith: key(of: record)).id == entry.id {
-            matching.append(record)
+        var matching: [(record: SealedMigraineEntry, entry: MigraineEntry)] = []
+        for record in try records(filedFrom: hour, through: hour) {
+            if let opened = try record.entry(openedWith: key(of: record)), opened.id == entry.id {
+                matching.append((record, opened))
+            }
         }
         guard !matching.isEmpty else { throw .entryNotFound }
-        for record in matching {
-            modelContext.delete(record)
+        let removed = Date()
+        do {
+            for (record, opened) in matching {
+                try record.resealAsDeleted(opened, modified: removed, with: key(of: record))
+            }
+            try save()
+        } catch {
+            // A record already sealed again would otherwise go out with the next save.
+            modelContext.rollback()
+            throw error
         }
-        try save()
     }
 
     /// The kept entries that started within `interval`, its start and end included, earliest
@@ -100,9 +114,14 @@ actor MigraineLogModelActor: ModelActor {
             through: SealedMigraineEntry.hour(of: end)
         )
         // The hours at the range's ends hold entries outside it too, so each is checked against
-        // the exact start it opens with.
-        return try records
-            .map { record throws(MigraineLogError) in try record.entry(openedWith: key(of: record)) }
+        // the exact start it opens with. Tombstones hold no entry.
+        var entries: [MigraineEntry] = []
+        for record in records {
+            if let entry = try record.entry(openedWith: key(of: record)) {
+                entries.append(entry)
+            }
+        }
+        return entries
             .filter { $0.start >= start && $0.start <= end }
             .sorted { $0.start < $1.start }
     }

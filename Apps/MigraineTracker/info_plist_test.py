@@ -1,6 +1,6 @@
 """The app's Info.plist: the name on the home screen, what Core Location, HealthKit and EventKit need
-before they ask, the TLS the app's network traffic must use, and the background refresh the weather
-fill runs from.
+before they ask, the TLS the app's network traffic must use, the background refresh the weather
+fill runs from, and the pushes that tell the sync another device changed something.
 
 HealthKit ends the app the moment it asks for access without both NSHealthShareUsageDescription and
 NSHealthUpdateUsageDescription, and refuses every call without the HealthKit entitlement, so the
@@ -8,8 +8,9 @@ entitlements file is checked beside the Info.plist. The app asks for headaches a
 health records, so it carries no com.apple.developer.healthkit.access.
 
 CloudKit traps the moment the app makes a container its entitlements don't name, so the iCloud
-container the key sharing reaches is pinned beside HealthKit; the app asks for CloudKit alone of
-iCloud's services, and no push environment until records sync.
+container the key sharing and the sync reach is pinned beside HealthKit; the app asks for CloudKit alone
+of iCloud's services, and the development push environment, which CloudKit's sync engine needs to
+hear of another device's changes.
 
 Without NSLocationWhenInUseUsageDescription, Core Location never shows the prompt, and the app
 quietly goes without a location. Nothing else fails, so this test does.
@@ -117,13 +118,14 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertEqual(actual, {"NSHealthShareUsageDescription": True, "NSHealthUpdateUsageDescription": True})
 
-    def test_the_app_is_entitled_to_healthkit_and_cloudkit_in_its_own_container_and_nothing_more(self):
+    def test_the_app_is_entitled_to_healthkit_cloudkit_in_its_own_container_and_pushes_and_nothing_more(self):
         with open(ENTITLEMENTS, "rb") as file:
             entitlements = plistlib.load(file)
 
         actual = entitlements
 
         self.assertEqual(actual, {
+            "aps-environment": "development",
             "com.apple.developer.healthkit": True,
             "com.apple.developer.icloud-container-identifiers": [ICLOUD_CONTAINER],
             "com.apple.developer.icloud-services": ["CloudKit"],
@@ -214,13 +216,13 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertEqual(actual, {host: True for host in ENDPOINT_HOSTS})
 
-    def test_the_weather_fill_may_run_as_a_background_refresh(self):
+    def test_the_weather_fill_may_run_as_a_background_refresh_and_the_sync_takes_pushes(self):
         with open(INFO_PLIST, "rb") as file:
             info = plistlib.load(file)
 
         actual = (info.get("UIBackgroundModes"), info.get("BGTaskSchedulerPermittedIdentifiers"))
 
-        self.assertEqual(actual, (["fetch"], [WEATHER_FILL_TASK]))
+        self.assertEqual(actual, (["fetch", "remote-notification"], [WEATHER_FILL_TASK]))
 
     def test_the_app_registers_the_background_refresh_the_info_plist_permits(self):
         with open(INFO_PLIST, "rb") as file:
