@@ -74,6 +74,15 @@
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
 
+# Not planted in RecordsUnderMissingKeys: dropping `seen.append(identifier)`, which loops forever on
+# the first key found, a hang no time limit can end in a synchronous actor call; the fetch failures
+# (`.cannotFetch`, `.cannotSave`) and the rollback after a failed save, which need SQLite to fail
+# between two calls that just succeeded; and removeRecordsUnderMissingKeys's return after the model
+# actor's removal when the store is open already, as opening it again over the same container under
+# the same key leaves it as it was; and dropping the save after the batch deletes, which survives:
+# SwiftData's batch delete reaches the store without it in practice, though its documentation says
+# it takes effect at the next save, which the code follows.
+#
 TESTS = ["PressureHistoryTests"]
 
 S = "PressureHistoryStore.swift"
@@ -94,6 +103,7 @@ Y = "HourlyPressure.swift"
 Q = "SealedHourlyPressure.swift"
 C = "PressureHistoryModelActor+Compaction.swift"
 V = "PressureHistoryModelActor+RemoveAll.swift"
+MK = "RecordsUnderMissingKeys.swift"
 
 # The append's work, whole, as the store returns it.
 APPEND_WORK = """DeferredTask {
@@ -152,7 +162,7 @@ MUTANTS = [
     Mutant("readsealedasempty", H, "store.holdsRecords", "false", nth=1),
     # The four mutants before the handle's other `true`s keep it the first.
     Mutant("readsealedmakeskey", H, "true", "false", nth=0),
-    Mutant("reademptymakeskey", H, "dataKeys.heldDataKey()", "dataKeys.dataKey(sealedReadingsExist: false)"),
+    Mutant("reademptymakeskey", H, "dataKeys.heldDataKey()", "dataKeys.dataKey(sealedReadingsExist: false, for: .background)"),
     # `return nil` occurs first where no key is held.
     Mutant("reademptythrows", H, "return nil", "throw .dataKeyUnavailable", mode="stmt", nth=0),
     Mutant("keyidentifierunchecked", H, "_ = try dataKeys.dataKey(identifiedBy: identifier)", "", mode="stmt"),
@@ -176,9 +186,10 @@ MUTANTS = [
     Mutant("missingwithrecordsmakes", K, "!sealedReadingsExist", "false"),
     # The two before this one write a `throw .missingDataKey` each after the guard's.
     Mutant("missingasunavailable", K, "throw .missingDataKey", "throw .dataKeyUnavailable", mode="stmt", nth=0),
-    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey(for: .background)", "return DataKey()", mode="stmt"),
-    # A reading is kept by the app on its own: it waits on a held creation gate.
-    Mutant("readingpassesgate", K, ".background", "DataKeyCreationGate.Purpose.personLogged"),
+    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey(for: purpose)", "return DataKey()", mode="stmt"),
+    # A reading is kept by the app on its own: it waits on a held creation gate. The first
+    # `.background` is the one the store opens with for a read or an append.
+    Mutant("readingpassesgate", H, ".background", "DataKeyCreationGate.Purpose.personLogged", nth=0),
     # The key the other store made between the read and the make isn't read again, so the first save
     # fails as unavailable. `return try dataKeyStore.dataKey()` occurs first for the first read.
     Mutant("madeelsewherenotread", K, "return try dataKeyStore.dataKey()", "throw DataKeyError.alreadyExists",
@@ -404,7 +415,7 @@ MUTANTS = [
     Mutant("stalecopykept", G, "try copy.removeStore()", "", mode="stmt", nth=0),
     # The mutant before this one keeps its `old` in its else branch, so the last is still the second.
     Mutant("copyleftbehind", G, "try copy.removeStore()", "", mode="stmt", nth=1),
-    Mutant("migrationkeyforrecords", G, "dataKeys.dataKey(sealedReadingsExist: false)", "dataKeys.dataKey(sealedReadingsExist: true)"),
+    Mutant("migrationkeyforrecords", G, "dataKeys.dataKey(sealedReadingsExist: false, for: .background)", "dataKeys.dataKey(sealedReadingsExist: true, for: .background)"),
     Mutant("copynotwritten", G, "try unfinished.write(readings, sealedWith: dataKey)", "", mode="stmt"),
     Mutant("copynotfinished", G, "try unfinished.moveStore(to: copy)", "", mode="stmt"),
     Mutant("copyunsaved", G, "try context.save()", "", mode="stmt"),
@@ -522,4 +533,24 @@ MUTANTS = [
     Mutant("summarynamelost", Q, "syncName = record.name", "syncName = UUID().uuidString", mode="stmt"),
     Mutant("summarysentasreading", J, "PressureHistoryRecord(name: syncName, kind: .hourly, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)",
            "PressureHistoryRecord(name: syncName, kind: .reading, hour: hour, keyIdentifier: keyIdentifier, sealed: sealed)"),
+
+    # Starting over: the records under missing keys, found and removed.
+    Mutant("missingkeysforgotten", MK, "keyIdentifiers = missing", "keyIdentifiers = []", mode="stmt"),
+    Mutant("everykeymissing", MK, "!Self.holds(identifier, in: dataKeys)", "true"),
+    Mutant("heldkeymissing", MK, "            return false", "            return true", mode="stmt"),
+    Mutant("summarykeysunseen", MK, "Self.firstSummaryKey(besides: seen, in: context)", "nil"),
+    Mutant("readingsnotremoved", MK, "try context.delete(model: SealedPressureReading.self, where: #Predicate { $0.keyIdentifier == identifier })", "", mode="stmt"),
+    Mutant("summariesnotremoved", MK, "try context.delete(model: SealedHourlyPressure.self, where: #Predicate { $0.keyIdentifier == identifier })", "", mode="stmt"),
+    Mutant("sharedkeystillfailed", H, "            state = .unopened", "", mode="stmt"),
+    Mutant("forgetswhilemissing", H, "!missing.exist", "true"),
+    Mutant("forgetseveryfailure", H, "error.isAboutAMissingKey", "true"),
+    Mutant("wrongkeyremembered", H, "self == .missingDataKey || self == .wrongDataKey", "self == .missingDataKey"),
+    Mutant("startoverwaitsongate", H, ".personLogged", ".background", nth=1),
+    Mutant("startoveropensnothing", H, "        state = .opened(try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys))", "        _ = try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys)", mode="stmt"),
+    # madekeynotkept, above, leaves this statement unindented in its else branch.
+    Mutant("purposeignored", K, "return try dataKeyStore.makeDataKey(for: purpose)", "return try dataKeyStore.makeDataKey(for: .background)", mode="stmt"),
+    Mutant("openedholdsnone", H, "return try await modelActor.holdsRecordsUnderMissingKeys(dataKeys: dataKeys)", "return false", mode="stmt"),
+    Mutant("openedremovesnothing", H, "try await modelActor.removeRecordsUnderMissingKeys(dataKeys: dataKeys)", "", mode="stmt"),
+    Mutant("holdsnone", S, "DeferredTask { try await handle.holdsRecordsUnderMissingKeys() }", "DeferredTask { false }"),
+    Mutant("removesnothing", S, "DeferredTask { try await handle.removeRecordsUnderMissingKeys() }", "DeferredTask { () }"),
 ]

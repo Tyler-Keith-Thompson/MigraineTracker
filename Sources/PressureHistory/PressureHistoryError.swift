@@ -7,10 +7,12 @@ public enum PressureHistoryError: Error, Sendable, Hashable {
     /// The store couldn't be read.
     case cannotFetch
     /// The store holds sealed readings but no data key is kept, so they can't be opened; no new key
-    /// is made over them. The store stays closed until the app is next launched.
+    /// is made over them. The store stays closed until the app is next launched, until
+    /// ``PressureHistoryStore/holdsRecordsUnderMissingKeys()`` finds that a key shared since opens
+    /// them, or until ``PressureHistoryStore/removeRecordsUnderMissingKeys()`` starts over.
     case missingDataKey
     /// The store's readings were sealed under another key than the one kept. The store stays
-    /// closed until the app is next launched.
+    /// closed as it does for ``missingDataKey``.
     case wrongDataKey
     /// The kept data key doesn't open with this device's key: the key, its envelope or this
     /// device's key was changed or lost. The store stays closed until the app is next launched.

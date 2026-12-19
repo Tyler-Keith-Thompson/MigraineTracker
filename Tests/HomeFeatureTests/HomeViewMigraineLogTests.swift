@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -57,6 +58,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -134,6 +136,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -211,6 +214,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -316,6 +320,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -370,7 +375,9 @@ struct HomeViewMigraineLogTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
@@ -388,6 +395,9 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                // A failed save may be a missing key: the stores are asked, and say no, so no pass of key sharing runs.
+                given(migraineLog).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -449,6 +459,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -502,6 +513,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -564,6 +576,7 @@ struct HomeViewMigraineLogTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

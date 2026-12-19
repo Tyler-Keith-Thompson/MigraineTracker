@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -78,6 +79,7 @@ struct HomeViewRiskSnapshotTests {
             }
             given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -183,6 +185,7 @@ struct HomeViewRiskSnapshotTests {
             }
             given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -284,6 +287,7 @@ struct HomeViewRiskSnapshotTests {
             }
             given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()

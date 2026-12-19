@@ -155,6 +155,43 @@ public protocol PressureHistoryStore: Sendable {
     /// - Returns: Work that throws what ``unsyncedRecords(limit:)`` throws.
     /// - Complexity: O(*n*) for the *n* records kept.
     func markAllUnsynced() -> any AsynchronousUnitOfWork<Void>
+
+    /// Whether the history holds a reading or summary sealed under a key this device doesn't hold,
+    /// as work that runs when it is executed.
+    ///
+    /// Such a record opens on no call, and every call that reaches it throws
+    /// ``PressureHistoryError/missingDataKey`` or ``PressureHistoryError/wrongDataKey``, until
+    /// another of the person's devices shares its key. The answer is read afresh each time, so a
+    /// key shared since counts; when it opens every record, the next call opens the store under it.
+    ///
+    /// - Returns: Work that yields the answer, and throws ``PressureHistoryError/cannotOpenStore``
+    ///   when the store couldn't be opened, ``PressureHistoryError/cannotFetch`` when its records'
+    ///   keys couldn't be read, ``PressureHistoryError/cannotUnwrapDataKey`` or
+    ///   ``PressureHistoryError/dataKeyUnavailable`` when the keys held couldn't be, or
+    ///   `CancellationError` when it was cancelled.
+    func holdsRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Bool>
+
+    /// Removes every reading and summary sealed under a key this device doesn't hold, then opens the
+    /// history under the key it holds, making one when it holds none, as work that runs when it is
+    /// executed.
+    ///
+    /// This is starting over on this device, which the person asks for: what is removed can't be
+    /// opened here again. The key is made at once, as for an entry the person logs, even while the
+    /// ``/EnvelopeEncryption/DataKeyCreationGate`` is held. Records under a key held stay, and
+    /// nothing is removed from the person's other devices, iCloud or the sync's inbox. Records still
+    /// in the inbox open once their key is shared; the ones removed here come back only when the
+    /// sync fetches the whole zone again from the start. Until it runs, the store and its records
+    /// are left as they are.
+    ///
+    /// - Returns: Work that throws what ``holdsRecordsUnderMissingKeys()`` throws,
+    ///   ``PressureHistoryError/cannotSave`` when the store couldn't be written, which keeps every
+    ///   record, ``PressureHistoryError/dataKeyUnavailable`` or
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` when the key couldn't be read or made, or
+    ///   `CancellationError` when it was cancelled. A `CancellationError` can arrive after the
+    ///   records were removed, so it doesn't mean they weren't. Running it again after a failure
+    ///   picks up where it stopped.
+    /// - Complexity: O(*k*) store operations for the *k* keys the records are sealed under.
+    func removeRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Void>
 }
 
 // SwiftData rather than SQLite (GRDB, or SQLite by hand): a model and a predicate on the clear hour
@@ -232,6 +269,16 @@ struct _PressureHistoryStore: PressureHistoryStore {
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
             try await modelActor.markAllUnsynced()
         }
+    }
+
+    func holdsRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Bool> {
+        let handle = handle
+        return DeferredTask { try await handle.holdsRecordsUnderMissingKeys() }
+    }
+
+    func removeRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        return DeferredTask { try await handle.removeRecordsUnderMissingKeys() }
     }
 }
 

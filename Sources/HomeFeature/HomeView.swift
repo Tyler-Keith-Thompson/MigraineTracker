@@ -5,6 +5,7 @@ import DependencyInjection
 import DesignSystem
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -70,6 +71,10 @@ import UIKit
 /// A migraine goes to Apple Health once Undo can't take it back, the first time after HealthKit's
 /// sheet asks the person, and each time the screen loads, the migraines logged before it go there
 /// too; so does a headache, and no other kind. The words are about the log alone.
+///
+/// When the history or the log holds records under a key this iPhone doesn't hold and key sharing
+/// doesn't bring it, the top of the screen offers to start a new history (StartOverPanel), asking
+/// once more before it removes them from this iPhone, to the end even if the person leaves.
 public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
@@ -84,11 +89,14 @@ public struct HomeView: View {
     @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.dataKeySharing) private var keySharing: DataKeySharing
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
     @State private var logState = MigraineLogState.ready
     @State private var riskModel = MigraineRiskModel()
+    // Apart from `state` and `logState`: it shows over whatever the barometer and the log are doing.
+    @State private var startOver = StartOverModel()
     // An input to how a reading renders rather than a state of its own. The preference isn't
     // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
@@ -120,7 +128,7 @@ public struct HomeView: View {
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
-    /// kept yet, home clock, migraine risk service and main kind preference.
+    /// kept yet, home clock, migraine risk service, main kind preference and key sharing.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -135,6 +143,7 @@ public struct HomeView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: sectionSpacing) {
+                        StartOverPanel(model: startOver)
                         painKindPicker
                         migraineLogAnswer
                         LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
@@ -211,25 +220,28 @@ public struct HomeView: View {
             logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
             triggers = nil
             triggerNaming = nil
+            startOver.screenLeft()
         }
         .followingMigraineRisk(riskModel, from: riskService)
+        // A new history holds no entry, so the risks are worked out again.
+        .followingStartOver(startOver, sharing: keySharing, history: historyStore, log: migraineLog) { riskModel.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
     @ViewBuilder private var content: some View {
         switch state {
         case .waiting:
-            message(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
+            PressureMessage(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
         case .reading(let shown, let tendency):
             VStack(spacing: sectionSpacing) {
                 pressure(shown)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
             }
         case .unavailable:
-            message(title: "No barometer", detail: "This device can't measure the air pressure.")
+            PressureMessage(title: "No barometer", detail: "This device can't measure the air pressure.")
         case .notAuthorized:
             VStack(spacing: sectionSpacing) {
-                message(
+                PressureMessage(
                     title: "Motion access is off",
                     detail: "Turn on Motion & Fitness in Settings to read the barometer."
                 )
@@ -261,21 +273,6 @@ public struct HomeView: View {
         case .barometer(let barometer):
             PressureReadingView(label: PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
         }
-    }
-
-    private func message(title: String, detail: String) -> some View {
-        VStack(spacing: messageSpacing) {
-            Text(title)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Text(detail)
-                .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
-        }
-        .multilineTextAlignment(.center)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("pressure")
     }
 
     /// The identifier of the top of what scrolls, which the words after a tap open.
@@ -336,6 +333,8 @@ public struct HomeView: View {
         )
         await readings.run { update in
             show(ViewState(update))
+        } sealedUnderMissingKey: {
+            startOver.storeFailed()
         }
     }
 
@@ -365,6 +364,7 @@ public struct HomeView: View {
             return
         }
         if result.changesTheLog { riskModel.logChanged() }
+        if case .failed = result { startOver.storeFailed() }
         // The toggles follow the entry offered: new for each one logged, gone with one taken back.
         if triggers?.entry.id != result.taggable?.id {
             triggers = result.taggable.map(TriggerSelection.saved)

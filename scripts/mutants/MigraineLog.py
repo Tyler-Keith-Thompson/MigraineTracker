@@ -74,6 +74,15 @@
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
 
+# Not planted in RecordsUnderMissingKeys: dropping `seen.append(identifier)`, which loops forever on
+# the first key found, a hang no time limit can end in a synchronous actor call; the fetch failures
+# (`.cannotFetch`, `.cannotSave`) and the rollback after a failed save, which need SQLite to fail
+# between two calls that just succeeded; and removeRecordsUnderMissingKeys's return after the model
+# actor's removal when the store is open already, as opening it again over the same container under
+# the same key leaves it as it was; and dropping the save after the batch deletes, which survives:
+# SwiftData's batch delete reaches the store without it in practice, though its documentation says
+# it takes effect at the next save, which the code follows.
+#
 TESTS = ["MigraineLogTests"]
 
 P = "PainKind.swift"
@@ -102,6 +111,7 @@ U = "MigraineLogModelActor+Triggers.swift"
 PK = "SealedMigraineEntry+PainKind.swift"
 J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
+MK = "RecordsUnderMissingKeys.swift"
 
 # The removal's and the trigger update's work, which their eager mutants run at once.
 REMOVE_WORK = """DeferredTask {
@@ -533,4 +543,20 @@ MUTANTS = [
     Mutant("timeignored", L, "remoteTime.isTotallyOrdered(belowOrEqualTo: localTime) != localTime.isTotallyOrdered(belowOrEqualTo: remoteTime)", "false"),
     Mutant("tiebreakreversed", L, "local.plaintext.lexicographicallyPrecedes(remote.plaintext)", "remote.plaintext.lexicographicallyPrecedes(local.plaintext)"),
     Mutant("sameversionreplaces", L, "local.plaintext.lexicographicallyPrecedes(remote.plaintext)", "true"),
+
+    # Starting over: the records under missing keys, found and removed.
+    Mutant("missingkeysforgotten", MK, "keyIdentifiers = missing", "keyIdentifiers = []", mode="stmt"),
+    Mutant("everykeymissing", MK, "!Self.holds(identifier, in: dataKeys)", "true"),
+    Mutant("heldkeymissing", MK, "            return false", "            return true", mode="stmt"),
+    Mutant("entriesnotremoved", MK, "try context.delete(model: SealedMigraineEntry.self, where: #Predicate { $0.keyIdentifier == identifier })", "", mode="stmt"),
+    Mutant("sharedkeystillfailed", H, "            state = .unopened", "", mode="stmt"),
+    Mutant("forgetswhilemissing", H, "!missing.exist", "true"),
+    Mutant("forgetseveryfailure", H, "error.isAboutAMissingKey", "true"),
+    Mutant("wrongkeyremembered", H, "self == .missingDataKey || self == .wrongDataKey", "self == .missingDataKey"),
+    Mutant("startoverwaitsongate", H, ".personLogged", ".background", nth=1),
+    Mutant("startoveropensnothing", H, "        state = .opened(try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys))", "        _ = try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys)", mode="stmt"),
+    Mutant("openedholdsnone", H, "return try await modelActor.holdsRecordsUnderMissingKeys(dataKeys: dataKeys)", "return false", mode="stmt"),
+    Mutant("openedremovesnothing", H, "try await modelActor.removeRecordsUnderMissingKeys(dataKeys: dataKeys)", "", mode="stmt"),
+    Mutant("holdsnone", S, "DeferredTask { try await handle.holdsRecordsUnderMissingKeys() }", "DeferredTask { false }"),
+    Mutant("removesnothing", S, "DeferredTask { try await handle.removeRecordsUnderMissingKeys() }", "DeferredTask { () }"),
 ]

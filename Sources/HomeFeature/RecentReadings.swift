@@ -141,21 +141,43 @@ struct RecentReadings: Sendable {
     }
 
     // A history that can't be read is logged and counts as none: the screen still shows the
-    // pressure, and says it can't tell the trend yet.
-    /// The readings `read` returns, or `nil` when it fails or is cancelled.
-    static func history(from read: any AsynchronousUnitOfWork<[PressureReading]>) async -> [PressureReading]? {
+    // pressure, and says it can't tell the trend yet. One sealed under a key this device doesn't hold
+    // is told apart, as the screen may offer to start a new history over it.
+    /// What `read` answers: its readings, or that it failed or was cancelled, and why.
+    static func history(from read: any AsynchronousUnitOfWork<[PressureReading]>) async -> HistoryAnswer {
         do {
-            return try await read.execute()
+            return .read(try await read.execute())
         } catch is CancellationError {
             logger.debug("Reading the history was cancelled")
         } catch let error as PressureHistoryError {
             // Payload-free, so it names the failure and carries nothing the person recorded.
             logger.error("Reading the history failed: \(String(describing: error), privacy: .public)")
+            if error == .missingDataKey || error == .wrongDataKey {
+                return .sealedUnderMissingKey
+            }
         } catch {
             // The store throws nothing else, but an error of unknown shape could carry a value.
             logger.error("Reading the history failed: \(String(describing: error), privacy: .private)")
         }
-        return nil
+        return .failed
+    }
+}
+
+extension RecentReadings {
+    /// What a read of the history answered.
+    enum HistoryAnswer: Equatable, Sendable {
+        /// Its readings.
+        case read([PressureReading])
+        /// It failed, or was cancelled.
+        case failed
+        /// It failed because the history holds records sealed under a key this device doesn't hold.
+        case sealedUnderMissingKey
+
+        /// The readings, or nil when the read failed.
+        var readings: [PressureReading]? {
+            guard case .read(let readings) = self else { return nil }
+            return readings
+        }
     }
 }
 

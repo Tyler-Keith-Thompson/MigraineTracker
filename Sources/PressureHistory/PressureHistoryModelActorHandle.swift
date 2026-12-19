@@ -49,7 +49,7 @@ actor PressureHistoryModelActorHandle {
         }
         let modelActor = try remembering { () throws(PressureHistoryError) in
             let store = try openStore()
-            return try store.modelActor(sealedUnder: dataKeys.dataKey(sealedReadingsExist: store.holdsRecords), dataKeys: dataKeys)
+            return try store.modelActor(sealedUnder: dataKeys.dataKey(sealedReadingsExist: store.holdsRecords, for: .background), dataKeys: dataKeys)
         }
         state = .opened(modelActor)
         return modelActor
@@ -72,7 +72,7 @@ actor PressureHistoryModelActorHandle {
         }
         let modelActor = try remembering { () throws(PressureHistoryError) -> PressureHistoryModelActor? in
             let store = try openStore()
-            let dataKey = try store.holdsRecords ? dataKeys.dataKey(sealedReadingsExist: true) : dataKeys.heldDataKey()
+            let dataKey = try store.holdsRecords ? dataKeys.dataKey(sealedReadingsExist: true, for: .background) : dataKeys.heldDataKey()
             guard let dataKey else { return nil }
             return try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys)
         }
@@ -124,6 +124,13 @@ actor PressureHistoryModelActorHandle {
             url.protectStoreFiles()
             url.excludeStoreFilesFromBackup()
         }
+        return try Self.read(container)
+    }
+
+    /// `container`'s store, with the keys its earliest records are sealed under.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotOpenStore`` when the store can't be read.
+    private static func read(_ container: ModelContainer) throws(PressureHistoryError) -> OpenedStore {
         let context = ModelContext(container)
         // The earliest hour of each kind, so the records this check reads are the same every time
         // the store opens: with no sort, SQLite may return any row, and a check that reads a
@@ -140,9 +147,60 @@ actor PressureHistoryModelActorHandle {
             )
         } catch {
             let error = error as NSError
-            Self.logger.error("Reading the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            logger.error("Reading the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
             throw .cannotOpenStore
         }
+    }
+}
+
+extension PressureHistoryModelActorHandle {
+    // Read afresh each time, never from a failure remembered: a key another device shared since may
+    // open what an earlier call couldn't. A failure remembered then no longer holds, so it is
+    // forgotten and the next call opens the store under the keys held now.
+    /// Whether the store holds a reading or summary sealed under a key this device doesn't hold,
+    /// which no call opens until another device shares that key.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotOpenStore`` when the store can't be opened or read,
+    ///   ``PressureHistoryError/cannotFetch`` when its records' keys can't be read, or
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` or ``PressureHistoryError/dataKeyUnavailable``
+    ///   when the keys held can't be.
+    func holdsRecordsUnderMissingKeys() async throws(PressureHistoryError) -> Bool {
+        if case .opened(let modelActor) = state {
+            return try await modelActor.holdsRecordsUnderMissingKeys(dataKeys: dataKeys)
+        }
+        // No model actor yet, so a context of its own, which nothing else holds.
+        let missing = try RecordsUnderMissingKeys(in: ModelContext(openStore().container), dataKeys: dataKeys)
+        if !missing.exist, case .failed(let error) = state, error.isAboutAMissingKey {
+            state = .unopened
+        }
+        return missing.exist
+    }
+
+    // The person asked for it, so the key is made as for an entry they log: at once, even while key
+    // sharing holds the creation gate. A key another device shares later joins it. Records under the
+    // missing key still in the sync's inbox open then; the ones removed here come back only when the
+    // sync fetches the zone again from the start.
+    // An opened store is the end of opening, so the hop to its model actor, which lets other calls on
+    // this actor run meanwhile, finds nothing changed after it. A store not opened yet is cleared
+    // through a context of its own before the model actor exists, so no context holds what it removed.
+    /// Removes every reading and summary sealed under a key this device doesn't hold, then opens the
+    /// store under the key it holds, making one when it holds none.
+    ///
+    /// Records under a key held stay. Nothing is removed from iCloud or the sync's inbox.
+    ///
+    /// - Throws: What ``holdsRecordsUnderMissingKeys()`` throws, ``PressureHistoryError/cannotSave``
+    ///   when the store can't be written, which keeps every record, or what making the key throws.
+    func removeRecordsUnderMissingKeys() async throws(PressureHistoryError) {
+        if case .opened(let modelActor) = state {
+            try await modelActor.removeRecordsUnderMissingKeys(dataKeys: dataKeys)
+            return
+        }
+        let container = try openStore().container
+        let context = ModelContext(container)
+        try RecordsUnderMissingKeys(in: context, dataKeys: dataKeys).remove(from: context)
+        let store = try Self.read(container)
+        let dataKey = try dataKeys.dataKey(sealedReadingsExist: store.holdsRecords, for: .personLogged)
+        state = .opened(try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys))
     }
 }
 
@@ -187,6 +245,11 @@ extension PressureHistoryModelActorHandle {
 }
 
 extension PressureHistoryError {
+    /// Whether the failure is that a record is sealed under a key this device doesn't hold.
+    fileprivate var isAboutAMissingKey: Bool {
+        self == .missingDataKey || self == .wrongDataKey
+    }
+
     /// Whether the failure stays the same however often the store is opened again in this process.
     fileprivate var lastsForTheProcess: Bool {
         switch self {

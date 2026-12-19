@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -67,6 +68,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
                 let expectedChange = "-1.5 hPa in 3 hours"
@@ -149,6 +151,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expected = "Pressure falling fast, -2.5 hectopascals in 3 hours, -6.5 hectopascals in 24 hours"
 
@@ -221,6 +224,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 // 1.5 hPa is 0.044 inHg.
                 let expected = "-0.04 inHg in 3 hours"
@@ -286,6 +290,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTitle = "No trend yet"
                 let expectedDetail = "It shows once weather data for the last 3 hours is in."
@@ -353,6 +358,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedPressure = "1014"
                 let expectedTrend = "No trend yet"
@@ -427,6 +433,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedFirst = "Falling"
                 let expectedSecond = "No trend yet"
@@ -503,6 +510,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expected = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
 
@@ -573,6 +581,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "No trend yet"
                 let expectedDetail = "It shows once weather data for the last 3 hours is in."
@@ -655,6 +664,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
                 let expectedDetail = "-1.5 hPa in 3 hours"
@@ -743,6 +753,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedFirstPressure = "1014"
                 let expectedSecondPressure = "1010"
@@ -849,6 +860,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "Falling"
 
@@ -924,6 +936,7 @@ struct HomeViewTendencyTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
                 let expectedTrend = "No trend yet"
 

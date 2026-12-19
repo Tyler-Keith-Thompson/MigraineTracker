@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -73,6 +74,7 @@ struct HomeViewMigraineLogSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -169,6 +171,7 @@ struct HomeViewMigraineLogSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -270,6 +273,10 @@ struct HomeViewMigraineLogSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
+            // A failed save may be a missing key: the stores are asked, and say no, so no pass of key sharing runs.
+            given(migraineLog).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            given(historyStore).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

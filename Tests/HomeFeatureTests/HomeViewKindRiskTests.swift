@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -69,6 +70,7 @@ struct HomeViewKindRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedMain = "High joint pain risk for the next 24 hours. Learned from the 9 episodes of joint pain you've logged."
                 let expectedOthers: [String] = [
                     "Log 2 more migraines to see your migraine risk.",
@@ -138,6 +140,7 @@ struct HomeViewKindRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedMain = "Log 5 more episodes of back pain and Headfront will start estimating your risk."
                 let expectedOthers: [String] = ["Low migraine risk for the next 24 hours."]
                 var actualMain: String?
@@ -203,6 +206,7 @@ struct HomeViewKindRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedMain = "Moderate migraine risk for the next 24 hours. Learned from the 6 migraines you've logged."
                 let expectedOthers: [String] = []
                 var actualMain: String?

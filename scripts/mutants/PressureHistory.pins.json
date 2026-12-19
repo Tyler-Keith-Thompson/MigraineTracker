@@ -1745,7 +1745,7 @@
     ]
   },
   "longitudetieignored": {
-    "//Tests/PressureHistoryTests:PressureHistoryTestsWatchSimulator": [
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)"
     ]
   },
@@ -2431,6 +2431,85 @@
   "summarysentasreading": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
+    ]
+  },
+  "missingkeysforgotten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "PressureHistoryMissingKeyTests/aStoreWithSealedReadingsAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewReadingsKeptUnderANewOneReadBack()"
+    ]
+  },
+  "everykeymissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()",
+      "PressureHistoryMissingKeyTests/aStoreWhoseRecordsAreAllUnderAKeyHeldHoldsNoneUnderMissingKeys()",
+      "PressureHistoryMissingKeyTests/keysThatCannotBeReadRemoveNothing(failure:expectedError:)",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "PressureHistoryMissingKeyTests/theStoreInMemoryHoldsNoneUnderMissingKeysAndRemovesNone()"
+    ]
+  },
+  "heldkeymissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "PressureHistoryMissingKeyTests/aStoreWithSealedReadingsAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewReadingsKeptUnderANewOneReadBack()"
+    ]
+  },
+  "summarykeysunseen": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aSummaryAloneUnderAMissingKeyIsFoundAndRemovedAndTheReadingsUnderTheKeyHeldStay()"
+    ]
+  },
+  "readingsnotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewReadingsKeptUnderANewOneReadBack()"
+    ]
+  },
+  "summariesnotremoved": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewReadingsKeptUnderANewOneReadBack()"
+    ]
+  },
+  "sharedkeystillfailed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()"
+    ]
+  },
+  "forgetswhilemissing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aCheckThatFindsRecordsUnderAMissingKeyLeavesTheFailureRememberedAndAsksTheKeychainNoMore()"
+    ]
+  },
+  "forgetseveryfailure": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aCheckThatFindsEveryKeyHeldLeavesAFailureOfAnotherKindRemembered()"
+    ]
+  },
+  "wrongkeyremembered": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAWrongKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()"
+    ]
+  },
+  "openedholdsnone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aHistoryOpenedAlreadyFindsAndRemovesTheRecordsUnderAMissingKeyAndKeepsTheRest()"
+    ]
+  },
+  "openedremovesnothing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aHistoryOpenedAlreadyFindsAndRemovesTheRecordsUnderAMissingKeyAndKeepsTheRest()"
+    ]
+  },
+  "holdsnone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()",
+      "PressureHistoryMissingKeyTests/aStoreWithSealedReadingsAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()"
     ]
   }
 }

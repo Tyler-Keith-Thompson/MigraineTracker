@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -66,6 +67,7 @@ struct HomeViewWeatherSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -138,6 +140,7 @@ struct HomeViewWeatherSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -213,6 +216,7 @@ struct HomeViewWeatherSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()

@@ -34,13 +34,15 @@ struct LiveReadings {
         case ended(BarometerError)
     }
 
-    /// What reaches the loop in ``run(isolation:show:)``: a barometer reading, weather readings the
-    /// fill stored, what a read of the history returned (`nil` when it failed), or the error the
-    /// barometer's readings ended with.
+    /// What reaches the loop in ``run(isolation:show:sealedUnderMissingKey:)``: a barometer reading,
+    /// weather readings the fill stored, what a read of the history returned (`nil` when it failed),
+    /// that it failed because the history is sealed under a key this device doesn't hold, or the error
+    /// the barometer's readings ended with.
     private enum Event: Sendable {
         case reading(PressureReading)
         case stored([PressureReading])
         case history([PressureReading]?)
+        case sealedUnderMissingKey
         case ended(BarometerError)
     }
 
@@ -74,10 +76,10 @@ struct LiveReadings {
     /// - Parameters:
     ///   - isolation: The actor `show` is called on.
     ///   - show: Called with each update, in order.
-    func run(isolation: isolated (any Actor)? = #isolation, show: (Update) -> Void) async {
+    ///   - sealedUnderMissingKey: Called each time a read of the history fails because it holds
+    ///     records sealed under a key this device doesn't hold.
+    func run(isolation: isolated (any Actor)? = #isolation, show: (Update) -> Void, sealedUnderMissingKey: () -> Void) async {
         let readings = readings
-        let historyStore = historyStore
-        let locationService = locationService
         let (events, continuation) = AsyncStream.makeStream(of: Event.self)
         let subscription = storedReadings.subscription()
         let stored = Task {
@@ -107,11 +109,7 @@ struct LiveReadings {
                     let current = readHistoryIfNeeded(recent?.adding(reading) ?? RecentReadings(reading), in: &group, to: continuation)
                     recent = current
                     show(Self.update(current, barometerEnded: barometerEnded))
-                    if recorder.admit(reading.timestamp) {
-                        group.addTask {
-                            await Self.save(reading, locatedBy: locationService, to: historyStore)
-                        }
-                    }
+                    record(reading, admittedBy: &recorder, in: &group)
                 case .stored(let readings):
                     guard let added = recent?.adding(stored: readings) ?? RecentReadings(stored: readings) else { continue }
                     let current = readHistoryIfNeeded(added, in: &group, to: continuation)
@@ -119,6 +117,8 @@ struct LiveReadings {
                     show(Self.update(current, barometerEnded: barometerEnded))
                 case .history(let earlier):
                     Self.answer(earlier, to: &recent, barometerEnded: barometerEnded).map(show)
+                case .sealedUnderMissingKey:
+                    sealedUnderMissingKey()
                 case .ended(let error):
                     barometerEnded = error
                     ending(recent, with: error, in: &group, to: continuation).map(show)
@@ -168,6 +168,17 @@ struct LiveReadings {
         return .reading(shown, recent.tendency)
     }
 
+    /// Keeps `reading` in the history, with its location, in a task of `group`'s, when `recorder`
+    /// admits it.
+    private func record(_ reading: PressureReading, admittedBy recorder: inout OncePerMinute, in group: inout DiscardingTaskGroup) {
+        guard recorder.admit(reading.timestamp) else { return }
+        let historyStore = historyStore
+        let locationService = locationService
+        group.addTask {
+            await Self.save(reading, locatedBy: locationService, to: historyStore)
+        }
+    }
+
     /// `recent`, with a read of the history for the span before its newest reading started in
     /// `group` when it needs one, its answer sent to `continuation`.
     private func readHistoryIfNeeded(
@@ -189,7 +200,11 @@ struct LiveReadings {
     ) {
         let read = historyStore.readings(in: RecentReadings.historySpan(before: time))
         group.addTask {
-            continuation.yield(.history(await RecentReadings.history(from: read)))
+            let answer = await RecentReadings.history(from: read)
+            continuation.yield(.history(answer.readings))
+            if answer == .sealedUnderMissingKey {
+                continuation.yield(.sealedUnderMissingKey)
+            }
         }
     }
 

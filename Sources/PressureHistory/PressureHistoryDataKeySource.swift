@@ -6,16 +6,19 @@ import Foundation
 protocol PressureHistoryDataKeySource: Sendable {
     /// The key to seal and open the store's readings with.
     ///
-    /// - Parameter sealedReadingsExist: Whether the store holds readings sealed already, which a
-    ///   new key couldn't open.
+    /// - Parameters:
+    ///   - sealedReadingsExist: Whether the store holds readings sealed already, which a new key
+    ///     couldn't open.
+    ///   - purpose: What the store is opened for, which decides whether a key may be made while the
+    ///     ``/EnvelopeEncryption/DataKeyCreationGate`` is held.
     /// - Throws: ``PressureHistoryError/missingDataKey`` when sealed readings exist and no key is
     ///   kept, ``PressureHistoryError/cannotUnwrapDataKey`` when the kept key doesn't open with
     ///   this device's key, or ``PressureHistoryError/dataKeyUnavailable`` when the key can't be
     ///   read or made otherwise.
-    func dataKey(sealedReadingsExist: Bool) throws(PressureHistoryError) -> DataKey
+    func dataKey(sealedReadingsExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(PressureHistoryError) -> DataKey
 
     /// The held key whose ``/EnvelopeEncryption/DataKey/identifier`` is `identifier`, to open a
-    /// record sealed under a key other than the one ``dataKey(sealedReadingsExist:)`` gives.
+    /// record sealed under a key other than the one ``dataKey(sealedReadingsExist:for:)`` gives.
     ///
     /// - Throws: ``PressureHistoryError/wrongDataKey`` when no key with that identifier is held,
     ///   ``PressureHistoryError/cannotUnwrapDataKey`` when the kept keys don't open with this
@@ -23,7 +26,7 @@ protocol PressureHistoryDataKeySource: Sendable {
     ///   otherwise.
     func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey
 
-    /// The key ``dataKey(sealedReadingsExist:)`` gives when one is held, never making one.
+    /// The key ``dataKey(sealedReadingsExist:for:)`` gives when one is held, never making one.
     ///
     /// - Returns: The key, or nil when none is kept.
     /// - Throws: ``PressureHistoryError/cannotUnwrapDataKey`` when the kept key doesn't open with
@@ -38,7 +41,7 @@ protocol PressureHistoryDataKeySource: Sendable {
 struct EphemeralDataKey: PressureHistoryDataKeySource {
     private let key = DataKey()
 
-    func dataKey(sealedReadingsExist: Bool) throws(PressureHistoryError) -> DataKey {
+    func dataKey(sealedReadingsExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(PressureHistoryError) -> DataKey {
         key
     }
 
@@ -57,7 +60,7 @@ struct EphemeralDataKey: PressureHistoryDataKeySource {
 struct KeychainDataKey: PressureHistoryDataKeySource {
     @ConstructorInjected(Container.dataKeyStore) private var dataKeyStore: DataKeyStore
 
-    func dataKey(sealedReadingsExist: Bool) throws(PressureHistoryError) -> DataKey {
+    func dataKey(sealedReadingsExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(PressureHistoryError) -> DataKey {
         do throws(DataKeyError) {
             return try dataKeyStore.dataKey()
         } catch .missing {
@@ -65,7 +68,7 @@ struct KeychainDataKey: PressureHistoryDataKeySource {
             // the new readings beside them would look like a whole history that isn't.
             guard !sealedReadingsExist else { throw .missingDataKey }
             do throws(DataKeyError) {
-                return try dataKeyStore.makeDataKey(for: .background)
+                return try dataKeyStore.makeDataKey(for: purpose)
             } catch .alreadyExists {
                 // The other store made it between the read above and this call, as both can on the
                 // first launch: it is the one key, so read it rather than fail the first save.

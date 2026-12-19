@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -63,6 +64,7 @@ struct HomeViewRiskTests {
                 // Not asked yet: the offer would show under a risk, but there is none.
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedTitle = "Log 3 more migraines and Headfront will start estimating your risk."
                 var actualLabel: String?
                 var actualShowsSymbol = true
@@ -128,6 +130,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedTitle = "Moderate migraine risk"
                 let expectedBasis = "Learned from the 6 migraines you've logged."
 
@@ -184,6 +187,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expected = "High migraine risk for the next 24 hours. Learned from the 6 migraines you've logged."
                 var actual: String?
 
@@ -241,6 +245,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expected = "It shows once weather data for the last 3 hours is in."
                 var actualOffers = 0
 
@@ -299,6 +304,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expected = "The risk couldn't be worked out. It tries again when new weather data comes in."
 
                 let sut = HomeView()
@@ -349,6 +355,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedReason = "Get a notification when the risk turns high, once a day at most."
                 var actualLabel: String?
 
@@ -408,6 +415,7 @@ struct HomeViewRiskTests {
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { permission }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 var actualOffers = -1
 
                 let sut = HomeView()
@@ -469,6 +477,7 @@ struct HomeViewRiskTests {
                     DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork()
                 }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedReason = "Get a notification when the risk turns high, once a day at most."
                 var actualOffers = -1
 
@@ -541,6 +550,7 @@ struct HomeViewRiskTests {
                     return AsyncStream { $0.finish() }
                 }
                 Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
 
                 let sut = HomeView()

@@ -17,6 +17,7 @@ swift_library(
     deps = [
         "//Sources/HomeFeature",
         "//Sources/BarometerService",
+        "//Sources/EnvelopeEncryption",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
@@ -27,6 +28,7 @@ swift_library(
         "//Sources/LocationService",
         "//Sources/PressureUnits",
         "//Sources/HistoryBackfill",
+        "//Sources/KeySharing",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",

@@ -2411,5 +2411,88 @@
       "LastWriterWinsTests/equalTimesFallToThePlaintextThatSortsLater()",
       "LastWriterWinsTests/mergingVersionsInAnyOrderKeepsTheOneANaiveSortPutsLast()"
     ]
+  },
+  "missingkeysforgotten": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "MigraineLogMissingKeyTests/aLogWithSealedEntriesAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
+  },
+  "everykeymissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheLogOnceTheCheckFindsItHeld()",
+      "MigraineLogMissingKeyTests/aLogWhoseRecordsAreAllUnderAKeyHeldHoldsNoneUnderMissingKeys()",
+      "MigraineLogMissingKeyTests/keysThatCannotBeReadRemoveNothing(failure:expectedError:)",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "MigraineLogMissingKeyTests/theLogInMemoryHoldsNoneUnderMissingKeysAndRemovesNone()"
+    ]
+  },
+  "heldkeymissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "MigraineLogMissingKeyTests/aLogWithSealedEntriesAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
+  },
+  "entriesnotremoved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
+  },
+  "sharedkeystillfailed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheLogOnceTheCheckFindsItHeld()"
+    ]
+  },
+  "forgetswhilemissing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aCheckThatFindsRecordsUnderAMissingKeyLeavesTheFailureRememberedAndAsksTheKeychainNoMore()"
+    ]
+  },
+  "forgetseveryfailure": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aCheckThatFindsEveryKeyHeldLeavesAFailureOfAnotherKindRemembered()"
+    ]
+  },
+  "wrongkeyremembered": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeySharedSinceAWrongKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()"
+    ]
+  },
+  "startoveropensnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
+  },
+  "openedholdsnone": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aLogOpenedAlreadyFindsAndRemovesTheRecordsUnderAMissingKeyAndKeepsTheRest()"
+    ]
+  },
+  "openedremovesnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aLogOpenedAlreadyFindsAndRemovesTheRecordsUnderAMissingKeyAndKeepsTheRest()"
+    ]
+  },
+  "holdsnone": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheLogOnceTheCheckFindsItHeld()",
+      "MigraineLogMissingKeyTests/aLogWithSealedEntriesAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()"
+    ]
+  },
+  "removesnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "MigraineLogMissingKeyTests/keysThatCannotBeReadRemoveNothing(failure:expectedError:)",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
   }
 }

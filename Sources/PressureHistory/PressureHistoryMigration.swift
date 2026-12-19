@@ -45,7 +45,7 @@ extension PressureHistoryModelActorHandle {
         case .plaintext:
             try copy.removeStore()
             let readings = try url.plaintextReadings()
-            let dataKey = try dataKeys.dataKey(sealedReadingsExist: false)
+            let dataKey = try dataKeys.dataKey(sealedReadingsExist: false, for: .background)
             try unfinished.write(readings, sealedWith: dataKey)
             try unfinished.moveStore(to: copy)
             try url.discardStore(through: setAside)
