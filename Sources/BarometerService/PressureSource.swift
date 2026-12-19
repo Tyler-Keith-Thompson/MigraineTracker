@@ -6,4 +6,9 @@ public enum PressureSource: String, Sendable, Hashable, Codable {
     /// A national weather source: the pressure reduced to sea level near the person, which changes
     /// only with the weather.
     case weather
+    /// The weather source's forecast of the sea-level pressure near the person, for an hour still to
+    /// come.
+    ///
+    /// The pressure history never keeps one, so no series read from it holds one.
+    case forecast
 }

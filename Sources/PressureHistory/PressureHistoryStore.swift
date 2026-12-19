@@ -1,6 +1,6 @@
 import Afluent
-// PressureReading comes from BarometerService for now; it may move to a model module of its own
-// once the forecast service (MT-26) needs it too.
+// PressureReading comes from BarometerService, where every source's reading is defined, the
+// forecast's included; a model module of its own would hold nothing else.
 import BarometerService
 import DependencyInjection
 import Foundation
@@ -24,11 +24,13 @@ import Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
     ///
-    /// Every reading is kept, a duplicate of one already kept included.
+    /// Every reading is kept, a duplicate of one already kept included. The history holds what was
+    /// measured, never a forecast, so a list holding one is refused whole.
     ///
     /// - Parameter readings: The readings to keep, in any order; none is a no-op.
     /// - Returns: Work that keeps all the readings or none of them, and throws
-    ///   ``PressureHistoryError/cannotOpenStore`` when the store couldn't be opened,
+    ///   ``PressureHistoryError/forecastNotKept`` when one of them is a forecast, before the store is
+    ///   opened, ``PressureHistoryError/cannotOpenStore`` when the store couldn't be opened,
     ///   ``PressureHistoryError/missingDataKey``, ``PressureHistoryError/wrongDataKey``,
     ///   ``PressureHistoryError/cannotUnwrapDataKey`` or
     ///   ``PressureHistoryError/dataKeyUnavailable`` when its data key couldn't be had,
@@ -128,7 +130,14 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func append(_ readings: [PressureReading]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().append(readings) }
+        return DeferredTask {
+            // Checked before the store is opened, so the refusal doesn't wait on the disk or the
+            // Keychain, and is the same whatever state they're in.
+            guard !readings.contains(where: { $0.source == .forecast }) else {
+                throw PressureHistoryError.forecastNotKept
+            }
+            try await handle.modelActor().append(readings)
+        }
     }
 
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]> {

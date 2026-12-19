@@ -708,6 +708,33 @@ struct TrainingSetContextTests {
         let actual = sut.examples.first?.features.travel.timeZoneShiftOverDay
         #expect(actual == expectedShift)
     }
+
+    // The same hour as the test before, its latest location a forecast's, 45 degrees east: a
+    // forecast says nothing of where the person was, so the measured readings' place counts alone.
+    @Test func aForecastsLocationIsNotWhereThePersonWas() throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let measured = [-3 * 3_600.0, -20 * 60].map { seconds in
+            PressureHistoryEntry.reading(PressureReading(
+                pressure: Measurement(value: 1_013, unit: .hectopascals),
+                timestamp: midnight.addingTimeInterval(seconds),
+                source: .weather,
+                location: Coordinate(latitude: 40, longitude: 0)
+            ))
+        }
+        let forecast = PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: midnight.addingTimeInterval(-5 * 60),
+            source: .forecast,
+            location: Coordinate(latitude: 40, longitude: 45)
+        ))
+        let entries = measured + [forecast]
+        let expectedShift: Double? = 0
+
+        let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: midnight ..< midnight.addingTimeInterval(1))
+
+        let actual = sut.examples.first?.features.travel.timeZoneShiftOverDay
+        #expect(actual == expectedShift)
+    }
 }
 
 extension TrainingExample.Features {

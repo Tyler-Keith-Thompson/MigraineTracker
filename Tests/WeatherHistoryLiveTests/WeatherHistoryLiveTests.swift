@@ -139,4 +139,48 @@ struct WeatherHistoryLiveTests {
             })
         }
     }
+
+    // The forecast for the week ahead: an hour at a time from the hour now holds, at least six days
+    // of it, each hour with its pressure and the rest of its weather as the suite checks them.
+    @Test func theForecastGivesTheSeaLevelPressureForEachHourAhead() async throws {
+        try await withTestContainer {
+            Container.weatherHistoryTransport.useProduction()
+            Container.RESTServiceURLSessionTransport.useProduction()
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherForecastService.useProduction()
+            let now = Date()
+            let firstHour = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600)
+            let leastHours = 6 * 24
+            let sut = Container.weatherForecastService()
+
+            let actual = try await sut.hourlyForecast(at: Coordinate(latitude: 39.74, longitude: -104.99), from: now).execute().readings
+
+            #expect(actual.count >= leastHours)
+            #expect(actual.first?.timestamp == firstHour)
+            #expect(zip(actual, actual.dropFirst()).allSatisfy { $1.timestamp.timeIntervalSince($0.timestamp) == 3_600 })
+            #expect(actual.allSatisfy { (950 ... 1_060).contains($0.pressure.converted(to: .hectopascals).value) })
+            #expect(actual.allSatisfy { reading in
+                guard let conditions = reading.conditions,
+                      let temperature = conditions.temperature?.converted(to: .celsius).value,
+                      let dewPoint = conditions.dewPoint?.converted(to: .celsius).value,
+                      let apparentTemperature = conditions.apparentTemperature?.converted(to: .celsius).value,
+                      let relativeHumidity = conditions.relativeHumidity,
+                      let windSpeed = conditions.windSpeed?.converted(to: .kilometersPerHour).value,
+                      let windGusts = conditions.windGusts?.converted(to: .kilometersPerHour).value,
+                      let precipitation = conditions.precipitation?.converted(to: .millimeters).value,
+                      let cloudCover = conditions.cloudCover
+                else { return false }
+                return (-60 ... 50).contains(temperature) && (-80 ... 40).contains(dewPoint) && dewPoint <= temperature + 0.5
+                    && (-70 ... 60).contains(apparentTemperature) && (0 ... 100).contains(relativeHumidity)
+                    && (0 ... 300).contains(windSpeed) && (0 ... 400).contains(windGusts) && (0 ... 200).contains(precipitation)
+                    && (0 ... 100).contains(cloudCover)
+            })
+            #expect(actual.allSatisfy { $0.source == .forecast })
+            // Denver's ground stands about 1,600 m up, which the answer's elevation gives in metres.
+            #expect(actual.allSatisfy { reading in
+                reading.elevation.map { (1_400 ... 1_800).contains($0.converted(to: .meters).value) } ?? false
+            })
+        }
+    }
 }

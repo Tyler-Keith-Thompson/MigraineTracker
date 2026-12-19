@@ -54,6 +54,8 @@ struct TrainingSetPropertyTests {
                 case (.weather, true): 0
                 case (.weather, false): generator.integer(in: -2_400 ... 2_400)
                 case (.barometer, _): generator.integer(in: -3_599 ... 0)
+                // Never drawn: the history keeps no forecast.
+                case (.forecast, _): 0
                 }
                 return PressureHistoryEntry.reading(PressureReading(
                     pressure: pressure,

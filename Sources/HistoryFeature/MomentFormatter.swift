@@ -122,12 +122,13 @@ struct MomentFormatter {
 
 extension PressureSource {
     // The panels' names, written again here rather than shared, since each view's words are its own
-    // to change.
+    // to change. The history keeps no forecast, so the readout never shows the forecast's words yet.
     /// The source as the readout titles it: "Weather, sea level" or "Your phone's barometer".
     var readoutTitle: String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer: "Your phone's barometer"
+        case .forecast: "Forecast, sea level"
         }
     }
 
@@ -136,6 +137,7 @@ extension PressureSource {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer: "Phone barometer pressure"
+        case .forecast: "Forecast sea-level pressure"
         }
     }
 }

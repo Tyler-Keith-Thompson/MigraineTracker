@@ -127,10 +127,10 @@ extension Data {
 }
 
 extension HourlyPressure {
-    // Nil for a source this version doesn't know, as for readings; a count past Int's range is
-    // clamped, as no hour holds that many.
+    // Nil for a source this version doesn't know or the forecast, as for readings; a count past
+    // Int's range is clamped, as no hour holds that many.
     /// The summary `plaintext` holds, of the hour starting at `start`, or nil when its source isn't
-    /// one this version knows.
+    /// one the history keeps.
     fileprivate init?(_ plaintext: SealedHourlyPressure.Plaintext, start: Date) {
         guard let source = PressureSource(code: plaintext.source) else { return nil }
         self.init(

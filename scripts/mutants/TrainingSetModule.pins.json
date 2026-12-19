@@ -1143,5 +1143,10 @@
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
       "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
     ]
+  },
+  "forecastplaced": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aForecastsLocationIsNotWhereThePersonWas()"
+    ]
   }
 }

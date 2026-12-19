@@ -186,12 +186,12 @@ extension Measurement<UnitPressure> {
 }
 
 extension PressureSource {
-    /// The shortest stretch a point stands for: an hour for the weather source, which reports
-    /// hourly, and a minute for the barometer, which the history keeps at most one reading a minute
+    /// The shortest stretch a point stands for: an hour for the weather source and its forecast,
+    /// which report hourly, and a minute for the barometer, which the history keeps at most one reading a minute
     /// of.
     fileprivate var spacing: TimeInterval {
         switch self {
-        case .weather: TimeInterval(60 * 60)
+        case .weather, .forecast: TimeInterval(60 * 60)
         case .barometer: TimeInterval(60)
         }
     }

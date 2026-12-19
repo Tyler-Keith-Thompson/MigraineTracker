@@ -7,3 +7,6 @@ Answers recorded from Open-Meteo on 2026-12-17, at latitude 39.74, longitude -10
   the source writes an hour it has no value for: the pressure at 03:00 and 04:00 on 2026-12-14, the
   temperature and apparent temperature at 05:00, the wind gusts at 06:00, and every value but the
   pressure at 07:00.
+- `forecast-ahead-2026-12-17.json`: made by hand in the shape of the forecast API's answer to the
+  forecast service's request (`forecast_days=7`), cut to the first six hours of 2026-12-17, with the
+  pressure at 03:00 set to `null`.

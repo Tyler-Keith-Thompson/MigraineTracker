@@ -126,7 +126,8 @@ extension PressureHistoryError {
         case .missingDataKey: true
         case .wrongDataKey: true
         case .cannotUnwrapDataKey: true
-        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable: false
+        // A forecast is refused before the store is opened, so opening never fails with it.
+        case .cannotOpenStore, .cannotSave, .cannotFetch, .dataKeyUnavailable, .forecastNotKept: false
         }
     }
 }

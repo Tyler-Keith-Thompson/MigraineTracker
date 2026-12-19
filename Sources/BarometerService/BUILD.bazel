@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam, and the motion access it needs, asked for by starting it; the pressure reading every source gives, with the rest of the hour's weather and its air quality from the weather source.
+# Barometric pressure where the person is, read from the iPhone's barometer behind a mocked seam, and the motion access it needs, asked for by starting it; the pressure reading every source gives, with the rest of the hour's weather and its air quality from the weather source, and the weather source's forecast for an hour still to come.
 swift_library(
     name = "BarometerService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

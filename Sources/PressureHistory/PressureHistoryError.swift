@@ -18,4 +18,8 @@ public enum PressureHistoryError: Error, Sendable, Hashable {
     /// The data key couldn't be read or made for now: the Keychain is locked until the device's
     /// first unlock, or failed. The next call tries again.
     case dataKeyUnavailable
+    /// A reading to keep was the weather source's forecast of an hour still to come
+    /// (``/BarometerService/PressureSource/forecast``), which the history never keeps; none of the
+    /// readings were kept.
+    case forecastNotKept
 }

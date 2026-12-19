@@ -9,7 +9,7 @@ import SwiftData
 import Testing
 
 // Compaction on disk, over records this version wouldn't write itself: damaged, of a source it
-// doesn't know, with pressures that aren't numbers, under another key, or left by the rewrite of a
+// doesn't keep, with pressures that aren't numbers, under another key, or left by the rewrite of a
 // store kept in the clear; and over a store that can't be written. Records are changed or put in
 // with the test copies of this version's models (PlaintextStoreVersions.swift), and records of its
 // own are sealed here under the store's key, laid out as SealedPressureReading.swift and
@@ -227,9 +227,11 @@ struct PressureHistoryCompactionFileTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    // A reading and a summary of a source this version doesn't know, as a later version could sync
-    // in, in an hour summed up: both stay as they were, and the barometer's summary leaves them out.
-    @Test func recordsOfASourceThisVersionDoesNotKnowInAnOldHourAreLeftAsTheyAre() async throws {
+    // A reading and a summary of a source the history doesn't keep, in an hour summed up: both stay
+    // as they were, and the barometer's summary leaves them out. Code 4 is a source this version
+    // doesn't know, as a later version could sync in; 3 is the forecast's, which no version keeps.
+    @Test(arguments: [UInt8(3), UInt8(4)])
+    func recordsOfASourceTheHistoryDoesNotKeepInAnOldHourAreLeftAsTheyAre(sourceCode: UInt8) async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -245,18 +247,18 @@ struct PressureHistoryCompactionFileTests {
             withUnsafeBytes(of: value.bitPattern.bigEndian) { Data($0) }
         }
         let hour = withUnsafeBytes(of: Int64(0).bigEndian) { Data($0) }
-        // Layout 1 with source code 3, which this version doesn't know, and no location: a reading
-        // of 90 kilopascals taken 30 seconds into 1970, and a summary of the hour.
+        // Layout 1 with the source code, and no location: a reading of 90 kilopascals taken 30
+        // seconds into 1970, and a summary of the hour.
         let readingLabel = Data("SealedPressureReading".utf8)
         let unknownReading = try dataKey.seal(
             Data([1]) + bigEndian(90) + bigEndian(Date(timeIntervalSince1970: 30).timeIntervalSinceReferenceDate)
-                + Data([3, 0]) + bigEndian(0) + bigEndian(0),
+                + Data([sourceCode, 0]) + bigEndian(0) + bigEndian(0),
             authenticating: Data([UInt8(readingLabel.count)]) + readingLabel + hour
         )
         let summaryLabel = Data("SealedHourlyPressure".utf8)
         let unknownSummary = try dataKey.seal(
             Data([1]) + bigEndian(90) + bigEndian(89) + bigEndian(91) + withUnsafeBytes(of: UInt64(4).bigEndian) { Data($0) }
-                + Data([3, 0]) + bigEndian(0) + bigEndian(0),
+                + Data([sourceCode, 0]) + bigEndian(0) + bigEndian(0),
             authenticating: Data([UInt8(summaryLabel.count)]) + summaryLabel + hour
         )
         let expectedEntries = [

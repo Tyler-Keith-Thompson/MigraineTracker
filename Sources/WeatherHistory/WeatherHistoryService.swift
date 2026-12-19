@@ -68,15 +68,9 @@ struct _WeatherHistoryService: WeatherHistoryService {
         from endpoint: WeatherHistoryEndpoint
     ) -> any AsynchronousUnitOfWork<[PressureReading]> {
         let sent = location.coarse
-        return restService.get(endpoint.url.appending(queryItems: Self.query(at: sent, in: interval))) { request in
-            // URLSession would otherwise send the languages the person reads, which the source
-            // doesn't need: its answer is numbers.
-            var request = request
-            request.headerFields.setValue(try AcceptLanguage("en"))
-            return request
-        }
+        return restService.get(endpoint.url.appending(queryItems: Self.query(at: sent, in: interval))) { try $0.namingEnglish() }
             .decode(type: HourlyWeather.self, decoder: JSONDecoder())
-            .tryMap { try $0.readings(at: sent, in: interval) }
+            .tryMap { try $0.readings(of: .weather, at: sent, in: interval.start ..< interval.end) }
             .mapError(WeatherHistoryError.translating)
     }
 
@@ -86,14 +80,7 @@ struct _WeatherHistoryService: WeatherHistoryService {
         // The last day is the one holding the interval's last hour, which starts an hour before its
         // end; an interval shorter than an hour holds only its start.
         let lastHour = max(interval.start, interval.end.addingTimeInterval(-3_600))
-        return [
-            URLQueryItem(name: "latitude", value: String(format: "%.2f", location.latitude)),
-            URLQueryItem(name: "longitude", value: String(format: "%.2f", location.longitude)),
-            URLQueryItem(name: "hourly", value: HourlySeries.requestedVariables),
-            URLQueryItem(name: "temperature_unit", value: "celsius"),
-            URLQueryItem(name: "wind_speed_unit", value: "kmh"),
-            URLQueryItem(name: "precipitation_unit", value: "mm"),
-            URLQueryItem(name: "timezone", value: "GMT"),
+        return HourlyWeather.query(at: location) + [
             URLQueryItem(name: "start_date", value: interval.start.formatted(Self.day)),
             URLQueryItem(name: "end_date", value: lastHour.formatted(Self.day))
         ]
@@ -105,20 +92,34 @@ struct _WeatherHistoryService: WeatherHistoryService {
 
 extension Coordinate {
     // The location service rounds already; rounded again here so that nothing finer ever leaves the
-    // device, whoever made the coordinate.
+    // device, whoever made the coordinate. The forecast service sends it too.
     /// The point rounded to two decimal places of a degree, halves away from zero.
-    fileprivate var coarse: Coordinate {
+    var coarse: Coordinate {
         Coordinate(latitude: (latitude * 100).rounded() / 100, longitude: (longitude * 100).rounded() / 100)
+    }
+}
+
+extension HTTPRequest {
+    // URLSession would otherwise send the languages the person reads, which the source doesn't
+    // need: its answer is numbers. The forecast service sends it too.
+    /// This request, naming English as the one language it reads.
+    ///
+    /// - Throws: What `AcceptLanguage` throws for a malformed language range, which "en" isn't.
+    func namingEnglish() throws -> HTTPRequest {
+        var request = self
+        request.headerFields.setValue(try AcceptLanguage("en"))
+        return request
     }
 }
 
 extension WeatherHistoryError {
     // Conditions rather than a switch's case patterns, so `just mutate` can plant a bug in each.
-    // mapError hands a CancellationError on without calling this.
-    /// The error the service throws for `error`: the weather history error it means, or `error`
+    // mapError hands a CancellationError on without calling this. The forecast service translates
+    // through it too, so its callers see the same errors.
+    /// The error the services throw for `error`: the weather history error it means, or `error`
     /// itself when it is one already.
     @Sendable
-    fileprivate static func translating(_ error: any Error) -> any Error {
+    static func translating(_ error: any Error) -> any Error {
         if error is WeatherHistoryError {
             return error
         }

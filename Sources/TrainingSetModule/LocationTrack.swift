@@ -6,7 +6,8 @@ import PressureHistory
 /// history's readings as the pressure is: the latest taken at the hour or in the tolerance before
 /// it.
 ///
-/// The location comes from every reading that carries one, either source's; the height from the
+/// The location comes from every measured reading that carries one, the barometer's or the weather
+/// source's, never a forecast's; the height from the
 /// weather source's, which gives it for the place it was asked about. A weather reading that gives
 /// no height takes the lowest another weather reading gives at the same location, as the ground's
 /// height there doesn't change; one whose height is damaged keeps none. Of readings taken at the
@@ -140,10 +141,12 @@ extension PressureHistoryEntry {
     // Readings alone: the hours the history sums up are the barometer's, which carry no height.
     // The Dead Sea's shore, the lowest land, is 430 m below the sea, and Everest's summit 8,849 m
     // above it; a height outside -500 through 9,000 m is damaged and doesn't count.
+    // A forecast's location is where the person was when it was asked for, not where they will be
+    // at its hour.
     /// The place of a reading that has a plausible location and date, the height only from the
-    /// weather source and only when plausible; `nil` for any other entry.
+    /// weather source and only when plausible; `nil` for a forecast and any other entry.
     fileprivate var placedReading: PlacedReading? {
-        guard case .reading(let reading) = self, let location = reading.location, location.isPlausible,
+        guard case .reading(let reading) = self, reading.source != .forecast, let location = reading.location, location.isPlausible,
               Sample.dates.contains(reading.timestamp.timeIntervalSince1970)
         else {
             return nil

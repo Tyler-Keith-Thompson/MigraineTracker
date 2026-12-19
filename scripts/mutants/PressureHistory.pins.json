@@ -923,6 +923,11 @@
       "PressureHistoryStoreTests/aWeatherReadingKeepsItsSource()"
     ]
   },
+  "forecastcoderead": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionFileTests/recordsOfASourceTheHistoryDoesNotKeepInAnOldHourAreLeftAsTheyAre(sourceCode:)"
+    ]
+  },
   "weatherreadasbarometer": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryStoreTests/aWeatherReadingKeepsItsSource()"
@@ -1641,15 +1646,13 @@
   },
   "conditionsnotcompared": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
       "PressureHistoryWeatherConditionsTests/ofAnHoursWeatherReadingsCompactionKeepsTheOneWithConditionsWhateverItsPressure()",
       "PressureHistoryWeatherConditionsTests/ofTwoWeatherReadingsAlikeButForAConditionCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
     ]
   },
   "airqualitynotpreferred": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsWithConditionsCompactionKeepsTheOneWithAirQualityWhateverItsPressure()",
-      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()"
+      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsWithConditionsCompactionKeepsTheOneWithAirQualityWhateverItsPressure()"
     ]
   },
   "airqualityunordered": {
@@ -2084,6 +2087,16 @@
   "elevationcompactionhighest": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "forecastkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryStoreTests/aListHoldingAForecastThrowsForecastNotKeptAndKeepsNoneOfIt()"
+    ]
+  },
+  "forecastrefusedascannotsave": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryStoreTests/aListHoldingAForecastThrowsForecastNotKeptAndKeepsNoneOfIt()"
     ]
   }
 }

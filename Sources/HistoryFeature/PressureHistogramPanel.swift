@@ -145,12 +145,14 @@ struct PressureHistogramPanel: View {
     }
 }
 
+// The history keeps no forecast, so no panel shows the forecast's words yet.
 extension PressureSource {
     /// The chart's title: "Weather, sea level" or "Your phone's barometer".
     fileprivate var chartTitle: String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer: "Your phone's barometer"
+        case .forecast: "Forecast, sea level"
         }
     }
 
@@ -160,13 +162,14 @@ extension PressureSource {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer: "Phone barometer pressure"
+        case .forecast: "Forecast sea-level pressure"
         }
     }
 
     /// What each bar counts, as the axis names it: "Hours" or "Minutes".
     fileprivate var countName: String {
         switch self {
-        case .weather: "Hours"
+        case .weather, .forecast: "Hours"
         case .barometer: "Minutes"
         }
     }
@@ -174,8 +177,8 @@ extension PressureSource {
     /// `count` of the units each bar counts, in words: "1 hour", "41 minutes".
     fileprivate func count(_ count: Int) -> String {
         switch (self, count) {
-        case (.weather, 1): "1 hour"
-        case (.weather, _): "\(count) hours"
+        case (.weather, 1), (.forecast, 1): "1 hour"
+        case (.weather, _), (.forecast, _): "\(count) hours"
         case (.barometer, 1): "1 minute"
         case (.barometer, _): "\(count) minutes"
         }
@@ -186,6 +189,7 @@ extension PressureSource {
         switch self {
         case .weather: "weatherHistogram"
         case .barometer: "barometerHistogram"
+        case .forecast: "forecastHistogram"
         }
     }
 }

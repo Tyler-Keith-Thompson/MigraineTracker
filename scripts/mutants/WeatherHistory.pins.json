@@ -484,5 +484,76 @@
       "WeatherHistoryServiceTests/everyReadingCarriesTheGroundsHeightTheAnswerGives()",
       "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
     ]
+  },
+  "forecastnotcoarse": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/theForecastsCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
+    ]
+  },
+  "forecastarchive": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+    ]
+  },
+  "forecastdaysdropped": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+    ]
+  },
+  "forecastdaysshort": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+    ]
+  },
+  "forecastsharedqueryleft": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()",
+      "WeatherForecastServiceTests/theForecastsCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
+    ]
+  },
+  "forecastlanguagekept": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestNamesEnglishAsItsLanguageWhateverThePersonReads()"
+    ]
+  },
+  "forecastasweather": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()"
+    ]
+  },
+  "forecastpasthourskept": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
+      "WeatherForecastServiceTests/aMomentPastEveryHourOfTheForecastGivesNoReadings()",
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
+      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)",
+      "WeatherForecastServiceTests/theForecastsCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
+    ]
+  },
+  "forecastcurrenthourdropped": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
+      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)"
+    ]
+  },
+  "forecasthourrounded": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
+      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)"
+    ]
+  },
+  "forecasterrorsuntranslated": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastAnswerMissingThePressureOrItsUnitThrowsMalformedResponse(part:)",
+      "WeatherForecastServiceTests/aForecastAnswerThatIsNotHourlyWeatherThrowsMalformedResponse(body:)",
+      "WeatherForecastServiceTests/aForecastAnswerThatIsNotJSONByItsContentTypeThrowsMalformedResponse()",
+      "WeatherForecastServiceTests/aForecastAnswerWithNoBodyThrowsMalformedResponse(status:)",
+      "WeatherForecastServiceTests/aForecastRequestThatGetsNoAnswerThrowsTransportFailed(failure:)",
+      "WeatherForecastServiceTests/aForecastRequestTheSourceFailsOrIsTooBusyForThrowsUnavailable(status:)",
+      "WeatherForecastServiceTests/aForecastRequestTheSourceRefusesThrowsRejected(status:)"
+    ]
   }
 }

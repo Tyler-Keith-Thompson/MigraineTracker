@@ -363,6 +363,39 @@ struct PressureHistoryStoreTests {
         }
     }
 
+    // The forecast between two measured readings, so a refusal of the forecast alone, or of the
+    // readings after it, would keep one of them.
+    @Test func aListHoldingAForecastThrowsForecastNotKeptAndKeepsNoneOfIt() async throws {
+        try await withTestContainer {
+            Container.pressureHistoryStore.useProduction()
+            let readings = [
+                PressureReading(
+                    pressure: Measurement(value: 1_012, unit: .hectopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_206_400),
+                    source: .weather
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 1_008, unit: .hectopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_210_000),
+                    source: .forecast
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 850, unit: .hectopascals),
+                    timestamp: Date(timeIntervalSince1970: 1_797_206_460),
+                    source: .barometer
+                )
+            ]
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+            let expected: [PressureReading] = []
+
+            let sut = Container.pressureHistoryStore()
+            await #expect(throws: PressureHistoryError.forecastNotKept) { try await sut.append(readings).execute() }
+            let actual = try await sut.readings(in: interval).execute()
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test func aPressureInAnotherUnitIsKeptAsTheSamePressure() async throws {
         try await withTestContainer {
             Container.pressureHistoryStore.useProduction()

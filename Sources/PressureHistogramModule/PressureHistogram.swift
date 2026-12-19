@@ -88,10 +88,10 @@ extension Measurement<UnitPressure> {
 
 extension PressureSource {
     /// How far apart the readings that count are, at most one in each stretch: an hour for the
-    /// weather source, a minute for the barometer.
+    /// weather source and its forecast, a minute for the barometer.
     fileprivate var sampleSpacing: TimeInterval {
         switch self {
-        case .weather: TimeInterval(60 * 60)
+        case .weather, .forecast: TimeInterval(60 * 60)
         case .barometer: TimeInterval(60)
         }
     }

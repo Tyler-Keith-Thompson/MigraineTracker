@@ -135,12 +135,14 @@ struct PressureTimelinePanel: View {
 
 extension PressureSource {
     // The histogram panel's titles, written again here rather than shared, since each panel's words
-    // are its own to change. Only this panel says when a source has nothing to chart.
+    // are its own to change. Only this panel says when a source has nothing to chart. The history
+    // keeps no forecast, so no panel shows the forecast's words yet.
     /// The chart's title: "Weather, sea level" or "Your phone's barometer".
     fileprivate var chartTitle: String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer: "Your phone's barometer"
+        case .forecast: "Forecast, sea level"
         }
     }
 
@@ -150,6 +152,7 @@ extension PressureSource {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer: "Phone barometer pressure"
+        case .forecast: "Forecast sea-level pressure"
         }
     }
 
@@ -158,6 +161,7 @@ extension PressureSource {
         switch self {
         case .weather: "No weather data for this period yet."
         case .barometer: "No barometer readings in this period. The app reads the barometer while it's open."
+        case .forecast: "No forecast for this period."
         }
     }
 
@@ -166,6 +170,7 @@ extension PressureSource {
         switch self {
         case .weather: "weatherTimeline"
         case .barometer: "barometerTimeline"
+        case .forecast: "forecastTimeline"
         }
     }
 }

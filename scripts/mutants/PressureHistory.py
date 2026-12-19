@@ -53,6 +53,11 @@
 # readings' model alone opens by lightweight migration all the same; and the early return when a
 # compaction page changes nothing, which only skips a save of no changes.
 #
+# Not planted: the forecast's source code, 3, written. The store refuses a forecast before it seals
+# anything, so this version never writes the code. Reading it is planted (`forecastcoderead`): a
+# record naming 3 is left unread like one of an unknown source, which the tests of unknown sources
+# pin with both 3 and 4.
+#
 # PressureHistory.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -76,15 +81,22 @@ Q = "SealedHourlyPressure.swift"
 C = "PressureHistoryModelActor+Compaction.swift"
 V = "PressureHistoryModelActor+RemoveAll.swift"
 
+# The append's work, whole, as the store returns it.
+APPEND_WORK = """DeferredTask {
+            // Checked before the store is opened, so the refusal doesn't wait on the disk or the
+            // Keychain, and is the same whatever state they're in.
+            guard !readings.contains(where: { $0.source == .forecast }) else {
+                throw PressureHistoryError.forecastNotKept
+            }
+            try await handle.modelActor().append(readings)
+        }"""
+
 MUTANTS = [
     # The store and how it is kept.
     Mutant("defaultnotcached", S, ".cached", "Scope.unique as Scope", nth=0),
     # An eager append: it starts keeping the readings as soon as the work is made, and again when
     # the work is executed.
-    Mutant("appendeager", S,
-           "return DeferredTask { try await handle.modelActor().append(readings) }",
-           "let work = DeferredTask { try await handle.modelActor().append(readings) }\nwork.run()\nreturn work",
-           mode="stmt"),
+    Mutant("appendeager", S, "return " + APPEND_WORK, "let work = " + APPEND_WORK + "\nwork.run()\nreturn work", mode="stmt"),
     # The mutant before this one writes the append into its new text, so this one's `old` is the
     # second occurrence.
     Mutant("appendskipped", S, "try await handle.modelActor().append(readings)", "_ = try await handle.modelActor()",
@@ -223,6 +235,9 @@ MUTANTS = [
     Mutant("littleendian", "BigEndianBytes.swift", "withUnsafeBytes(of: bigEndian) { Data($0) }", "withUnsafeBytes(of: littleEndian) { Data($0) }"),
     Mutant("sourcecodechanged", R, "self = .barometer", "return nil", mode="stmt"),
     Mutant("weathercodelost", R, "self = .weather", "return nil", mode="stmt"),
+    # The forecast's code read as the forecast. The two mutants before this one each write a
+    # `return nil` of their own, so the decode's default is the sixth.
+    Mutant("forecastcoderead", R, "return nil", "if code == 3 { self = .forecast } else { return nil }", mode="stmt", nth=5),
     Mutant("weatherreadasbarometer", R, "self = .weather", "self = .barometer", mode="stmt"),
     Mutant("openedwrongunit", R, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
     Mutant("timestampopenedwrong", R, "Date(timeIntervalSinceReferenceDate: plaintext.timestamp)",
@@ -393,4 +408,9 @@ MUTANTS = [
     Mutant("layoutthreelengthunchecked", R, "bytes.count == Self.byteCountWithoutElevation && bytes.first == Self.layoutWithoutElevation", "bytes.first == Self.layoutWithoutElevation"),
     Mutant("elevationcompactionignored", C, "[elevation == nil ? 1 : 0, elevation ?? 0]", "[]"),
     Mutant("elevationcompactionhighest", C, "elevation ?? 0", "-(elevation ?? 0)"),
+    # The forecast refused. appendeager writes the append's work into its new text, so each of
+    # these picks the second occurrence, the one that runs without it.
+    Mutant("forecastkept", S, "readings.contains(where: { $0.source == .forecast })", "false", nth=1),
+    Mutant("forecastrefusedascannotsave", S, "throw PressureHistoryError.forecastNotKept", "throw PressureHistoryError.cannotSave",
+           mode="stmt", nth=1),
 ]

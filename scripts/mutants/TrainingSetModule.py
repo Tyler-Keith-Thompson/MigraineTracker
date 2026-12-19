@@ -287,4 +287,6 @@ MUTANTS = [
     Mutant("daylightwithoutlocation", T, "track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) }", "Optional(TrainingExample.DaylightFeatures(at: date, location: track[hour] ?? Coordinate(latitude: 0, longitude: 0), in: calendar))"),
     Mutant("holidaysdropped", T, "TrainingExample.TimeFeatures(date, in: calendar, holidays: holidays)", "TrainingExample.TimeFeatures(date, in: calendar, holidays: nil)"),
     Mutant("defaultcalendarlocal", T, "calendar.timeZone = .gmt", "calendar.timeZone = TimeZone(identifier: \"America/Denver\") ?? .gmt", mode="stmt"),
+    # A forecast's location left out of the track (LocationTrack.swift).
+    Mutant("forecastplaced", LT, "reading.source != .forecast", "true"),
 ]

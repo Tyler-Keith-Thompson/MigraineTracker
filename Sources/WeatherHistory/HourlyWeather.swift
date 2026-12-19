@@ -31,36 +31,61 @@ struct HourlyWeather: Decodable, Sendable {
         elevation = try? container.decodeIfPresent(Double.self, forKey: .elevation)
     }
 
-    /// The readings this answer holds for `location` with an hour inside `interval`, oldest first,
-    /// leaving out hours with no pressure.
+    // A range rather than a DateInterval, so the forecast can keep every hour from one on without
+    // an end, which a DateInterval would trap on for a start past its end.
+    /// The readings this answer holds for `location` with an hour inside `hours`, in the answer's
+    /// order, oldest first, leaving out hours with no pressure.
     ///
     /// Each reading carries the hour's ``/BarometerService/WeatherConditions``, a value the source
     /// has none for left `nil`, and the ground's height at the place when the answer gives it.
     ///
     /// - Parameters:
+    ///   - source: The source each reading names: the weather source's own, or its forecast.
     ///   - location: Where the readings were taken; each reading carries it.
-    ///   - interval: The hours to keep: those at or after its start and before its end.
+    ///   - hours: The hours to keep, by their start.
     /// - Throws: ``WeatherHistoryError/malformedResponse`` when the pressure, or a condition the
     ///   answer holds, is in another unit than the request asked for or has no unit, a series and
     ///   the hours differ in length, or an hour isn't a GMT date and time.
-    func readings(at location: Coordinate, in interval: DateInterval) throws(WeatherHistoryError) -> [PressureReading] {
+    func readings(
+        of source: PressureSource,
+        at location: Coordinate,
+        in hours: some RangeExpression<Date>
+    ) throws(WeatherHistoryError) -> [PressureReading] {
         guard hourly.isAligned, hourly.isIn(hourlyUnits) else {
             throw .malformedResponse
         }
         var readings: [PressureReading] = []
         for (index, time) in hourly.time.enumerated() {
             let timestamp = try Date(openMeteoHour: time)
-            guard let pressure = hourly.pressureMSL[index], timestamp >= interval.start, timestamp < interval.end else { continue }
+            guard let pressure = hourly.pressureMSL[index], hours.contains(timestamp) else { continue }
             readings.append(PressureReading(
                 pressure: Measurement(value: pressure, unit: .hectopascals),
                 timestamp: timestamp,
-                source: .weather,
+                source: source,
                 location: location,
                 conditions: hourly.conditions(at: index),
                 elevation: elevation.map { Measurement(value: $0, unit: .meters) }
             ))
         }
         return readings
+    }
+}
+
+extension HourlyWeather {
+    /// The query items every request for the hourly weather at `location` carries: the place, the
+    /// variables, the units they come back in, and GMT as the zone of the hours.
+    ///
+    /// - Parameter location: The place to ask about, sent as given to two decimal places.
+    static func query(at location: Coordinate) -> [URLQueryItem] {
+        [
+            URLQueryItem(name: "latitude", value: String(format: "%.2f", location.latitude)),
+            URLQueryItem(name: "longitude", value: String(format: "%.2f", location.longitude)),
+            URLQueryItem(name: "hourly", value: HourlySeries.requestedVariables),
+            URLQueryItem(name: "temperature_unit", value: "celsius"),
+            URLQueryItem(name: "wind_speed_unit", value: "kmh"),
+            URLQueryItem(name: "precipitation_unit", value: "mm"),
+            URLQueryItem(name: "timezone", value: "GMT")
+        ]
     }
 }
 

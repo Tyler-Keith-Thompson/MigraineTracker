@@ -26,6 +26,7 @@ P = "BackfillPlan.swift"
 S = "WeatherHistoryService.swift"
 H = "HourlyWeather.swift"
 E = "WeatherHistoryEndpoint.swift"
+F = "WeatherForecastService.swift"
 
 MUTANTS = [
     Mutant("heldignored", G, "!heldHours.contains(hour)", "true"),
@@ -52,10 +53,10 @@ MUTANTS = [
     Mutant("longitudeunrounded", S, "(longitude * 100).rounded() / 100", "longitude"),
     Mutant("timerequested", H, "$0 != .time", "true"),
     Mutant("stationpressure", H, "$0.rawValue", '$0 == .pressureMSL ? "surface_pressure" : $0.rawValue'),
-    Mutant("fahrenheit", S, 'URLQueryItem(name: "temperature_unit", value: "celsius")', 'URLQueryItem(name: "temperature_unit", value: "fahrenheit")'),
-    Mutant("milesanhour", S, 'URLQueryItem(name: "wind_speed_unit", value: "kmh")', 'URLQueryItem(name: "wind_speed_unit", value: "mph")'),
-    Mutant("inches", S, 'URLQueryItem(name: "precipitation_unit", value: "mm")', 'URLQueryItem(name: "precipitation_unit", value: "inch")'),
-    Mutant("localtimezone", S, 'URLQueryItem(name: "timezone", value: "GMT")', 'URLQueryItem(name: "timezone", value: "auto")'),
+    Mutant("fahrenheit", H, 'URLQueryItem(name: "temperature_unit", value: "celsius")', 'URLQueryItem(name: "temperature_unit", value: "fahrenheit")'),
+    Mutant("milesanhour", H, 'URLQueryItem(name: "wind_speed_unit", value: "kmh")', 'URLQueryItem(name: "wind_speed_unit", value: "mph")'),
+    Mutant("inches", H, 'URLQueryItem(name: "precipitation_unit", value: "mm")', 'URLQueryItem(name: "precipitation_unit", value: "inch")'),
+    Mutant("localtimezone", H, 'URLQueryItem(name: "timezone", value: "GMT")', 'URLQueryItem(name: "timezone", value: "auto")'),
     Mutant("enddayfromend", S, "interval.end.addingTimeInterval(-3_600)", "interval.end"),
     Mutant("startdayasend", S, "interval.start.formatted(Self.day)", "lastHour.formatted(Self.day)"),
     Mutant("rejectedasunavailable", S, "WeatherHistoryError.rejected", "WeatherHistoryError.unavailable"),
@@ -93,10 +94,12 @@ MUTANTS = [
     # apparent temperature's; km/h the wind's, then the gusts'.
     Mutant("fahrenheitaccepted", H, '"°C"', '"°F"', nth=0),
     Mutant("gustunitaccepted", H, '"km/h"', '"mp/h"', nth=1),
-    Mutant("beforeintervalkept", H, "timestamp >= interval.start", "true"),
-    Mutant("intervalendkept", H, "timestamp < interval.end", "timestamp <= interval.end"),
+    Mutant("beforeintervalkept", S, "interval.start ..< interval.end", "Date.distantPast ..< interval.end"),
+    # After beforeintervalkept, whose new text doesn't hold this one's old.
+    Mutant("intervalendkept", S, "interval.start ..< interval.end", "interval.start ..< interval.end.addingTimeInterval(1)"),
     Mutant("hourunparsed", H, 'Date("\\(text):00Z", strategy: .iso8601)', 'Date("2026-01-01T00:00:00Z", strategy: .iso8601)'),
-    Mutant("wrongsource", H, ".weather", ".barometer"),
+    # `.weather` in Container.weatherHistoryTransport comes first.
+    Mutant("wrongsource", S, ".weather", ".barometer", nth=1),
     Mutant("archiveasforecast", E, '#URL("https://archive-api.open-meteo.com/v1/archive")', '#URL("https://api.open-meteo.com/v1/forecast")'),
     # The ground's height the answer gives.
     Mutant("elevationdropped", H, "elevation.map { Measurement(value: $0, unit: .meters) }", "nil"),
@@ -104,4 +107,18 @@ MUTANTS = [
     # A height that isn't a number costs the height alone (HourlyWeather's init(from:)).
     Mutant("elevationstrict", H, "try? container.decodeIfPresent(Double.self, forKey: .elevation)", "try container.decodeIfPresent(Double.self, forKey: .elevation)"),
     Mutant("elevationnotread", H, "try? container.decodeIfPresent(Double.self, forKey: .elevation)", "nil"),
+    # The forecast (WeatherForecastService.swift).
+    Mutant("forecastnotcoarse", F, "location.coarse", "location"),
+    Mutant("forecastarchive", F, "WeatherHistoryEndpoint.forecast.url", "WeatherHistoryEndpoint.archive.url"),
+    Mutant("forecastdaysdropped", F, '[URLQueryItem(name: "forecast_days", value: "7")]', "[]"),
+    Mutant("forecastdaysshort", F, '"7"', '"3"'),
+    Mutant("forecastsharedqueryleft", F, "HourlyWeather.query(at: location)", '[URLQueryItem(name: "latitude", value: "39.74")]'),
+    Mutant("forecastlanguagekept", F, "try $0.namingEnglish()", "$0"),
+    # `.forecast` in WeatherHistoryEndpoint.forecast comes first.
+    Mutant("forecastasweather", F, ".forecast", ".weather", nth=1),
+    Mutant("forecastpasthourskept", F, "firstHour...", "Date.distantPast..."),
+    Mutant("forecastcurrenthourdropped", F, "(timeIntervalSince1970 / 3_600).rounded(.down)", "(timeIntervalSince1970 / 3_600).rounded(.up)"),
+    # After forecastcurrenthourdropped, whose new text doesn't hold this one's old.
+    Mutant("forecasthourrounded", F, "(timeIntervalSince1970 / 3_600).rounded(.down)", "(timeIntervalSince1970 / 3_600).rounded()"),
+    Mutant("forecasterrorsuntranslated", F, "WeatherHistoryError.translating", "{ @Sendable (error: any Error) -> any Error in error }"),
 ]
