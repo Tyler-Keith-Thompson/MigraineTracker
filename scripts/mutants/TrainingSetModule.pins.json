@@ -401,7 +401,6 @@
   },
   "precipitationfloor": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
       "TrainingSetConditionsTests/aValueNoWeatherCouldHaveDoesNotCount(sound:damaged:)"
     ]
   },
@@ -756,6 +755,385 @@
       "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
       "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)",
       "TrainingSetAirQualityTests/everyAirQualityValueHasFeaturesOfItsOwn()"
+    ]
+  },
+  "zenithwithoutrefraction": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theDaysLengthIsTheSunriseEquationsWithinTenMinutes()",
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()"
+    ]
+  },
+  "polarnightasday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theSouthPoleHasAPolarNightInJune()",
+      "TrainingSetContextTests/tromsoHasAPolarNightInDecemberAndAPolarDayInJune()"
+    ]
+  },
+  "polardayasnight": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/tromsoHasAPolarNightInDecemberAndAPolarDayInJune()"
+    ]
+  },
+  "sunrisehalfhourangle": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theDaysLengthIsTheSunriseEquationsWithinTenMinutes()",
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()"
+    ]
+  },
+  "noonwithoutlongitude": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()",
+      "TrainingSetContextTests/theSunIsDownAtNightAtDenver()"
+    ]
+  },
+  "equationoftimesign": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()"
+    ]
+  },
+  "polardaylength": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/tromsoHasAPolarNightInDecemberAndAPolarDayInJune()"
+    ]
+  },
+  "sunupatsunset": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theSunIsUpAtSunriseAndDownAtSunset()"
+    ]
+  },
+  "sunupbeforesunrise": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theSunIsDownAtNightAtDenver()"
+    ]
+  },
+  "polarnightsunup": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theSouthPoleHasAPolarNightInJune()",
+      "TrainingSetContextTests/tromsoHasAPolarNightInDecemberAndAPolarDayInJune()"
+    ]
+  },
+  "declinationnoobliquity": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theDaysLengthIsTheSunriseEquationsWithinTenMinutes()",
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()",
+      "TrainingSetContextTests/theSunIsDownAtNightAtDenver()"
+    ]
+  },
+  "julianepoch": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theDaysLengthIsTheSunriseEquationsWithinTenMinutes()"
+    ]
+  },
+  "newyearsnotobservedbefore": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/aHolidayOnAWeekendIsObservedOnTheNearestWeekday()"
+    ]
+  },
+  "juneteenthalways": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/juneteenthIsAHolidayFrom2021()"
+    ]
+  },
+  "juneteenthfrom2022": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/juneteenthIsAHolidayFrom2021()"
+    ]
+  },
+  "veteransdaydropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/aHolidayOnAWeekendIsObservedOnTheNearestWeekday()",
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()"
+    ]
+  },
+  "saturdaynotobserved": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/aHolidayOnAWeekendIsObservedOnTheNearestWeekday()",
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()",
+      "PublicHolidaysTests/juneteenthIsAHolidayFrom2021()",
+      "TrainingSetContextTests/aHolidayAndTheDayItIsObservedAreHolidays()"
+    ]
+  },
+  "sundayobservedsaturday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/aHolidayOnAWeekendIsObservedOnTheNearestWeekday()"
+    ]
+  },
+  "mlkdaysecondmonday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()",
+      "PublicHolidaysTests/theDaysAroundTheHolidaysOf2026AreNot()"
+    ]
+  },
+  "thanksgivingonfriday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()",
+      "PublicHolidaysTests/theDaysAroundTheHolidaysOf2026AreNot()"
+    ]
+  },
+  "labordayinaugust": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()",
+      "TrainingSetContextPropertyTests/theHolidaysAreTheRulesWalkedDayByDay()"
+    ]
+  },
+  "nthoffsetwithoutwrap": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()"
+    ]
+  },
+  "lastweekdayoffsetreversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()"
+    ]
+  },
+  "lastdayofmonthfirstofnext": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()"
+    ]
+  },
+  "minutesignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()"
+    ]
+  },
+  "hourcircletwelve": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()",
+      "TrainingSetContextTests/theHourOfDayFollowsTheClockAcrossDaylightSaving()",
+      "TrainingSetContextTests/theTimeFeaturesAreTheHourAndWeekdayOnTheirCircles()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()"
+    ]
+  },
+  "weekdayfromone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()",
+      "TrainingSetContextTests/midnightOfASaturdayIsAtTheCirclesStartAndAWeekend()",
+      "TrainingSetContextTests/theTimeFeaturesAreTheHourAndWeekdayOnTheirCircles()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "hourcosineassine": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()",
+      "TrainingSetContextTests/midnightOfASaturdayIsAtTheCirclesStartAndAWeekend()",
+      "TrainingSetContextTests/theTimeFeaturesAreTheHourAndWeekdayOnTheirCircles()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "weekendnever": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()",
+      "TrainingSetContextTests/midnightOfASaturdayIsAtTheCirclesStartAndAWeekend()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "holidayunknownasnone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTimeFeaturesAreTheZonesOffsetOnTheirCircles()",
+      "TrainingSetContextTests/theTimeFeaturesAreTheHourAndWeekdayOnTheirCircles()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "holidaysinutc": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aHolidayIsTheDayInThePersonsTimeZone()"
+    ]
+  },
+  "solardateinutc": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theDaylightIsOfTheDayBySunAtTheLocationNotUTCs()"
+    ]
+  },
+  "sunrisesassunset": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()"
+    ]
+  },
+  "clockinutc": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theDaylightAtDenverOnTheSolsticeIsTheNOAACalculators()"
+    ]
+  },
+  "threedaysasone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aFlightFromNewYorkToLondonShiftsTheSolarTimeEast()"
+    ]
+  },
+  "elevationovertwelvehours": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()"
+    ]
+  },
+  "shiftthresholdone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aShiftUnderTwoHoursCountsAsNone()"
+    ]
+  },
+  "elevationthresholdhigher": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aShiftOfTwoHoursAndAClimbOf500MetresCount()"
+    ]
+  },
+  "thresholdinclusive": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aShiftOfTwoHoursAndAClimbOf500MetresCount()"
+    ]
+  },
+  "windowshort": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()"
+    ]
+  },
+  "windowincludesnow": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aLocationWithNoneBeforeItGivesNoShift()"
+    ]
+  },
+  "shiftsigned": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aFlightFromNewYorkToLondonShiftsTheSolarTimeEast()",
+      "TrainingSetContextTests/theShiftAcrossTheDateLineIsTheShorterWayRound(from:to:expected:)"
+    ]
+  },
+  "shiftnotwrapped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/theShiftAcrossTheDateLineIsTheShorterWayRound(from:to:expected:)"
+    ]
+  },
+  "widestlatestonties": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/ofTwoChangesAsWideTheNearerCounts()"
+    ]
+  },
+  "widestnarrowest": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aFlightFromNewYorkToLondonShiftsTheSolarTimeEast()"
+    ]
+  },
+  "wrapattwelve": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theShiftAcrossTheDateLineIsTheShorterWayRound(from:to:expected:)"
+    ]
+  },
+  "solaroffsethalf": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aFlightFromNewYorkToLondonShiftsTheSolarTimeEast()",
+      "TrainingSetContextTests/theShiftAcrossTheDateLineIsTheShorterWayRound(from:to:expected:)"
+    ]
+  },
+  "latitudeunbounded": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/anImpossibleLocationDoesntCount(location:)"
+    ]
+  },
+  "longitudeunbounded": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/anImpossibleLocationDoesntCount(location:)"
+    ]
+  },
+  "elevationfrombarometer": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()"
+    ]
+  },
+  "elevationinfeet": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/anElevationInAnotherUnitCountsInMeters()"
+    ]
+  },
+  "everestallowed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theElevationChangeIsTheWeatherSourcesHeightOverTheDay()"
+    ]
+  },
+  "deadseafloorhigher": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aHeightDownTo500MetersBelowTheSeaCounts(meters:expected:)"
+    ]
+  },
+  "deadseafloorlower": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aHeightDownTo500MetersBelowTheSeaCounts(meters:expected:)"
+    ]
+  },
+  "noborrowing": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aWeatherReadingWithNoHeightTakesTheLowestAnotherAtTheSamePlaceGives()"
+    ]
+  },
+  "highestborrowed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aWeatherReadingWithNoHeightTakesTheLowestAnotherAtTheSamePlaceGives()"
+    ]
+  },
+  "damagedborrows": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aHeightDownTo500MetersBelowTheSeaCounts(meters:expected:)",
+      "TrainingSetContextTests/theElevationChangeIsTheWeatherSourcesHeightOverTheDay()"
+    ]
+  },
+  "borrowedfromanyplace": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
+      "TrainingSetContextTests/aWeatherReadingWithNoHeightTakesTheLowestAnotherAtTheSamePlaceGives()",
+      "TrainingSetContextTests/aWeatherReadingWithNoHeightWhereNoneIsGivenHasNone()"
+    ]
+  },
+  "locationtoleranceignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()"
+    ]
+  },
+  "earliestlocationkept": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/ofAnHoursLocationsTheLatestCounts()"
+    ]
+  },
+  "tomorrowastoday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aDayTheCalendarWasntReadForHasNoLoad()",
+      "TrainingSetContextTests/theScheduleIsTheHoursDayAndTheNext()"
+    ]
+  },
+  "todayinutc": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/theScheduleIsThePersonsDayNotUTCs()"
+    ]
+  },
+  "daylightwithoutlocation": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/anHourWithNoLocationHasNoDaylightAndNoTravel()",
+      "TrainingSetContextTests/anImpossibleLocationDoesntCount(location:)",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "holidaysdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetContextTests/aHolidayAndTheDayItIsObservedAreHolidays()",
+      "TrainingSetContextTests/midnightOfASaturdayIsAtTheCirclesStartAndAWeekend()"
+    ]
+  },
+  "defaultcalendarlocal": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
     ]
   }
 }

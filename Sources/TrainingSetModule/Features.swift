@@ -2,7 +2,9 @@ extension TrainingExample {
     // The series stay apart (charter D1): whether this person's migraines follow the weather's fronts
     // or the changes where they are, altitude included, is for the model to learn from their data.
     /// The features of one hour: the weather source's pressure and its other conditions, the air
-    /// quality source's air, and the barometer's pressure when it recorded at the hour.
+    /// quality source's air, the barometer's pressure when it recorded at the hour, and the context
+    /// beyond the weather: the time of day and week, the daylight, the person's travel and how busy
+    /// their calendar is.
     public struct Features: Hashable, Sendable {
         /// The weather source's sea-level pressure features.
         public let weather: SeriesFeatures
@@ -13,24 +15,47 @@ extension TrainingExample {
         public let conditions: WeatherConditionsFeatures
         /// The air quality source's air at the hour, each value missing when it has none then.
         public let airQuality: AirQualityFeatures
+        /// Where the hour falls in the person's day and week; a training set always gives it, and
+        /// only features made by hand go without.
+        public let time: TimeFeatures?
+        /// The daylight where the person was, or `nil` when the history holds no location for the
+        /// hour.
+        public let daylight: DaylightFeatures?
+        /// How far the person travelled before the hour.
+        public let travel: TravelFeatures
+        /// How busy the person's calendar is on the hour's day and the next, each missing unless
+        /// they let the app read it.
+        public let schedule: ScheduleFeatures
 
-        /// The features of both series, the weather's conditions and the air.
+        /// The features of both series, the weather's conditions, the air and the context.
         ///
         /// - Parameters:
         ///   - weather: The weather source's pressure features.
         ///   - barometer: The barometer's features, or `nil` when it has no pressure at the hour.
         ///   - conditions: The weather source's other conditions; every one missing unless given.
         ///   - airQuality: The air quality source's air; every value missing unless given.
+        ///   - time: Where the hour falls in the day and week, or `nil`, unless given.
+        ///   - daylight: The daylight, or `nil`, unless given.
+        ///   - travel: The travel; every feature missing unless given.
+        ///   - schedule: The calendar's load; both days missing unless given.
         public init(
             weather: SeriesFeatures,
             barometer: SeriesFeatures?,
             conditions: WeatherConditionsFeatures = WeatherConditionsFeatures(),
-            airQuality: AirQualityFeatures = AirQualityFeatures()
+            airQuality: AirQualityFeatures = AirQualityFeatures(),
+            time: TimeFeatures? = nil,
+            daylight: DaylightFeatures? = nil,
+            travel: TravelFeatures = TravelFeatures(),
+            schedule: ScheduleFeatures = ScheduleFeatures()
         ) {
             self.weather = weather
             self.barometer = barometer
             self.conditions = conditions
             self.airQuality = airQuality
+            self.time = time
+            self.daylight = daylight
+            self.travel = travel
+            self.schedule = schedule
         }
     }
 }

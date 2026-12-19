@@ -1,4 +1,5 @@
 import BarometerService
+import CalendarService
 import Foundation
 import PressureHistory
 
@@ -45,6 +46,25 @@ import PressureHistory
 /// missing when the value is 24 hours earlier. A value below 0, a pollutant past 5,000 µg/m³, an
 /// index past 1,000 or a pollen count past 100,000 grains is damaged and doesn't count.
 ///
+/// Beside the weather comes the context the person lives it in, none of it asked of a server:
+///
+/// - **The time** (``TrainingExample/TimeFeatures``): the hour's time of day and day of the week in
+///   the calendar given, each as a point on a circle, whether the day is a weekend day there, and
+///   whether it is a public holiday of the ``PublicHolidays`` given, missing without them.
+/// - **The daylight** (``TrainingExample/DaylightFeatures``) where the person was at the hour: the
+///   day's length, its sunrise and sunset by the calendar's clock, and whether the sun is up, worked
+///   out with the NOAA solar calculator; missing when no reading gives a location for the hour.
+/// - **The travel** (``TrainingExample/TravelFeatures``): how far the local solar time moved over
+///   the last 24 and 72 hours, and the ground's height over the last 24, from the locations the
+///   readings carry and the heights the weather source gives, each 0 below a trip's (2 hours, 500
+///   meters), and missing when the locations or heights aren't known.
+/// - **The calendar** (``TrainingExample/ScheduleFeatures``): the hours booked and the events of
+///   the hour's day and the next, from the ``/CalendarService/CalendarLoad`` given, missing without
+///   one.
+///
+/// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
+/// outside -500 through 9,000 meters, is damaged and doesn't count.
+///
 /// **The label** is `true` when a logged migraine started after the hour and no later than
 /// ``horizonInHours`` after it. Every hour keeps its example, those during or just after a migraine
 /// included. The examples of the last ``horizonInHours`` before the migraine log was last read can
@@ -87,14 +107,24 @@ public struct TrainingSet: Hashable, Sendable {
     ///     including, its upper bound.
     ///   - horizonInHours: How many hours after an example's hour a migraine may start and label it
     ///     `true`; ``defaultHorizonInHours`` unless given.
+    ///   - calendar: The calendar and time zone the time features, the daylight's clock times and the
+    ///     calendar's days are counted in, and whose region says which days are a weekend;
+    ///     ``gregorianInGMT`` unless given.
+    ///   - holidays: The public holidays where the person is, or `nil` when the app doesn't know
+    ///     them; `nil` unless given.
+    ///   - calendarLoad: How busy each day of the person's calendar is, counted in `calendar`, or
+    ///     `nil` when they haven't let the app read it; `nil` unless given.
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
     /// - Complexity: O(*n* + *e* log *e* + *m* log *m*) for *n* entries, the *e* hours with a weather
-    ///   reading, and *m* migraine starts.
+    ///   reading, and *m* migraine starts; each example reads the 72 hours before it for the travel.
     public init(
         entries: some Sequence<PressureHistoryEntry>,
         migraineStarts: some Sequence<Date>,
         hours: Range<Date>,
-        horizonInHours: Int = TrainingSet.defaultHorizonInHours
+        horizonInHours: Int = TrainingSet.defaultHorizonInHours,
+        calendar: Calendar = TrainingSet.gregorianInGMT,
+        holidays: PublicHolidays? = nil,
+        calendarLoad: CalendarLoad? = nil
     ) throws(NonPositiveHorizon) {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
@@ -105,6 +135,7 @@ public struct TrainingSet: Hashable, Sendable {
         let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)
         let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)
         let airQuality = AirQualityLevels(readings: entries.compactMap(\.airQualityReading), tolerance: Self.weatherTolerance)
+        let track = LocationTrack(entries: entries, tolerance: Self.weatherTolerance)
         let starts = migraineStarts.map(\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()
         let horizon = Double(horizonInHours) * HourlyLevels.secondsPerHour
         var nextStart = starts.startIndex
@@ -121,17 +152,31 @@ public struct TrainingSet: Hashable, Sendable {
                 guard let weatherFeatures = TrainingExample.SeriesFeatures(levels: weather, at: hour) else {
                     return nil
                 }
+                let date = Date(timeIntervalSince1970: time)
                 return TrainingExample(
-                    hour: Date(timeIntervalSince1970: time),
+                    hour: date,
                     features: TrainingExample.Features(
                         weather: weatherFeatures,
                         barometer: TrainingExample.SeriesFeatures(levels: barometer, at: hour),
                         conditions: TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour),
-                        airQuality: TrainingExample.AirQualityFeatures(levels: airQuality, at: hour)
+                        airQuality: TrainingExample.AirQualityFeatures(levels: airQuality, at: hour),
+                        time: TrainingExample.TimeFeatures(date, in: calendar, holidays: holidays),
+                        daylight: track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) },
+                        travel: TrainingExample.TravelFeatures(track: track, at: hour),
+                        schedule: TrainingExample.ScheduleFeatures(date, in: calendar, load: calendarLoad)
                     ),
                     label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 )
             }
+    }
+
+    /// The Gregorian calendar in GMT, in the United States' region: the calendar a training set
+    /// counts its days in unless given another.
+    public static var gregorianInGMT: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        return calendar
     }
 
     /// How long before an hour a weather reading may be taken and still give its pressure: half an

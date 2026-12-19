@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import CalendarService
 import DependencyInjection
 import Foundation
 import MigraineLog
@@ -20,6 +21,15 @@ struct MigraineRiskServiceKindTests {
     @Test func eachKindIsAssessedFromItsOwnEntriesAlone() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -68,6 +78,15 @@ struct MigraineRiskServiceKindTests {
     @Test func jointPainAnywhereIsOneKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -98,6 +117,15 @@ struct MigraineRiskServiceKindTests {
     @Test func namesThatDifferOnlyInCaseAndWhitespaceAreOneKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -133,6 +161,15 @@ struct MigraineRiskServiceKindTests {
     @Test func aKindWithExactlyFiveEntriesHasARiskWhileAnotherWithFourWaits() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -197,6 +234,15 @@ struct MigraineRiskServiceKindTests {
     @Test func eachKindsFeatureSetFollowsItsOwnCount() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -255,6 +301,15 @@ struct MigraineRiskServiceKindTests {
     @Test func oneKindsNotificationDoesNotHoldBackAnothers() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -381,6 +436,15 @@ struct MigraineRiskServiceKindTests {
     @Test func aKindWhoseRecordCannotBeReadKeepsNoModelOfAnyKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
@@ -412,6 +476,15 @@ struct MigraineRiskServiceKindTests {
     @Test func aKindWithNoEntriesLeftIsKeptNoMore() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()

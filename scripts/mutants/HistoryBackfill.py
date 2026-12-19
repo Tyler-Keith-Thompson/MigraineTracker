@@ -149,4 +149,6 @@ MUTANTS = [
     Mutant("airqualityheldignored", G, "Set(withConditions.filter { $0.airQuality != nil }.map(\\.timestamp.gmtHour))", "Set<Int>()"),
     # The mutant before last keeps the gaps' `lacking.contains(hour)` once, ahead of the additions'.
     Mutant("airqualityaddedtoheld", G, "lacking.contains(hour)", "true", nth=1),
+    # The ground's height carried to the reading with its air quality.
+    Mutant("elevationnotcarried", G, "elevation", "nil", nth=1),
 ]

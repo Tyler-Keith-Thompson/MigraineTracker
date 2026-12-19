@@ -1,3 +1,4 @@
+import CalendarService
 import TrainingSetModule
 
 /// One hour's features as the regression reads them: the numbers of a ``FeatureSet`` in a fixed
@@ -13,7 +14,15 @@ import TrainingSetModule
 /// hour it has no value at. After them comes the air, two numbers each, its level and its change
 /// over 24 hours: PM2.5, PM10, ozone and nitrogen dioxide (micrograms per cubic meter), the US Air
 /// Quality Index, and the alder, birch, grass, mugwort, olive and ragweed pollen (grains per cubic
-/// meter). A value's numbers are both `nil` for an hour it has none at.
+/// meter). A value's numbers are both `nil` for an hour it has none at. Last comes the context: the
+/// time, six numbers (the time of day's sine and cosine, the day of the week's, whether it is a
+/// weekend day and whether a holiday, each 1 or 0, the holiday `nil` where the holidays aren't
+/// known); the daylight, four (the day's length, sunrise and sunset in hours, and whether the sun is
+/// up), all `nil` without a location, sunrise and sunset `nil` in a polar day or night; the travel,
+/// three (how far the solar time shifted over 24 and over 72 hours, in hours either way, and the
+/// ground's height's change over 24 hours, in meters, up positive); and the calendar, six (the hours
+/// booked, the timed events and the all-day events of the hour's day, then the next day's), each
+/// day's three `nil` when it wasn't read.
 struct FeatureVector: Hashable, Sendable {
     /// How many numbers the pressure gives: each series' level and five changes.
     static let pressureCount = 2 * seriesCount
@@ -22,6 +31,9 @@ struct FeatureVector: Hashable, Sendable {
     static let conditionsCount = 7 * changeCount + precipitationCount
     /// How many numbers the air gives: each of its eleven values' level and change.
     static let airQualityCount = 11 * airQualityValueCount
+    /// How many numbers the context gives: the time's, the daylight's, the travel's and the
+    /// calendar's.
+    static let contextCount = timeCount + daylightCount + travelCount + 2 * dayLoadCount
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
@@ -31,6 +43,16 @@ struct FeatureVector: Hashable, Sendable {
     private static let precipitationCount = 5
     /// How many numbers an air quality value gives: its level and its change.
     private static let airQualityValueCount = 2
+    /// How many numbers the time gives: two for the time of day, two for the day of the week, the
+    /// weekend and the holiday.
+    private static let timeCount = 6
+    /// How many numbers the daylight gives: the day's length, sunrise, sunset, and whether the sun is
+    /// up.
+    private static let daylightCount = 4
+    /// How many numbers the travel gives: two shifts of the solar time and one of the height.
+    private static let travelCount = 3
+    /// How many numbers a day of the calendar gives: the hours booked and the two counts.
+    private static let dayLoadCount = 3
 
     /// The numbers, each `nil` when it is missing.
     let values: [Double?]
@@ -50,6 +72,10 @@ struct FeatureVector: Hashable, Sendable {
                 ].flatMap { $0?.values ?? Self.missing(Self.changeCount) }
                 + (conditions.precipitation?.values ?? Self.missing(Self.precipitationCount))
                 + features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }
+                + (features.time?.values ?? Self.missing(Self.timeCount))
+                + (features.daylight?.values ?? Self.missing(Self.daylightCount))
+                + features.travel.values
+                + [features.schedule.today, features.schedule.tomorrow].flatMap { $0?.values ?? Self.missing(Self.dayLoadCount) }
         }
     }
 
@@ -96,5 +122,43 @@ extension TrainingExample.AirQualityValueFeatures {
     /// The value's level and change, in the vector's order.
     fileprivate var values: [Double?] {
         [level, twentyFourHourChange]
+    }
+}
+
+extension TrainingExample.TimeFeatures {
+    /// The time's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [hourSine, hourCosine, weekdaySine, weekdayCosine, isWeekend.number, isHoliday?.number]
+    }
+}
+
+extension TrainingExample.DaylightFeatures {
+    /// The daylight's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [dayLengthInHours, sunrise, sunset, isSunUp.number]
+    }
+}
+
+extension TrainingExample.TravelFeatures {
+    // The solar time's shift by its size alone: travel either way upsets the body's clock, which a
+    // single weight on a signed shift would say helps one way as much as it hurts the other. The
+    // height keeps its sign, as climbing is what brings on an altitude headache.
+    /// The travel's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [timeZoneShiftOverDay.map(abs), timeZoneShiftOverThreeDays.map(abs), elevationChangeOverDay]
+    }
+}
+
+extension CalendarDayLoad {
+    /// The day's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [bookedHours, Double(timedEvents), Double(allDayEvents)]
+    }
+}
+
+extension Bool {
+    /// 1 for true, 0 for false.
+    fileprivate var number: Double {
+        self ? 1 : 0
     }
 }

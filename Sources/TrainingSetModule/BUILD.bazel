@@ -3,12 +3,13 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The examples the migraine model learns from: one per whole hour that has a weather reading, with the weather's and the barometer's pressure level and its changes over the hours before, in hectopascals, and how the weather source's temperature, dew point, apparent temperature, humidity, cloud cover, wind and gusts changed over the hours before, and the precipitation with its totals, in fixed units, and each air quality value's level and its change over the day before, labelled with whether a migraine started within the hours after.
+# The examples the migraine model learns from: one per whole hour that has a weather reading, with the weather's and the barometer's pressure level and its changes over the hours before, in hectopascals, and how the weather source's temperature, dew point, apparent temperature, humidity, cloud cover, wind and gusts changed over the hours before, and the precipitation with its totals, in fixed units, each air quality value's level and its change over the day before, and the context beyond the weather, worked out on the device: the time of day and the day of the week, weekends and US federal holidays, the day's length, sunrise and sunset where the person was, how far their solar time and the ground's height moved before the hour, and how busy their calendar is that day and the next, labelled with whether a migraine started within the hours after.
 swift_library(
     name = "TrainingSetModule",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "TrainingSetModule",
     deps = [
+        "//Sources/CalendarService",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
     ],
@@ -21,6 +22,7 @@ docc_archive(
     module = ":TrainingSetModule",
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
+        "//Sources/CalendarService:CalendarServiceDocumentation",
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",
     ],

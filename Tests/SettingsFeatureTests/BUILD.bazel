@@ -15,6 +15,7 @@ swift_library(
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
+        "//Sources/CalendarService",
         "//Sources/SettingsFeature",
         "//Sources/PressureUnits",
         "//Sources/MigraineLog",
@@ -23,6 +24,7 @@ swift_library(
         "//Sources/BarometerService",
         "//Sources/LocationService",
         "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_concurrency_extras//:ConcurrencyExtras",

@@ -10,6 +10,7 @@
 @_exported import PressureTrend
 @_exported import PressureHistogramModule
 @_exported import PressureTimelineModule
+@_exported import CalendarService
 @_exported import TrainingSetModule
 @_exported import MigrainePrediction
 @_exported import MigraineLog

@@ -1,24 +1,41 @@
 import BarometerService
 import Foundation
 
-/// The part of an Open-Meteo answer the app reads: the hours, the weather at each, and the units
-/// the values are in.
+/// The part of an Open-Meteo answer the app reads: the hours, the weather at each, the units the
+/// values are in, and the ground's height at the place.
 struct HourlyWeather: Decodable, Sendable {
     /// The hourly series.
     let hourly: HourlySeries
     /// The unit of each series.
     let hourlyUnits: HourlyUnits
+    // Optional, so an answer without it still gives the weather: the height only feeds the travel
+    // features, which go without it.
+    /// The height above sea level, in meters, of the ground at the place asked about, from a
+    /// 90-meter elevation model, or `nil` when the answer leaves it out or gives something other
+    /// than a number.
+    let elevation: Double?
 
     enum CodingKeys: String, CodingKey {
         case hourly
         case hourlyUnits = "hourly_units"
+        case elevation
+    }
+
+    // The hours and units stay strict, as the weather can't be read without them; the height is
+    // read leniently, so a height the source writes oddly (a string, null) costs the travel
+    // features alone and never the weather.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hourly = try container.decode(HourlySeries.self, forKey: .hourly)
+        hourlyUnits = try container.decode(HourlyUnits.self, forKey: .hourlyUnits)
+        elevation = try? container.decodeIfPresent(Double.self, forKey: .elevation)
     }
 
     /// The readings this answer holds for `location` with an hour inside `interval`, oldest first,
     /// leaving out hours with no pressure.
     ///
     /// Each reading carries the hour's ``/BarometerService/WeatherConditions``, a value the source
-    /// has none for left `nil`.
+    /// has none for left `nil`, and the ground's height at the place when the answer gives it.
     ///
     /// - Parameters:
     ///   - location: Where the readings were taken; each reading carries it.
@@ -39,7 +56,8 @@ struct HourlyWeather: Decodable, Sendable {
                 timestamp: timestamp,
                 source: .weather,
                 location: location,
-                conditions: hourly.conditions(at: index)
+                conditions: hourly.conditions(at: index),
+                elevation: elevation.map { Measurement(value: $0, unit: .meters) }
             ))
         }
         return readings

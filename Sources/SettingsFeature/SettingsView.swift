@@ -1,3 +1,4 @@
+import CalendarService
 import DependencyInjection
 import DesignSystem
 import MigraineLog
@@ -7,9 +8,9 @@ import SwiftUI
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
-/// for each kind, two large buttons, one that shows the onboarding again and one that lists the
-/// studies it cites, and last the credit for the weather and air quality data, with a link to each
-/// source and to their licence.
+/// for each kind, the offer to read how busy the person's calendar is, two large buttons, one that
+/// shows the onboarding again and one that lists the studies it cites, and last the credit for the
+/// weather and air quality data, with a link to each source and to their licence.
 ///
 /// The row for each of the person's units is marked with a checkmark, a fill and VoiceOver's
 /// "selected". Tapping the other row picks it, and the pick is kept for later launches. Until the
@@ -20,10 +21,14 @@ import SwiftUI
 /// The main kind is what the large button on Home, and the watch's, logs with one tap: Migraine
 /// until the person picks another of Migraine, Headache, Joint pain, Back pain and Other. Other asks
 /// for a short name in a text field under it, and is picked once "Use this name" takes the name.
+///
+/// "Use your calendar" asks the person, with the system's question, to let the app read how busy
+/// each day of their calendar is; the section then says whether it does.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -38,6 +43,9 @@ public struct SettingsView: View {
     @State private var naming = Naming.closed
     // The name typed for another kind, which starts as the one picked before, if any.
     @State private var otherName: String
+    // Apart from `state` too: the calendar's answer shows within the settings. Here rather than in
+    // the section, whose own state ViewInspector can't read.
+    @State private var calendarStep: CalendarStep
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -51,8 +59,8 @@ public struct SettingsView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the pressure and temperature unit preferences and the main kind
-    /// preference from the current container.
+    /// The screen, resolving the pressure and temperature unit preferences, the main kind
+    /// preference and the calendar service from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -61,6 +69,7 @@ public struct SettingsView: View {
         let kind = _kindPreference.wrappedValue.kind
         _mainKind = State(initialValue: kind)
         _otherName = State(initialValue: kind.otherName ?? "")
+        _calendarStep = State(initialValue: CalendarStep(_calendarService.wrappedValue.access))
     }
 
     public var body: some View {
@@ -120,6 +129,9 @@ public struct SettingsView: View {
                 }
 
                 mainKindSection
+
+                // After the main kind, as both shape what the app learns, and before its own pages.
+                CalendarSection(step: $calendarStep, calendarService: calendarService)
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     Text("About Headfront")

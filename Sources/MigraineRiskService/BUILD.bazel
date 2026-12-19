@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and a local notification naming the kind when its risk turns high, at most once a day for each kind, once the person allows it.
+# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history, the calendar's load when the person lets the app read it (read as each model is fitted, never kept), and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and a local notification naming the kind when its risk turns high, at most once a day for each kind, once the person allows it.
 swift_library(
     name = "MigraineRiskService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -11,6 +11,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "//Sources/CalendarService",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",
         "//Sources/PressureHistory",
@@ -30,6 +31,7 @@ docc_archive(
     module = ":MigraineRiskService",
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
+        "//Sources/CalendarService:CalendarServiceDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",
         "//Sources/TrainingSetModule:TrainingSetModuleDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",

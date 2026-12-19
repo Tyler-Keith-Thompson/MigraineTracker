@@ -184,4 +184,17 @@ MUTANTS = [
         "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
         "[pm25, ozone, pm10, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
     ),
+    # The context's columns (FeatureVector.swift, FeatureSet.swift).
+    Mutant("contextwidthnotcounted", "FeatureSet.swift", "FeatureVector.contextCount", "0"),
+    Mutant("contextoneday", V, "2 * dayLoadCount", "dayLoadCount"),
+    Mutant("travelleftout", V, "features.travel.values", "Self.missing(Self.travelCount)"),
+    Mutant("shiftsigned", V, "timeZoneShiftOverDay.map(abs)", "timeZoneShiftOverDay"),
+    Mutant("elevationsize", V, "elevationChangeOverDay", "elevationChangeOverDay.map(abs)"),
+    Mutant("tomorrowastoday", V, "[features.schedule.today, features.schedule.tomorrow]", "[features.schedule.today, features.schedule.today]"),
+    Mutant("alldayastimed", V, "Double(allDayEvents)", "Double(timedEvents)"),
+    Mutant("booleaninverted", V, "self ? 1 : 0", "self ? 0 : 1"),
+    Mutant("hourcosinedropped", V, "[hourSine, hourCosine, weekdaySine, weekdayCosine, isWeekend.number, isHoliday?.number]", "[hourSine, hourSine, weekdaySine, weekdayCosine, isWeekend.number, isHoliday?.number]"),
+    # After hourcosinedropped, whose new text holds this one's old first.
+    Mutant("unknownholidayasnone", V, "isHoliday?.number", "(isHoliday ?? false).number", nth=1),
+    Mutant("sunriseassunset", V, "[dayLengthInHours, sunrise, sunset, isSunUp.number]", "[dayLengthInHours, sunset, sunset, isSunUp.number]"),
 ]

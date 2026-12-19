@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import CalendarService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -40,6 +41,9 @@ struct SettingsViewMainKindTests {
                 let kindPreference = MockMainPainKindPreference()
                 given(kindPreference).kind.willReturn(kind)
                 Container.mainPainKindPreference.register { kindPreference }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let rows = ["Migraine", "Headache", "Joint pain", "Back pain", expectedSelected.hasPrefix("Other:") ? expectedSelected : "Other"]
                 var actualSelected: [String] = []
 
@@ -77,6 +81,9 @@ struct SettingsViewMainKindTests {
                 given(kindPreference).kind.willReturn(.other(name: try PainName("Sinus pain")))
                 given(kindPreference).setKind(.any).willReturn()
                 Container.mainPainKindPreference.register { kindPreference }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 var rowSelected: Bool?
 
                 let sut = SettingsView()
@@ -108,6 +115,9 @@ struct SettingsViewMainKindTests {
                 given(kindPreference).kind.willReturn(.jointPain(.hips))
                 given(kindPreference).setKind(.any).willReturn()
                 Container.mainPainKindPreference.register { kindPreference }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
@@ -138,6 +148,9 @@ struct SettingsViewMainKindTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.mainPainKindDefaults.register { defaults }
                 Container.mainPainKindPreference.useProduction()
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let expectedKind = PainKind.other(name: try PainName("Sinus pain"))
                 var otherSelected: Bool?
 
@@ -182,6 +195,9 @@ struct SettingsViewMainKindTests {
                 let kindPreference = MockMainPainKindPreference()
                 given(kindPreference).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { kindPreference }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 var actualProblem: String?
 
                 let sut = SettingsView()

@@ -1,4 +1,5 @@
 import BazelSnapshotTesting
+import CalendarService
 import DependencyInjection
 import MigraineLog
 import Mockable
@@ -25,10 +26,13 @@ struct SettingsViewSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.notDetermined)
+            Container.calendarService.register { calendarService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_400 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -64,10 +68,13 @@ struct SettingsViewSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.notDetermined)
+            Container.calendarService.register { calendarService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.celsius)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_400 : 844
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_400 : 844
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

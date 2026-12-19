@@ -126,7 +126,8 @@ extension [OpenedRecord<SealedPressureReading, PressureReading>] {
     // over one without, so an hour asked for again for its air keeps it; then the lower pressure, as
     // the histogram counts it; of those with the same pressure too, one with a location, then the
     // lower latitude, then the lower longitude, then each condition in turn, then each air quality
-    // value, one that is there before one that isn't and the lower before the higher. So which one
+    // value, then the ground's height, one that is there before one that isn't and the lower before
+    // the higher. So which one
     // stays never hangs on the order the store returned them in.
     /// These readings split into the earliest of each source's minute, kept, and the rest.
     fileprivate var thinnedToEachSourcesMinute: Thinning {
@@ -148,14 +149,15 @@ extension [OpenedRecord<SealedPressureReading, PressureReading>] {
 extension OpenedRecord<SealedPressureReading, PressureReading> {
     /// Where the reading falls among its minute's: by time, then whether it has conditions, then
     /// whether it has air quality, then pressure, then location, then the conditions, then the air
-    /// quality.
+    /// quality, then the height.
     fileprivate var thinningOrder: ThinningOrder {
         ThinningOrder(
             timestamp: value.timestamp.timeIntervalSinceReferenceDate,
             kilopascals: value.pressure.converted(to: .kilopascals).value,
             location: value.location,
             conditions: value.conditions?.sealedValues,
-            airQuality: value.airQuality?.sealedValues
+            airQuality: value.airQuality?.sealedValues,
+            elevation: value.elevation?.converted(to: .meters).value
         )
     }
 }
@@ -164,7 +166,7 @@ extension OpenedRecord<SealedPressureReading, PressureReading> {
 // so `==` would have to differ from the doubles' own.
 /// A reading's time, then whether it has weather conditions, then whether it has air quality, then
 /// its pressure, then whether it has a location and where, then its conditions, then its air
-/// quality: the order thinning keeps the first of.
+/// quality, then its height: the order thinning keeps the first of.
 private struct ThinningOrder {
     /// Seconds since 2001, as `Date` keeps them.
     let timestamp: Double
@@ -174,11 +176,13 @@ private struct ThinningOrder {
     let conditions: [Double?]?
     /// Each air quality value in a fixed unit and order, or nil when the reading has none.
     let airQuality: [Double?]?
+    /// The ground's height in meters, or nil when the reading has none.
+    let elevation: Double?
 
     /// Whether this reading comes before `other`: the earlier time, then one with conditions, then
     /// one with air quality, then the lower pressure, then one with a location, then the lower
-    /// latitude, then the lower longitude, then each condition, then each air quality value, one
-    /// that is there first, then the lower.
+    /// latitude, then the lower longitude, then each condition, then each air quality value, then
+    /// the height, one that is there first, then the lower.
     func precedes(_ other: Self) -> Bool {
         keys.lexicographicallyPrecedes(other.keys) { $0.totallyPrecedes($1) }
     }
@@ -192,7 +196,7 @@ private struct ThinningOrder {
         ]
         let conditionKeys: [Double] = (conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }
         let airQualityKeys: [Double] = (airQuality ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }
-        return reading + conditionKeys + airQualityKeys
+        return reading + conditionKeys + airQualityKeys + [elevation == nil ? 1 : 0, elevation ?? 0]
     }
 }
 

@@ -236,7 +236,7 @@ struct MigrainePredictorTests {
     }
 
     @Test func aStoredPredictorDecodesToTheSamePredictor() throws {
-        var weights = [Double](repeating: 0, count: 134)
+        var weights = [Double](repeating: 0, count: 172)
         weights[5] = -0.75
         let expected = [
             MigrainePredictor.insufficientData(.migraines(remaining: 3)),
@@ -244,9 +244,9 @@ struct MigrainePredictorTests {
             .logisticRegression(LogisticRegression(
                 featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
-                    means: Array(repeating: 2, count: 67),
-                    deviations: Array(repeating: 3, count: 67),
-                    varies: (0 ..< 134).map { $0 % 3 != 0 }
+                    means: Array(repeating: 2, count: 86),
+                    deviations: Array(repeating: 3, count: 86),
+                    varies: (0 ..< 172).map { $0 % 3 != 0 }
                 ),
                 weights: weights,
                 bias: -1.5

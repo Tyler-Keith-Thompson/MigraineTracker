@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import CalendarService
 import DependencyInjection
 import Foundation
 import MigraineLog
@@ -100,6 +101,8 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.migraineModelStore) private var modelStore: MigraineModelStore
     @ConstructorInjected(Container.migraineRiskNotifications) private var notifications: LocalNotifications
+    @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
+    @ConstructorInjected(Container.migraineRiskCalendar) private var calendar: Calendar
     private let queue = SerialTaskQueue()
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
     private let lastAlerts = LastAlertRecords()
@@ -108,9 +111,9 @@ struct _MigraineRiskService: MigraineRiskService {
     // history. Rejected: the whole history, which would read and fit more every year.
     /// How much of the history the model learns from.
     static let trainingSpan: TimeInterval = 365 * 24 * 60 * 60
-    /// How far before an hour the history is read for its features: the 24-hour change's reading,
-    /// and the half hour before it a weather reading may be taken.
-    static let featureSpan: TimeInterval = 25 * 60 * 60
+    /// How far before an hour the history is read for its features: the 72 hours the travel looks
+    /// back over, and the half hour before them a reading may be taken.
+    static let featureSpan: TimeInterval = 73 * 60 * 60
     // A risk is for the 24 hours after the hour it was worked out at, so one from features much older
     // than now would speak for a day that has partly gone. Three hours lets a fill or two be missed.
     /// How recent the hour the risk is worked out from must be.
@@ -212,7 +215,7 @@ struct _MigraineRiskService: MigraineRiskService {
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
         let read = await storedModels()
         let alerts = alertRecords(of: kinds.keys, in: read)
-        var reads = HistoryReads(history: history, now: now)
+        var reads = HistoryReads(history: history, calendarService: calendarService, now: now, calendar: calendar)
         var assessments: [PainKind.Category: RiskAssessment] = [:]
         var kept: [PainKind.Category: StoredMigraineModel] = [:]
         for kind in kinds.keys.sorted() {
@@ -338,8 +341,7 @@ struct _MigraineRiskService: MigraineRiskService {
             predictor = MigrainePredictor(examples: [], migrainesLogged: entries.count)
         } else {
             let hours = trainedThrough.addingTimeInterval(-Self.trainingSpan) ..< trainedThrough
-            let history = try await reads.training(hours: hours)
-            let trainingSet = try TrainingSet(entries: history, migraineStarts: entries.map(\.start), hours: hours)
+            let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: entries.map(\.start))
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: entries.count)
         }
         return CurrentModel(

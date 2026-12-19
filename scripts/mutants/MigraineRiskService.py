@@ -29,6 +29,7 @@ N = "LocalNotification+HighRisk.swift"
 SM = "StoredMigraineModels.swift"
 M = "MigraineModelStore.swift"
 K = "MigraineModelDataKeySource.swift"
+C = "MigraineRiskCalendar.swift"
 S = "StoredMigraineModel.swift"
 
 MUTANTS = [
@@ -51,8 +52,9 @@ MUTANTS = [
     ),
     Mutant(
         "firstexample", H,
-        "TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.last?.features",
-        "TrainingSet(entries: recent, migraineStarts: [], hours: hours).examples.first?.features",
+        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load\n            ).examples.last?.features)",
+        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load\n            ).examples.first?.features)",
+        mode="stmt",
     ),
     Mutant("countignored", R, "MigraineRisk(probability: fitted.probability(of: features), migrainesLogged: entries.count)", "MigraineRisk(probability: fitted.probability(of: features), migrainesLogged: 0)"),
     Mutant("insufficientasnoweather", R, "return KindAssessment(assessment: .insufficientData(missing), kept: current.stored)", "return KindAssessment(assessment: .noRecentWeather, kept: current.stored)", mode="stmt"),
@@ -140,4 +142,20 @@ MUTANTS = [
     Mutant("missingkeymade", K, "guard !sealedModelExists else { throw .missingDataKey }", "", mode="stmt"),
     Mutant("alreadyexistsfails", K, "                    return try dataKeyStore.dataKey()\n", "                    throw DataKeyError.alreadyExists\n", mode="stmt"),
     Mutant("unwrapasunavailable", K, ".cannotUnwrapDataKey", ".dataKeyUnavailable"),
+    # The calendar and the person's region (HistoryReads.swift, MigraineRiskService.swift,
+    # MigraineRiskCalendar.swift).
+    Mutant("trainingdaysnotnextday", H, "hours.upperBound.addingTimeInterval(24 * 60 * 60)", "hours.upperBound"),
+    Mutant("recentloaddropped", H, "calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()", "Optional<CalendarLoad>.none", nth=1),
+    Mutant("holidaysdropped", H, "_MigraineRiskService.holidays(in: calendar.locale ?? .autoupdatingCurrent)", "nil"),
+    Mutant(
+        "trainingcalendargmt",
+        H,
+        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: calendar,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours)\n        )",
+        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: TrainingSet.gregorianInGMT,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours)\n        )",
+    ),
+    # In the training set's original branch, after the one above wraps it.
+    Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none", nth=1),
+    Mutant("featurespanoneday", R, "73 * 60 * 60", "25 * 60 * 60"),
+    Mutant("holidayseverywhere", C, "locale.region == .unitedStates", "true"),
+    Mutant("holidaysnowhere", C, "locale.region == .unitedStates", "false", nth=0),
 ]

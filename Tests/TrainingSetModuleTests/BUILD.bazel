@@ -16,6 +16,7 @@ swift_library(
     module_name = "TrainingSetModuleTests",
     tags = ["debug-only"],
     deps = [
+        "//Sources/CalendarService",
         "//Sources/TrainingSetModule",
         "//Sources/PressureHistory",
         "//Sources/BarometerService",

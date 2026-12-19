@@ -452,5 +452,37 @@
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
       "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()"
     ]
+  },
+  "elevationdropped": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aConditionTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/everyReadingCarriesTheGroundsHeightTheAnswerGives()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "elevationinfeet": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aConditionTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/everyReadingCarriesTheGroundsHeightTheAnswerGives()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
+  },
+  "elevationstrict": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherHistoryServiceTests/anAnswerWhoseHeightIsntANumberStillGivesItsReadingsWithNone()"
+    ]
+  },
+  "elevationnotread": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "HourlyWeatherPropertyTests/theReadingsMatchANaiveWalkOfTheSeries()",
+      "WeatherHistoryServiceTests/aConditionTheAnswerLeavesOutIsNilAtEveryHourAndTheRestStillComeBack(series:keepsItsUnit:)",
+      "WeatherHistoryServiceTests/anArchiveRequestGoesToTheHistoricalWeatherAPIWithTheSameQuery()",
+      "WeatherHistoryServiceTests/everyReadingCarriesTheGroundsHeightTheAnswerGives()",
+      "WeatherHistoryServiceTests/theForecastsAnswerIsOneReadingAnHourWithItsWeatherMarkedAsTheWeatherSourcesAtTheLocationSent()"
+    ]
   }
 }

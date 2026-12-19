@@ -1,6 +1,7 @@
 import Afluent
 import BarometerService
 import BazelSnapshotTesting
+import CalendarService
 import Clocks
 import DependencyInjection
 import HealthService
@@ -229,6 +230,9 @@ struct RootViewSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.notDetermined)
+            Container.calendarService.register { calendarService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }

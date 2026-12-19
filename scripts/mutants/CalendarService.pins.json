@@ -1,0 +1,238 @@
+{
+  "alldayastimed": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/aTwoDayAllDayEventCountsOnEachDay()",
+      "CalendarLoadTests/allDayEventsAreCountedApart()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "timedasallday": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/allDayEventsAreCountedApart()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()",
+      "CalendarLoadTests/anEventOfNoLengthCountsOnce()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/eventsThatTouchBookBoth()",
+      "CalendarLoadTests/overlappingEventsBookTheirUnion()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyFiveHoursLong()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "alldaynotcounted": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/aTwoDayAllDayEventCountsOnEachDay()",
+      "CalendarLoadTests/allDayEventsAreCountedApart()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "timedcountasallday": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/aTwoDayAllDayEventCountsOnEachDay()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()",
+      "CalendarLoadTests/anEventOfNoLengthCountsOnce()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/eventsThatTouchBookBoth()",
+      "CalendarLoadTests/overlappingEventsBookTheirUnion()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyFiveHoursLong()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "hoursinminutes": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/allDayEventsAreCountedApart()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/eventsThatTouchBookBoth()",
+      "CalendarLoadTests/overlappingEventsBookTheirUnion()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyFiveHoursLong()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "unclipped": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()"
+    ]
+  },
+  "clipstartignored": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()"
+    ]
+  },
+  "clipendignored": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()"
+    ]
+  },
+  "firstdayonestart": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadTests/anEventOfNoLengthCountsOnce()",
+      "CalendarLoadTests/eventsOutsideTheSpanAreLeftOut()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "zerolengthdropped": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadTests/anEventOfNoLengthCountsOnce()"
+    ]
+  },
+  "lastdayendinclusive": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()"
+    ]
+  },
+  "lastdayafterend": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/aTwoDayAllDayEventCountsOnEachDay()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/eventsOutsideTheSpanAreLeftOut()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "lastdaymissing": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/aTwoDayAllDayEventCountsOnEachDay()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/anEventOfNoLengthCountsOnce()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/noEventsGiveFreeDays()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "emptyspanoneday": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadTests/aSpanOfNoLengthAtMidnightCoversTheDayItStarts()"
+    ]
+  },
+  "unionsum": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()",
+      "CalendarLoadTests/overlappingEventsBookTheirUnion()"
+    ]
+  },
+  "nestedshortens": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()"
+    ]
+  },
+  "lastspandropped": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()",
+      "CalendarLoadTests/allDayEventsAreCountedApart()",
+      "CalendarLoadTests/anEventEndingAtMidnightStaysOnItsDay()",
+      "CalendarLoadTests/anEventInsideAnotherAddsNothing()",
+      "CalendarLoadTests/anEventPastMidnightIsSplitAtIt()",
+      "CalendarLoadTests/eventsThatTouchBookBoth()",
+      "CalendarLoadTests/overlappingEventsBookTheirUnion()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyFiveHoursLong()",
+      "CalendarLoadTests/theDaylightSavingDayIsTwentyThreeHoursLong()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "unsorted": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadPropertyTests/eachDaysLoadMatchesTheReference()"
+    ]
+  },
+  "accessfixed": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/accessIsTheStores(access:)"
+    ]
+  },
+  "answerfixed": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/aFailureToAskGivesTheAccessAsItWas()",
+      "CalendarServiceTests/aRefusalGivesRefused()"
+    ]
+  },
+  "loadwithoutaccess": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/withoutAccessThereIsNoLoad(access:)"
+    ]
+  },
+  "notdeterminedreads": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/withoutAccessThereIsNoLoad(access:)"
+    ]
+  },
+  "notwholedays": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "lastdaycut": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()"
+    ]
+  },
+  "endofdayinclusive": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/anIntervalEndingAtMidnightReadsNoDayAfterIt()"
+    ]
+  },
+  "requestnotmade": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceTests/askingGivesTheAnswer()"
+    ]
+  },
+  "onechunk": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceMonthsTests/anEventAcrossAMonthsEdgeCountsOnceADay()"
+    ]
+  },
+  "chunkcoverswholespan": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceMonthsTests/monthsGiveTheWholeSpansLoad()"
+    ]
+  },
+  "cancellationunchecked": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceMonthsTests/aCancelledLoadReadsNoFurtherMonth()"
+    ]
+  },
+  "twomonthsaread": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceMonthsTests/anEventAcrossAMonthsEdgeCountsOnceADay()"
+    ]
+  },
+  "dayorderbymonthfirst": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarLoadTests/daysOrderByTheirDate()"
+    ]
+  },
+  "fullaccessrefused": {
+    "//Tests/CalendarServiceTests:CalendarServiceTestsSimulator": [
+      "CalendarAccessTranslationTests/onlyFullAccessReadsEventsAndARestrictionIsItsOwn()"
+    ]
+  },
+  "notdeterminedrefused": {
+    "//Tests/CalendarServiceTests:CalendarServiceTestsSimulator": [
+      "CalendarAccessTranslationTests/onlyFullAccessReadsEventsAndARestrictionIsItsOwn()"
+    ]
+  },
+  "restrictedrefused": {
+    "//Tests/CalendarServiceTests:CalendarServiceTestsSimulator": [
+      "CalendarAccessTranslationTests/onlyFullAccessReadsEventsAndARestrictionIsItsOwn()"
+    ]
+  }
+}

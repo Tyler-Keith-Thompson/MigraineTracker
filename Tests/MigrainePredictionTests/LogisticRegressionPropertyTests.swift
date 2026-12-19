@@ -1,6 +1,7 @@
 // Property tests: any examples give the model a naive reference fits, and every probability it gives
 // is one. Each test is self-contained; see LogisticRegressionTests.swift for hand-worked cases.
 
+import CalendarService
 import Foundation
 import Generators
 import MigraineTrackerTestSupport
@@ -22,8 +23,11 @@ struct LogisticRegressionPropertyTests {
     // of their own, the generator jumped 2^128 draws on, so the pressure's draws stay what they were
     // before the conditions: each condition missing one time in four, and each change or total one
     // time in four. The air comes from a stream jumped 2^128 draws past the conditions', each value
-    // missing one time in four and its change one time in four. Half the fits weigh the pressure
-    // alone; the other half the conditions and the air too.
+    // missing one time in four and its change one time in four. The context comes from a stream
+    // jumped 2^128 draws past the air's: the time, the daylight and each day of the calendar each
+    // missing one time in four, the holiday, sunrise and sunset, and each travel value one time in
+    // four. Half the fits weigh the pressure alone; the other half the conditions, the air and the
+    // context too.
     // Forty seeds: each fits the model twice, and the reference the slow way.
     @Test("Any examples give the model a naive reference fits", .tags(.randomized))
     func anyExamplesMatchTheReference() async {
@@ -32,6 +36,46 @@ struct LogisticRegressionPropertyTests {
             var generator = Xoshiro256StarStar(seed: seed)
             var conditionsGenerator = generator.jumped()
             var airGenerator = conditionsGenerator.jumped()
+            var contextGenerator = airGenerator.jumped()
+            func maybe(_ value: Double) -> Double? {
+                contextGenerator.bernoulli(0.25) ? nil : value
+            }
+            func dayLoad() -> CalendarDayLoad? {
+                guard !contextGenerator.bernoulli(0.25) else { return nil }
+                return CalendarDayLoad(
+                    bookedHours: Double(contextGenerator.integer(in: 0 ... 96)) / 4,
+                    timedEvents: contextGenerator.integer(in: 0 ... 12),
+                    allDayEvents: contextGenerator.integer(in: 0 ... 3)
+                )
+            }
+            func time() -> TrainingExample.TimeFeatures? {
+                let hourAngle = Double(contextGenerator.integer(in: 0 ..< 24)) * Double.pi / 12
+                let dayAngle = Double(contextGenerator.integer(in: 0 ..< 7)) * 2 * Double.pi / 7
+                return contextGenerator.bernoulli(0.25) ? nil : TrainingExample.TimeFeatures(
+                    hourSine: sin(hourAngle),
+                    hourCosine: cos(hourAngle),
+                    weekdaySine: sin(dayAngle),
+                    weekdayCosine: cos(dayAngle),
+                    isWeekend: contextGenerator.bernoulli(2.0 / 7),
+                    isHoliday: contextGenerator.bernoulli(0.25) ? nil : contextGenerator.bernoulli(0.05)
+                )
+            }
+            func daylight() -> TrainingExample.DaylightFeatures? {
+                let length = Double(contextGenerator.integer(in: 0 ... 96)) / 4
+                return contextGenerator.bernoulli(0.25) ? nil : TrainingExample.DaylightFeatures(
+                    dayLengthInHours: length,
+                    sunrise: maybe(Double(contextGenerator.integer(in: 0 ... 48)) / 4),
+                    sunset: maybe(Double(contextGenerator.integer(in: 48 ... 96)) / 4),
+                    isSunUp: contextGenerator.bernoulli(0.5)
+                )
+            }
+            func travel() -> TrainingExample.TravelFeatures {
+                TrainingExample.TravelFeatures(
+                    timeZoneShiftOverDay: maybe(Double(contextGenerator.integer(in: -48 ... 48)) / 4),
+                    timeZoneShiftOverThreeDays: maybe(Double(contextGenerator.integer(in: -48 ... 48)) / 4),
+                    elevationChangeOverDay: maybe(Double(contextGenerator.integer(in: -3_000 ... 3_000)))
+                )
+            }
             func air(scale: Int) -> TrainingExample.AirQualityValueFeatures? {
                 guard !airGenerator.bernoulli(0.25) else { return nil }
                 let level = Double(airGenerator.integer(in: 0 ... scale)) / 10
@@ -106,7 +150,17 @@ struct LogisticRegressionPropertyTests {
             func features() -> TrainingExample.Features {
                 let weather = series(level: Double(generator.integer(in: 98_000 ... 104_000)) / 100)
                 let barometer = generator.bernoulli(1.0 / 3) ? nil : series(level: Double(generator.integer(in: 85_000 ... 103_000)) / 100)
-                return TrainingExample.Features(weather: weather, barometer: barometer, conditions: conditions(), airQuality: airQuality())
+                // The context's draws in this order, as arguments are evaluated left to right.
+                return TrainingExample.Features(
+                    weather: weather,
+                    barometer: barometer,
+                    conditions: conditions(),
+                    airQuality: airQuality(),
+                    time: time(),
+                    daylight: daylight(),
+                    travel: travel(),
+                    schedule: TrainingExample.ScheduleFeatures(today: dayLoad(), tomorrow: dayLoad())
+                )
             }
             let examples = (0 ..< generator.integer(in: 0 ... 100)).map { hour in
                 TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(), label: generator.bernoulli(0.4))
@@ -122,7 +176,16 @@ struct LogisticRegressionPropertyTests {
                     twelveHourChange: query.weather.twelveHourChange,
                     twentyFourHourChange: query.weather.twentyFourHourChange
                 )
-                return TrainingExample.Features(weather: far, barometer: query.barometer, conditions: query.conditions, airQuality: query.airQuality)
+                return TrainingExample.Features(
+                    weather: far,
+                    barometer: query.barometer,
+                    conditions: query.conditions,
+                    airQuality: query.airQuality,
+                    time: query.time,
+                    daylight: query.daylight,
+                    travel: query.travel,
+                    schedule: query.schedule
+                )
             }
             let fitSeed = generator.next()
             let withConditions = generator.bernoulli(0.5)
@@ -150,13 +213,13 @@ struct LogisticRegressionPropertyTests {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
-            let weights = (0 ..< 134).map { _ in generator.uniform(in: -50 ..< 50) }
+            let weights = (0 ..< 172).map { _ in generator.uniform(in: -50 ..< 50) }
             let sut = LogisticRegression(
                 featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
-                    means: (0 ..< 67).map { _ in generator.uniform(in: -10 ..< 10) },
-                    deviations: (0 ..< 67).map { _ in generator.uniform(in: 0.01 ..< 10) },
-                    varies: (0 ..< 134).map { _ in generator.bernoulli(0.9) }
+                    means: (0 ..< 86).map { _ in generator.uniform(in: -10 ..< 10) },
+                    deviations: (0 ..< 86).map { _ in generator.uniform(in: 0.01 ..< 10) },
+                    varies: (0 ..< 172).map { _ in generator.bernoulli(0.9) }
                 ),
                 weights: weights,
                 bias: generator.uniform(in: -50 ..< 50)
@@ -230,7 +293,7 @@ private struct ReferenceModel {
             return .failure(.tooFewMigraineHours)
         }
         let raw = examples.map { numbers(of: $0.features, withConditions: withConditions) }
-        let count = withConditions ? 67 : 12
+        let count = withConditions ? 86 : 12
         var means: [Double] = []
         var deviations: [Double] = []
         var varies: [Bool] = []
@@ -336,7 +399,26 @@ private struct ReferenceModel {
             gusts?.threeHourChange, gusts?.sixHourChange, gusts?.twelveHourChange, gusts?.twentyFourHourChange,
             precipitation?.lastHour, precipitation?.threeHourTotal, precipitation?.sixHourTotal,
             precipitation?.twelveHourTotal, precipitation?.twentyFourHourTotal
-        ] + airNumbers(of: features.airQuality)
+        ] + airNumbers(of: features.airQuality) + contextNumbers(of: features)
+    }
+
+    // The shifts by their size, the booleans as 1 and 0, each part's numbers nil where it is.
+    private static func contextNumbers(of features: TrainingExample.Features) -> [Double?] {
+        let time = features.time
+        let daylight = features.daylight
+        let travel = features.travel
+        let today = features.schedule.today
+        let tomorrow = features.schedule.tomorrow
+        func number(_ value: Bool?) -> Double? {
+            value.map { $0 ? 1 : 0 }
+        }
+        return [
+            time?.hourSine, time?.hourCosine, time?.weekdaySine, time?.weekdayCosine, number(time?.isWeekend), number(time?.isHoliday ?? nil),
+            daylight?.dayLengthInHours, daylight?.sunrise ?? nil, daylight?.sunset ?? nil, number(daylight?.isSunUp),
+            travel.timeZoneShiftOverDay.map { abs($0) }, travel.timeZoneShiftOverThreeDays.map { abs($0) }, travel.elevationChangeOverDay,
+            today?.bookedHours, today.map { Double($0.timedEvents) }, today.map { Double($0.allDayEvents) },
+            tomorrow?.bookedHours, tomorrow.map { Double($0.timedEvents) }, tomorrow.map { Double($0.allDayEvents) }
+        ]
     }
 
     private static func airNumbers(of air: TrainingExample.AirQualityFeatures) -> [Double?] {

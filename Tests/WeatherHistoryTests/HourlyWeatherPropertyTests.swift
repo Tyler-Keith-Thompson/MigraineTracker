@@ -19,8 +19,8 @@ struct HourlyWeatherPropertyTests {
     // its platform-stable draws, so a failure replays from the seed in its message: swap `seeds` for
     // `Gen<UInt64>.always(<seed>)`. Draws are append-only: a new field draws last. An answer of up to
     // three days, each value missing one time in five and otherwise a tenth, as the source writes
-    // them, each condition's series left out of the answer one time in ten, read through the real
-    // service over a mocked transport.
+    // them, each condition's series left out of the answer one time in ten and the ground's height
+    // one time in five, read through the real service over a mocked transport.
     @Test("Each hour of the interval with a pressure is one reading carrying every value of the hour", .tags(.randomized))
     func theReadingsMatchANaiveWalkOfTheSeries() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -52,6 +52,8 @@ struct HourlyWeatherPropertyTests {
             for name in names where !leftOut.contains(name) {
                 hourly[name] = series[name, default: []].map { $0.map { $0 as Any } ?? NSNull() }
             }
+            // The ground's height, left out of the answer one time in five; drawn last.
+            let elevation: Double? = generator.bernoulli(0.2) ? nil : Double(generator.integer(in: -4_000 ... 50_000)) / 10
             let units = [
                 "time": "iso8601", "pressure_msl": "hPa", "temperature_2m": "°C", "relative_humidity_2m": "%", "dew_point_2m": "°C",
                 "apparent_temperature": "°C", "precipitation": "mm", "cloud_cover": "%", "wind_speed_10m": "km/h",
@@ -78,12 +80,15 @@ struct HourlyWeatherPropertyTests {
                         windGusts: value("wind_gusts_10m", index).map { Measurement(value: $0, unit: .kilometersPerHour) },
                         precipitation: value("precipitation", index).map { Measurement(value: $0, unit: .millimeters) },
                         cloudCover: value("cloud_cover", index)
-                    )
+                    ),
+                    elevation: elevation.map { Measurement(value: $0, unit: .meters) }
                 )
             }
             var actual: [PressureReading]?
             await withTestContainer {
-                let body = try? JSONSerialization.data(withJSONObject: ["hourly_units": units, "hourly": hourly])
+                var answer: [String: Any] = ["hourly_units": units, "hourly": hourly]
+                answer["elevation"] = elevation
+                let body = try? JSONSerialization.data(withJSONObject: answer)
                 let transport = MockRESTServiceTransport()
                 given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
                     data: body ?? Data(),

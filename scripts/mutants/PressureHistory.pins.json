@@ -482,7 +482,7 @@
   },
   "layouttwobyteunchecked": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryAirQualityTests/aReadingWhoseAirQualityIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:present:)"
+      "PressureHistoryElevationTests/aReadingWhoseHeightIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)"
     ]
   },
   "conditionsnotopened": {
@@ -1983,6 +1983,107 @@
   "removallerrorasfetch": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryReading()"
+    ]
+  },
+  "elevationnotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/aHeightInFeetComesBackInMeters()",
+      "PressureHistoryElevationTests/aReadingWhoseHeightIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)",
+      "PressureHistoryElevationTests/aReadingsHeightComesBackFromTheFileInMetersAndOneWithoutComesBackWithout()",
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "elevationinfeetsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/aHeightInFeetComesBackInMeters()",
+      "PressureHistoryElevationTests/aReadingWhoseHeightIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)",
+      "PressureHistoryElevationTests/aReadingsHeightComesBackFromTheFileInMetersAndOneWithoutComesBackWithout()",
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "elevationflagalwaysset": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "CompactionCancellationTests/aCompactionCancelledDuringItsFirstDayKeepsThatDayAndLeavesTheRestAsTheyWere()",
+      "PressureHistoryAirQualityTests/aReadingWhoseAirQualityIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:present:)",
+      "PressureHistoryAirQualityTests/everyAirQualityValueOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()",
+      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsCompactionKeepsConditionsOverAirQuality()",
+      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsWithConditionsCompactionKeepsTheOneWithAirQualityWhateverItsPressure()",
+      "PressureHistoryAirQualityTests/ofTwoWeatherReadingsAlikeButForAnAirQualityValueCompactionKeepsTheSameOneWhateverTheOrder(reversed:)",
+      "PressureHistoryCompactionFileTests/aCompactionThatCannotSaveAnOldHoursSummaryKeepsItsReadingsAndWritesNoSummary()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryElevationTests/aReadingsHeightComesBackFromTheFileInMetersAndOneWithoutComesBackWithout()",
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)",
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationCheckpointTests/aCrashAfterTheCopysLogMovedButBeforeItsMainFileLosesNoReading()",
+      "PressureHistoryMigrationCheckpointTests/theSealedCopysMainFileAloneHoldsEveryReading()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistoryRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryReading()",
+      "PressureHistoryRemoveAllTests/readingsAppendedAfterRemovingAllAreKept()",
+      "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistoryWeatherConditionsTests/aReadingLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:present:)",
+      "PressureHistoryWeatherConditionsTests/everyConditionOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()",
+      "PressureHistoryWeatherConditionsTests/ofAnHoursWeatherReadingsCompactionKeepsTheOneWithConditionsWhateverItsPressure()",
+      "PressureHistoryWeatherConditionsTests/ofTwoWeatherReadingsAlikeButForAConditionCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "elevationflagunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/aReadingWhoseHeightIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)"
+    ]
+  },
+  "layoutthreerefused": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/aStoreWrittenBeforeReadingsCarriedTheirHeightReadsBackEveryReadingWithNone()"
+    ]
+  },
+  "elevationcompactionignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "elevationcompactionhighest": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
     ]
   }
 }

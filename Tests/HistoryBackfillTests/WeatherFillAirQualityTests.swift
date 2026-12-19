@@ -203,6 +203,87 @@ struct WeatherFillAirQualityTests {
         }
     }
 
+    // As the test above, the weather source giving the ground's height: the reading kept with its
+    // air keeps the height too.
+    @Test func eachWeatherReadingStoredWithItsAirKeepsTheGroundsHeightTheWeatherGave() async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_434_400)
+            let thirteen = Date(timeIntervalSince1970: 1_797_426_000)
+            let held = (0 ..< 48).map { thirteen.addingTimeInterval(Double(2 - $0) * 3_600) }
+                .filter { $0 != thirteen && $0 != thirteen.addingTimeInterval(3_600) }
+                .map {
+                    PressureReading(
+                        pressure: Measurement(value: 1_012, unit: .hectopascals),
+                        timestamp: $0,
+                        source: .weather,
+                        conditions: WeatherConditions(),
+                        airQuality: AirQuality()
+                    )
+                }
+            Container.pressureHistoryStore.useProduction()
+            try await Container.pressureHistoryStore().append(held).execute()
+            let weather = [thirteen, thirteen.addingTimeInterval(3_600)].map {
+                PressureReading(
+                    pressure: Measurement(value: 1_009, unit: .hectopascals),
+                    timestamp: $0,
+                    source: .weather,
+                    conditions: WeatherConditions(cloudCover: 90),
+                    elevation: Measurement(value: 1_597, unit: .meters)
+                )
+            }
+            let air = [
+                AirQualityReading(timestamp: thirteen.addingTimeInterval(-3_600), airQuality: AirQuality(usAirQualityIndex: 30)),
+                AirQualityReading(timestamp: thirteen, airQuality: AirQuality(pm25: 8.4, usAirQualityIndex: 42)),
+                AirQualityReading(timestamp: thirteen.addingTimeInterval(3_600), airQuality: AirQuality())
+            ]
+            let locationService = MockLocationService()
+            given(locationService).lastKnownLocation().willProduce {
+                DeferredTask<LocationService::Coordinate?> { LocationService::Coordinate(latitude: 39.74, longitude: -104.99) }.eraseToAnyUnitOfWork()
+            }
+            Container.locationService.register { locationService }
+            let weatherHistory = MockWeatherHistoryService()
+            given(weatherHistory).hourlyWeather(at: .any, in: .any, from: .any).willProduce { _, _, _ in
+                DeferredTask { weather }.eraseToAnyUnitOfWork()
+            }
+            Container.weatherHistoryService.register { weatherHistory }
+            let airQualityHistory = MockAirQualityHistoryService()
+            given(airQualityHistory).hourlyAirQuality(at: .any, in: .any).willProduce { _, _ in
+                DeferredTask { air }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityHistoryService.register { airQualityHistory }
+            Container.storedWeatherReadings.useProduction()
+            Container.weatherFill.useProduction()
+            let expectedResult = WeatherFillResult.filled(hours: 2)
+            let expected = [
+                PressureReading(
+                    pressure: Measurement(value: 1_009, unit: .hectopascals),
+                    timestamp: thirteen,
+                    source: .weather,
+                    conditions: WeatherConditions(cloudCover: 90),
+                    airQuality: AirQuality(pm25: 8.4, usAirQualityIndex: 42),
+                    elevation: Measurement(value: 1_597, unit: .meters)
+                ),
+                PressureReading(
+                    pressure: Measurement(value: 1_009, unit: .hectopascals),
+                    timestamp: thirteen.addingTimeInterval(3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(cloudCover: 90),
+                    airQuality: AirQuality(),
+                    elevation: Measurement(value: 1_597, unit: .meters)
+                )
+            ]
+            let sut = Container.weatherFill()
+
+            let actualResult = try await sut.fill(until: now).execute()
+
+            let actual = try await Container.pressureHistoryStore().readings(
+                in: DateInterval(start: thirteen, end: thirteen.addingTimeInterval(2 * 3_600 - 1))
+            ).execute()
+            #expect(actualResult == expectedResult)
+            #expect(actual == expected)
+        }
+    }
+
     // The air quality source fails every way it can, at every fill. The first fill keeps the weather
     // of 13:00 and 14:00 all the same, without air quality; the next two ask the weather source for
     // nothing, as they hold both hours' weather, and ask the air quality source once each for the two

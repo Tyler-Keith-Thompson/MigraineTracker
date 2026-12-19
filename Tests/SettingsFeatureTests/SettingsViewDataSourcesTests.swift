@@ -1,4 +1,5 @@
 import Afluent
+import CalendarService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -31,6 +32,9 @@ struct SettingsViewDataSourcesTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let expectedTexts = [
                     "Data sources",
                     "Weather data by Open-Meteo.com.",

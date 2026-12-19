@@ -76,7 +76,8 @@ extension PressureReading {
             source: source,
             location: location,
             conditions: conditions,
-            airQuality: airQuality
+            airQuality: airQuality,
+            elevation: elevation
         )
     }
 }

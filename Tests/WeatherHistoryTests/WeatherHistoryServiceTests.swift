@@ -44,7 +44,9 @@ struct WeatherHistoryServiceTests {
                     windGusts: Measurement(value: 38.9, unit: .kilometersPerHour),
                     precipitation: Measurement(value: 0, unit: .millimeters),
                     cloudCover: 5
-                )
+                ),
+                // The fixture's answer gives the ground's height at the place.
+                elevation: Measurement(value: 1_597, unit: .meters)
             )
             let expectedLast = PressureReading(
                 pressure: Measurement(value: 1_003.4, unit: .hectopascals),
@@ -60,7 +62,9 @@ struct WeatherHistoryServiceTests {
                     windGusts: Measurement(value: 26.6, unit: .kilometersPerHour),
                     precipitation: Measurement(value: 0, unit: .millimeters),
                     cloudCover: 0
-                )
+                ),
+                // The fixture's answer gives the ground's height at the place.
+                elevation: Measurement(value: 1_597, unit: .meters)
             )
             let sut = Container.weatherHistoryService()
 
@@ -173,7 +177,9 @@ struct WeatherHistoryServiceTests {
                     windGusts: Measurement(value: 19.4, unit: .kilometersPerHour),
                     precipitation: Measurement(value: 0, unit: .millimeters),
                     cloudCover: 48
-                )
+                ),
+                // The fixture's answer gives the ground's height at the place.
+                elevation: Measurement(value: 1_597, unit: .meters)
             )
             let expectedCount = 24
             let sut = Container.weatherHistoryService()
@@ -597,7 +603,9 @@ struct WeatherHistoryServiceTests {
                 timestamp: start,
                 source: .weather,
                 location: location,
-                conditions: expectedConditions[series, default: WeatherConditions()]
+                conditions: expectedConditions[series, default: WeatherConditions()],
+                // The fixture's answer gives the ground's height at the place.
+                elevation: Measurement(value: 1_597, unit: .meters)
             )
             let sut = Container.weatherHistoryService()
 
@@ -842,6 +850,133 @@ struct WeatherHistoryServiceTests {
             request.cancel()
 
             await #expect(throws: CancellationError.self) { try await request.value }
+        }
+    }
+
+    // Denver's grid cell stands 1,597 meters above the sea in the recorded answer.
+    @Test func everyReadingCarriesTheGroundsHeightTheAnswerGives() async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            let body = try Data(contentsOf: fixture)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let start = Date(timeIntervalSince1970: 1_797_206_400)
+            let expected = Measurement(value: 1_597, unit: UnitLength.meters)
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(
+                at: Coordinate(latitude: 39.74, longitude: -104.99),
+                in: DateInterval(start: start, duration: 48 * 3_600),
+                from: .forecast
+            ).execute()
+
+            #expect(!actual.isEmpty)
+            #expect(actual.allSatisfy { $0.elevation == expected })
+        }
+    }
+
+    // The height feeds only the travel, which goes without it, so its absence fails nothing.
+    @Test func anAnswerWithoutTheGroundsHeightStillGivesItsReadingsWithNone() async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            answer.removeValue(forKey: "elevation")
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let start = Date(timeIntervalSince1970: 1_797_206_400)
+            let expectedCount = 48
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(
+                at: Coordinate(latitude: 39.74, longitude: -104.99),
+                in: DateInterval(start: start, duration: 48 * 3_600),
+                from: .forecast
+            ).execute()
+
+            #expect(actual.count == expectedCount)
+            #expect(actual.allSatisfy { $0.elevation == nil })
+        }
+    }
+
+    // A height the source writes as something else than a number costs the travel alone, never the
+    // weather.
+    @Test func anAnswerWhoseHeightIsntANumberStillGivesItsReadingsWithNone() async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            answer["elevation"] = "high"
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let start = Date(timeIntervalSince1970: 1_797_206_400)
+            let expectedCount = 48
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(
+                at: Coordinate(latitude: 39.74, longitude: -104.99),
+                in: DateInterval(start: start, duration: 48 * 3_600),
+                from: .forecast
+            ).execute()
+
+            #expect(actual.count == expectedCount)
+            #expect(actual.allSatisfy { $0.elevation == nil })
+        }
+    }
+
+    // JSON's null reads as no height at all.
+    @Test func anAnswerWhoseHeightIsNullStillGivesItsReadingsWithNone() async throws {
+        try await withTestContainer {
+            let fixture = try #require(Bundle.module.url(forResource: "forecast-2026-12-14", withExtension: "json", subdirectory: "Fixtures"))
+            var answer = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+            answer["elevation"] = NSNull()
+            let body = try JSONSerialization.data(withJSONObject: answer)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherHistoryService.useProduction()
+            let start = Date(timeIntervalSince1970: 1_797_206_400)
+            let expectedCount = 48
+            let sut = Container.weatherHistoryService()
+
+            let actual = try await sut.hourlyWeather(
+                at: Coordinate(latitude: 39.74, longitude: -104.99),
+                in: DateInterval(start: start, duration: 48 * 3_600),
+                from: .forecast
+            ).execute()
+
+            #expect(actual.count == expectedCount)
+            #expect(actual.allSatisfy { $0.elevation == nil })
         }
     }
 }

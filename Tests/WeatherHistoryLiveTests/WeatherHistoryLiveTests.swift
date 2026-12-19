@@ -11,7 +11,8 @@ import WeatherHistory
 // needs no credential. The place is Denver, whose station pressure is far below sea level's, so a
 // value of the station's kind would fall outside the range checked. Every hour must come with every
 // other value too, each within what the Earth's weather reaches in the units the request names, so
-// a value in Fahrenheit or miles an hour, or a variable dropped, fails.
+// a value in Fahrenheit or miles an hour, or a variable dropped, fails; and the ground's height
+// must be Denver's, in metres.
 @Suite(.timeLimit(.minutes(1)))
 struct WeatherHistoryLiveTests {
     @Test func theForecastGivesTheHourlyWeatherForEachOfTheLastTwoDays() async throws {
@@ -52,6 +53,10 @@ struct WeatherHistoryLiveTests {
                     && (0 ... 100).contains(cloudCover)
             })
             #expect(actual.allSatisfy { $0.source == .weather })
+            // Denver's ground stands about 1,600 m up, which the answer's elevation gives in metres.
+            #expect(actual.allSatisfy { reading in
+                reading.elevation.map { (1_400 ... 1_800).contains($0.converted(to: .meters).value) } ?? false
+            })
         }
     }
 

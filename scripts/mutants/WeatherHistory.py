@@ -98,4 +98,10 @@ MUTANTS = [
     Mutant("hourunparsed", H, 'Date("\\(text):00Z", strategy: .iso8601)', 'Date("2026-01-01T00:00:00Z", strategy: .iso8601)'),
     Mutant("wrongsource", H, ".weather", ".barometer"),
     Mutant("archiveasforecast", E, '#URL("https://archive-api.open-meteo.com/v1/archive")', '#URL("https://api.open-meteo.com/v1/forecast")'),
+    # The ground's height the answer gives.
+    Mutant("elevationdropped", H, "elevation.map { Measurement(value: $0, unit: .meters) }", "nil"),
+    Mutant("elevationinfeet", H, "elevation.map { Measurement(value: $0, unit: .meters) }", "elevation.map { Measurement(value: $0, unit: .feet) }", nth=0),
+    # A height that isn't a number costs the height alone (HourlyWeather's init(from:)).
+    Mutant("elevationstrict", H, "try? container.decodeIfPresent(Double.self, forKey: .elevation)", "try container.decodeIfPresent(Double.self, forKey: .elevation)"),
+    Mutant("elevationnotread", H, "try? container.decodeIfPresent(Double.self, forKey: .elevation)", "nil"),
 ]

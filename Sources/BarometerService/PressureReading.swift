@@ -19,6 +19,10 @@ public struct PressureReading: Sendable, Hashable, Codable {
     /// about too; `nil` for the barometer's readings, for the weather source's kept before the app
     /// asked about the air, and for those it couldn't ask about.
     public let airQuality: AirQuality?
+    /// The ground's height above sea level at ``location``, for a reading from the weather source,
+    /// which gives the height of the place it was asked about; `nil` for the barometer's readings and
+    /// for the weather source's kept before the app read the height.
+    public let elevation: Measurement<UnitLength>?
 
     /// A reading of `pressure`, measured at `timestamp` by `source`, at `location` if it is known.
     ///
@@ -29,13 +33,16 @@ public struct PressureReading: Sendable, Hashable, Codable {
     ///   - location: Roughly where the person was, or `nil` when it isn't known.
     ///   - conditions: The rest of the weather at the hour, or `nil` when the source gave none.
     ///   - airQuality: The air at the hour, or `nil` when the air quality source wasn't asked.
+    ///   - elevation: The ground's height above sea level at `location`, or `nil` when it isn't
+    ///     known.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
         source: PressureSource,
         location: Coordinate? = nil,
         conditions: WeatherConditions? = nil,
-        airQuality: AirQuality? = nil
+        airQuality: AirQuality? = nil,
+        elevation: Measurement<UnitLength>? = nil
     ) {
         self.pressure = pressure
         self.timestamp = timestamp
@@ -43,5 +50,6 @@ public struct PressureReading: Sendable, Hashable, Codable {
         self.location = location
         self.conditions = conditions
         self.airQuality = airQuality
+        self.elevation = elevation
     }
 }

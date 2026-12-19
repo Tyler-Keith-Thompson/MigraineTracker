@@ -446,5 +446,50 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineModelStoreTests/aDataKeyThatWillNotUnwrapThrowsCannotUnwrapDataKey()"
     ]
+  },
+  "trainingdaysnotnextday": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()"
+    ]
+  },
+  "recentloaddropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()"
+    ]
+  },
+  "holidaysdropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()"
+    ]
+  },
+  "trainingcalendargmt": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()"
+    ]
+  },
+  "trainingloaddropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()"
+    ]
+  },
+  "featurespanoneday": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()"
+    ]
+  },
+  "holidayseverywhere": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/refusingTheCalendarLeavesTheRiskWorkingAndReadsNoEvent()",
+      "MigraineRiskServiceCalendarTests/theHolidaysAreTheUSFederalOnesInTheUSAndUnknownElsewhere(identifier:isUnitedStates:)",
+      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()",
+      "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
+      "MigraineRiskServiceTests/theThirtiethMigraineFitsTheModelAgainWithTheConditions()"
+    ]
+  },
+  "holidaysnowhere": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()",
+      "MigraineRiskServiceCalendarTests/theHolidaysAreTheUSFederalOnesInTheUSAndUnknownElsewhere(identifier:isUnitedStates:)"
+    ]
   }
 }

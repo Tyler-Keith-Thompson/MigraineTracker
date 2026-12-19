@@ -26,7 +26,9 @@ public protocol WeatherHistoryService: Sendable {
     /// pressure reduced to mean sea level, carrying the rest of the hour's weather as its
     /// ``/BarometerService/PressureReading/conditions``. An hour the source has no pressure for is
     /// left out; a value of the rest it has none for is `nil`. Each reading's source is
-    /// ``/BarometerService/PressureSource/weather`` and its location is `location` as sent.
+    /// ``/BarometerService/PressureSource/weather``, its location is `location` as sent, and its
+    /// ``/BarometerService/PressureReading/elevation`` the ground's height there as the source gives
+    /// it, `nil` when the answer leaves it out or gives something other than a number.
     ///
     /// - Parameters:
     ///   - location: Where to read the weather; its latitude and longitude are rounded to two

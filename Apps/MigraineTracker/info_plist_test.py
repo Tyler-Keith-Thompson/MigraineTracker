@@ -1,5 +1,6 @@
-"""The app's Info.plist: the name on the home screen, what Core Location and HealthKit need before they
-ask, the TLS the app's network traffic must use, and the background refresh the weather fill runs from.
+"""The app's Info.plist: the name on the home screen, what Core Location, HealthKit and EventKit need
+before they ask, the TLS the app's network traffic must use, and the background refresh the weather
+fill runs from.
 
 HealthKit ends the app the moment it asks for access without both NSHealthShareUsageDescription and
 NSHealthUpdateUsageDescription, and refuses every call without the HealthKit entitlement, so the
@@ -8,6 +9,10 @@ health records, so it carries no com.apple.developer.healthkit.access.
 
 Without NSLocationWhenInUseUsageDescription, Core Location never shows the prompt, and the app
 quietly goes without a location. Nothing else fails, so this test does.
+
+EventKit ends the app the moment it asks for full access to events without
+NSCalendarsFullAccessUsageDescription, which is the least access that can read them (write-only
+access can't); the app never asks to write, so it carries no NSCalendarsWriteOnlyAccessUsageDescription.
 
 App Transport Security has no key that raises the minimum TLS version for every host: its default
 is TLS 1.2, and only an exception domain can ask for more. So every host the app talks to is an
@@ -69,6 +74,23 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertIsInstance(actual, str)
         self.assertNotEqual(actual.strip(), "")
+
+    def test_the_calendar_reason_for_reading_is_there_and_not_blank(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = info.get("NSCalendarsFullAccessUsageDescription")
+
+        self.assertIsInstance(actual, str)
+        self.assertNotEqual(actual.strip(), "")
+
+    def test_the_app_never_asks_to_write_to_the_calendar(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = sorted(key for key in info if key.startswith("NSCalendars") and key != "NSCalendarsFullAccessUsageDescription")
+
+        self.assertEqual(actual, [])
 
     def test_the_health_reasons_for_writing_and_reading_are_there_and_not_blank(self):
         with open(INFO_PLIST, "rb") as file:

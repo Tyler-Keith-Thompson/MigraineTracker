@@ -7,6 +7,10 @@
 #
 # Known equivalent mutants (they survive by design): none planted.
 #
+# Not planted: PublicHolidays' GMT stand-in date (the epoch) and its weekday's `?? .sunday`; every
+# year, month and day of the Gregorian calendar names a date and a weekday from 1 to 7, so neither
+# fallback runs.
+#
 # Not planted: ConditionLevels' fallback for a variable without levels; init makes levels for every
 # variable, so the fallback never runs.
 #
@@ -30,6 +34,13 @@ P = "PrecipitationFeatures.swift"
 W = "WeatherConditionsFeatures.swift"
 AV = "AirQualityVariable.swift"
 AF = "AirQualityFeatures.swift"
+SD = "SolarDay.swift"
+PH = "PublicHolidays.swift"
+TF = "TimeFeatures.swift"
+DF = "DaylightFeatures.swift"
+TV = "TravelFeatures.swift"
+SF = "ScheduleFeatures.swift"
+LT = "LocationTrack.swift"
 
 EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
 # The conditions' features of an hour, whole, so a mutant can swap two conditions of one unit,
@@ -189,4 +200,89 @@ MUTANTS = [
     Mutant("airchangereversed", AF, "level - $0", "$0 - level"),
     Mutant("pm10frompm25", AF, "levels[.pm10]", "levels[.pm25]"),
     Mutant("grassfrombirch", AF, "levels[.grassPollen]", "levels[.birchPollen]"),
+    # The sun (SolarDay.swift): the NOAA equations' zenith, the polar cases, the hour angle and the
+    # equation of time.
+    Mutant("zenithwithoutrefraction", SD, "cos(90.833 * .pi / 180)", "cos(90 * .pi / 180)"),
+    Mutant("polarnightasday", SD, "course = .polarNight", "course = .polarDay", mode="stmt"),
+    # After polarnightasday, whose new text is this one's old.
+    Mutant("polardayasnight", SD, "course = .polarDay", "course = .polarNight", mode="stmt", nth=1),
+    Mutant("sunrisehalfhourangle", SD, "(noon - 4 * hourAngle) * 60", "(noon - 2 * hourAngle) * 60"),
+    Mutant("noonwithoutlongitude", SD, "720 - 4 * longitude - sun.equationOfTime", "720 - sun.equationOfTime"),
+    Mutant("equationoftimesign", SD, "720 - 4 * longitude - sun.equationOfTime", "720 - 4 * longitude + sun.equationOfTime"),
+    Mutant("polardaylength", SD, "24", "12", nth=2),
+    Mutant("sunupatsunset", SD, "sunrise <= date && date < sunset", "sunrise <= date && date <= sunset"),
+    Mutant("sunupbeforesunrise", SD, "sunrise <= date && date < sunset", "date < sunset"),
+    Mutant("polarnightsunup", SD, "false", "true"),
+    Mutant("declinationnoobliquity", SD, "asin(sin(obliquity) * sin(apparentLongitude))", "asin(sin(apparentLongitude))"),
+    Mutant("julianepoch", SD, "time / 86_400 + 2_440_587.5", "time / 86_400 + 2_440_588.5"),
+    # The holidays (PublicHolidays.swift).
+    Mutant("newyearsnotobservedbefore", PH, "(day.year ... day.year + 1)", "(day.year ... day.year)"),
+    Mutant("juneteenthalways", PH, "year >= 2021", "year >= 2020"),
+    Mutant("juneteenthfrom2022", PH, "year >= 2021", "year >= 2022"),
+    Mutant("veteransdaydropped", PH, "[(1, 1), (7, 4), (11, 11), (12, 25)]", "[(1, 1), (7, 4), (12, 25)]"),
+    Mutant("saturdaynotobserved", PH, "adding(days: -1)", "self", nth=0),
+    Mutant("sundayobservedsaturday", PH, "adding(days: 1)", "adding(days: -1)"),
+    Mutant("mlkdaysecondmonday", PH, "CalendarDay(nth: 3, weekday: .monday, month: 1, year: year)", "CalendarDay(nth: 2, weekday: .monday, month: 1, year: year)"),
+    Mutant("thanksgivingonfriday", PH, ".thursday", ".friday"),
+    Mutant("labordayinaugust", PH, "CalendarDay(nth: 1, weekday: .monday, month: 9, year: year)", "CalendarDay(nth: 1, weekday: .monday, month: 8, year: year)"),
+    Mutant("nthoffsetwithoutwrap", PH, "(weekday.rawValue - first.weekday.rawValue + 7) % 7", "abs(weekday.rawValue - first.weekday.rawValue)"),
+    Mutant("lastweekdayoffsetreversed", PH, "(last.weekday.rawValue - weekday.rawValue + 7) % 7", "(weekday.rawValue - last.weekday.rawValue + 7) % 7"),
+    Mutant("lastdayofmonthfirstofnext", PH, "next.adding(days: -1)", "next"),
+    # The time (TimeFeatures.swift).
+    Mutant("minutesignored", TF, "Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60", "Double(parts.hour ?? 0)"),
+    Mutant("hourcircletwelve", TF, "2 * Double.pi * hour / 24", "2 * Double.pi * hour / 12"),
+    Mutant("weekdayfromone", TF, "Double((parts.weekday ?? 1) - 1) / 7", "Double(parts.weekday ?? 1) / 7"),
+    Mutant("hourcosineassine", TF, "cos(hourAngle)", "sin(hourAngle)"),
+    Mutant("weekendnever", TF, "calendar.isDateInWeekend(date)", "false"),
+    Mutant("holidayunknownasnone", TF, "holidays.map { $0.contains(CalendarDay(date, in: calendar)) }", "holidays.map { $0.contains(CalendarDay(date, in: calendar)) } ?? false"),
+    # After holidayunknownasnone, whose new text holds this one's old first.
+    Mutant("holidaysinutc", TF, "$0.contains(CalendarDay(date, in: calendar))", "$0.contains(CalendarDay(date, in: TrainingSet.gregorianInGMT))", nth=1),
+    # The daylight (DaylightFeatures.swift).
+    Mutant("solardateinutc", DF, "date.timeIntervalSince1970 + longitude / 15 * 3_600", "date.timeIntervalSince1970"),
+    Mutant("sunrisesassunset", DF, "(Self.hoursAfterMidnight(of: sunrise, in: calendar), Self.hoursAfterMidnight(of: sunset, in: calendar))", "(Self.hoursAfterMidnight(of: sunset, in: calendar), Self.hoursAfterMidnight(of: sunset, in: calendar))"),
+    Mutant("clockinutc", DF, "date.timeIntervalSince(calendar.startOfDay(for: date)) / 3_600", "date.timeIntervalSince(TrainingSet.gregorianInGMT.startOfDay(for: date)) / 3_600"),
+    # The travel (TravelFeatures.swift, LocationTrack.swift).
+    Mutant("threedaysasone", TV, "track.timeZoneShift(at: hour, overHours: 72)", "track.timeZoneShift(at: hour, overHours: 24)"),
+    Mutant("elevationovertwelvehours", TV, "track.elevationChange(at: hour, overHours: 24)", "track.elevationChange(at: hour, overHours: 12)"),
+    Mutant("shiftthresholdone", LT, "Self.shortestTimeZoneShift", "1"),
+    Mutant("elevationthresholdhigher", LT, "Self.smallestElevationChange", "501"),
+    Mutant("thresholdinclusive", LT, "abs(widest) < threshold ? 0 : widest", "abs(widest) <= threshold ? 0 : widest"),
+    # The elevation's window first: its new text doesn't hold the old, so the shift's window stays
+    # the first occurrence, and the window after it the original elevation's.
+    Mutant("windowshort", LT, "hour - hours ..< hour", "hour - hours + 1 ..< hour", nth=1),
+    Mutant("windowincludesnow", LT, "hour - hours ..< hour", "hour - hours ..< hour + 1", nth=0),
+    Mutant("shiftsigned", LT, "Self.wrapped(now - $0.solarOffset)", "Self.wrapped($0.solarOffset - now)"),
+    Mutant("shiftnotwrapped", LT, "Self.wrapped(now - $0.solarOffset)", "now - $0.solarOffset"),
+    Mutant("widestlatestonties", LT, "changes.reversed().max(by: { abs($0) < abs($1) })", "changes.max(by: { abs($0) < abs($1) })"),
+    Mutant("widestnarrowest", LT, "changes.reversed().max(by: { abs($0) < abs($1) })", "changes.reversed().min(by: { abs($0) < abs($1) })"),
+    Mutant("wrapattwelve", LT, "turned <= 0 ? turned + 24 : turned", "turned < 0 ? turned + 24 : turned"),
+    Mutant("solaroffsethalf", LT, "longitude / 15", "longitude / 30"),
+    Mutant("latitudeunbounded", LT, "(-90 ... 90).contains(latitude)", "latitude.isFinite"),
+    Mutant("longitudeunbounded", LT, "(-180 ... 180).contains(longitude)", "longitude.isFinite"),
+    Mutant("elevationfrombarometer", LT, "reading.source != .weather", "false"),
+    Mutant("elevationinfeet", LT, "reading.elevation?.converted(to: .meters).value", "reading.elevation?.value"),
+    Mutant("everestallowed", LT, "(-500 ... 9_000).contains(meters)", "(-500 ... 10_000).contains(meters)"),
+    Mutant("deadseafloorhigher", LT, "(-500 ... 9_000).contains(meters)", "(-499 ... 9_000).contains(meters)"),
+    Mutant("deadseafloorlower", LT, "(-500 ... 9_000).contains(meters)", "(-501 ... 9_000).contains(meters)"),
+    # A missing height borrowed from the same place (LocationTrack.swift).
+    Mutant("noborrowing", LT, "            elevation = .missing", "            elevation = .ignored", mode="stmt"),
+    Mutant("highestborrowed", LT, "min(lowest[reading.location] ?? height, height)", "max(lowest[reading.location] ?? height, height)"),
+    # nth=2: the barometer's `.ignored` is the first, and noborrowing, applied before, puts its own
+    # `.ignored` in second, so the damaged height's is the third.
+    Mutant("damagedborrows", LT, "            elevation = .ignored", "            elevation = .missing", mode="stmt", nth=2),
+    Mutant("borrowedfromanyplace", LT, "heights[reading.location]", "heights.values.min()"),
+    Mutant("locationtoleranceignored", LT, "guard HourlyLevels.time(ofHour: hour) - reading.time <= tolerance else { return }", "", mode="stmt"),
+    Mutant(
+        "earliestlocationkept",
+        LT,
+        "(kept.time, -kept.location.latitude, -kept.location.longitude)\n                >= (reading.time, -reading.location.latitude, -reading.location.longitude)",
+        "(kept.time, -kept.location.latitude, -kept.location.longitude)\n                <= (reading.time, -reading.location.latitude, -reading.location.longitude)",
+    ),
+    # The calendar's day and the next (ScheduleFeatures.swift).
+    Mutant("tomorrowastoday", SF, "next.flatMap { load[CalendarDay($0, in: calendar)] }", "load[CalendarDay(date, in: calendar)]"),
+    Mutant("todayinutc", SF, "load[CalendarDay(date, in: calendar)]", "load[CalendarDay(date, in: TrainingSet.gregorianInGMT)]", nth=0),
+    # The context in each example (TrainingSet.swift).
+    Mutant("daylightwithoutlocation", T, "track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) }", "Optional(TrainingExample.DaylightFeatures(at: date, location: track[hour] ?? Coordinate(latitude: 0, longitude: 0), in: calendar))"),
+    Mutant("holidaysdropped", T, "TrainingExample.TimeFeatures(date, in: calendar, holidays: holidays)", "TrainingExample.TimeFeatures(date, in: calendar, holidays: nil)"),
+    Mutant("defaultcalendarlocal", T, "calendar.timeZone = .gmt", "calendar.timeZone = TimeZone(identifier: \"America/Denver\") ?? .gmt", mode="stmt"),
 ]

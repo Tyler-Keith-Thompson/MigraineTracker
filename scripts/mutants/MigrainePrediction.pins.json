@@ -542,5 +542,59 @@
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
     ]
+  },
+  "travelleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "shiftsigned": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "elevationsize": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "tomorrowastoday": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "alldayastimed": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "booleaninverted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "hourcosinedropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
+      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+    ]
+  },
+  "unknownholidayasnone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
+    ]
+  },
+  "sunriseassunset": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+    ]
   }
 }

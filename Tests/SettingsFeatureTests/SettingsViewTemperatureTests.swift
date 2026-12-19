@@ -1,4 +1,5 @@
 import Afluent
+import CalendarService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -29,6 +30,9 @@ struct SettingsViewTemperatureTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.celsius)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -71,6 +75,9 @@ struct SettingsViewTemperatureTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 Container.temperatureUnitDefaults.register { defaults }
                 Container.temperatureUnitPreference.useProduction()
                 let expectedPick = TemperatureUnit.celsius
@@ -109,6 +116,9 @@ struct SettingsViewTemperatureTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }

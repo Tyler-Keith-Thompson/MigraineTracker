@@ -1,5 +1,6 @@
 import Afluent
 import BarometerService
+import CalendarService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -37,6 +38,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -68,6 +72,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -106,6 +113,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -146,6 +156,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -188,6 +201,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -215,6 +231,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -246,6 +265,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -295,6 +317,9 @@ struct SettingsViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.notDetermined)
+                Container.calendarService.register { calendarService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }

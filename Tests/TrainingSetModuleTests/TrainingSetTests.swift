@@ -52,6 +52,18 @@ struct TrainingSetTests {
         func hour(_ hour: Double) -> Date {
             midnight.addingTimeInterval(hour * 3_600)
         }
+        // In GMT, the calendar a training set counts in unless given another: midnight starts a
+        // Wednesday, the fourth day of a week from Sunday.
+        func time(hourOfDay: Double, weekday: Double) -> TrainingExample.TimeFeatures {
+            TrainingExample.TimeFeatures(
+                hourSine: sin(2 * Double.pi * hourOfDay / 24),
+                hourCosine: cos(2 * Double.pi * hourOfDay / 24),
+                weekdaySine: sin(2 * Double.pi * weekday / 7),
+                weekdayCosine: cos(2 * Double.pi * weekday / 7),
+                isWeekend: false,
+                isHoliday: nil
+            )
+        }
         let expected = [
             TrainingExample(hour: hour(0), features: .init(
                 weather: .init(
@@ -62,7 +74,8 @@ struct TrainingSetTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 ),
-                barometer: nil
+                barometer: nil,
+                time: time(hourOfDay: 0, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(12), features: .init(
                 weather: .init(
@@ -73,7 +86,8 @@ struct TrainingSetTests {
                     twelveHourChange: -4,
                     twentyFourHourChange: nil
                 ),
-                barometer: nil
+                barometer: nil,
+                time: time(hourOfDay: 12, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(18), features: .init(
                 weather: .init(
@@ -91,7 +105,8 @@ struct TrainingSetTests {
                     sixHourChange: nil,
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
-                )
+                ),
+                time: time(hourOfDay: 18, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(21), features: .init(
                 weather: .init(
@@ -102,7 +117,8 @@ struct TrainingSetTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 ),
-                barometer: nil
+                barometer: nil,
+                time: time(hourOfDay: 21, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(23), features: .init(
                 weather: .init(
@@ -120,7 +136,8 @@ struct TrainingSetTests {
                     sixHourChange: nil,
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
-                )
+                ),
+                time: time(hourOfDay: 23, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(24), features: .init(
                 weather: .init(
@@ -138,7 +155,8 @@ struct TrainingSetTests {
                     sixHourChange: -3,
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
-                )
+                ),
+                time: time(hourOfDay: 0, weekday: 4)
             ), label: false)
         ]
         let expectedHorizon = 24
@@ -237,7 +255,16 @@ struct TrainingSetTests {
                 twelveHourChange: nil,
                 twentyFourHourChange: nil
             ),
-            barometer: nil
+            barometer: nil,
+            // Midnight of a Wednesday in GMT.
+            time: TrainingExample.TimeFeatures(
+                hourSine: 0,
+                hourCosine: 1,
+                weekdaySine: sin(2 * Double.pi * 3 / 7),
+                weekdayCosine: cos(2 * Double.pi * 3 / 7),
+                isWeekend: false,
+                isHoliday: nil
+            )
         ), label: false)]
 
         let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hours)

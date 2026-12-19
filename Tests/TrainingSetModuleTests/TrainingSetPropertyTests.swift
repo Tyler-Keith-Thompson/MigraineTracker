@@ -139,10 +139,26 @@ private struct ReferenceExamples {
             let time = hour * 3_600
             examples.append(TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(time)),
-                features: TrainingExample.Features(weather: weather, barometer: features(.barometer, at: hour)),
+                features: TrainingExample.Features(weather: weather, barometer: features(.barometer, at: hour), time: Self.gmtTime(at: time)),
                 label: starts.contains { $0 > time && $0 <= time + horizonInHours * 3_600 }
             ))
         }
+    }
+
+    // From the seconds alone: 1970-01-01, day 0, was a Thursday, the fifth day of a week from Sunday.
+    /// The time features of `time`, in seconds since 1970, in GMT.
+    private static func gmtTime(at time: Int) -> TrainingExample.TimeFeatures {
+        let day = Int((Double(time) / 86_400).rounded(.down))
+        let hourOfDay = Double(time - day * 86_400) / 3_600
+        let weekday = ((day + 4) % 7 + 7) % 7
+        return TrainingExample.TimeFeatures(
+            hourSine: sin(2 * Double.pi * hourOfDay / 24),
+            hourCosine: cos(2 * Double.pi * hourOfDay / 24),
+            weekdaySine: sin(2 * Double.pi * Double(weekday) / 7),
+            weekdayCosine: cos(2 * Double.pi * Double(weekday) / 7),
+            isWeekend: weekday == 0 || weekday == 6,
+            isHoliday: nil
+        )
     }
 
     /// A reading's source, whole second and pressure in hectopascals.
