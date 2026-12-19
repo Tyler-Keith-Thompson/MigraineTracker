@@ -253,6 +253,16 @@ def entitlements_file(stand_ins, entitlements):
 
 
 HEALTHKIT = {"com.apple.developer.healthkit": True}
+# The app's iCloud entitlements, and what a development profile made for them grants: every service
+# as "*", and the containers as a list.
+ICLOUD = {
+    "com.apple.developer.icloud-container-identifiers": ["iCloud.com.example.app"],
+    "com.apple.developer.icloud-services": ["CloudKit"],
+}
+ICLOUD_GRANTED = {
+    "com.apple.developer.icloud-container-identifiers": ["iCloud.com.example.app"],
+    "com.apple.developer.icloud-services": "*",
+}
 
 
 class ProvisionTests(unittest.TestCase):
@@ -407,6 +417,31 @@ class SigningProfileTests(unittest.TestCase):
 
         self.assertEqual(actual.returncode, 0, actual.stderr)
         self.assertEqual(actual.stdout, "app\n")
+
+    def test_a_profile_granting_every_icloud_service_and_the_apps_container_is_app(self):
+        stand_ins = StandIns(self)
+        directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
+        directory.mkdir(parents=True)
+        (directory / "app.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], {**HEALTHKIT, **ICLOUD_GRANTED}))
+        entitlements = entitlements_file(stand_ins, {**HEALTHKIT, **ICLOUD})
+
+        actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout, "app\n")
+
+    def test_a_profile_granting_every_icloud_service_but_another_container_is_passed_over(self):
+        stand_ins = StandIns(self)
+        directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
+        directory.mkdir(parents=True)
+        granted = {**ICLOUD_GRANTED, "com.apple.developer.icloud-container-identifiers": ["iCloud.com.example.other"]}
+        (directory / "app.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], granted))
+        entitlements = entitlements_file(stand_ins, ICLOUD)
+
+        actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertEqual(actual.stdout, "")
 
     def test_with_the_apps_entitlements_profiles_that_lack_them_are_passed_over_saying_so(self):
         stand_ins = StandIns(self)

@@ -98,12 +98,13 @@ actor PressureHistoryModelActorHandle {
             throw .cannotOpenStore
         }
         let dataKey = try dataKeys.dataKey(sealedReadingsExist: !keyIdentifiers.isEmpty)
-        // One record of each kind tells: the store seals every record under the one key it opened
-        // with.
-        if keyIdentifiers.contains(where: { $0 != dataKey.identifier }) {
-            throw .wrongDataKey
+        // One record of each kind tells: the store seals every record under a key it held when it
+        // opened, the current one, or one another of the person's devices shared since. A key this
+        // device doesn't hold at all means the store holds another key's history (MT-36).
+        for identifier in keyIdentifiers where identifier != dataKey.identifier {
+            _ = try dataKeys.dataKey(identifiedBy: identifier)
         }
-        return PressureHistoryModelActor(modelContainer: container, dataKey: dataKey)
+        return PressureHistoryModelActor(modelContainer: container, dataKey: dataKey, dataKeys: dataKeys)
     }
 }
 

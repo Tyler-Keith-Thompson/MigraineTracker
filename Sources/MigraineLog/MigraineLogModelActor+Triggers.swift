@@ -24,15 +24,17 @@ extension MigraineLogModelActor {
         // pending for the next save to write.
         var kept: [(record: SealedMigraineEntry, entry: MigraineEntry)] = []
         for record in try records(filedFrom: hour, through: hour) {
-            let opened = try record.entry(openedWith: dataKey)
+            let opened = try record.entry(openedWith: key(of: record))
             if opened.id == entry.id {
                 kept.append((record, opened))
             }
         }
         guard !kept.isEmpty else { throw .entryNotFound }
         do {
+            // Each sealed again under the key it names, which it goes on naming; the actor keeps
+            // each key it read, so asking again reads no Keychain.
             for (record, opened) in kept {
-                try record.reseal(opened.replacingTriggers(with: triggers), with: dataKey)
+                try record.reseal(opened.replacingTriggers(with: triggers), with: key(of: record))
             }
             try save()
         } catch {

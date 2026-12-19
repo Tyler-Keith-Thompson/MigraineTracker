@@ -178,6 +178,7 @@ struct PressureHistoryCompactionFileTests {
         }
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expectedError = PressureHistoryError.wrongDataKey
         let expectedSummaryHours = [472_222]
         let expectedReadingHours = [472_270, 472_270, 472_270, 472_318, 472_318]

@@ -131,6 +131,11 @@
       "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()"
     ]
   },
+  "expiredrefreshfills": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillScheduleBackgroundTests/whenARefreshsTimeRunsOutBeforeTheFillNoFillStarts()"
+    ]
+  },
   "failureends": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillScheduleActiveTests/aFillThatFailsIsTriedAgainFifteenMinutesLater()",

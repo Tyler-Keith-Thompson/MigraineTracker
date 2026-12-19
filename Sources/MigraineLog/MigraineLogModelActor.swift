@@ -9,20 +9,41 @@ import SwiftData
 // only pays if the hops ever cost more than the disk does.
 // ModelActor by hand rather than @ModelActor, whose generated initializer takes the container
 // alone, leaving no way to hand the actor its data key.
-/// The store's one model context, which every read and write goes through, sealing and opening
-/// each entry with the store's data key.
+/// The store's one model context, which every read and write goes through, sealing each entry
+/// with the store's data key and opening each with the key it names.
 actor MigraineLogModelActor: ModelActor {
     private static let logger = Logger(subsystem: "MigraineLog", category: "MigraineLogModelActor")
 
     nonisolated let modelExecutor: any ModelExecutor
     nonisolated let modelContainer: ModelContainer
+    /// The key every new entry is sealed under.
     let dataKey: DataKey
+    /// Where a key other than ``dataKey`` comes from, for an entry sealed under one.
+    private let dataKeys: any MigraineLogDataKeySource
+    // Kept once read, as each read of the Keychain unwraps every key held.
+    /// The keys other than ``dataKey`` read so far, by identifier.
+    private var otherKeys: [Data: DataKey] = [:]
 
-    /// The model actor over `modelContainer`, sealing and opening entries with `dataKey`.
-    init(modelContainer: ModelContainer, dataKey: DataKey) {
+    /// The model actor over `modelContainer`, sealing entries under `dataKey` and opening those
+    /// sealed under another key with the one `dataKeys` gives.
+    init(modelContainer: ModelContainer, dataKey: DataKey, dataKeys: any MigraineLogDataKeySource) {
         modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(modelContainer))
         self.modelContainer = modelContainer
         self.dataKey = dataKey
+        self.dataKeys = dataKeys
+    }
+
+    /// The key `record` names: ``dataKey``, or another held one.
+    ///
+    /// - Throws: What ``MigraineLogDataKeySource/dataKey(identifiedBy:)`` throws for one other than
+    ///   ``dataKey``: ``MigraineLogError/wrongDataKey`` when it isn't held.
+    func key(of record: SealedMigraineEntry) throws(MigraineLogError) -> DataKey {
+        let identifier = record.keyIdentifier
+        if identifier == dataKey.identifier { return dataKey }
+        if let key = otherKeys[identifier] { return key }
+        let key = try dataKeys.dataKey(identifiedBy: identifier)
+        otherKeys[identifier] = key
+        return key
     }
 
     /// Saves `entry`.
@@ -53,7 +74,7 @@ actor MigraineLogModelActor: ModelActor {
         // Every record is opened before any is deleted, so one that won't open leaves no deletion
         // pending for the next save to write.
         var matching: [SealedMigraineEntry] = []
-        for record in try records(filedFrom: hour, through: hour) where try record.entry(openedWith: dataKey).id == entry.id {
+        for record in try records(filedFrom: hour, through: hour) where try record.entry(openedWith: key(of: record)).id == entry.id {
             matching.append(record)
         }
         guard !matching.isEmpty else { throw .entryNotFound }
@@ -78,11 +99,10 @@ actor MigraineLogModelActor: ModelActor {
             filedFrom: SealedMigraineEntry.hour(of: start),
             through: SealedMigraineEntry.hour(of: end)
         )
-        let dataKey = dataKey
         // The hours at the range's ends hold entries outside it too, so each is checked against
         // the exact start it opens with.
         return try records
-            .map { record throws(MigraineLogError) in try record.entry(openedWith: dataKey) }
+            .map { record throws(MigraineLogError) in try record.entry(openedWith: key(of: record)) }
             .filter { $0.start >= start && $0.start <= end }
             .sorted { $0.start < $1.start }
     }

@@ -1,5 +1,6 @@
 import DependencyInjection
 import EnvelopeEncryption
+import Foundation
 
 // This file, FileProtection.swift and the store's handle repeat PressureHistory's few lines for the
 // same jobs rather than share them: the two stores keep different records, and a module both
@@ -9,13 +10,24 @@ import EnvelopeEncryption
 protocol MigraineLogDataKeySource: Sendable {
     /// The key to seal and open the store's entries with.
     ///
-    /// - Parameter sealedEntriesExist: Whether the store holds entries sealed already, which a new
-    ///   key couldn't open.
+    /// - Parameters:
+    ///   - sealedEntriesExist: Whether the store holds entries sealed already, which a new key
+    ///     couldn't open.
+    ///   - purpose: What the store is opened for, which decides whether a key may be made while the
+    ///     ``/EnvelopeEncryption/DataKeyCreationGate`` is held.
     /// - Throws: ``MigraineLogError/missingDataKey`` when sealed entries exist and no key is kept,
     ///   ``MigraineLogError/cannotUnwrapDataKey`` when the kept key doesn't open with this device's
     ///   key, or ``MigraineLogError/dataKeyUnavailable`` when the key can't be read or made
     ///   otherwise.
-    func dataKey(sealedEntriesExist: Bool) throws(MigraineLogError) -> DataKey
+    func dataKey(sealedEntriesExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(MigraineLogError) -> DataKey
+
+    /// The held key whose ``/EnvelopeEncryption/DataKey/identifier`` is `identifier`, to open an entry
+    /// sealed under a key other than the one ``dataKey(sealedEntriesExist:for:)`` gives.
+    ///
+    /// - Throws: ``MigraineLogError/wrongDataKey`` when no key with that identifier is held,
+    ///   ``MigraineLogError/cannotUnwrapDataKey`` when the kept keys don't open with this device's
+    ///   key, or ``MigraineLogError/dataKeyUnavailable`` when they can't be read otherwise.
+    func dataKey(identifiedBy identifier: Data) throws(MigraineLogError) -> DataKey
 }
 
 // A store in memory dies with the process, and its key with it, so the Keychain isn't asked: the
@@ -24,8 +36,13 @@ protocol MigraineLogDataKeySource: Sendable {
 struct EphemeralDataKey: MigraineLogDataKeySource {
     private let key = DataKey()
 
-    func dataKey(sealedEntriesExist: Bool) throws(MigraineLogError) -> DataKey {
+    func dataKey(sealedEntriesExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(MigraineLogError) -> DataKey {
         key
+    }
+
+    func dataKey(identifiedBy identifier: Data) throws(MigraineLogError) -> DataKey {
+        guard identifier == key.identifier else { throw .wrongDataKey }
+        return key
     }
 }
 
@@ -34,7 +51,7 @@ struct EphemeralDataKey: MigraineLogDataKeySource {
 struct KeychainDataKey: MigraineLogDataKeySource {
     @ConstructorInjected(Container.dataKeyStore) private var dataKeyStore: DataKeyStore
 
-    func dataKey(sealedEntriesExist: Bool) throws(MigraineLogError) -> DataKey {
+    func dataKey(sealedEntriesExist: Bool, for purpose: DataKeyCreationGate.Purpose) throws(MigraineLogError) -> DataKey {
         do throws(DataKeyError) {
             return try dataKeyStore.dataKey()
         } catch .missing {
@@ -42,7 +59,7 @@ struct KeychainDataKey: MigraineLogDataKeySource {
             // the new entries beside them would look like a whole log that isn't.
             guard !sealedEntriesExist else { throw .missingDataKey }
             do throws(DataKeyError) {
-                return try dataKeyStore.makeDataKey()
+                return try dataKeyStore.makeDataKey(for: purpose)
             } catch .alreadyExists {
                 // The other store made it between the read above and this call, as both can on the
                 // first launch: it is the one key, so read it rather than fail the first save.
@@ -58,6 +75,16 @@ struct KeychainDataKey: MigraineLogDataKeySource {
             throw MigraineLogError(error)
         }
     }
+
+    func dataKey(identifiedBy identifier: Data) throws(MigraineLogError) -> DataKey {
+        do throws(DataKeyError) {
+            return try dataKeyStore.dataKey(identifiedBy: identifier)
+        } catch .missing {
+            throw .wrongDataKey
+        } catch {
+            throw MigraineLogError(error)
+        }
+    }
 }
 
 extension MigraineLogError {
@@ -67,7 +94,7 @@ extension MigraineLogError {
     fileprivate init(_ error: DataKeyError) {
         switch error {
         case .cannotUnwrap: self = .cannotUnwrapDataKey
-        case .missing, .alreadyExists, .locked, .failure: self = .dataKeyUnavailable
+        case .missing, .alreadyExists, .locked, .awaitingSharedKey, .failure: self = .dataKeyUnavailable
         }
     }
 }

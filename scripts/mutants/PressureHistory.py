@@ -5,7 +5,12 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): none planted.
+# Known equivalent mutants (they survive by design): readingkeyunchecked, summaryreadkeyunchecked
+# and wrongkeyskipped. The actor reads the key every record names before it opens any
+# (keys(identifiedBy:)), throwing wrongDataKey for one this device doesn't hold, and opens each with
+# the key it names; so a record's own check that it was given the key it names can't fail through
+# any caller, nor can opened(_:with:) relay that failure. Both stay as guards should another caller
+# pass a record another key.
 #
 # The file store's `.cached` scope
 # isn't planted: a second store over the same file reads what the first saved, so no test can tell
@@ -125,7 +130,7 @@ MUTANTS = [
     Mutant("filesnotprotected", H, "url.protectStoreFiles()", "", mode="stmt"),
     Mutant("backupnotexcluded", H, "url.excludeStoreFilesFromBackup()", "", mode="stmt"),
     Mutant("recordsunnoticed", H, "!keyIdentifiers.isEmpty", "false"),
-    Mutant("keyidentifierunchecked", H, "keyIdentifiers.contains(where: { $0 != dataKey.identifier })", "false"),
+    Mutant("keyidentifierunchecked", H, "_ = try dataKeys.dataKey(identifiedBy: identifier)", "", mode="stmt"),
     Mutant("summarykeyunchecked", H, "context.fetch(readings).map(\\.keyIdentifier) + context.fetch(summaries).map(\\.keyIdentifier)",
            "context.fetch(readings).map(\\.keyIdentifier)"),
     Mutant("summariesnotinschema", T, "[SealedPressureReading.self, SealedHourlyPressure.self]", "[SealedPressureReading.self]"),
@@ -146,7 +151,9 @@ MUTANTS = [
     Mutant("missingwithrecordsmakes", K, "!sealedReadingsExist", "false"),
     # The two before this one write a `throw .missingDataKey` each after the guard's.
     Mutant("missingasunavailable", K, "throw .missingDataKey", "throw .dataKeyUnavailable", mode="stmt", nth=0),
-    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey()", "return DataKey()", mode="stmt"),
+    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey(for: .background)", "return DataKey()", mode="stmt"),
+    # A reading is kept by the app on its own: it waits on a held creation gate.
+    Mutant("readingpassesgate", K, ".background", "DataKeyCreationGate.Purpose.personLogged"),
     # The key the other store made between the read and the make isn't read again, so the first save
     # fails as unavailable. `return try dataKeyStore.dataKey()` occurs first for the first read.
     Mutant("madeelsewherenotread", K, "return try dataKeyStore.dataKey()", "throw DataKeyError.alreadyExists",
@@ -413,4 +420,11 @@ MUTANTS = [
     Mutant("forecastkept", S, "readings.contains(where: { $0.source == .forecast })", "false", nth=1),
     Mutant("forecastrefusedascannotsave", S, "throw PressureHistoryError.forecastNotKept", "throw PressureHistoryError.cannotSave",
            mode="stmt", nth=1),
+    # Each record opened with the key it names. `keys[record.keyIdentifier] ?? dataKey` occurs for
+    # readings, then summaries, in the actor's reads and again in compaction's.
+    Mutant("readingopenedwithcurrent", A, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=0),
+    Mutant("summaryopenedwithcurrent", A, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=1),
+    Mutant("compactedreadingopenedwithcurrent", C, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=0),
+    Mutant("compactedsummaryopenedwithcurrent", C, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=1),
+    Mutant("otherkeysunasked", A, "dataKeys.dataKey(identifiedBy: identifier)", "dataKey"),
 ]

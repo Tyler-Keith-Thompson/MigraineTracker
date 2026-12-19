@@ -28,6 +28,16 @@
 # Not planted: the envelope's length guard as `>=`. An envelope of exactly the version byte and the
 # encapsulated key then parses with an empty ciphertext, which HPKE refuses: cannotUnwrap either way.
 #
+# Not planted: the envelope's version check as `true`. The version byte read is bound into HPKE's
+# info, so an envelope of another version fails to open: cannotUnwrap either way.
+#
+# Not planted: DataKeyring's guard for no keys, which a mutant can't remove without leaving its
+# stored properties unset, and its `{ first, _ in first }`, which keeps either of two keys with one
+# identifier: keys with one identifier are one key.
+#
+# Not planted: the `.failure` thrown when sealing a key to keep in the Keychain fails, beside the
+# others above: HPKE seals to this device's own key, which is always an X-Wing key.
+#
 # EnvelopeEncryption.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -36,6 +46,9 @@ TESTS = ["EnvelopeEncryptionTests"]
 
 D = "DataKey.swift"
 S = "DataKeyStore.swift"
+W = "WrappedDataKey.swift"
+R = "DataKeyring.swift"
+G = "DataKeyCreationGate.swift"
 E = "KeychainError.swift"
 K = "_Keychain.swift"
 
@@ -53,33 +66,65 @@ MUTANTS = [
            "AES.GCM.open(AES.GCM.SealedBox(combined: sealed), using: symmetricKey, authenticating: authenticatedData)",
            "AES.GCM.open(AES.GCM.SealedBox(combined: sealed), using: symmetricKey)"),
     Mutant("openerrorasseal", D, "throw .cannotOpen", "throw .cannotSeal", mode="stmt"),
-    # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
-    # in the mutated text. `throw .cannotUnwrap` first occurs in the missing seed's guard; the
-    # mutant after it writes a second ahead of that one, so the unwrap's catch is then the third
-    # and the device key's catch the fourth.
-    Mutant("noseedasmissing", S, "throw .cannotUnwrap", "throw .missing", mode="stmt", nth=0),
-    Mutant("missingascannotunwrap", S, "throw .missing", "throw .cannotUnwrap", mode="stmt", nth=0),
-    Mutant("seedignored", S,
-           "XWingMLKEM768X25519.PrivateKey(seedRepresentation: seed, publicKey: nil)",
-           "XWingMLKEM768X25519.PrivateKey.generate()", nth=0),
-    Mutant("unwrapinfochanged", S, ".wrappingInfo(version: wrapped.version)", "Data()"),
-    Mutant("infounversioned", S, 'Data("EnvelopeEncryption data key".utf8) + Data([version])', 'Data("EnvelopeEncryption data key".utf8)'),
-    Mutant("versionreadwrong", S, "version = bytes[0]", "version = 2", mode="stmt"),
-    Mutant("lengthunchecked", S, "bytes.count == SymmetricKeySize.bits256.bitCount / 8", "true"),
-    Mutant("unwrapfailureasfailure", S, "throw .cannotUnwrap", "throw .failure", mode="stmt", nth=2),
-    # The device key's seed is read first by the unwrap, then by the device key it wraps to.
-    Mutant("existingdevicekeyignored", S, "keychain.read(account: .deviceKeyAccount)", "Data?.none", nth=1),
-    Mutant("badseedasfailure", S, "throw .cannotUnwrap", "throw .failure", mode="stmt", nth=3),
+
+    # The store. `throw .missing` occurs in dataKey(identifiedBy:), then in keyring(); these come
+    # before the mutants below that write one more.
+    Mutant("identifiernotheldaslocked", S, "throw .missing", "throw .locked", mode="stmt", nth=0),
+    Mutant("nokeyaslocked", S, "throw .missing", "throw .locked", mode="stmt", nth=1),
+    # `throw .cannotUnwrap` occurs in unwrap(_:authenticating:), keyring() and privateKey(_:).
+    Mutant("unwrapnoseedasmissing", S, "throw .cannotUnwrap", "throw .missing", mode="stmt", nth=0),
+    Mutant("noseedasmissing", S, "throw .cannotUnwrap", "throw .missing", mode="stmt", nth=1),
+    Mutant("badseedaslocked", S, "throw .cannotUnwrap", "throw .locked", mode="stmt", nth=2),
+    Mutant("gateignored", S, "guard creationGate.admits(purpose) else { throw .awaitingSharedKey }", "", mode="stmt"),
+    Mutant("envelopenotkept", S,
+           "try keychain.keep(try Self.envelope(of: dataKey, to: deviceKey), account: .dataKeyAccount(slot: 0))", "", mode="stmt"),
+    Mutant("madeinsecondslot", S, ".dataKeyAccount(slot: 0)", "String.dataKeyAccount(slot: 1)", nth=0),
+    Mutant("laterslotsignored", S, "1 ..< Self.slotCount", "1 ..< 1"),
+    Mutant("heldkeykeptagain", S, "guard held.identifier != dataKey.identifier else { return }", "", mode="stmt"),
+    Mutant("otherheldkeystops", S, "continue", "return", mode="stmt"),
+    Mutant("racedslotskipped", S,
+           "if try heldKey(inSlot: slot, openedWith: deviceKey)?.identifier == dataKey.identifier { return }", "", mode="stmt"),
+    # `throw .failure` occurs first where keep(_:) runs out of slots.
+    Mutant("noroomkeepsnothing", S, "throw .failure", "return", mode="stmt", nth=0),
+    Mutant("publickeyempty", S, "deviceKey().publicKey.rawRepresentation", "Data()"),
+    Mutant("unwrapasthisdevice", S, ".sharing", "WrappingPurpose.thisDevice"),
+    # The device key's seed is read by the unwrap, by keyring(), then by the device key it wraps to.
+    Mutant("existingdevicekeyignored", S, "keychain.read(account: .deviceKeyAccount)", "Data?.none", nth=2),
     Mutant("devicekeynotkept", S, "try keychain.keep(made.seedRepresentation, account: .deviceKeyAccount)", "", mode="stmt"),
-    Mutant("envelopenotkept", S, "try keychain.keep(envelope, account: .dataKeyAccount)", "", mode="stmt"),
-    Mutant("versionignored", S, "bytes[0] == Self.version", "true"),
-    Mutant("shortenvelopeunchecked", S, "bytes.count > 1 + Self.encapsulatedKeyCount", "true"),
-    Mutant("encapsulatedkeyshifted", S, "bytes[1 ... Self.encapsulatedKeyCount]", "bytes[0 ..< Self.encapsulatedKeyCount]"),
-    Mutant("versionnotwritten", S, "Data([version]) + encapsulatedKey + ciphertext", "encapsulatedKey + ciphertext"),
     Mutant("failureaslocked", S, "self = .failure", "self = .locked", mode="stmt"),
     Mutant("duplicateasfailure", S, "self = .alreadyExists", "self = .failure", mode="stmt"),
     # The first of these writes a `self = .locked` after the original.
     Mutant("lockedasfailure", S, "self = .locked", "self = .failure", mode="stmt", nth=0),
+
+    # The envelope's layout and its wrapping.
+    Mutant("infounversioned", W, 'Data("EnvelopeEncryption data key".utf8) + Data([version])', 'Data("EnvelopeEncryption data key".utf8)'),
+    Mutant("purposesalike", W, 'Data("EnvelopeEncryption shared data key".utf8)', 'Data("EnvelopeEncryption data key".utf8)'),
+    Mutant("unwrapinfochanged", W, "purpose.info(version: wrapped.version)", "Data()"),
+    Mutant("versionreadwrong", W, "version = bytes[0]", "version = 2", mode="stmt"),
+    Mutant("lengthunchecked", W, "bytes.count == SymmetricKeySize.bits256.bitCount / 8", "true"),
+    Mutant("unwrapfailureasfailure", W, "throw .cannotUnwrap", "throw .failure", mode="stmt"),
+    Mutant("shortenvelopeunchecked", W, "bytes.count > 1 + Self.encapsulatedKeyCount", "true"),
+    Mutant("encapsulatedkeyshifted", W, "bytes[1 ... Self.encapsulatedKeyCount]", "bytes[0 ..< Self.encapsulatedKeyCount]"),
+    Mutant("versionnotwritten", W, "Data([version]) + encapsulatedKey + ciphertext", "encapsulatedKey + ciphertext"),
+    Mutant("sharedsealunauthenticated", W, "try sender.seal(message, authenticating: authenticatedData)", "try sender.seal(message)"),
+    Mutant("sharedopenunauthenticated", W,
+           "try recipient.open(wrapped.ciphertext, authenticating: authenticatedData)", "try recipient.open(wrapped.ciphertext)"),
+    # `.sharing` occurs in the purpose's switch, then where an envelope is made for another device.
+    Mutant("envelopeasthisdevice", W, ".sharing", "WrappingPurpose.thisDevice", nth=1),
+
+    # The keyring. The current key's comparison comes first, then the listing's.
+    Mutant("currentislast", R, "$0.identifier.lexicographicallyPrecedes($1.identifier)", "$1.identifier.lexicographicallyPrecedes($0.identifier)", nth=0),
+    Mutant("listunsorted", R, "$0.identifier.lexicographicallyPrecedes($1.identifier)", "false", nth=1),
+    Mutant("lookupignoresidentifier", R, "keys[identifier]", "keys.values.first"),
+
+    # The creation gate.
+    Mutant("openingholds", G, "held.withLock { $0 = false }", "", mode="stmt"),
+    Mutant("heldmadeopen", G, "self.held = Mutex(held)", "self.held = Mutex(false)", mode="stmt"),
+    # Whom a held gate admits: an entry the person logs always, anything else only once open.
+    Mutant("personloggedwaits", G, "true", "!isHeld"),
+    # The mutant before this one writes another `!isHeld` ahead of the background case's.
+    Mutant("backgroundpasses", G, "!isHeld", "true", nth=1),
+
     Mutant("duplicatestatusasfailure", E, "self = .duplicateItem", "self = .failure", mode="stmt"),
     Mutant("lockedstatusasfailure", E, "self = .interactionNotAllowed", "self = .failure", mode="stmt"),
     # The two mutants before this one each write a `self = .failure` ahead of the default's.

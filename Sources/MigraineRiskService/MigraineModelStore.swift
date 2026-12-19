@@ -78,9 +78,12 @@ actor _MigraineModelStore: MigraineModelStore {
     /// The models the storage holds, opened.
     private func read() throws(MigraineModelStoreError) -> [PainKind.Category: StoredMigraineModel] {
         guard let bytes = try sealedBytes() else { return [:] }
-        let key = try dataKeys.dataKey(sealedModelExists: true)
+        let current = try dataKeys.dataKey(sealedModelExists: true)
         guard bytes.count > Self.identifierLength else { throw .damaged }
-        guard bytes.prefix(Self.identifierLength) == key.identifier else { throw .wrongDataKey }
+        // Sealed under the current key, or under another held one: the file was written before
+        // another of the person's devices shared a key that became the current one.
+        let identifier = Data(bytes.prefix(Self.identifierLength))
+        let key = identifier == current.identifier ? current : try dataKeys.dataKey(identifiedBy: identifier)
         do {
             let message = try key.open(bytes.dropFirst(Self.identifierLength), authenticating: Self.authenticatedData)
             return try JSONDecoder().decode(StoredMigraineModels.self, from: message).models

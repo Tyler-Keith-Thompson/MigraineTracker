@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The data key every health record is sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing (ML-KEM-768 + X25519) key.
+# The data keys every health record is sealed with (AES-256-GCM), kept in the Keychain wrapped to this device's X-Wing (ML-KEM-768 + X25519) key: usually one, more once two of the person's devices that each made one share them, every record opening with the key it names and new ones sealed under the one every device picks alike; and envelopes that carry a key to another device, sealed to its X-Wing key.
 swift_library(
     name = "EnvelopeEncryption",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

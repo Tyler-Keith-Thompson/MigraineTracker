@@ -5,6 +5,7 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import DependencyInjection
 import Afluent
+import EnvelopeEncryption
 import Foundation
 import HistoryBackfill
 import MigraineLog
@@ -31,8 +32,20 @@ struct MigraineTrackerApp: App {
     // stores, so it must not resolve before init() registers the stores on disk. Its first read is
     // in init(), after them.
     @LazyInjected(Container.weatherFillSchedule) private var weatherFillSchedule: WeatherFillSchedule
+    private let keySharing: KeySharingTrigger
 
     init() {
+        // No data key is made until key sharing has looked in the person's iCloud for another of
+        // their devices' key: a key made first would start a second history beside theirs. Each
+        // pass opens it unless it finds such a key; this device then waits for that one, wrapped
+        // to its own key. Registered before anything resolves the data key store, which reads it.
+        // A migraine the person logs makes a key even so (DataKeyCreationGate.Purpose), so the
+        // one-tap log never waits on another device.
+        let creationGate = DataKeyCreationGate(held: true)
+        Container.dataKeyCreationGate.register { creationGate }
+        let keySharing = KeySharingTrigger()
+        self.keySharing = keySharing
+
         // The history and the migraine log outlive the app: kept in Application Support, which the
         // system never clears, unlike Caches. Each store leaves its own files out of backups.
         // Runs before anything resolves the stores, so keep them out of this struct's injected
@@ -67,6 +80,14 @@ struct MigraineTrackerApp: App {
         let watchInbox = Container.watchInbox()
         Task { await watchInbox.run() }
 
+        // A pass at launch, as well as each time the app comes to the front: a process the system
+        // starts in the background, for what the watch sends or for a background refresh, never
+        // comes to the front, and the gate would stay held for as long as it runs, so the watch
+        // barometer's readings it receives couldn't be kept. In a launch to the front it runs
+        // beside the one the scene's first activation runs; passes take turns, and the second
+        // finds nothing new to write.
+        Task { await keySharing.share() }
+
         // The weather's newest sea-level pressure, its trend and the migraine risk, sent to the watch
         // now, after each fill, each time the person picks a unit and each time the risk is worked
         // out. It runs apart from the background refresh task, so the report after a background fill
@@ -89,9 +110,14 @@ struct MigraineTrackerApp: App {
         // finished launching. Each background refresh works the risk out after its fill and waits
         // for it, so a notification of a high risk goes out before the system suspends the app,
         // rather than at the next launch.
-        weatherFillSchedule.registerBackgroundFill(identifier: Self.weatherFillTask) {
-            riskService.assessment().eraseToAnyUnitOfWork().map { _ in }
-        }
+        // Before each background fill, a pass when this device holds no data key yet, so what the
+        // fill stores has a key to be sealed under; with a key, the launch's pass above runs beside
+        // the fill instead.
+        weatherFillSchedule.registerBackgroundFill(
+            identifier: Self.weatherFillTask,
+            beforeFill: { DeferredTask { await keySharing.shareUnlessHoldingDataKey() }.eraseToAnyUnitOfWork() },
+            afterFill: { riskService.assessment().eraseToAnyUnitOfWork().map { _ in } }
+        )
 
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API
         // compiles to no-ops there.
@@ -117,7 +143,17 @@ struct MigraineTrackerApp: App {
                 .task(id: scenePhase) {
                     switch scenePhase {
                     case .active:
+                        // A pass each time the app comes to the front. The fill stores what it
+                        // fetches sealed under the data key, so it waits for the pass when this
+                        // device holds none yet, as the pass may bring the key or open the gate;
+                        // otherwise the two run side by side, so a slow iCloud doesn't hold up the
+                        // weather. Leaving the front cancels both.
+                        async let shared: Void = keySharing.share()
+                        if await !keySharing.holdsDataKey() {
+                            await shared
+                        }
                         await weatherFillSchedule.fillWhileActive()
+                        await shared
                     case .background:
                         weatherFillSchedule.scheduleBackgroundFill(identifier: Self.weatherFillTask)
                     default:

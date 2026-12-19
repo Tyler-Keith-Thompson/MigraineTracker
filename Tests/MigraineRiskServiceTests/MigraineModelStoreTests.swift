@@ -163,6 +163,7 @@ struct MigraineModelStoreTests {
             given(dataKeys)
                 .dataKey().willReturn(DataKey())
                 .dataKey().willReturn(DataKey())
+                .dataKey(identifiedBy: .any).willThrow(.missing)
             Container.dataKeyStore.register { dataKeys }
             let sut = Container.migraineModelFileStore(url)
             try await sut.keep([PainKind.migraine.category: model]).execute()
@@ -171,6 +172,45 @@ struct MigraineModelStoreTests {
                 try await sut.models().execute()[PainKind.migraine.category]
             }
         }
+    }
+
+    // Another of the person's devices shared a key that became the current one after the model was
+    // kept: the model still opens under the key it names, and is kept again under the current one.
+    @Test func aModelSealedUnderAnEarlierKeyStillHeldReadsBackAndIsKeptAgainUnderTheCurrentOne() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineRiskServiceTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "MigraineRisk.model")
+        let model = StoredMigraineModel(
+            predictor: .insufficientData(.migraines(remaining: 3)),
+            trainedThrough: Date(timeIntervalSince1970: 0),
+            migrainesLogged: 0,
+            alert: HighRiskAlert()
+        )
+        let earlierKey = DataKey()
+        let currentKey = DataKey()
+        let expectedModels = [model, model]
+        let expectedPrefixes = [earlierKey.identifier, currentKey.identifier]
+
+        let (actualModels, actualPrefixes) = try await withTestContainer {
+            Container.migraineModelFileStore.useProduction()
+            let dataKeys = MockDataKeyStore()
+            given(dataKeys)
+                .dataKey().willReturn(earlierKey)
+                .dataKey().willReturn(currentKey)
+                .dataKey(identifiedBy: .value(earlierKey.identifier)).willReturn(earlierKey)
+            Container.dataKeyStore.register { dataKeys }
+            let sut = Container.migraineModelFileStore(url)
+            try await sut.keep([PainKind.migraine.category: model]).execute()
+            let firstPrefix = try Data(contentsOf: url).prefix(16)
+            let first = try await sut.models().execute()[PainKind.migraine.category]
+            try await sut.keep([PainKind.migraine.category: model]).execute()
+            let secondPrefix = try Data(contentsOf: url).prefix(16)
+            let second = try await sut.models().execute()[PainKind.migraine.category]
+            return ([first, second], [Data(firstPrefix), Data(secondPrefix)])
+        }
+
+        #expect(actualModels == expectedModels)
+        #expect(actualPrefixes == expectedPrefixes)
     }
 
     @Test func aModelChangedAfterItWasSealedThrowsDamaged() async throws {
@@ -243,7 +283,7 @@ struct MigraineModelStoreTests {
             await #expect(throws: MigraineModelStoreError.missingDataKey) {
                 try await sut.models().execute()[PainKind.migraine.category]
             }
-            verify(dataKeys).makeDataKey().called(.never)
+            verify(dataKeys).makeDataKey(for: .any).called(.never)
         }
     }
 
@@ -262,11 +302,11 @@ struct MigraineModelStoreTests {
         let actual = try await withTestContainer {
             let dataKeys = MockDataKeyStore()
             given(dataKeys).dataKey().willThrow(DataKeyError.missing)
-            given(dataKeys).makeDataKey().willReturn(key)
+            given(dataKeys).makeDataKey(for: .any).willReturn(key)
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
             try await Container.migraineModelFileStore(url).keep([PainKind.migraine.category: model]).execute()
-            verify(dataKeys).makeDataKey().called(.once)
+            verify(dataKeys).makeDataKey(for: .value(.background)).called(.once)
             return try Data(contentsOf: url).prefix(16)
         }
 
@@ -291,7 +331,7 @@ struct MigraineModelStoreTests {
             given(dataKeys)
                 .dataKey().willThrow(DataKeyError.missing)
                 .dataKey().willReturn(key)
-                .makeDataKey().willThrow(DataKeyError.alreadyExists)
+                .makeDataKey(for: .any).willThrow(DataKeyError.alreadyExists)
             Container.dataKeyStore.register { dataKeys }
             Container.migraineModelFileStore.useProduction()
             try await Container.migraineModelFileStore(url).keep([PainKind.migraine.category: model]).execute()

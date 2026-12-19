@@ -7,6 +7,10 @@ NSHealthUpdateUsageDescription, and refuses every call without the HealthKit ent
 entitlements file is checked beside the Info.plist. The app asks for headaches alone, never clinical
 health records, so it carries no com.apple.developer.healthkit.access.
 
+CloudKit traps the moment the app makes a container its entitlements don't name, so the iCloud
+container the key sharing reaches is pinned beside HealthKit; the app asks for CloudKit alone of
+iCloud's services, and no push environment until records sync.
+
 Without NSLocationWhenInUseUsageDescription, Core Location never shows the prompt, and the app
 quietly goes without a location. Nothing else fails, so this test does.
 
@@ -34,6 +38,10 @@ HOSTS = ["open-meteo.com"]
 # quality history asks (Sources/AirQualityHistory/AirQualityHistoryService.swift): each must fall
 # under one of HOSTS.
 ENDPOINT_HOSTS = ["api.open-meteo.com", "archive-api.open-meteo.com", "air-quality-api.open-meteo.com"]
+
+# The iCloud container the person's devices share the data key through, which
+# Sources/KeySharing/_KeySharingDatabase.swift names: "iCloud." and the app's bundle identifier.
+ICLOUD_CONTAINER = "iCloud.io.github.tyler-keith-thompson.migrainetracker"
 
 # The background refresh task the weather fill registers: the app's bundle identifier and
 # ".weatherfill". BGTaskScheduler refuses to register one not listed, so the app's constant is read
@@ -100,13 +108,17 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertEqual(actual, {"NSHealthShareUsageDescription": True, "NSHealthUpdateUsageDescription": True})
 
-    def test_the_app_is_entitled_to_healthkit_and_nothing_more(self):
+    def test_the_app_is_entitled_to_healthkit_and_cloudkit_in_its_own_container_and_nothing_more(self):
         with open(ENTITLEMENTS, "rb") as file:
             entitlements = plistlib.load(file)
 
         actual = entitlements
 
-        self.assertEqual(actual, {"com.apple.developer.healthkit": True})
+        self.assertEqual(actual, {
+            "com.apple.developer.healthkit": True,
+            "com.apple.developer.icloud-container-identifiers": [ICLOUD_CONTAINER],
+            "com.apple.developer.icloud-services": ["CloudKit"],
+        })
 
     def test_the_app_never_asks_for_the_location_in_the_background(self):
         with open(INFO_PLIST, "rb") as file:

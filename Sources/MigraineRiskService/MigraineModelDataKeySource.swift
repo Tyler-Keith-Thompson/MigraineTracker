@@ -1,5 +1,6 @@
 import DependencyInjection
 import EnvelopeEncryption
+import Foundation
 
 // These few lines repeat MigraineLog's MigraineLogDataKeySource rather than share them: a module
 // both imported for them would couple the store of the model to the migraine log's. Both ask the one
@@ -15,6 +16,14 @@ protocol MigraineModelDataKeySource: Sendable {
     ///   this device's key, or ``MigraineModelStoreError/dataKeyUnavailable`` when the key can't be
     ///   read or made otherwise.
     func dataKey(sealedModelExists: Bool) throws(MigraineModelStoreError) -> DataKey
+
+    /// The held key whose ``/EnvelopeEncryption/DataKey/identifier`` is `identifier`, to open a model
+    /// sealed under a key other than the one ``dataKey(sealedModelExists:)`` gives.
+    ///
+    /// - Throws: ``MigraineModelStoreError/wrongDataKey`` when no key with that identifier is held,
+    ///   ``MigraineModelStoreError/cannotUnwrapDataKey`` when the kept keys don't open with this device's
+    ///   key, or ``MigraineModelStoreError/dataKeyUnavailable`` when they can't be read otherwise.
+    func dataKey(identifiedBy identifier: Data) throws(MigraineModelStoreError) -> DataKey
 }
 
 // A model kept in memory dies with the process, and its key with it, so the Keychain isn't asked.
@@ -24,6 +33,11 @@ struct EphemeralDataKey: MigraineModelDataKeySource {
 
     func dataKey(sealedModelExists: Bool) throws(MigraineModelStoreError) -> DataKey {
         key
+    }
+
+    func dataKey(identifiedBy identifier: Data) throws(MigraineModelStoreError) -> DataKey {
+        guard identifier == key.identifier else { throw .wrongDataKey }
+        return key
     }
 }
 
@@ -38,7 +52,7 @@ struct KeychainDataKey: MigraineModelDataKeySource {
         } catch .missing {
             guard !sealedModelExists else { throw .missingDataKey }
             do throws(DataKeyError) {
-                return try dataKeyStore.makeDataKey()
+                return try dataKeyStore.makeDataKey(for: .background)
             } catch .alreadyExists {
                 // Another store made it between the read above and this call: it is the one key.
                 do throws(DataKeyError) {
@@ -53,6 +67,16 @@ struct KeychainDataKey: MigraineModelDataKeySource {
             throw MigraineModelStoreError(error)
         }
     }
+
+    func dataKey(identifiedBy identifier: Data) throws(MigraineModelStoreError) -> DataKey {
+        do throws(DataKeyError) {
+            return try dataKeyStore.dataKey(identifiedBy: identifier)
+        } catch .missing {
+            throw .wrongDataKey
+        } catch {
+            throw MigraineModelStoreError(error)
+        }
+    }
 }
 
 extension MigraineModelStoreError {
@@ -60,7 +84,7 @@ extension MigraineModelStoreError {
     fileprivate init(_ error: DataKeyError) {
         switch error {
         case .cannotUnwrap: self = .cannotUnwrapDataKey
-        case .missing, .alreadyExists, .locked, .failure: self = .dataKeyUnavailable
+        case .missing, .alreadyExists, .locked, .awaitingSharedKey, .failure: self = .dataKeyUnavailable
         }
     }
 }

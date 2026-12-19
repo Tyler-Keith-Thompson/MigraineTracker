@@ -17,7 +17,8 @@ entitlements=${3:-}
 [[ -n "$udid" ]] || udid=$(bash "$(dirname "$0")/connected-iphone.sh")
 
 # Whether the decoded profile on standard input grants every entitlement in the app's file: each key,
-# with the same value, or a list holding every item of the app's list.
+# with the same value, a list holding every item of the app's list, or "*", which a development
+# profile grants for iCloud's services (com.apple.developer.icloud-services) whatever the app lists.
 grants_entitlements() {
     [[ -z "$entitlements" ]] && return 0
     python3 -I -c '
@@ -27,6 +28,8 @@ granted = plistlib.loads(sys.stdin.buffer.read()).get("Entitlements", {})
 def grants(key, value):
     if key not in granted:
         return False
+    if granted[key] == "*":
+        return True
     if isinstance(value, list):
         return isinstance(granted[key], list) and all(item in granted[key] for item in value)
     return granted[key] == value

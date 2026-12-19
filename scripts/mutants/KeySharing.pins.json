@@ -1,0 +1,352 @@
+{
+  "noaccountgateheld": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/noICloudAccountKeepsTheDevicesOwnKeyAloneAndReachesNoFurther()"
+    ]
+  },
+  "failuregateheld": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/twoDevicesThatEachMadeAKeyOfflineEndUpHoldingBothAndAgreeOnTheCurrentOne()",
+      "KeySharingFailureTests/aLockedKeychainThrowsDataKeyUnavailableAndOpensTheGate()",
+      "KeySharingFailureTests/aZoneThatCanNotBeReadThrowsWhatItMeansOpensTheGateAndMakesNoKeyItself(error:)",
+      "KeySharingFailureTests/anAccountThatCanNotBeAskedAboutThrowsWhatItMeansAndOpensTheGate(error:)"
+    ]
+  },
+  "foundgateheld": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/aZoneWithADeviceButNoKeyLetsTheNextDeviceMakeTheFirst()",
+      "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()",
+      "KeySharingFailureTests/aZoneThatCanNotBeMadeThrowsWhatItMeansAndTheMadeKeyStays(error:)"
+    ]
+  },
+  "noaccountshared": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/noICloudAccountKeepsTheDevicesOwnKeyAloneAndReachesNoFurther()"
+    ]
+  },
+  "awaitingnever": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "KeySharingFailureTests/aDeviceAwaitingAKeyThatCanNotPublishItselfThrowsWhatItMeansAndKeepsTheGateHeld(error:)",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "firstdevicewrapsnothing": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()",
+      "KeySharingFailureTests/aKeyAStoreMadeSinceThePassReadTheKeysIsTheOneShared()",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "othersenvelopesopened": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/twoDevicesThatEachMadeAKeyOfflineEndUpHoldingBothAndAgreeOnTheCurrentOne()",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()",
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "receivedkeynotkept": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/twoDevicesThatEachMadeAKeyOfflineEndUpHoldingBothAndAgreeOnTheCurrentOne()",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()"
+    ]
+  },
+  "rejectionswallowed": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "cannotunwrapnotrejected": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "keyunchecked": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "rejectionstopspass": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()"
+    ]
+  },
+  "emptyzonenokey": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aZoneWithADeviceButNoKeyLetsTheNextDeviceMakeTheFirst()"
+    ]
+  },
+  "emptyzoneignored": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aZoneWithADeviceButNoKeyLetsTheNextDeviceMakeTheFirst()"
+    ]
+  },
+  "neverpublished": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/aZoneWithADeviceButNoKeyLetsTheNextDeviceMakeTheFirst()",
+      "DataKeySharingTests/twoDevicesThatEachMadeAKeyOfflineEndUpHoldingBothAndAgreeOnTheCurrentOne()",
+      "KeySharingFailureTests/aDeviceAwaitingAKeyThatCanNotPublishItselfThrowsWhatItMeansAndKeepsTheGateHeld(error:)",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()",
+      "KeySharingFailureTests/recordsThatCanNotBeSavedThrowWhatTheyMeanAndTheNextPassPublishesThem(error:)",
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "alwayspublished": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()",
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "missingnotsaved": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/twoDevicesThatEachMadeAKeyOfflineEndUpHoldingBothAndAgreeOnTheCurrentOne()",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()",
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "alwayssaved": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()"
+    ]
+  },
+  "awaitingasshared": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()"
+    ]
+  },
+  "misnamedwrapped": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceRecordNamedAfterAnotherKeyGetsNoEnvelope()"
+    ]
+  },
+  "existingwrappedagain": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()"
+    ]
+  },
+  "publickeyfailureignored": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingFailureTests/aDevicePublicKeyThatCanNotBeHadThrowsDataKeyUnavailable()"
+    ]
+  },
+  "nokeyasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/aDeviceWithNoKeyMakesNoneWhileAnEnvelopeExistsAndItsStoresCannotMakeOne()",
+      "DataKeySharingTests/aPassWithNothingNewSavesNothing()",
+      "DataKeySharingTests/aSecondDeviceGetsTheIdenticalKeyOnlyOnceAnotherWrapsItForIt()",
+      "DataKeySharingTests/aZoneWithADeviceButNoKeyLetsTheNextDeviceMakeTheFirst()",
+      "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()",
+      "KeySharingFailureTests/aDeviceAwaitingAKeyThatCanNotPublishItselfThrowsWhatItMeansAndKeepsTheGateHeld(error:)",
+      "KeySharingFailureTests/aKeyAStoreMadeSinceThePassReadTheKeysIsTheOneShared()",
+      "KeySharingFailureTests/aKeychainThatWontKeepAReceivedKeyThrowsDataKeyUnavailable()",
+      "KeySharingFailureTests/aZoneThatCanNotBeMadeThrowsWhatItMeansAndTheMadeKeyStays(error:)",
+      "KeySharingFailureTests/aZoneThatCanNotBeReadThrowsWhatItMeansOpensTheGateAndMakesNoKeyItself(error:)",
+      "KeySharingFailureTests/anErrorOtherThanKeySharingsFromTheZoneThrowsFailure()",
+      "KeySharingFailureTests/recordsThatCanNotBeSavedThrowWhatTheyMeanAndTheNextPassPublishesThem(error:)",
+      "KeySharingRejectionTests/aRejectedEnvelopeStillLetsTheDeviceShareTheKeysItHolds()",
+      "KeySharingRejectionTests/anEnvelopeChangedAfterItWasSealedThrowsEnvelopeRejectedAndNothingIsKeptOrMade(tampering:)"
+    ]
+  },
+  "racedkeynotread": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingFailureTests/aKeyAStoreMadeSinceThePassReadTheKeysIsTheOneShared()"
+    ]
+  },
+  "clouderrorasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingFailureTests/aDeviceAwaitingAKeyThatCanNotPublishItselfThrowsWhatItMeansAndKeepsTheGateHeld(error:)",
+      "KeySharingFailureTests/aZoneThatCanNotBeMadeThrowsWhatItMeansAndTheMadeKeyStays(error:)",
+      "KeySharingFailureTests/aZoneThatCanNotBeReadThrowsWhatItMeansOpensTheGateAndMakesNoKeyItself(error:)",
+      "KeySharingFailureTests/anAccountThatCanNotBeAskedAboutThrowsWhatItMeansAndOpensTheGate(error:)",
+      "KeySharingFailureTests/recordsThatCanNotBeSavedThrowWhatTheyMeanAndTheNextPassPublishesThem(error:)"
+    ]
+  },
+  "cancelopensgate": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingPassScheduleTests/aPassPastItsBoundThrowsTimedOutAndLeavesTheGateHeld()",
+      "KeySharingPassScheduleTests/aRunningPassCancelledByItsCallerThrowsCancellationErrorAndLeavesTheGateHeld()",
+      "KeySharingPassScheduleTests/aZoneReadICloudCancelledThrowsCancellationErrorAndLeavesTheGateHeld()"
+    ]
+  },
+  "notqueued": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingPassScheduleTests/aSecondPassStartsOnlyOnceTheFirstHasSavedAndMakesNoZoneOfItsOwn()"
+    ]
+  },
+  "boundshort": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingPassScheduleTests/aPassThatEndsJustInsideItsBoundIsNotStopped()"
+    ]
+  },
+  "timeoutasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingPassScheduleTests/aPassPastItsBoundThrowsTimedOutAndLeavesTheGateHeld()"
+    ]
+  },
+  "cancellationkeptascancelled": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingPassScheduleTests/aZoneReadICloudCancelledThrowsCancellationErrorAndLeavesTheGateHeld()"
+    ]
+  },
+  "identifierlong": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceIsNamedByTheFirstHalfOfItsKeysSHA256InLowercaseHex()"
+    ]
+  },
+  "identifieruppercase": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceIsNamedByTheFirstHalfOfItsKeysSHA256InLowercaseHex()"
+    ]
+  },
+  "namecheckalways": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aRecordIsNamedAfterItsKeyOnlyWhenItsNameIsItsKeysHash()"
+    ]
+  },
+  "kindnamedwrong": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()"
+    ]
+  },
+  "namewithoutdot": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "keyhexuppercase": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "boundwithoutdevice": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeIsBoundToItsDevicesNameInUTF8ThenItsKeysIdentifier()"
+    ]
+  },
+  "boundwithoutkey": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeIsBoundToItsDevicesNameInUTF8ThenItsKeysIdentifier()"
+    ]
+  },
+  "keysharingerrorasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aKeySharingErrorMeansItselfAndAnyOtherErrorMeansFailure()",
+      "KeySharingFailureTests/aDeviceAwaitingAKeyThatCanNotPublishItselfThrowsWhatItMeansAndKeepsTheGateHeld(error:)",
+      "KeySharingFailureTests/aZoneThatCanNotBeMadeThrowsWhatItMeansAndTheMadeKeyStays(error:)",
+      "KeySharingFailureTests/aZoneThatCanNotBeReadThrowsWhatItMeansOpensTheGateAndMakesNoKeyItself(error:)",
+      "KeySharingFailureTests/anAccountThatCanNotBeAskedAboutThrowsWhatItMeansAndOpensTheGate(error:)",
+      "KeySharingFailureTests/recordsThatCanNotBeSavedThrowWhatTheyMeanAndTheNextPassPublishesThem(error:)"
+    ]
+  },
+  "networkasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "quotaasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)",
+      "KeySharingCloudKitTests/aPartialFailureMeansWhatItsFirstItemThatFailedForItsOwnReasonSays()"
+    ]
+  },
+  "notauthenticatedasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "zonemissingasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)"
+    ]
+  },
+  "batchfailurefirst": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aPartialFailureMeansWhatItsFirstItemThatFailedForItsOwnReasonSays()",
+      "KeySharingCloudKitTests/anItemThatFailedOnlyForItsBatchIsPassedOverForOneThatFailedForItsOwnReason()"
+    ]
+  },
+  "cancellationasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCancellationErrorMeansCancelled()",
+      "KeySharingPassScheduleTests/aPassPastItsBoundThrowsTimedOutAndLeavesTheGateHeld()",
+      "KeySharingPassScheduleTests/aRunningPassCancelledByItsCallerThrowsCancellationErrorAndLeavesTheGateHeld()"
+    ]
+  },
+  "cloudkitcancelasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aCloudKitErrorMeansWhatItsCodeSays(code:expected:)",
+      "KeySharingPassScheduleTests/aZoneReadICloudCancelledThrowsCancellationErrorAndLeavesTheGateHeld()"
+    ]
+  },
+  "partialasfailure": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aPartialFailureMeansWhatItsFirstItemThatFailedForItsOwnReasonSays()"
+    ]
+  },
+  "devicetypenamed": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceReadsBackFromItsRecordNamedByItsIdentifierInItsZone()"
+    ]
+  },
+  "envelopetypenamed": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "publickeyfield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceReadsBackFromItsRecordNamedByItsIdentifierInItsZone()"
+    ]
+  },
+  "kindfield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceReadsBackFromItsRecordNamedByItsIdentifierInItsZone()"
+    ]
+  },
+  "firstseenfield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/aDeviceReadsBackFromItsRecordNamedByItsIdentifierInItsZone()"
+    ]
+  },
+  "devicefield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "keyidentifierfield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "envelopefield": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "KeySharingCloudKitTests/anEnvelopeReadsBackFromItsRecordNamedByItsDeviceAndKeyInItsZone()"
+    ]
+  },
+  "macasiphone": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()",
+      "KeySharingCloudKitTests/aDeviceNamesItsOwnKind()"
+    ]
+  }
+}

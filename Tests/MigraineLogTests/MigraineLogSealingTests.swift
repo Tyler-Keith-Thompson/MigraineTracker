@@ -81,6 +81,7 @@ struct MigraineLogSealingTests {
         given(writer).dataKey().willReturn(DataKey())
         let reader = MockDataKeyStore()
         given(reader).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expected: [MigraineLogError?] = [.wrongDataKey, .wrongDataKey]
         var actual: [MigraineLogError?] = []
         do {
@@ -123,7 +124,7 @@ struct MigraineLogSealingTests {
         let reader = MockDataKeyStore()
         given(reader)
             .dataKey().willThrow(DataKeyError.missing)
-            .makeDataKey().willReturn(DataKey())
+            .makeDataKey(for: .any).willReturn(DataKey())
         let expected: [MigraineLogError?] = [.missingDataKey, .missingDataKey]
         var actual: [MigraineLogError?] = []
         do {
@@ -154,7 +155,7 @@ struct MigraineLogSealingTests {
         #expect(actual == expected)
         // The second call throws what the first found without asking for the key again.
         verify(reader).dataKey().called(.once)
-        verify(reader).makeDataKey().called(.never)
+        verify(reader).makeDataKey(for: .any).called(.never)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
@@ -167,7 +168,7 @@ struct MigraineLogSealingTests {
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
-            .makeDataKey().willReturn(made)
+            .makeDataKey(for: .any).willReturn(made)
         let reader = MockDataKeyStore()
         given(reader).dataKey().willReturn(made)
         let expected = [first, second]
@@ -193,7 +194,7 @@ struct MigraineLogSealingTests {
         }
 
         #expect(actual == expected)
-        verify(dataKeys).makeDataKey().called(.once)
+        verify(dataKeys).makeDataKey(for: .value(.personLogged)).called(.once)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
@@ -206,7 +207,7 @@ struct MigraineLogSealingTests {
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willReturn(kept)
-            .makeDataKey().willReturn(DataKey())
+            .makeDataKey(for: .any).willReturn(DataKey())
         let expected = [kept.identifier]
         var actual: [Data] = []
         do {
@@ -225,7 +226,7 @@ struct MigraineLogSealingTests {
         }
 
         #expect(actual == expected)
-        verify(dataKeys).makeDataKey().called(.never)
+        verify(dataKeys).makeDataKey(for: .any).called(.never)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
@@ -292,7 +293,7 @@ struct MigraineLogSealingTests {
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
-            .makeDataKey().willThrow(DataKeyError.cannotUnwrap)
+            .makeDataKey(for: .any).willThrow(DataKeyError.cannotUnwrap)
         let expected = MigraineLogError.cannotUnwrapDataKey
         var actual: MigraineLogError?
         do {
@@ -322,7 +323,7 @@ struct MigraineLogSealingTests {
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
-            .makeDataKey().willThrow(failure)
+            .makeDataKey(for: .any).willThrow(failure)
         let expected = MigraineLogError.dataKeyUnavailable
         var actual: MigraineLogError?
         do {
@@ -353,7 +354,7 @@ struct MigraineLogSealingTests {
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
             .dataKey().willReturn(kept)
-            .makeDataKey().willThrow(DataKeyError.alreadyExists)
+            .makeDataKey(for: .any).willThrow(DataKeyError.alreadyExists)
         let reader = MockDataKeyStore()
         given(reader).dataKey().willReturn(kept)
         let expected = [entry]
@@ -377,7 +378,7 @@ struct MigraineLogSealingTests {
         }
 
         #expect(actual == expected)
-        verify(dataKeys).makeDataKey().called(.once)
+        verify(dataKeys).makeDataKey(for: .any).called(.once)
         verify(dataKeys).dataKey().called(2)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
@@ -390,7 +391,7 @@ struct MigraineLogSealingTests {
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
             .dataKey().willThrow(DataKeyError.cannotUnwrap)
-            .makeDataKey().willThrow(DataKeyError.alreadyExists)
+            .makeDataKey(for: .any).willThrow(DataKeyError.alreadyExists)
         let expected = MigraineLogError.cannotUnwrapDataKey
         var actual: MigraineLogError?
         do {
@@ -542,6 +543,7 @@ struct MigraineLogSealingTests {
         let entries = [MigraineEntry(start: Date(timeIntervalSince1970: 1)), MigraineEntry(start: Date(timeIntervalSince1970: 18_001))]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expected = MigraineLogError.wrongDataKey
         var actual: MigraineLogError?
         do {

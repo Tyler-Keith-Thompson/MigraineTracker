@@ -233,6 +233,7 @@ struct MigraineLogRemoveFileStoreTests {
         let other = MigraineEntry(start: Date(timeIntervalSince1970: 2))
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expected = MigraineLogError.wrongDataKey
         var actual: MigraineLogError?
         do {

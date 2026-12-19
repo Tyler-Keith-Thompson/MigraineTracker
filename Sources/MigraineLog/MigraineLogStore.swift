@@ -15,7 +15,10 @@ import Mockable
 public protocol MigraineLogStore: Sendable {
     /// Keeps `entry`, as work that runs when it is executed.
     ///
-    /// Every entry is kept, one already kept included: the log holds it twice.
+    /// Every entry is kept, one already kept included: the log holds it twice. The first entry
+    /// makes the data key when the device holds none, even while the
+    /// ``/EnvelopeEncryption/DataKeyCreationGate`` is held: the person's own log never waits for
+    /// another of their devices.
     ///
     /// - Parameter entry: The migraine to keep.
     /// - Returns: Work that keeps the entry, and throws ``MigraineLogError/cannotOpenStore`` when
@@ -113,27 +116,27 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func append(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().append(entry) }
+        return DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }
     }
 
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().remove(entry) }
+        return DeferredTask { try await handle.modelActor(for: .background).remove(entry) }
     }
 
     func updateTriggers(of entry: MigraineEntry, to triggers: Triggers) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }
+        return DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }
     }
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().removeAll() }
+        return DeferredTask { try await handle.modelActor(for: .background).removeAll() }
     }
 
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().entries(in: interval) }
+        return DeferredTask { try await handle.modelActor(for: .background).entries(in: interval) }
     }
 }
 

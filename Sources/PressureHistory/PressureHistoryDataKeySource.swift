@@ -1,5 +1,6 @@
 import DependencyInjection
 import EnvelopeEncryption
+import Foundation
 
 /// Where a store gets the key its readings are sealed under.
 protocol PressureHistoryDataKeySource: Sendable {
@@ -12,6 +13,15 @@ protocol PressureHistoryDataKeySource: Sendable {
     ///   this device's key, or ``PressureHistoryError/dataKeyUnavailable`` when the key can't be
     ///   read or made otherwise.
     func dataKey(sealedReadingsExist: Bool) throws(PressureHistoryError) -> DataKey
+
+    /// The held key whose ``/EnvelopeEncryption/DataKey/identifier`` is `identifier`, to open a
+    /// record sealed under a key other than the one ``dataKey(sealedReadingsExist:)`` gives.
+    ///
+    /// - Throws: ``PressureHistoryError/wrongDataKey`` when no key with that identifier is held,
+    ///   ``PressureHistoryError/cannotUnwrapDataKey`` when the kept keys don't open with this
+    ///   device's key, or ``PressureHistoryError/dataKeyUnavailable`` when they can't be read
+    ///   otherwise.
+    func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey
 }
 
 // A store in memory dies with the process, and its key with it, so the Keychain isn't asked: the
@@ -22,6 +32,11 @@ struct EphemeralDataKey: PressureHistoryDataKeySource {
 
     func dataKey(sealedReadingsExist: Bool) throws(PressureHistoryError) -> DataKey {
         key
+    }
+
+    func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey {
+        guard identifier == key.identifier else { throw .wrongDataKey }
+        return key
     }
 }
 
@@ -38,7 +53,7 @@ struct KeychainDataKey: PressureHistoryDataKeySource {
             // the new readings beside them would look like a whole history that isn't.
             guard !sealedReadingsExist else { throw .missingDataKey }
             do throws(DataKeyError) {
-                return try dataKeyStore.makeDataKey()
+                return try dataKeyStore.makeDataKey(for: .background)
             } catch .alreadyExists {
                 // The other store made it between the read above and this call, as both can on the
                 // first launch: it is the one key, so read it rather than fail the first save.
@@ -54,6 +69,16 @@ struct KeychainDataKey: PressureHistoryDataKeySource {
             throw PressureHistoryError(error)
         }
     }
+
+    func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey {
+        do throws(DataKeyError) {
+            return try dataKeyStore.dataKey(identifiedBy: identifier)
+        } catch .missing {
+            throw .wrongDataKey
+        } catch {
+            throw PressureHistoryError(error)
+        }
+    }
 }
 
 extension PressureHistoryError {
@@ -63,7 +88,7 @@ extension PressureHistoryError {
     fileprivate init(_ error: DataKeyError) {
         switch error {
         case .cannotUnwrap: self = .cannotUnwrapDataKey
-        case .missing, .alreadyExists, .locked, .failure: self = .dataKeyUnavailable
+        case .missing, .alreadyExists, .locked, .awaitingSharedKey, .failure: self = .dataKeyUnavailable
         }
     }
 }

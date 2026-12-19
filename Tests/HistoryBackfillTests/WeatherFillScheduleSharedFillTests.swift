@@ -80,7 +80,11 @@ struct WeatherFillScheduleSharedFillTests {
             given(task).setTaskCompleted(success: .any).willProduce { success in try? completed.send(success) }
             Container.weatherFillSchedule.useProduction()
             let sut = Container.weatherFillSchedule()
-            sut.registerBackgroundFill(identifier: "io.github.example.weatherfill") { DeferredTask {}.eraseToAnyUnitOfWork() }
+            sut.registerBackgroundFill(
+                identifier: "io.github.example.weatherfill",
+                beforeFill: { DeferredTask {}.eraseToAnyUnitOfWork() },
+                afterFill: { DeferredTask {}.eraseToAnyUnitOfWork() }
+            )
             let refresh = try await registered.execute()
             refresh(task)
             let expire = try await expiring.execute()

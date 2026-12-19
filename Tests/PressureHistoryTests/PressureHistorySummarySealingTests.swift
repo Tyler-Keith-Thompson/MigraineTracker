@@ -139,6 +139,7 @@ struct PressureHistorySummarySealingTests {
         given(writer).dataKey().willReturn(DataKey())
         let reader = MockDataKeyStore()
         given(reader).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expected = PressureHistoryError.wrongDataKey
         var actual: PressureHistoryError?
         do {
@@ -183,7 +184,7 @@ struct PressureHistorySummarySealingTests {
         let reader = MockDataKeyStore()
         given(reader)
             .dataKey().willThrow(DataKeyError.missing)
-            .makeDataKey().willReturn(DataKey())
+            .makeDataKey(for: .any).willReturn(DataKey())
         let expected = PressureHistoryError.missingDataKey
         var actual: PressureHistoryError?
         do {
@@ -210,7 +211,7 @@ struct PressureHistorySummarySealingTests {
         }
 
         #expect(actual == expected)
-        verify(reader).makeDataKey().called(.never)
+        verify(reader).makeDataKey(for: .any).called(.never)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
@@ -230,6 +231,7 @@ struct PressureHistorySummarySealingTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
+            .dataKey(identifiedBy: .any).willThrow(.missing)
         let expected = PressureHistoryError.wrongDataKey
         var actual: PressureHistoryError?
         do {

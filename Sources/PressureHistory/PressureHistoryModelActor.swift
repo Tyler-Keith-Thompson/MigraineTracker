@@ -10,21 +10,47 @@ import SwiftData
 // which only pays if the hops ever cost more than the disk does.
 // ModelActor by hand rather than @ModelActor, whose generated initializer takes the container
 // alone, leaving no way to hand the actor its data key.
-/// The store's one model context, which every read and write goes through, sealing and opening
-/// each reading with the store's data key.
+/// The store's one model context, which every read and write goes through, sealing each reading
+/// with the store's data key and opening each with the key it names.
 actor PressureHistoryModelActor: ModelActor {
     private static let logger = Logger(subsystem: "PressureHistory", category: "PressureHistoryModelActor")
 
     nonisolated let modelExecutor: any ModelExecutor
     nonisolated let modelContainer: ModelContainer
-    /// The key every record is sealed and opened with.
+    /// The key every new record is sealed under.
     let dataKey: DataKey
+    /// Where a key other than ``dataKey`` comes from, for a record sealed under one.
+    private let dataKeys: any PressureHistoryDataKeySource
+    // Kept once read, as each read of the Keychain unwraps every key held, and a page of records
+    // under another key would otherwise read it once per page.
+    /// The keys other than ``dataKey`` read so far, by identifier.
+    private var otherKeys: [Data: DataKey] = [:]
 
-    /// The model actor over `modelContainer`, sealing and opening readings with `dataKey`.
-    init(modelContainer: ModelContainer, dataKey: DataKey) {
+    /// The model actor over `modelContainer`, sealing readings under `dataKey` and opening those
+    /// sealed under another key with the one `dataKeys` gives.
+    init(modelContainer: ModelContainer, dataKey: DataKey, dataKeys: any PressureHistoryDataKeySource) {
         modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(modelContainer))
         self.modelContainer = modelContainer
         self.dataKey = dataKey
+        self.dataKeys = dataKeys
+    }
+
+    /// The key each of `identifiers` names, ``dataKey`` among them without asking.
+    ///
+    /// - Throws: What ``PressureHistoryDataKeySource/dataKey(identifiedBy:)`` throws for one not
+    ///   held: ``PressureHistoryError/wrongDataKey`` above all.
+    func keys(identifiedBy identifiers: some Sequence<Data>) throws(PressureHistoryError) -> [Data: DataKey] {
+        var keys = [dataKey.identifier: dataKey]
+        for identifier in Set(identifiers) where keys[identifier] == nil {
+            if let key = otherKeys[identifier] {
+                keys[identifier] = key
+                continue
+            }
+            let key = try dataKeys.dataKey(identifiedBy: identifier)
+            otherKeys[identifier] = key
+            keys[identifier] = key
+        }
+        return keys
     }
 
     /// Saves `readings`, or none of them.
@@ -91,12 +117,18 @@ actor PressureHistoryModelActor: ModelActor {
     ///   - interval: The span of time to keep entries from, its start and end included.
     /// - Returns: The entries, in time order; those at the same moment in no set order.
     /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read, or
-    ///   ``PressureHistoryError/wrongDataKey`` when a record in it was sealed under another key.
+    ///   ``PressureHistoryError/wrongDataKey`` when a record in it was sealed under a key this device
+    ///   doesn't hold, or what reading such a key throws.
     func entries(filedIn hours: ClosedRange<Int>, within interval: DateInterval) throws(PressureHistoryError) -> [PressureHistoryEntry] {
         let filed = try records(filedIn: hours)
+        let keys = try keys(identifiedBy: filed.keyIdentifiers)
         let dataKey = dataKey
-        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in try record.reading(openedWith: dataKey) }
-        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in try record.hourly(openedWith: dataKey) }
+        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in
+            try record.reading(openedWith: keys[record.keyIdentifier] ?? dataKey)
+        }
+        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in
+            try record.hourly(openedWith: keys[record.keyIdentifier] ?? dataKey)
+        }
         // The hours at the range's ends hold readings outside it too, so each is checked against
         // the exact time it opens with.
         return (readings.map { PressureHistoryEntry.reading($0.value) } + summaries.map { PressureHistoryEntry.hourly($0.value) })
@@ -154,6 +186,11 @@ struct FiledRecords {
     let readings: [SealedPressureReading]
     /// The sealed hourly summaries.
     let summaries: [SealedHourlyPressure]
+
+    /// The identifier of the key each record names.
+    var keyIdentifiers: [Data] {
+        readings.map(\.keyIdentifier) + summaries.map(\.keyIdentifier)
+    }
 }
 
 /// A record and what it held, opened.

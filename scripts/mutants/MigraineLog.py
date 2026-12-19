@@ -5,10 +5,14 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): updatetriggersnorollback. The trigger update's
+# Known equivalent mutants (they survive by design): updatetriggersnorollback and entrykeyunchecked. The trigger update's
 # own rollback runs after save() failed, which has rolled back already, or after sealing a copy again
 # failed, which only a broken random source causes (see the `.cannotSave` below); it is there so a
 # second copy that failed to seal can't leave the first one changed in the context.
+#
+# entrykeyunchecked, too: the actor opens each entry with the key the entry names (key(of:)), so the
+# entry's own check that the key it is given is the one it names can't fail through any caller. It
+# stays as the entry's guard should another caller pass it a key.
 #
 # The file store's `.cached` scope isn't planted: a second store over the same file reads what the
 # first saved, so no test can tell one ModelContainer per file from one per resolution; the scope
@@ -33,6 +37,11 @@
 # and only this version's writer makes one, with a severity of 0 to 3. The layout, length, flag,
 # kind, location and name guards are planted: the kind tests seal laid-out bytes of their own under
 # the store's key, as layout 1's writer and a damaged writer would have.
+#
+# Not planted: the `.background` each call but the append opens the store for. The mutants on those
+# calls copy their text, so a mutant of the purpose would name an occurrence that moves with them;
+# openpurposeasperson plants the same bug where every call meets the key, and
+# readingANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable catches it.
 #
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
@@ -73,22 +82,25 @@ MUTANTS = [
     # An eager append: it starts keeping the entry as soon as the work is made, and again when the
     # work is executed.
     Mutant("appendeager", S,
-           "return DeferredTask { try await handle.modelActor().append(entry) }",
-           "let work = DeferredTask { try await handle.modelActor().append(entry) }\nwork.run()\nreturn work",
+           "return DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }",
+           "let work = DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }\nwork.run()\nreturn work",
            mode="stmt"),
     # The mutant before this one writes the append into its new text, so this one's `old` is the
     # second occurrence.
-    Mutant("appendskipped", S, "try await handle.modelActor().append(entry)", "_ = try await handle.modelActor()",
+    Mutant("appendskipped", S, "try await handle.modelActor(for: .personLogged).append(entry)", "_ = try await handle.modelActor(for: .personLogged)",
            mode="stmt", nth=1),
+    # The two mutants before this one copy the append's `.personLogged` twice ahead of it, so this
+    # one's is the third.
+    Mutant("appendwaitsongate", S, ".personLogged", ".background", nth=2),
     # As for the append: an eager removal, then one that never reaches the model actor.
     Mutant("removeeager", S,
-           "return DeferredTask { try await handle.modelActor().remove(entry) }",
-           "let work = DeferredTask { try await handle.modelActor().remove(entry) }\nwork.run()\nreturn work",
+           "return DeferredTask { try await handle.modelActor(for: .background).remove(entry) }",
+           "let work = DeferredTask { try await handle.modelActor(for: .background).remove(entry) }\nwork.run()\nreturn work",
            mode="stmt"),
-    Mutant("removeskipped", S, "try await handle.modelActor().remove(entry)", "_ = try await handle.modelActor()",
+    Mutant("removeskipped", S, "try await handle.modelActor(for: .background).remove(entry)", "_ = try await handle.modelActor(for: .background)",
            mode="stmt", nth=1),
     Mutant("entriesempty", S,
-           "return DeferredTask { try await handle.modelActor().entries(in: interval) }",
+           "return DeferredTask { try await handle.modelActor(for: .background).entries(in: interval) }",
            "return DeferredTask { [MigraineEntry]() }",
            mode="stmt"),
     # Whole statements, as the store's initializer takes `some` source, which a ternary between two
@@ -143,7 +155,16 @@ MUTANTS = [
     Mutant("missingwithentriesmakes", K, "!sealedEntriesExist", "false"),
     # The two before this one write a `throw .missingDataKey` each after the guard's.
     Mutant("missingasunavailable", K, "throw .missingDataKey", "throw .dataKeyUnavailable", mode="stmt", nth=0),
-    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey()", "return DataKey()", mode="stmt"),
+    Mutant("madekeynotkept", K, "return try dataKeyStore.makeDataKey(for: purpose)", "return DataKey()", mode="stmt"),
+    # What the store is opened for decides whether a held creation gate lets it make the key: an
+    # entry the person logs does, a read or any other change doesn't.
+    # `purpose` in order: the protocol's parameter doc and declaration, the ephemeral key's and the
+    # Keychain key's parameters, then the make's argument.
+    Mutant("purposeignored", K, "purpose", "DataKeyCreationGate.Purpose.background", nth=4),
+    Mutant("openpurposeignored", H, "open(for: purpose)", "open(for: .background)"),
+    # `purpose` in order: modelActor(for:)'s parameter doc and declaration, its open(for:) call,
+    # open(for:)'s parameter, then the key's argument.
+    Mutant("openpurposeasperson", H, "purpose", "DataKeyCreationGate.Purpose.personLogged", nth=4),
     # The key the other store made between the read and the make isn't read again, so the first save
     # fails as unavailable. `return try dataKeyStore.dataKey()` occurs first for the first read.
     Mutant("madeelsewherenotread", K, "return try dataKeyStore.dataKey()", "throw DataKeyError.alreadyExists",
@@ -209,7 +230,7 @@ MUTANTS = [
     # Removing an entry.
     Mutant("removewronghour", A, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) - 1"),
     # Without its `try`, which a ternary can't hold to the right of its condition.
-    Mutant("removeidunchecked", A, "record.entry(openedWith: dataKey).id == entry.id", "true"),
+    Mutant("removeidunchecked", A, "record.entry(openedWith: key(of: record)).id == entry.id", "true"),
     Mutant("notfoundunthrown", A, "guard !matching.isEmpty else { throw .entryNotFound }", "", mode="stmt"),
     Mutant("notfoundasfetch", A, "throw .entryNotFound", "throw .cannotFetch", mode="stmt"),
     Mutant("deletedropped", A, "modelContext.delete(record)", "", mode="stmt"),
@@ -220,7 +241,7 @@ MUTANTS = [
     Mutant("removalunsaved", A, "try save()", "", mode="stmt", nth=1),
 
     # Removing every entry.
-    Mutant("removeallskipped", S, "try await handle.modelActor().removeAll()", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("removeallskipped", S, "try await handle.modelActor(for: .background).removeAll()", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
     Mutant("removealldeletesnothing", V, "try modelContext.delete(model: SealedMigraineEntry.self)", "", mode="stmt"),
     Mutant("removallerrorasfetch", V, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
 
@@ -366,16 +387,22 @@ MUTANTS = [
     Mutant("replacingtriggerskeepsold", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
     Mutant("replacingtriggersdropskind", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "MigraineEntry(id: id, start: start, end: end, severity: severity, triggers: triggers)"),
     Mutant("updatetriggerseager", S,
-           "return DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }",
-           "let work = DeferredTask { try await handle.modelActor().updateTriggers(of: entry, to: triggers) }\nwork.run()\nreturn work",
+           "return DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }",
+           "let work = DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }\nwork.run()\nreturn work",
            mode="stmt"),
-    Mutant("updatetriggersskipped", S, "try await handle.modelActor().updateTriggers(of: entry, to: triggers)", "_ = try await handle.modelActor()",
+    Mutant("updatetriggersskipped", S, "try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers)", "_ = try await handle.modelActor(for: .background)",
            mode="stmt", nth=1),
     Mutant("updatetriggersotherhour", U, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
     Mutant("updatetriggersanyid", U, "opened.id == entry.id", "true"),
     Mutant("updatetriggersnotfoundquiet", U, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
-    Mutant("updatetriggersnotresealed", U, "                try record.reseal(opened.replacingTriggers(with: triggers), with: dataKey)", None, mode="stmt"),
+    Mutant("updatetriggersnotresealed", U, "                try record.reseal(opened.replacingTriggers(with: triggers), with: key(of: record))", None, mode="stmt"),
     Mutant("updatetriggersfrompassedcopy", U, "opened.replacingTriggers(with: triggers)", "entry.replacingTriggers(with: triggers)"),
     Mutant("updatetriggersnotsaved", U, "            try save()", None, mode="stmt"),
     Mutant("updatetriggersnorollback", U, "            modelContext.rollback()", None, mode="stmt"),
+    # Each entry opened, and sealed again, with the key it names.
+    Mutant("otherkeyunchecked", H, "_ = try dataKeys.dataKey(identifiedBy: first.keyIdentifier)", "", mode="stmt"),
+    Mutant("currentkeyasked", A, "if identifier == dataKey.identifier { return dataKey }", "", mode="stmt"),
+    Mutant("otherkeyascurrent", A, "dataKeys.dataKey(identifiedBy: identifier)", "dataKey"),
+    # `key(of: record)` occurs where the entry is opened, then where it is sealed again.
+    Mutant("resealedundercurrent", U, "key(of: record)", "dataKey", nth=1),
 ]

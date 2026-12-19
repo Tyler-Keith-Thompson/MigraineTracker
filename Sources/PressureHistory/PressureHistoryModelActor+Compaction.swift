@@ -52,9 +52,14 @@ extension PressureHistoryModelActor {
     ///   ``PressureHistoryError/cannotSave``.
     func compact(filedIn hours: ClosedRange<Int>, summingUpBefore summedUpBefore: Int) throws(PressureHistoryError) -> PressureHistoryCompaction {
         let filed = try records(filedIn: hours)
+        let keys = try keys(identifiedBy: filed.keyIdentifiers)
         let dataKey = dataKey
-        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in try record.reading(openedWith: dataKey) }
-        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in try record.hourly(openedWith: dataKey) }
+        let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in
+            try record.reading(openedWith: keys[record.keyIdentifier] ?? dataKey)
+        }
+        let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in
+            try record.hourly(openedWith: keys[record.keyIdentifier] ?? dataKey)
+        }
         let readingsByHour = Dictionary(grouping: readings.filter(\.value.hasFinitePressure), by: \.record.hour)
         let summariesByHour = Dictionary(
             grouping: summaries.filter { $0.value.source == .barometer && $0.value.hasFiniteFigures },

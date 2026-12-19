@@ -132,13 +132,16 @@ MUTANTS = [
     Mutant("pairsnotwritten", SM, "try container.encode(pairs, forKey: .models)", "try container.encode([Pair](), forKey: .models)", mode="stmt"),
     # The store.
     Mutant("shortaccepted", M, "bytes.count > Self.identifierLength", "bytes.count >= Self.identifierLength"),
-    Mutant("keyidentifierunchecked", M, "guard bytes.prefix(Self.identifierLength) == key.identifier else { throw .wrongDataKey }", "", mode="stmt"),
+    Mutant("keyidentifierunchecked", M, "identifier == current.identifier", "true"),
+    Mutant("currentkeyasked", M, "identifier == current.identifier", "false"),
     Mutant("noprotection", M, "[.atomic, .completeFileProtectionUntilFirstUserAuthentication]", "[.atomic]"),
     Mutant("unsealed", M, "key.seal(JSONEncoder().encode(StoredMigraineModels(models)), authenticating: Self.authenticatedData)", "JSONEncoder().encode(StoredMigraineModels(models))"),
     Mutant("readsmissingfile", M, "guard FileManager.default.fileExists(atPath: url.path) else { return nil }", "", mode="stmt"),
     Mutant("keepsnothing", M, "memory = bytes", "memory = nil", mode="stmt"),
     # The data key.
     Mutant("missingkeymade", K, "guard !sealedModelExists else { throw .missingDataKey }", "", mode="stmt"),
+    # The fitted model is kept by the app on its own: it waits on a held creation gate.
+    Mutant("modelpassesgate", K, ".background", "DataKeyCreationGate.Purpose.personLogged"),
     Mutant("alreadyexistsfails", K, "                    return try dataKeyStore.dataKey()\n", "                    throw DataKeyError.alreadyExists\n", mode="stmt"),
     Mutant("unwrapasunavailable", K, ".cannotUnwrapDataKey", ".dataKeyUnavailable"),
     # The calendar and the person's region (HistoryReads.swift, MigraineRiskService.swift; the

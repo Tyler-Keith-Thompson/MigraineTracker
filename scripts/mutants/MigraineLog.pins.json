@@ -68,13 +68,17 @@
       "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
     ]
   },
+  "appendwaitsongate": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedWhileTheGateIsHeldMakesThisDevicesKeyAndIsKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
   "removeeager": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
-      "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
       "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
       "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
-      "MigraineLogRemoveTests/removingAnEntryTwiceThrowsEntryNotFoundTheSecondTime()",
       "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
     ]
   },
@@ -349,6 +353,23 @@
       "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
       "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
       "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "purposeignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedWhileTheGateIsHeldMakesThisDevicesKeyAndIsKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "openpurposeignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedWhileTheGateIsHeldMakesThisDevicesKeyAndIsKept()",
+      "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
+  "openpurposeasperson": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable()"
     ]
   },
   "madeelsewherenotread": {
@@ -1133,7 +1154,6 @@
   "limitoffbyone": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogKindSealingTests/entriesOfEveryKindSealToTheSameLengthWhateverTheirName()",
-      "PainNameTests/aNameIsKeptExactlyWhenTheNaiveCheckPasses()",
       "PainNameTests/aNameOf64BytesIsKept()",
       "PainNameTests/spacesTrimmedAreNotCountedTowardTheLimit()",
       "PainNameTests/theLimitCountsBytesOfUTF8RatherThanCharacters()"
@@ -1957,6 +1977,22 @@
       "MigraineLogTriggerFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheTriggersItHad()",
       "MigraineLogTriggerFileStoreTests/changedTriggersAreKeptWhenTheStoreIsReopened()",
       "MigraineLogTriggerSealingTests/anEntrySealedBeforeTriggersTakesThemWhenChanged()"
+    ]
+  },
+  "otherkeyunchecked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()"
+    ]
+  },
+  "otherkeyascurrent": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()",
+      "MigraineLogKeyringTests/entriesSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()"
+    ]
+  },
+  "resealedundercurrent": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKeyringTests/anEntrySealedUnderAnEarlierKeyHasItsTriggersChangedUnderThatKeyAndCanBeRemoved()"
     ]
   }
 }

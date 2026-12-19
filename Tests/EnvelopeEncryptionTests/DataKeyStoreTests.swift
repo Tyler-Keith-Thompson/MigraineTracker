@@ -21,9 +21,10 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
 
             let sut = Container.dataKeyStore()
-            let expected = try sut.makeDataKey()
+            let expected = try sut.makeDataKey(for: .background)
             let actual = try sut.dataKey()
 
             #expect(actual == expected)
@@ -39,11 +40,12 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let expectedAccounts = ["dataKey", "deviceKey"]
             let expectedSeedCount = 32
 
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             let actualAccounts = items.accounts
             let actualSeedCount = items["deviceKey"]?.count
 
@@ -61,13 +63,14 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             let seed = try #require(items["deviceKey"])
             // The wrapped key gone, as if it had never been made; the device key stays.
             items["dataKey"] = nil
 
-            let expected = try sut.makeDataKey()
+            let expected = try sut.makeDataKey(for: .background)
             let actual = try sut.dataKey()
 
             #expect(actual == expected)
@@ -82,6 +85,7 @@ struct DataKeyStoreTests {
             given(keychain).data(account: .any).willReturn(nil)
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let expected = DataKeyError.missing
 
             let sut = Container.dataKeyStore()
@@ -100,8 +104,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             items["deviceKey"] = nil
             let expected = DataKeyError.cannotUnwrap
 
@@ -120,8 +125,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             // This device's wrapped key, beside another device's key.
             items["deviceKey"] = try XWingMLKEM768X25519.PrivateKey.generate().seedRepresentation
             let expected = DataKeyError.cannotUnwrap
@@ -141,14 +147,15 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             items["deviceKey"] = Data(repeating: 7, count: 31)
             let expected = DataKeyError.cannotUnwrap
 
             let fromReading = #expect(throws: DataKeyError.self) { try sut.dataKey() }
             items["dataKey"] = nil
-            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
 
             #expect(fromReading == expected)
             #expect(fromMaking == expected)
@@ -164,8 +171,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             let envelope: Data = try #require(items["dataKey"])
             let expected: [DataKeyError?] = Array(repeating: .cannotUnwrap, count: envelope.count)
 
@@ -196,8 +204,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             let envelope: Data = try #require(items["dataKey"])
             // Empty, the version byte alone, the encapsulated key without a ciphertext, and one byte
             // short of the whole.
@@ -228,8 +237,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             // A 128-bit key wrapped to this device's key the way the store wraps one: a version
             // byte, the encapsulated key, then the ciphertext, under the info bound to version 1.
             let seed = try #require(items["deviceKey"])
@@ -258,8 +268,9 @@ struct DataKeyStoreTests {
                 .add(.any, account: .any).willProduce { data, account in items[account] = data }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            _ = try sut.makeDataKey()
+            _ = try sut.makeDataKey(for: .background)
             let seed = try #require(items["deviceKey"])
             let deviceKey = try XWingMLKEM768X25519.PrivateKey(seedRepresentation: seed, publicKey: nil)
             let label = Data("EnvelopeEncryption data key".utf8)
@@ -300,11 +311,12 @@ struct DataKeyStoreTests {
                 }
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let sut = Container.dataKeyStore()
-            let expectedKey = try sut.makeDataKey()
+            let expectedKey = try sut.makeDataKey(for: .background)
             let expectedError = DataKeyError.alreadyExists
 
-            let actualError = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let actualError = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
             let actualKey = try sut.dataKey()
 
             #expect(actualError == expectedError)
@@ -318,11 +330,12 @@ struct DataKeyStoreTests {
             given(keychain).data(account: .any).willThrow(KeychainError.interactionNotAllowed)
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let expected = DataKeyError.locked
 
             let sut = Container.dataKeyStore()
             let fromReading = #expect(throws: DataKeyError.self) { try sut.dataKey() }
-            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
 
             #expect(fromReading == expected)
             #expect(fromMaking == expected)
@@ -335,11 +348,12 @@ struct DataKeyStoreTests {
             given(keychain).data(account: .any).willThrow(KeychainError.failure)
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let expected = DataKeyError.failure
 
             let sut = Container.dataKeyStore()
             let fromReading = #expect(throws: DataKeyError.self) { try sut.dataKey() }
-            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let fromMaking = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
 
             #expect(fromReading == expected)
             #expect(fromMaking == expected)
@@ -354,10 +368,11 @@ struct DataKeyStoreTests {
                 .add(.any, account: .value("deviceKey")).willThrow(KeychainError.failure)
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
             let expected = DataKeyError.failure
 
             let sut = Container.dataKeyStore()
-            let actual = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let actual = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
 
             #expect(actual == expected)
             verify(keychain).add(.any, account: .value("dataKey")).called(.never)
@@ -374,9 +389,10 @@ struct DataKeyStoreTests {
                 .add(.any, account: .value("dataKey")).willThrow(failure)
             Container.envelopeEncryptionKeychain.register { keychain }
             Container.dataKeyStore.useProduction()
+            Container.dataKeyCreationGate.useProduction()
 
             let sut = Container.dataKeyStore()
-            let actual = #expect(throws: DataKeyError.self) { try sut.makeDataKey() }
+            let actual = #expect(throws: DataKeyError.self) { try sut.makeDataKey(for: .background) }
 
             #expect(actual == expected)
         }

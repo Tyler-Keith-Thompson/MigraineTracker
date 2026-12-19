@@ -24,6 +24,10 @@ swift_library(
         # The migraine model's sealed file store, registered in MigraineTrackerApp.swift, and the risk
         # service started there.
         "//Sources/MigraineRiskService",
+        # The data key's creation gate, held until key sharing has looked for another device's key,
+        # and the key sharing run as the app comes to the front (MigraineTrackerApp.swift).
+        "//Sources/EnvelopeEncryption",
+        "//Sources/KeySharing",
         # The risk's work, which each background refresh runs after its fill (MigraineTrackerApp.swift).
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
@@ -62,8 +66,10 @@ ios_application(
     app_icons = glob(["AppIcon.icon/**"]),
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
     # HealthKit, to write migraines to Health as headaches and read other apps' back
-    # (Sources/HealthService). A device build needs the app's own provisioning profile, which holds
-    # the capability; the team's wildcard one can't (tools/iphone/signing-profile.sh).
+    # (Sources/HealthService), and CloudKit in the app's iCloud container, where the person's devices
+    # share the data key (Sources/KeySharing). A device build needs the app's own provisioning
+    # profile, which holds the capabilities; the team's wildcard one can't
+    # (tools/iphone/signing-profile.sh).
     entitlements = "MigraineTracker.entitlements",
     families = ["iphone"],
     infoplists = ["Info.plist"],

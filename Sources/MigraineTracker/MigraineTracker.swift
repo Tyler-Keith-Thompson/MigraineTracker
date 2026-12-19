@@ -6,6 +6,7 @@
 @_exported import PressureUnits
 @_exported import Onboarding
 @_exported import EnvelopeEncryption
+@_exported import KeySharing
 @_exported import PressureHistory
 @_exported import PressureTrend
 @_exported import PressureHistogramModule

@@ -247,6 +247,12 @@
       "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
     ]
   },
+  "readingpassesgate": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aReadingAppendedWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()"
+    ]
+  },
   "madeelsewherenotread": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder()",
@@ -1672,7 +1678,7 @@
     ]
   },
   "longitudetieignored": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+    "//Tests/PressureHistoryTests:PressureHistoryTestsWatchSimulator": [
       "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)"
     ]
   },
@@ -2097,6 +2103,33 @@
   "forecastrefusedascannotsave": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryStoreTests/aListHoldingAForecastThrowsForecastNotKeptAndKeepsNoneOfIt()"
+    ]
+  },
+  "readingopenedwithcurrent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryKeyringTests/readingsSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()"
+    ]
+  },
+  "summaryopenedwithcurrent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()"
+    ]
+  },
+  "compactedreadingopenedwithcurrent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()"
+    ]
+  },
+  "compactedsummaryopenedwithcurrent": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()"
+    ]
+  },
+  "otherkeysunasked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()",
+      "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()",
+      "PressureHistoryKeyringTests/readingsSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()"
     ]
   }
 }

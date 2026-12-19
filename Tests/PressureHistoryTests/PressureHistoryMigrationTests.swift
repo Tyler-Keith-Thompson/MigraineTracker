@@ -28,7 +28,7 @@ struct PressureHistoryMigrationTests {
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
             .dataKey().willReturn(made)
-            .makeDataKey().willReturn(made)
+            .makeDataKey(for: .any).willReturn(made)
         // Each value as SQLite or a text encoding would write it: the double's bytes in either
         // order, and its decimal digits.
         func encodings(of value: Double) -> [Data] {
@@ -262,7 +262,7 @@ struct PressureHistoryMigrationTests {
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
             .dataKey().willReturn(made)
-            .makeDataKey().willReturn(made)
+            .makeDataKey(for: .any).willReturn(made)
         let expected = [
             PressureReading(
                 pressure: Measurement(value: 100.9, unit: .kilopascals),
@@ -292,7 +292,7 @@ struct PressureHistoryMigrationTests {
         }
 
         #expect(actual == expected)
-        verify(dataKeys).makeDataKey().called(.once)
+        verify(dataKeys).makeDataKey(for: .any).called(.once)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 

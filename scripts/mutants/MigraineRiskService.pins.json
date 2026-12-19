@@ -437,6 +437,11 @@
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
+  "modelpassesgate": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreTests/theFirstModelKeptWithNoDataKeyMakesOne()"
+    ]
+  },
   "alreadyexistsfails": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineModelStoreTests/aKeyMadeByAnotherStoreMeanwhileIsTheOneUsed()"

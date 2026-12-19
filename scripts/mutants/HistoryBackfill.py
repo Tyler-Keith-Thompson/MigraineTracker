@@ -88,7 +88,8 @@ MUTANTS = [
     Mutant("pressureonlyfillsrecent", F, "interval = DateInterval(start: earlier.start, end: now)", "interval = recent", mode="stmt"),
     Mutant("barometerholdsweather", F, "contains { $0.source == .weather }", "!isEmpty"),
     Mutant("pressureonlycounted", F, "$0.conditions != nil", "true"),
-    Mutant("afterfillskipped", W, "await Self.run(afterFill)", "", mode="stmt"),
+    Mutant("afterfillskipped", W, "await Self.run(afterFill, .afterFill)", "", mode="stmt"),
+    Mutant("beforefillskipped", W, "await Self.run(beforeFill, .beforeFill)", "", mode="stmt"),
     Mutant("activeintervalshort", W, "Duration.seconds(15 * 60)", "Duration.seconds(14 * 60)"),
     Mutant("nolocationintervallong", W, "Duration.seconds(60)", "Duration.seconds(120)"),
     Mutant("backgroundintervalshort", W, "Duration.seconds(60 * 60)", "Duration.seconds(30 * 60)"),
@@ -98,12 +99,14 @@ MUTANTS = [
     Mutant("filledwaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=0),
     # The mutant before this one wraps the filled case's in another `Self.activeInterval`.
     Mutant("failurewaitsaminute", W, "Self.activeInterval", "Self.noLocationInterval", nth=2),
-    # `Task.isCancelled` in order: the background refresh's check before the work after its fill, its
-    # check before compacting, its check when it tells the system how it went, the loop's condition,
-    # the catch's, then the check after compacting. The first isn't planted (see above).
-    Mutant("failureends", W, "Task.isCancelled", "true", nth=4),
-    Mutant("expiredrefreshcompacts", W, "Task.isCancelled", "false", nth=1),
-    Mutant("expiredcompactionsucceeds", W, "Task.isCancelled", "false", nth=2),
+    # `Task.isCancelled` in order: the background refresh's check before its fill, its check before
+    # the work after its fill, its check before compacting, its check when it tells the system how
+    # it went, the loop's condition, the catch's, then the check after compacting. The second isn't
+    # planted (see above).
+    Mutant("expiredrefreshfills", W, "Task.isCancelled", "false", nth=0),
+    Mutant("failureends", W, "Task.isCancelled", "true", nth=5),
+    Mutant("expiredrefreshcompacts", W, "Task.isCancelled", "false", nth=2),
+    Mutant("expiredcompactionsucceeds", W, "Task.isCancelled", "false", nth=3),
     # Compacting the history: `await Self.compact(historyStore)` in order: the background
     # refresh's, then the open app's. Not planted: the guard after the open app's compaction, as a
     # cancelled task's sleep ends the loop the same way.

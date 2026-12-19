@@ -32,12 +32,14 @@ actor MigraineLogModelActorHandle {
     /// The store's model actor, made on the first call that opens the store and returned by every
     /// later one.
     ///
+    /// - Parameter purpose: What the call is for, which decides whether opening the store may make
+    ///   the data key while the ``/EnvelopeEncryption/DataKeyCreationGate`` is held.
     /// - Throws: ``MigraineLogError/cannotOpenStore`` when the store can't be opened,
     ///   ``MigraineLogError/missingDataKey``, ``MigraineLogError/wrongDataKey``,
     ///   ``MigraineLogError/cannotUnwrapDataKey`` or ``MigraineLogError/dataKeyUnavailable`` when
     ///   its data key can't be had. The first three, once thrown, are thrown by every later call
     ///   without trying again.
-    func modelActor() throws(MigraineLogError) -> MigraineLogModelActor {
+    func modelActor(for purpose: DataKeyCreationGate.Purpose) throws(MigraineLogError) -> MigraineLogModelActor {
         switch state {
         case .opened(let modelActor):
             return modelActor
@@ -45,7 +47,7 @@ actor MigraineLogModelActorHandle {
             throw error
         case .unopened:
             do {
-                let modelActor = try open()
+                let modelActor = try open(for: purpose)
                 state = .opened(modelActor)
                 return modelActor
             } catch {
@@ -57,7 +59,7 @@ actor MigraineLogModelActorHandle {
         }
     }
 
-    private func open() throws(MigraineLogError) -> MigraineLogModelActor {
+    private func open(for purpose: DataKeyCreationGate.Purpose) throws(MigraineLogError) -> MigraineLogModelActor {
         if case .file(let url) = storage {
             url.protectDirectory()
         }
@@ -87,12 +89,14 @@ actor MigraineLogModelActorHandle {
             Self.logger.error("Reading the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
             throw .cannotOpenStore
         }
-        let dataKey = try dataKeys.dataKey(sealedEntriesExist: first != nil)
-        // One entry tells: the store seals every entry under the one key it opened with.
+        let dataKey = try dataKeys.dataKey(sealedEntriesExist: first != nil, for: purpose)
+        // One entry tells: the store seals every entry under a key it held when it opened, the
+        // current one, or one another of the person's devices shared since. A key this device
+        // doesn't hold at all means the store holds another key's log.
         if let first, first.keyIdentifier != dataKey.identifier {
-            throw .wrongDataKey
+            _ = try dataKeys.dataKey(identifiedBy: first.keyIdentifier)
         }
-        return MigraineLogModelActor(modelContainer: container, dataKey: dataKey)
+        return MigraineLogModelActor(modelContainer: container, dataKey: dataKey, dataKeys: dataKeys)
     }
 }
 
