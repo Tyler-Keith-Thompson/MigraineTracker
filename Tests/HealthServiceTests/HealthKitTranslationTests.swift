@@ -126,6 +126,173 @@ struct HealthKitTranslationTests {
         #expect(actual == expected)
     }
 
+    @Test func eachKindOfHealthDataIsADifferentHealthKitType() {
+        let expected = HealthDataType.allCases.count
+
+        let actual = Set(HealthDataType.allCases.map(\.objectType)).count
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        (HKCategoryValueSleepAnalysis.asleepUnspecified, true),
+        (.asleepCore, true),
+        (.asleepDeep, true),
+        (.asleepREM, true),
+        (.inBed, false),
+        (.awake, false)
+    ])
+    func sleepIsReadAsTimeAsleepInAnyStageAndNotTimeInBedOrAwake(stage: HKCategoryValueSleepAnalysis, isAsleep: Bool) {
+        let sample = HKCategorySample(
+            type: HKCategoryType(.sleepAnalysis),
+            value: stage.rawValue,
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_310_800)
+        )
+        let expected = isAsleep
+            ? HealthSample(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_310_800), value: 1)
+            : nil
+
+        let actual = HealthSample(sample, of: .sleep)
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        (HKCategoryValueVaginalBleeding.unspecified, 1.0),
+        (.light, 1),
+        (.medium, 1),
+        (.heavy, 1),
+        (.none, 0)
+    ])
+    func menstrualFlowIsOneForFlowOfAnyAmountAndZeroForARecordOfNone(flow: HKCategoryValueVaginalBleeding, expected: Double) {
+        let sample = HKCategorySample(
+            type: HKCategoryType(.menstrualFlow),
+            value: flow.rawValue,
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_386_400),
+            metadata: [HKMetadataKeyMenstrualCycleStart: false]
+        )
+
+        let actual = HealthSample(sample, of: .menstrualFlow)?.value
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [HKCategoryTypeIdentifier.nausea, .dizziness, .fatigue])
+    func aSeveritySymptomCountsUnlessItIsRecordedAsNotPresent(identifier: HKCategoryTypeIdentifier) throws {
+        let types: [HKCategoryTypeIdentifier: HealthDataType] = [.nausea: .nausea, .dizziness: .dizziness, .fatigue: .fatigue]
+        let type = try #require(types[identifier])
+        func sample(_ value: HKCategoryValueSeverity) -> HKCategorySample {
+            HKCategorySample(
+                type: HKCategoryType(identifier),
+                value: value.rawValue,
+                start: Date(timeIntervalSince1970: 1_797_300_000),
+                end: Date(timeIntervalSince1970: 1_797_303_600)
+            )
+        }
+        let expectedPresent = HealthSample(
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_303_600),
+            value: 1
+        )
+
+        let actualValues = [HKCategoryValueSeverity.unspecified, .mild, .moderate, .severe].map { HealthSample(sample($0), of: type) }
+        let actualNotPresent = HealthSample(sample(.notPresent), of: type)
+
+        #expect(actualValues == Array(repeating: expectedPresent, count: 4))
+        #expect(actualNotPresent == nil)
+    }
+
+    @Test(arguments: [
+        (HKCategoryValueAppetiteChanges.unspecified, true),
+        (.decreased, true),
+        (.increased, true),
+        (.noChange, false)
+    ])
+    func anAppetiteChangeCountsUnlessItIsRecordedAsNoChange(value: HKCategoryValueAppetiteChanges, counts: Bool) {
+        let sample = HKCategorySample(
+            type: HKCategoryType(.appetiteChanges),
+            value: value.rawValue,
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_303_600)
+        )
+
+        let actual = HealthSample(sample, of: .appetiteChanges) != nil
+
+        #expect(actual == counts)
+    }
+
+    @Test(arguments: [(HKCategoryValuePresence.present, true), (.notPresent, false)])
+    func aMoodChangeCountsUnlessItIsRecordedAsNotPresent(value: HKCategoryValuePresence, counts: Bool) {
+        let sample = HKCategorySample(
+            type: HKCategoryType(.moodChanges),
+            value: value.rawValue,
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_303_600)
+        )
+
+        let actual = HealthSample(sample, of: .moodChanges) != nil
+
+        #expect(actual == counts)
+    }
+
+    @Test func aCategoryRecordReadAsAQuantityKindGivesNoSample() {
+        let sample = HKCategorySample(
+            type: HKCategoryType(.nausea),
+            value: HKCategoryValueSeverity.mild.rawValue,
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_303_600)
+        )
+
+        let actual = HealthSample(sample, of: .steps)
+
+        #expect(actual == nil)
+    }
+
+    @Test func aStateOfMindLogIsReadAsItsValenceAtItsMoment() {
+        let sample = HKStateOfMind(
+            date: Date(timeIntervalSince1970: 1_797_300_000),
+            kind: .momentaryEmotion,
+            valence: -0.4,
+            labels: [.stressed],
+            associations: [.work]
+        )
+        let expected = HealthSample(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_300_000), value: -0.4)
+
+        let actual = HealthSample(sample)
+
+        #expect(actual == expected)
+    }
+
+    // HealthKit's own predicate, evaluated on unsaved samples: any sample that overlaps the interval,
+    // one that ends at its start included and one that starts at its end left out.
+    @Test func theFeatureReadMatchesSamplesThatOverlapTheInterval() {
+        let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
+        let spans: [(TimeInterval, TimeInterval)] = [
+            (1_797_290_000, 1_797_300_000),
+            (1_797_290_000, 1_797_300_001),
+            (1_797_350_000, 1_797_350_000),
+            (1_797_399_999, 1_797_410_000),
+            (1_797_400_000, 1_797_410_000),
+            (1_797_290_000, 1_797_410_000)
+        ]
+        let samples = spans.map { start, end in
+            HKCategorySample(
+                type: HKCategoryType(.nausea),
+                value: HKCategoryValueSeverity.mild.rawValue,
+                start: Date(timeIntervalSince1970: start),
+                end: Date(timeIntervalSince1970: end)
+            )
+        }
+        let expected = [true, true, true, true, false, true]
+
+        let sut = NSPredicate.samples(overlapping: interval)
+        let actual = samples.map { sut.evaluate(with: $0) }
+
+        #expect(actual == expected)
+    }
+
     // The store adds this app's source to it, which the test host has none of to build.
     @Test func aDeletionMatchesTheSamplesWithTheSyncIdentifierAlone() {
         let identifiers: [String?] = ["9B2F6C1E-5D44-4C1A-9E0B-3F7D2A8C6E11", "0C6E2A9D-1B7F-4E35-8A42-D5F1C3B9E870", nil]
@@ -142,6 +309,47 @@ struct HealthKitTranslationTests {
 
         let sut = NSPredicate.headaches(syncIdentifier: "9B2F6C1E-5D44-4C1A-9E0B-3F7D2A8C6E11")
         let actual = samples.map { sut.evaluate(with: $0) }
+
+        #expect(actual == expected)
+    }
+
+    // A HealthKit query cancelled with its task throws Foundation's user-cancelled error.
+    @Test func aQueryCancelledWithFoundationsUserCancelledErrorThrowsCancellationError() {
+        let error = CocoaError(.userCancelled)
+
+        let actual = HealthServiceError.translating(healthKitError: error, otherwise: .cannotRead)
+
+        #expect(actual is CancellationError)
+    }
+
+    @Test func swiftsCancellationErrorStaysACancellationError() {
+        let error = CancellationError()
+
+        let actual = HealthServiceError.translating(healthKitError: error, otherwise: .cannotRead)
+
+        #expect(actual is CancellationError)
+    }
+
+    @Test(arguments: [
+        (HKError.Code.errorHealthDataUnavailable, HealthServiceError.unavailable),
+        (.errorHealthDataRestricted, .unavailable),
+        (.errorAuthorizationDenied, .notAuthorized),
+        (.errorAuthorizationNotDetermined, .notAuthorized),
+        (.errorDatabaseInaccessible, .cannotRead)
+    ])
+    func healthKitsErrorsAreTheServicesOwnAndAnyOtherIsTheFallback(code: HKError.Code, expected: HealthServiceError) {
+        let error = HKError(code)
+
+        let actual = HealthServiceError.translating(healthKitError: error, otherwise: .cannotRead) as? HealthServiceError
+
+        #expect(actual == expected)
+    }
+
+    @Test func anotherFoundationErrorIsTheFallback() {
+        let error = CocoaError(.fileReadNoSuchFile)
+        let expected = HealthServiceError.cannotSave
+
+        let actual = HealthServiceError.translating(healthKitError: error, otherwise: .cannotSave) as? HealthServiceError
 
         #expect(actual == expected)
     }

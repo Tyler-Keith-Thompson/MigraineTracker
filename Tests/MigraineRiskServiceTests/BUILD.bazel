@@ -17,6 +17,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/CalendarService",
+        "//Sources/HealthService",
         "//Sources/MigraineRiskService",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",

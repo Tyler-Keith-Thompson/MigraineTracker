@@ -3,6 +3,7 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
+import HealthService
 import Foundation
 import MigraineLog
 import Mockable
@@ -39,6 +40,9 @@ struct SettingsViewTemperatureTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.celsius)
                 Container.temperatureUnitPreference.register { temperaturePreference }
@@ -89,6 +93,9 @@ struct SettingsViewTemperatureTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.temperatureUnitDefaults.register { defaults }
                 Container.temperatureUnitPreference.useProduction()
                 let expectedPick = TemperatureUnit.celsius
@@ -135,6 +142,9 @@ struct SettingsViewTemperatureTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }

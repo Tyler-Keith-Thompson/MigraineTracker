@@ -50,6 +50,17 @@ struct RootViewSnapshotTests {
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -147,6 +158,17 @@ struct RootViewSnapshotTests {
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -218,6 +240,17 @@ struct RootViewSnapshotTests {
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -305,6 +338,17 @@ struct RootViewSnapshotTests {
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()

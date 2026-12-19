@@ -1,7 +1,9 @@
+import Afluent
 import BazelSnapshotTesting
 import CalendarService
 import CloudSync
 import DependencyInjection
+import HealthService
 import MigraineLog
 import Mockable
 import PressureUnits
@@ -34,10 +36,23 @@ struct SettingsViewMainKindSnapshotTests {
                 .status.willReturn(.syncing)
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
+            let healthService = MockHealthService()
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 9_600 : 1_500
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
 
             let sut = SettingsView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

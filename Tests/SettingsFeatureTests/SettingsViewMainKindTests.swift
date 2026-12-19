@@ -4,6 +4,7 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
+import HealthService
 import Foundation
 import LocationService
 import MigraineLog
@@ -50,6 +51,9 @@ struct SettingsViewMainKindTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let rows = ["Migraine", "Headache", "Joint pain", "Back pain", expectedSelected.hasPrefix("Other:") ? expectedSelected : "Other"]
                 var actualSelected: [String] = []
 
@@ -95,6 +99,9 @@ struct SettingsViewMainKindTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 var rowSelected: Bool?
 
                 let sut = SettingsView()
@@ -134,6 +141,9 @@ struct SettingsViewMainKindTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
@@ -172,6 +182,9 @@ struct SettingsViewMainKindTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedKind = PainKind.other(name: try PainName("Sinus pain"))
                 var otherSelected: Bool?
 
@@ -224,6 +237,9 @@ struct SettingsViewMainKindTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 var actualProblem: String?
 
                 let sut = SettingsView()

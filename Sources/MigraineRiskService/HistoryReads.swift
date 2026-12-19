@@ -1,5 +1,7 @@
 import CalendarService
 import Foundation
+import HealthService
+import os
 import PressureHistory
 import TrainingSetModule
 
@@ -7,14 +9,22 @@ import TrainingSetModule
 // that needs it and gives the same answer, or the same failure, to the rest.
 // The calendar is read here, as the training set is made, rather than kept: nothing of it is stored,
 // so letting the app read it and taking that back leave nothing behind. Rejected: each day's load
-// kept sealed beside the models, which would outlive the person's refusal.
+// kept sealed beside the models, which would outlive the person's refusal. Health is read the same
+// way, and a failure to read it leaves it out rather than failing the risk: it is optional, as the
+// person may share none of it. A model fitted without it is not kept, though (fittedWithoutHealth),
+// as a read that fails for now, as before the first unlock, would leave it out for the hour.
+// Rejected: failing the risk, which would leave the person with none while Health can't be read.
+// A cancellation is no failure to read: it stops the risk, as the calendar's does.
 /// The history's two reads for the risks of now: the year a model is fitted to, and the hours its
-/// features are read from; and the calendar's load for each.
+/// features are read from; and the calendar's load and the Health data for each.
 struct HistoryReads {
+    private static let logger = Logger(subsystem: "MigraineRiskService", category: "HistoryReads")
     /// The history read, the service's own.
     let history: PressureHistoryStore
     /// The person's calendar, the service's own.
     let calendarService: CalendarService
+    /// The person's Health data, the service's own.
+    let healthService: HealthService
     /// The time the risks are worked out for.
     let now: Date
     /// The calendar and time zone the person's days are counted in.
@@ -23,23 +33,26 @@ struct HistoryReads {
     let holidays: PublicHolidays?
     private var trainingEntries: Result<[PressureHistoryEntry], any Error>?
     private var trainingLoad: Result<CalendarLoad?, any Error>?
+    private var trainingHealth: Result<HealthSamples?, any Error>?
     private var features: Result<TrainingExample.Features?, any Error>?
 
     // The person's calendar and its region, taken as each risk is worked out, so with the
     // autoupdating calendar a move to another time zone or region counts from the next risk on.
-    /// The reads of `history` and `calendarService` for the risks at `now`, the days counted in
-    /// `calendar` and the holidays its locale's region keeps, if known; nothing is read until asked
-    /// for.
-    init(history: PressureHistoryStore, calendarService: CalendarService, now: Date, calendar: Calendar) {
+    /// The reads of `history`, `calendarService` and `healthService` for the risks at `now`, the
+    /// days counted in `calendar` and the holidays its locale's region keeps, if known; nothing is
+    /// read until asked for.
+    init(history: PressureHistoryStore, calendarService: CalendarService, healthService: HealthService, now: Date, calendar: Calendar) {
         self.history = history
         self.calendarService = calendarService
+        self.healthService = healthService
         self.now = now
         self.calendar = calendar
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
     /// The training set a model of `hours` is fitted to, labelled by `migraineStarts`: the history
-    /// of `hours` and the feature span before them, and the calendar's load of their days.
+    /// of `hours` and the feature span before them, the calendar's load of their days, and the
+    /// Health data of `hours` and the span before them it looks back over.
     mutating func trainingSet(hours: Range<Date>, migraineStarts: [Date]) async throws -> TrainingSet {
         try TrainingSet(
             entries: try await training(hours: hours),
@@ -47,8 +60,47 @@ struct HistoryReads {
             hours: hours,
             calendar: calendar,
             holidays: holidays,
-            calendarLoad: try await trainingCalendarLoad(hours: hours)
+            calendarLoad: try await trainingCalendarLoad(hours: hours),
+            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()
         )
+    }
+
+    /// Whether the models were fitted with the Health data left out, as it couldn't be read; such a
+    /// model is not to be kept, so the next risk fits it again.
+    var fittedWithoutHealth: Bool {
+        guard case .success(nil) = trainingHealth else { return false }
+        return true
+    }
+
+    /// The Health data a model of `hours` is fitted to, read once, or `nil` when it can't be read.
+    private mutating func trainingHealthSamples(hours: Range<Date>) async throws -> HealthSamples? {
+        if let trainingHealth { return try trainingHealth.get() }
+        let read: Result<HealthSamples?, any Error>
+        do {
+            read = .success(try await Self.healthSamples(of: hours, from: healthService))
+        } catch {
+            read = .failure(error)
+        }
+        trainingHealth = read
+        return try read.get()
+    }
+
+    /// The Health data of `hours` and the span before them the training set looks back over, or
+    /// `nil` when it can't be read.
+    ///
+    /// - Throws: `CancellationError` alone, when the read was cancelled.
+    fileprivate static func healthSamples(of hours: Range<Date>, from healthService: HealthService) async throws -> HealthSamples? {
+        let span = DateInterval(start: hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack), end: hours.upperBound)
+        do {
+            return try await healthService.healthSamples(in: span).execute()
+        } catch is CancellationError {
+            logger.debug("Reading Health for the risk was cancelled")
+            throw CancellationError()
+        } catch {
+            // A HealthServiceError, payload-free, or nothing else.
+            logger.notice("Reading Health for the risk failed, so it is left out: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// The calendar's load of the days of `hours` and the day after, or `nil` when the person hasn't
@@ -89,13 +141,15 @@ struct HistoryReads {
             let recent = try await history.entries(in: span).execute()
             let hours = now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now.addingTimeInterval(1)
             let load = try await calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()
+            let health = try await Self.healthSamples(of: hours, from: healthService) ?? HealthSamples()
             read = .success(try TrainingSet(
                 entries: recent,
                 migraineStarts: [],
                 hours: hours,
                 calendar: calendar,
                 holidays: holidays,
-                calendarLoad: load
+                calendarLoad: load,
+                health: health
             ).examples.last?.features)
         } catch {
             read = .failure(error)

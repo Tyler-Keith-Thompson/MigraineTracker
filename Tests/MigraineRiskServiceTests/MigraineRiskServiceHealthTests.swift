@@ -1,0 +1,421 @@
+import Afluent
+import BarometerService
+import CalendarService
+import DependencyInjection
+import Foundation
+import HealthService
+import MigraineLog
+import MigrainePrediction
+import Mockable
+import PressureHistory
+import Synchronization
+import Testing
+import TrainingSetModule
+@testable import MigraineRiskService
+
+// Health's part in the risk: the real history, migraine log and model store, kept in memory, with
+// the wall clock, the notifications, the calendar and Health mocked. Thirty migraines, so the model
+// weighs Health with the conditions. Times count from 2026-12-16 00:00 UTC.
+@Suite(.timeLimit(.minutes(1)))
+struct MigraineRiskServiceHealthTests {
+    // Steps that vary hour by hour and a night's sleep that varies night by night, so a model fitted
+    // with them differs from one fitted without them.
+    @Test func withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            let steps = (0 ..< 75 * 24).map { (hour: Int) -> HealthSample in
+                let start = midnight.addingTimeInterval(Double(hour) * 3_600)
+                return HealthSample(start: start, end: start.addingTimeInterval(3_600), value: Double(hour % 13) * 150)
+            }
+            // Asleep from 5 to 8 hours before each 06:00.
+            let sleep = (0 ..< 75).map { (day: Int) -> HealthSample in
+                let wake = midnight.addingTimeInterval(Double(day * 24 + 6) * 3_600)
+                let hoursAsleep = Double(day % 4 + 5)
+                return HealthSample(start: wake.addingTimeInterval(-hoursAsleep * 3_600), end: wake, value: 1)
+            }
+            let samples = HealthSamples([.steps: steps, .sleep: sleep])
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { samples }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let entries = readings.map(PressureHistoryEntry.reading)
+            let withHealth = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, health: samples)
+            let withoutHealth = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours)
+            let expected = MigrainePredictor(examples: withHealth.examples, migrainesLogged: 30)
+            let notExpected = MigrainePredictor(examples: withoutHealth.examples, migrainesLogged: 30)
+            let expectedTrainingSpan = DateInterval(start: hours.lowerBound.addingTimeInterval(-62 * 24 * 3_600), end: hours.upperBound)
+            // The risk's own hour reads Health too: the three hours up to now and the look back
+            // before them.
+            let expectedRecentSpan = DateInterval(start: now.addingTimeInterval(-3 * 3_600 - 62 * 24 * 3_600), end: now.addingTimeInterval(1))
+            let features = try #require(try TrainingSet(
+                entries: entries,
+                migraineStarts: [],
+                hours: now.addingTimeInterval(-3 * 3_600) ..< now,
+                health: samples
+            ).examples.last?.features)
+            guard case .logisticRegression(let expectedModel) = expected else {
+                Issue.record("Thirty migraines and 75 days of weather fit no model")
+                return
+            }
+            let expectedRisk = RiskAssessment.risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 30))
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let assessments = await risks.next()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(actual?.predictor == expected)
+            #expect(expected != notExpected)
+            #expect(features.health.steps != nil)
+            #expect(assessments?.assessment(of: PainKind.migraine.category) == expectedRisk)
+            verify(healthService).healthSamples(in: .value(expectedTrainingSpan)).called(.once)
+            verify(healthService).healthSamples(in: .value(expectedRecentSpan)).called(.once)
+        }
+    }
+
+    // Each kind's model is fitted to the same hours, so Health is read once for them all, and once
+    // for the hours the risks are worked out at.
+    @Test func everyKindsModelAndRiskShareOneHealthReadEach() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            let readings = (0 ..< 30 * 24).map { (hour: Int) -> PressureReading in
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather
+                )
+            }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for index in 0 ..< 5 {
+                let start = midnight.addingTimeInterval(Double(index * 100 + 30) * 3_600)
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+                let jointPain = MigraineEntry(start: start.addingTimeInterval(20 * 3_600), kind: .jointPain(nil))
+                try await Container.migraineLogStore().append(jointPain).execute()
+            }
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(midnight.addingTimeInterval((29 * 24 + 9) * 3_600))
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let expectedKinds = 2
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            _ = await risks.next()
+            let actualKinds = try await Container.migraineModelStore().models().execute().count
+
+            #expect(actualKinds == expectedKinds)
+            verify(healthService).healthSamples(in: .any).called(.exactly(2))
+        }
+    }
+
+    // A read that fails for now, as before the device's first unlock, leaves Health out of the risk
+    // and the model fitted without it unkept, so the next risk fits it again; the alert record is
+    // kept all the same.
+    @Test func aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in
+                DeferredTask { () throws -> HealthSamples in throw HealthServiceError.cannotRead }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let entries = readings.map(PressureHistoryEntry.reading)
+            let trainingSet = try TrainingSet(
+                entries: entries,
+                migraineStarts: starts,
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            )
+            let withoutHealth = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+            let features = try #require(try TrainingSet(
+                entries: entries,
+                migraineStarts: [],
+                hours: now.addingTimeInterval(-3 * 3_600) ..< now
+            ).examples.last?.features)
+            guard case .logisticRegression(let model) = withoutHealth else {
+                Issue.record("Thirty migraines and 75 days of weather fit no model")
+                return
+            }
+            let risk = MigraineRisk(probability: model.probability(of: features), migrainesLogged: 30)
+            let expectedRisk = RiskAssessment.risk(risk)
+            let expectedAlert = HighRiskAlert().recording(risk.level, at: now, sent: false)
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let assessment = await risks.next()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(assessment?.assessment(of: PainKind.migraine.category) == expectedRisk)
+            #expect(actual != nil)
+            #expect(actual?.predictor == nil)
+            #expect(actual?.alert == expectedAlert)
+        }
+    }
+
+    // The same hour, so only the model left unkept makes the second risk fit again.
+    @Test func onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let failing = Mutex(true)
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in
+                let fails = failing.withLock { $0 }
+                return DeferredTask { () throws -> HealthSamples in
+                    guard !fails else { throw HealthServiceError.cannotRead }
+                    return HealthSamples()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            let trainingSet = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+            let trainingSpan = DateInterval(start: hours.lowerBound.addingTimeInterval(-62 * 24 * 3_600), end: hours.upperBound)
+            let expectedTrainingReads = 2
+
+            let sut = Container.migraineRiskService()
+            _ = try await sut.assessment().execute()
+            failing.withLock { $0 = false }
+            _ = try await sut.assessment().execute()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(actual?.predictor == expected)
+            verify(healthService).healthSamples(in: .value(trainingSpan)).called(.exactly(expectedTrainingReads))
+        }
+    }
+
+    // A cancelled read is no failure to leave out: it stops the risk, which fits nothing to keep.
+    @Test func aHealthReadCancelledStopsTheRiskAndKeepsNoModel() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in
+                DeferredTask { () throws -> HealthSamples in throw CancellationError() }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let expected = RiskAssessment.unavailable
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let assessment = await risks.next()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(assessment?.assessment(of: PainKind.migraine.category) == expected)
+            #expect(actual?.predictor == nil)
+        }
+    }
+
+    // The real Health service over a store the person was never asked about: the risk is worked out
+    // as it was without Health, and HealthKit is never asked for a sample.
+    @Test func beforeThePersonIsAskedForHealthNoKindIsReadAndTheRiskWorksAsWithout() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.healthService.useProduction()
+            let store = MockHealthStore()
+            given(store)
+                .isHealthDataAvailable.willReturn(true)
+                .featureRequestStatus().willReturn(.shouldRequest)
+                .samples(of: .any, in: .any).willReturn([])
+            Container.healthServiceStore.register { store }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let trainingSet = try TrainingSet(
+                entries: readings.map(PressureHistoryEntry.reading),
+                migraineStarts: starts,
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            )
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let assessment = await risks.next()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(actual?.predictor == expected)
+            #expect(assessment?.assessment(of: PainKind.migraine.category).level != nil)
+            verify(store).samples(of: .any, in: .any).called(.never)
+        }
+    }
+}

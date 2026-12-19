@@ -9,7 +9,8 @@ import TrainingSetModule
 /// What works out the risk: the model fitted to the person's history once they have logged
 /// ``migrainesNeeded`` migraines and the history holds enough hours before them, and what it lacks
 /// until then. The model weighs the pressure alone until ``conditionFeaturesMigraines`` are logged,
-/// and the weather's other conditions, the air and the context beyond the weather too from then on.
+/// and the weather's other conditions, the air, the context beyond the weather and the Health data the
+/// person shares too from then on.
 public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// No model can be fitted yet, for want of this.
     case insufficientData(InsufficientData)
@@ -19,21 +20,21 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// How many migraines the person logs before the model is fitted.
     public static let migrainesNeeded = 5
 
-    // Thirty: the conditions, the air and the context add seventy-four features to the pressure's
-    // twelve, and fitted to a few migraines, which any weather's hours before them can tell apart
+    // Thirty: the conditions, the air, the context and Health add a hundred features to the
+    // pressure's twelve, and fitted to a few migraines, which any weather's hours before them can tell apart
     // from the rest, a model of forty-five (the conditions alone) called many hours of weather
-    // unrelated to migraines high. Thirty migraines give about 720 hours before one, about four for
-    // each of the 172 weights a row with everything has, and the chance pattern of a few migraines
+    // unrelated to migraines high. Thirty migraines give about 720 hours before one, about three for
+    // each of the 224 weights a row with everything has, and the chance pattern of a few migraines
     // no longer stands out; the values that are always missing (the pollen outside Europe, the
-    // calendar the person didn't share, the holidays outside the US) never vary and are held at
-    // zero, so they weigh nothing. The context stays out of the pressure's set too: the time of day
+    // calendar or the Health kinds the person didn't share, the holidays outside the US) never vary
+    // and are held at zero, so they weigh nothing. The context stays out of the pressure's set too: the time of day
     // and week alone would let a model of five migraines learn the hours they happened to start at.
     // Rejected: the conditions
     // from the first fit (with the penalty alone, which didn't keep them from fitting the noise); a
     // stronger penalty, which would shrink the pressure's weights too; and a count of hours before
     // migraines rather than of migraines, as the hours of one migraine are alike and count as one.
     /// How many migraines the person logs before the model weighs the weather's other conditions, the
-    /// air and the context beside the pressure (``FeatureSet/pressureAndConditions``); with fewer it weighs the pressure
+    /// air, the context and Health beside the pressure (``FeatureSet/pressureAndConditions``); with fewer it weighs the pressure
     /// alone (``FeatureSet/pressure``).
     public static let conditionFeaturesMigraines = 30
 

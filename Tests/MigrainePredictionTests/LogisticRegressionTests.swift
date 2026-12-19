@@ -54,9 +54,9 @@ struct LogisticRegressionTests {
     }
 
     @Test func aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries() {
-        let expectedMeans = [Double](repeating: 0, count: 86)
-        let expectedDeviations = [Double](repeating: 1, count: 86)
-        let expectedVaries = [Bool](repeating: false, count: 172)
+        let expectedMeans = [Double](repeating: 0, count: 112)
+        let expectedDeviations = [Double](repeating: 1, count: 112)
+        let expectedVaries = [Bool](repeating: false, count: 224)
 
         let sut = StandardScaler(fitting: [], count: FeatureSet.pressureAndConditions.count)
 
@@ -520,8 +520,8 @@ struct LogisticRegressionTests {
                 label: before
             )
         }
-        // The air's and the context's columns (each pressure-and-conditions feature's 46th to 86th,
-        // and their indicators) never vary here, so their weights stay 0.
+        // The air's, the context's and Health's columns (each pressure-and-conditions feature's 46th
+        // to 112th, and their indicators) never vary here, so their weights stay 0.
         let expectedWeights: [UInt64] = [
             4_579_689_268_044_507_328, 13_821_922_273_397_968_779, 13_821_922_273_397_968_778, 13_819_551_019_547_260_537,
             13_821_922_273_397_968_778, 13_818_009_316_551_296_276, 4_583_758_669_815_440_474, 13_818_427_525_753_067_531,
@@ -545,17 +545,30 @@ struct LogisticRegressionTests {
             0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
-            0, 4_577_149_527_692_828_088, 0, 13_814_906_054_412_608_306,
-            13_782_535_917_897_334_136, 13_782_535_917_897_334_136, 13_782_535_917_897_334_136, 0,
-            13_782_535_917_897_334_136, 0, 13_814_034_275_589_152_504, 0,
-            13_814_034_275_589_152_504, 13_817_451_286_095_230_941, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
-            0, 0, 4_577_149_527_692_828_088, 4_577_149_527_692_828_088,
-            0, 4_577_149_527_692_828_088, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 4_577_149_527_692_828_088,
+            0, 13_814_906_054_412_608_306, 13_782_535_917_897_334_136, 13_782_535_917_897_334_136,
+            13_782_535_917_897_334_136, 0, 13_782_535_917_897_334_136, 0,
+            13_814_034_275_589_152_504, 0, 13_814_034_275_589_152_504, 13_817_451_286_095_230_941,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            4_577_149_527_692_828_088, 4_577_149_527_692_828_088, 0, 4_577_149_527_692_828_088,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0,
@@ -614,7 +627,7 @@ struct LogisticRegressionTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 11)
         let missing = [Double?](repeating: nil, count: 4)
         let expectedWithConditions: [Double?] = pressure + four(10) + four(20) + missing + four(40) + four(50) + four(60) + four(70)
-            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19)
+            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19 + 26)
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -660,7 +673,7 @@ struct LogisticRegressionTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 11)
         let conditions = [Double?](repeating: nil, count: 33)
         let expectedWithConditions: [Double?] = pressure + conditions + two(1) + two(2) + two(3) + two(4) + two(5) + [nil, nil]
-            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19)
+            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19 + 26)
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -670,11 +683,11 @@ struct LogisticRegressionTests {
         #expect(actualPressure == expectedPressure)
     }
 
-    // The context's nineteen numbers sit last, after the air's 22: the time (a Saturday at 06:00,
+    // The context's nineteen numbers sit after the air's 22 and before Health's 26: the time (a Saturday at 06:00,
     // not a holiday), the daylight (a polar day: no sunrise or sunset), the travel (a shift of 5
     // hours west in a day, 9 east in three, by their size; 600 m down in a day) and the calendar (the
     // day's load, the next day's missing); the pressure alone leaves them all out.
-    @Test func theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize() {
+    @Test func theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize() {
         let features = TrainingExample.Features(
             weather: .init(
                 level: 1_000,
@@ -693,7 +706,65 @@ struct LogisticRegressionTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 11)
         let weatherAndAir = [Double?](repeating: nil, count: 33 + 22)
         let expectedWithConditions: [Double?] = pressure + weatherAndAir + [1, 0, -0.75, 0.5, 1, 0] + [24, nil, nil, 1] + [5, 9, -600]
-            + [3.5, 4, 1] + [nil, nil, nil]
+            + [3.5, 4, 1] + [nil, nil, nil] + [Double?](repeating: nil, count: 26)
+        let expectedPressure = pressure
+
+        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
+        let actualPressure = FeatureVector(features, set: .pressure).values
+
+        #expect(actualWithConditions == expectedWithConditions)
+        #expect(actualPressure == expectedPressure)
+    }
+
+    // Health's twenty-six numbers sit last, after the context's 19: the hours asleep; the heart rate
+    // variability, the resting heart rate, the respiratory rate, the blood oxygen and the wrist
+    // temperature, each its level and change; the seven amounts of the day; the flow (1 or 0) and the
+    // days since the period started; the mood; and the five symptoms' counts. The pressure alone
+    // leaves them all out.
+    @Test func healthTakesTheLastTwentySixColumnsInItsOrder() {
+        let features = TrainingExample.Features(
+            weather: .init(
+                level: 1_000,
+                rateOfChange: nil,
+                threeHourChange: nil,
+                sixHourChange: nil,
+                twelveHourChange: nil,
+                twentyFourHourChange: nil
+            ),
+            barometer: nil,
+            health: TrainingExample.HealthFeatures(
+                sleepHours: 6.5,
+                heartRateVariability: TrainingExample.HealthLevelFeatures(level: 42, twentyFourHourChange: -3),
+                restingHeartRate: nil,
+                respiratoryRate: TrainingExample.HealthLevelFeatures(level: 14, twentyFourHourChange: nil),
+                oxygenSaturation: TrainingExample.HealthLevelFeatures(level: 97, twentyFourHourChange: 1),
+                wristTemperature: TrainingExample.HealthLevelFeatures(level: 35.5, twentyFourHourChange: 0.25),
+                steps: 8_000,
+                exerciseMinutes: 30,
+                environmentalAudioExposure: 65,
+                daylightMinutes: nil,
+                caffeine: 190,
+                alcoholicBeverages: 2,
+                water: 1_500,
+                menstrualFlowToday: false,
+                daysSincePeriodStarted: 12.5,
+                stateOfMindValence: -0.5,
+                nausea: 1,
+                dizziness: nil,
+                fatigue: 2,
+                appetiteChanges: nil,
+                moodChanges: 3
+            )
+        )
+        let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 11)
+        let beforeHealth = [Double?](repeating: nil, count: 33 + 22 + 6 + 4)
+        let travel: [Double?] = [nil, nil, nil]
+        let calendar = [Double?](repeating: nil, count: 6)
+        let health: [Double?] = [6.5, 42, -3, nil, nil, 14, nil, 97, 1, 35.5, 0.25]
+            + [8_000, 30, 65, nil, 190, 2, 1_500]
+            + [0, 12.5, -0.5]
+            + [1, nil, 2, nil, 3]
+        let expectedWithConditions = pressure + beforeHealth + travel + calendar + health
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -804,8 +875,8 @@ struct LogisticRegressionTests {
 
     // Each breaks one rule and keeps the others, so each pins its own check. The first two have no
     // feature set, as versions before the sets kept: a model of the pressure alone, and one of the
-    // conditions' levels too. The last two are models of the conditions from before the air joined
-    // them and from before the context did.
+    // conditions' levels too. The last three are models of the conditions from before the air joined
+    // them, from before the context did and from before Health did.
     @Test(arguments: [
         [nil, "12", "12", "24", "24"],
         [nil, "52", "52", "104", "104"],
@@ -817,7 +888,8 @@ struct LogisticRegressionTests {
         ["pressure", "12", "12", nil, "24"],
         ["pressureAndConditions", "12", "12", "24", "24"],
         ["pressureAndConditions", "45", "45", "90", "90"],
-        ["pressureAndConditions", "67", "67", "134", "134"]
+        ["pressureAndConditions", "67", "67", "134", "134"],
+        ["pressureAndConditions", "86", "86", "172", "172"]
     ])
     func aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored: [String?]) throws {
         var model: [String: Any] = ["bias": 0]

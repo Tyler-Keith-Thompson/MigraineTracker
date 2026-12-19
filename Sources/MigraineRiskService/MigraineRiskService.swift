@@ -3,6 +3,7 @@ import BarometerService
 import CalendarService
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import MigrainePrediction
 import Mockable
@@ -24,7 +25,10 @@ import TrainingSetModule
 /// could still be followed by an entry, so their labels aren't known yet. It is fitted again when
 /// that span moves on, once an hour, when the number of that kind's entries changes, and when the
 /// model kept was fitted to other features than this version's, keeping its alert record. The models
-/// are kept sealed in ``MigraineModelStore``.
+/// are kept sealed in ``MigraineModelStore``. The examples, and the features the risk is worked out
+/// from, carry the calendar's load and the Health data the person lets the app read
+/// (``/HealthService/HealthService/healthSamples(in:)``), each read as it is needed and never kept;
+/// Health that can't be read is left out, and a model fitted without it is fitted again next time.
 ///
 /// **The risk** of a kind is its model's for the features of the newest whole hour in the three hours
 /// up to now that has a weather reading; with none, there's no risk to tell. Until
@@ -102,6 +106,7 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineModelStore) private var modelStore: MigraineModelStore
     @ConstructorInjected(Container.migraineRiskNotifications) private var notifications: LocalNotifications
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
+    @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.migraineRiskCalendar) private var calendar: Calendar
     private let queue = SerialTaskQueue()
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
@@ -215,7 +220,7 @@ struct _MigraineRiskService: MigraineRiskService {
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
         let read = await storedModels()
         let alerts = alertRecords(of: kinds.keys, in: read)
-        var reads = HistoryReads(history: history, calendarService: calendarService, now: now, calendar: calendar)
+        var reads = HistoryReads(history: history, calendarService: calendarService, healthService: healthService, now: now, calendar: calendar)
         var assessments: [PainKind.Category: RiskAssessment] = [:]
         var kept: [PainKind.Category: StoredMigraineModel] = [:]
         for kind in kinds.keys.sorted() {
@@ -324,7 +329,7 @@ struct _MigraineRiskService: MigraineRiskService {
     }
 
     /// `stored` when it holds a predictor fitted to the hours and the `entries` of the time `reads`
-    /// are for, and the model fitted to them otherwise, with `alert` as its alert record.
+    /// are for, and the model fitted to them otherwise, with `alert` as its alert record (`stored` kept without Health).
     private func currentModel(
         stored: StoredMigraineModel?,
         alert: HighRiskAlert,
@@ -343,6 +348,11 @@ struct _MigraineRiskService: MigraineRiskService {
             let hours = trainedThrough.addingTimeInterval(-Self.trainingSpan) ..< trainedThrough
             let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: entries.map(\.start))
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: entries.count)
+            // Health that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
+            guard !reads.fittedWithoutHealth else {
+                return CurrentModel(predictor: predictor, stored: stored?.with(alert)
+                    ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: entries.count, alert: alert))
+            }
         }
         return CurrentModel(
             predictor: predictor,
@@ -379,16 +389,6 @@ struct _MigraineRiskService: MigraineRiskService {
     static func wholeHour(before date: Date) -> Date {
         Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600)
     }
-}
-
-/// The predictor the risk is worked out with, and the stored model that holds it.
-private struct CurrentModel {
-    // Apart from the stored model, whose predictor may be missing, so the risk is never worked out
-    // with none.
-    /// The predictor fitted to the hours and the entries of now.
-    let predictor: MigrainePredictor
-    /// The model to keep, holding ``predictor``.
-    let stored: StoredMigraineModel
 }
 
 extension Container {

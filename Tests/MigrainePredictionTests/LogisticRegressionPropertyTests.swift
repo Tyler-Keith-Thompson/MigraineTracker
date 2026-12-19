@@ -26,8 +26,9 @@ struct LogisticRegressionPropertyTests {
     // missing one time in four and its change one time in four. The context comes from a stream
     // jumped 2^128 draws past the air's: the time, the daylight and each day of the calendar each
     // missing one time in four, the holiday, sunrise and sunset, and each travel value one time in
-    // four. Half the fits weigh the pressure alone; the other half the conditions, the air and the
-    // context too.
+    // four. Health comes from a stream jumped 2^128 draws past the context's: each of its numbers
+    // missing one time in four, each level's change one time in four. Half the fits weigh the
+    // pressure alone; the other half the conditions, the air, the context and Health too.
     // Forty seeds: each fits the model twice, and the reference the slow way.
     @Test("Any examples give the model a naive reference fits", .tags(.randomized))
     func anyExamplesMatchTheReference() async {
@@ -37,6 +38,43 @@ struct LogisticRegressionPropertyTests {
             var conditionsGenerator = generator.jumped()
             var airGenerator = conditionsGenerator.jumped()
             var contextGenerator = airGenerator.jumped()
+            var healthGenerator = contextGenerator.jumped()
+            func healthNumber(_ range: ClosedRange<Int>) -> Double? {
+                healthGenerator.bernoulli(0.25) ? nil : Double(healthGenerator.integer(in: range)) / 10
+            }
+            func healthCount() -> Int? {
+                healthGenerator.bernoulli(0.25) ? nil : healthGenerator.integer(in: 1 ... 5)
+            }
+            func healthLevel(_ range: ClosedRange<Int>) -> TrainingExample.HealthLevelFeatures? {
+                guard let level = healthNumber(range) else { return nil }
+                return TrainingExample.HealthLevelFeatures(level: level, twentyFourHourChange: healthNumber(-100 ... 100))
+            }
+            // The draws in this order, as arguments are evaluated left to right.
+            func health() -> TrainingExample.HealthFeatures {
+                TrainingExample.HealthFeatures(
+                    sleepHours: healthNumber(0 ... 120),
+                    heartRateVariability: healthLevel(100 ... 1_500),
+                    restingHeartRate: healthLevel(400 ... 1_000),
+                    respiratoryRate: healthLevel(80 ... 250),
+                    oxygenSaturation: healthLevel(880 ... 1_000),
+                    wristTemperature: healthLevel(330 ... 380),
+                    steps: healthNumber(0 ... 200_000),
+                    exerciseMinutes: healthNumber(0 ... 1_200),
+                    environmentalAudioExposure: healthNumber(300 ... 1_000),
+                    daylightMinutes: healthNumber(0 ... 6_000),
+                    caffeine: healthNumber(0 ... 5_000),
+                    alcoholicBeverages: healthNumber(0 ... 80),
+                    water: healthNumber(0 ... 40_000),
+                    menstrualFlowToday: healthGenerator.bernoulli(0.25) ? nil : healthGenerator.bernoulli(0.2),
+                    daysSincePeriodStarted: healthNumber(0 ... 600),
+                    stateOfMindValence: healthNumber(-10 ... 10),
+                    nausea: healthCount(),
+                    dizziness: healthCount(),
+                    fatigue: healthCount(),
+                    appetiteChanges: healthCount(),
+                    moodChanges: healthCount()
+                )
+            }
             func maybe(_ value: Double) -> Double? {
                 contextGenerator.bernoulli(0.25) ? nil : value
             }
@@ -159,7 +197,8 @@ struct LogisticRegressionPropertyTests {
                     time: time(),
                     daylight: daylight(),
                     travel: travel(),
-                    schedule: TrainingExample.ScheduleFeatures(today: dayLoad(), tomorrow: dayLoad())
+                    schedule: TrainingExample.ScheduleFeatures(today: dayLoad(), tomorrow: dayLoad()),
+                    health: health()
                 )
             }
             let examples = (0 ..< generator.integer(in: 0 ... 100)).map { hour in
@@ -184,7 +223,8 @@ struct LogisticRegressionPropertyTests {
                     time: query.time,
                     daylight: query.daylight,
                     travel: query.travel,
-                    schedule: query.schedule
+                    schedule: query.schedule,
+                    health: query.health
                 )
             }
             let fitSeed = generator.next()
@@ -213,13 +253,13 @@ struct LogisticRegressionPropertyTests {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
-            let weights = (0 ..< 172).map { _ in generator.uniform(in: -50 ..< 50) }
+            let weights = (0 ..< 224).map { _ in generator.uniform(in: -50 ..< 50) }
             let sut = LogisticRegression(
                 featureSet: .pressureAndConditions,
                 scaler: StandardScaler(
-                    means: (0 ..< 86).map { _ in generator.uniform(in: -10 ..< 10) },
-                    deviations: (0 ..< 86).map { _ in generator.uniform(in: 0.01 ..< 10) },
-                    varies: (0 ..< 172).map { _ in generator.bernoulli(0.9) }
+                    means: (0 ..< 112).map { _ in generator.uniform(in: -10 ..< 10) },
+                    deviations: (0 ..< 112).map { _ in generator.uniform(in: 0.01 ..< 10) },
+                    varies: (0 ..< 224).map { _ in generator.bernoulli(0.9) }
                 ),
                 weights: weights,
                 bias: generator.uniform(in: -50 ..< 50)
@@ -293,7 +333,7 @@ private struct ReferenceModel {
             return .failure(.tooFewMigraineHours)
         }
         let raw = examples.map { numbers(of: $0.features, withConditions: withConditions) }
-        let count = withConditions ? 86 : 12
+        let count = withConditions ? 112 : 12
         var means: [Double] = []
         var deviations: [Double] = []
         var varies: [Bool] = []
@@ -399,7 +439,24 @@ private struct ReferenceModel {
             gusts?.threeHourChange, gusts?.sixHourChange, gusts?.twelveHourChange, gusts?.twentyFourHourChange,
             precipitation?.lastHour, precipitation?.threeHourTotal, precipitation?.sixHourTotal,
             precipitation?.twelveHourTotal, precipitation?.twentyFourHourTotal
-        ] + airNumbers(of: features.airQuality) + contextNumbers(of: features)
+        ] + airNumbers(of: features.airQuality) + contextNumbers(of: features) + healthNumbers(of: features.health)
+    }
+
+    // Each level's two, the flow as 1 and 0, the counts as numbers, each nil where it is.
+    private static func healthNumbers(of health: TrainingExample.HealthFeatures) -> [Double?] {
+        let levels = [health.heartRateVariability, health.restingHeartRate, health.respiratoryRate, health.oxygenSaturation, health.wristTemperature]
+        var numbers: [Double?] = [health.sleepHours]
+        for level in levels {
+            numbers.append(level?.level)
+            numbers.append(level?.twentyFourHourChange)
+        }
+        numbers += [
+            health.steps, health.exerciseMinutes, health.environmentalAudioExposure, health.daylightMinutes,
+            health.caffeine, health.alcoholicBeverages, health.water,
+            health.menstrualFlowToday.map { $0 ? 1 : 0 }, health.daysSincePeriodStarted, health.stateOfMindValence
+        ]
+        numbers += [health.nausea, health.dizziness, health.fatigue, health.appetiteChanges, health.moodChanges].map { $0.map(Double.init) }
+        return numbers
     }
 
     // The shifts by their size, the booleans as 1 and 0, each part's numbers nil where it is.

@@ -4,6 +4,7 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
+import HealthService
 import Foundation
 import MigraineLog
 import Mockable
@@ -71,6 +72,9 @@ struct SettingsViewSyncTests {
                     .status.willReturn(status)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedWhat = "Keeps your log and pressure history the same on each device signed in to your iCloud account, "
                     + "sealed so only your devices can read them."
                 var actualWhat: String?
@@ -125,6 +129,9 @@ struct SettingsViewSyncTests {
                         }.eraseToAnyUnitOfWork()
                     }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedBefore = "Checking…"
                 let expectedAfter = "Not syncing: iCloud is full. Everything still works on this iPhone."
                 var actualBefore: String?
@@ -179,6 +186,9 @@ struct SettingsViewSyncTests {
                         DeferredTask<SyncStatus> { enabled ? .syncing : .off }.eraseToAnyUnitOfWork()
                     }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedWords = "Off. Your log and history stay on this iPhone."
                 var actualOn: Bool?
 
@@ -227,6 +237,9 @@ struct SettingsViewSyncTests {
                         DeferredTask<SyncStatus> { enabled ? .noAccount : .off }.eraseToAnyUnitOfWork()
                     }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedWords = "Not syncing: this iPhone isn't signed in to iCloud. Everything still works on this iPhone."
                 var actualOn: Bool?
 
@@ -274,6 +287,9 @@ struct SettingsViewSyncTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willReturn(updates)
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedBefore = "Syncing with your other devices."
                 let expectedAfter = "Not syncing: iCloud can't be reached right now. Everything still works on this iPhone. "
                     + "Headfront tries again later."

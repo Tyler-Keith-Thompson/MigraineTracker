@@ -545,45 +545,38 @@
   },
   "travelleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
     ]
   },
   "shiftsigned": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
     ]
   },
   "elevationsize": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
     ]
   },
   "tomorrowastoday": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
     ]
   },
   "alldayastimed": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
     ]
   },
   "booleaninverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
     ]
   },
   "hourcosinedropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
-      "LogisticRegressionTests/theContextTakesTheLastNineteenColumnsAndTheShiftsTheirSize()"
+      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
     ]
   },
   "unknownholidayasnone": {
@@ -595,6 +588,58 @@
   "sunriseassunset": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+    ]
+  },
+  "healthleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "healthlevelchangedropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "restingasvariability": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "stepsasexercise": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "waterascaffeine": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "valenceasdays": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "flowinverted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "symptomsreordered": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "sleepdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
+      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   }
 }

@@ -3,6 +3,7 @@ import BarometerService
 import CalendarService
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import MigrainePrediction
 import Mockable
@@ -55,6 +56,9 @@ struct MigraineRiskServiceCalendarTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { load }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
@@ -112,6 +116,9 @@ struct MigraineRiskServiceCalendarTests {
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.refused)
             Container.calendarEventStore.register { store }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -172,6 +179,9 @@ struct MigraineRiskServiceCalendarTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()

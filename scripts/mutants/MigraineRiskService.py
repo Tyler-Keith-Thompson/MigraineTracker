@@ -51,8 +51,8 @@ MUTANTS = [
     ),
     Mutant(
         "firstexample", H,
-        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load\n            ).examples.last?.features)",
-        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load\n            ).examples.first?.features)",
+        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load,\n                health: health\n            ).examples.last?.features)",
+        "read = .success(try TrainingSet(\n                entries: recent,\n                migraineStarts: [],\n                hours: hours,\n                calendar: calendar,\n                holidays: holidays,\n                calendarLoad: load,\n                health: health\n            ).examples.first?.features)",
         mode="stmt",
     ),
     Mutant("countignored", R, "MigraineRisk(probability: fitted.probability(of: features), migrainesLogged: entries.count)", "MigraineRisk(probability: fitted.probability(of: features), migrainesLogged: 0)"),
@@ -152,10 +152,22 @@ MUTANTS = [
     Mutant(
         "trainingcalendargmt",
         H,
-        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: calendar,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours)\n        )",
-        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: TrainingSet.gregorianInGMT,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours)\n        )",
+        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: calendar,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours),\n            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()\n        )",
+        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: TrainingSet.gregorianInGMT,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours),\n            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()\n        )",
     ),
     # In the training set's original branch, after the one above wraps it.
     Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none", nth=1),
     Mutant("featurespanoneday", R, "73 * 60 * 60", "25 * 60 * 60"),
+    # Health, read once for the models and once for the risks, over the look back (HistoryReads.swift).
+    Mutant("traininghealthnotreused", H, "if let trainingHealth { return try trainingHealth.get() }", "", mode="stmt"),
+    # The original, after trainingcalendargmt copies it first.
+    Mutant("traininghealthdropped", H, "trainingHealthSamples(hours: hours) ?? HealthSamples()", "HealthSamples()", nth=1),
+    Mutant("recenthealthdropped", H, "Self.healthSamples(of: hours, from: healthService) ?? HealthSamples()", "HealthSamples()"),
+    # A failed read left out of the risk, and the model fitted without it not kept; a cancelled one
+    # stops the risk. The record a model left unkept carries is not planted: the risk replaces it
+    # with the one it records (current.stored.with(recorded)) before anything is kept.
+    Mutant("healthfailurefails", H, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt"),
+    Mutant("healthcancellationleftout", H, "            throw CancellationError()", "            return nil", mode="stmt"),
+    Mutant("fittedwithouthealthkept", R, "!reads.fittedWithoutHealth", "true"),
+    Mutant("healthnolookback", H, "hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack)", "hours.lowerBound"),
 ]

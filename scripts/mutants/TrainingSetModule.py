@@ -11,6 +11,9 @@
 # year, month and day of the Gregorian calendar names a date and a weekday from 1 to 7, so neither
 # fallback runs.
 #
+# Not planted: HealthLevels' fallback for a kind without a series; init makes one for every kind,
+# so it never runs.
+#
 # Not planted: ConditionLevels' fallback for a variable without levels; init makes levels for every
 # variable, so the fallback never runs.
 #
@@ -41,6 +44,9 @@ DF = "DaylightFeatures.swift"
 TV = "TravelFeatures.swift"
 SF = "ScheduleFeatures.swift"
 LT = "LocationTrack.swift"
+HS = "HealthSeries.swift"
+HL = "HealthLevels.swift"
+HF = "HealthFeatures.swift"
 
 EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
 # The conditions' features of an hour, whole, so a mutant can swap two conditions of one unit,
@@ -289,4 +295,71 @@ MUTANTS = [
     Mutant("defaultcalendarlocal", T, "calendar.timeZone = .gmt", "calendar.timeZone = TimeZone(identifier: \"America/Denver\") ?? .gmt", mode="stmt"),
     # A forecast's location left out of the track (LocationTrack.swift).
     Mutant("forecastplaced", LT, "reading.source != .forecast", "true"),
+
+    # Health: the series' windows and what they reduce to (HealthSeries.swift).
+    Mutant("healthwindowlowerclosed", HS, "$0 > lower", "$0 >= lower"),
+    Mutant("healthwindowupperopen", HS, "$0 > upper", "$0 >= upper"),
+    Mutant("healthsumemptyzero", HS, "window.isEmpty ? nil : sums[window.upperBound] - sums[window.lowerBound]", "sums[window.upperBound] - sums[window.lowerBound]"),
+    # The original, after healthsumemptyzero's new text holds a copy first.
+    Mutant("healthsumoffbyone", HS, "sums[window.upperBound] - sums[window.lowerBound]", "sums[window.upperBound] - sums[max(0, window.lowerBound - 1)]", nth=1),
+    Mutant("healthmeanasum", HS, "$0 / Double(window.count)", "$0"),
+    Mutant("healthcountemptyzero", HS, "window.isEmpty ? nil : window.count", "window.count"),
+    Mutant("healthlatesthighest", HS, "return values[Self.firstIndex(in: times) { $0 >= time }]", "return values[last]", mode="stmt"),
+    Mutant("healthlatestfirst", HS, "window.last", "window.first"),
+    Mutant("healthpositiveincludeszero", HS, "values[window].contains { $0 > 0 }", "values[window].contains { $0 >= 0 }"),
+    Mutant("sleepnotclipped", HS, "(start: max(starts[$0], lower), end: times[$0])", "(start: starts[$0], end: times[$0])"),
+    Mutant("sleepoverlapstwice", HS, "covered += span.end - max(span.start, reach)", "covered += span.end - span.start", mode="stmt"),
+    Mutant("sleepunsorted", HS, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("sleepreachkept", HS, "reach = span.end", "reach = max(reach, span.start)", mode="stmt"),
+    Mutant("periodrunsplitonnone", HS, "zip(times, values).filter { $0.1 > 0 }", "zip(times, values).filter { $0.1 >= 0 }"),
+    Mutant("periodeveryflowastart", HS, "index == 0 || time - positive[index - 1] > gap ? time : nil", "time"),
+    Mutant("periodgapclosed", HS, "time - positive[index - 1] > gap", "time - positive[index - 1] >= gap"),
+    Mutant("healthsortedbyvaluefirst", HS, "($0.time, $0.value) < ($1.time, $1.value)", "($0.time, -$0.value) < ($1.time, -$1.value)"),
+    Mutant("healthinfinitekept", HS, "sample.value.isFinite", "true"),
+    Mutant("healthbackwardskept", HS, "end >= start", "true"),
+    Mutant("healthcountsfromstart", HS, "time = countsFromEnd ? end : start", "time = start", mode="stmt"),
+    Mutant("healthcountsfromend", HS, "time = countsFromEnd ? end : start", "time = end", mode="stmt"),
+    # Which kinds count from their start (HealthLevels.swift).
+    # Each mutant below keeps the ones before it, each holding a copy of the original first.
+    Mutant("flowfromitsend", HL, "type.countsFromItsEnd", "type.countsFromItsEnd || type == .menstrualFlow"),
+    Mutant("moodfromitsend", HL, "type.countsFromItsEnd", "type.countsFromItsEnd || type == .stateOfMind", nth=1),
+    Mutant("symptomsfromtheirend", HL, "type.countsFromItsEnd", "type.countsFromItsEnd || type == .nausea", nth=2),
+    Mutant("sleepfromitsstart", HL, "type.countsFromItsEnd", "type.countsFromItsEnd && type != .sleep", nth=3),
+    Mutant("periodgaponeday", HL, "2 * 24 * 60 * 60", "1 * 24 * 60 * 60"),
+    # Each feature from its own kind and window (HealthFeatures.swift).
+    Mutant("healthwindowtwodays", HF, "time - Self.day", "time - 2 * Self.day"),
+    Mutant("sleepinminutes", HF, "$0 / HourlyLevels.secondsPerHour", "$0 / 60"),
+    Mutant("restingasvariability", HF, "level(.restingHeartRate)", "level(.heartRateVariability)"),
+    Mutant("respiratorydropped", HF, "level(.respiratoryRate)", "nil"),
+    Mutant("oxygenasrespiratory", HF, "level(.oxygenSaturation)", "level(.respiratoryRate)"),
+    Mutant("wristtemperaturedropped", HF, "level(.wristTemperature)", "nil"),
+    Mutant("stepsmean", HF, "levels[.steps].sum(of: window(.steps))", "levels[.steps].mean(of: window(.steps))"),
+    # A mutant that reads another kind's series holds a copy of that kind's text first, so the one
+    # dropping that kind names the second copy, the original.
+    Mutant("exerciseasdaylight", HF, "levels[.exerciseTime].sum(of: window(.exerciseTime))", "levels[.timeInDaylight].sum(of: window(.timeInDaylight))"),
+    Mutant("audiosum", HF, "levels[.environmentalAudioExposure].mean(of: window(.environmentalAudioExposure))", "levels[.environmentalAudioExposure].sum(of: window(.environmentalAudioExposure))"),
+    Mutant("daylightdropped", HF, "levels[.timeInDaylight].sum(of: window(.timeInDaylight))", "nil", nth=1),
+    Mutant("caffeineaswater", HF, "levels[.caffeine].sum(of: window(.caffeine))", "levels[.water].sum(of: window(.water))"),
+    Mutant("alcoholdropped", HF, "levels[.alcoholicBeverages].sum(of: window(.alcoholicBeverages))", "nil"),
+    Mutant("waterdropped", HF, "levels[.water].sum(of: window(.water))", "nil", nth=1),
+    Mutant("valencemean", HF, "levels[.stateOfMind].latest(in: window(.stateOfMind))", "levels[.stateOfMind].mean(of: window(.stateOfMind))"),
+    Mutant("nauseaasfatigue", HF, "count(.nausea)", "count(.fatigue)"),
+    Mutant("dizzinessdropped", HF, "count(.dizziness)", "nil"),
+    Mutant("fatiguedropped", HF, "count(.fatigue)", "nil", nth=1),
+    Mutant("appetiteasmood", HF, "count(.appetiteChanges)", "count(.moodChanges)"),
+    Mutant("mooddropped", HF, "count(.moodChanges)", "nil", nth=1),
+    Mutant("periodspanthirty", HF, "days <= periodSpanInDays", "days <= periodSpanInDays / 2"),
+    Mutant("periodspanopen", HF, "days <= periodSpanInDays", "days < periodSpanInDays", nth=1),
+    Mutant("periodfuturestart", HF, "HealthSeries.firstIndex(in: periodStarts) { $0 > time }", "HealthSeries.firstIndex(in: periodStarts) { $0 > time + Self.day }"),
+    Mutant("periodfirststart", HF, "periodStarts[after - 1]", "periodStarts[0]"),
+    Mutant("flowdayutc", HF, "calendar.startOfDay(for: Date(timeIntervalSince1970: time))", "TrainingSet.gregorianInGMT.startOfDay(for: Date(timeIntervalSince1970: time))"),
+    Mutant("flowmidnightleftout", HF, "flow.window(after: dayStart.nextDown, through: time)", "flow.window(after: dayStart, through: time)"),
+    Mutant("flowuntrackedfalse", HF, "return !today.isEmpty || tracked ? false : nil", "return false", mode="stmt"),
+    Mutant("flowuntrackedrecordnil", HF, "!today.isEmpty || tracked", "tracked"),
+    Mutant("flowtrackednil", HF, "daysSincePeriodStarted != nil", "false"),
+    Mutant("levelchangesigned", HF, "earlier.map { level - $0 }", "earlier.map { $0 - level }"),
+    Mutant("levelchangesameday", HF, "series.window(after: time - 2 * day, through: time - day)", "series.window(after: time - 2 * day, through: time)"),
+    Mutant("levelearliest", HF, "series.window(after: time - day, through: time)", "series.window(after: time - day, through: time - day / 2)"),
+    # The examples read the Health data given (TrainingSet.swift).
+    Mutant("healthignored", T, "HealthLevels(health)", "HealthLevels(HealthSamples())"),
 ]

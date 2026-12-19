@@ -3,6 +3,7 @@ import BarometerService
 import CalendarService
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import MigrainePrediction
 import Mockable
@@ -23,6 +24,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -82,6 +86,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -137,6 +144,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -188,6 +198,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -226,6 +239,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -303,6 +319,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
@@ -361,6 +380,9 @@ struct MigraineRiskServiceAlertRecordTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             // GMT, in a region whose holidays the app doesn't know, as a training set counts by default.
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt

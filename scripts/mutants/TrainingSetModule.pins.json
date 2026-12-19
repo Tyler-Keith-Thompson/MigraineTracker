@@ -1148,5 +1148,422 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetContextTests/aForecastsLocationIsNotWhereThePersonWas()"
     ]
+  },
+  "healthwindowlowerclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "healthwindowupperopen": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "healthsumemptyzero": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
+      "TrainingSetConditionsPropertyTests/anyConditionsMatchTheReferenceInAnyOrder()",
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthPropertyTests/withEveryHealthKindEmptyTheExamplesAreThePressuresAlone()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/withNoHealthSamplesEveryHealthFeatureIsMissingAndTheExamplesAreThePressuresAlone()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "healthsumoffbyone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "healthmeanasum": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "healthcountemptyzero": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/withNoHealthSamplesEveryHealthFeatureIsMissingAndTheExamplesAreThePressuresAlone()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "healthlatesthighest": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()"
+    ]
+  },
+  "healthlatestfirst": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()"
+    ]
+  },
+  "healthpositiveincludeszero": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "sleepnotclipped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "sleepoverlapstwice": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "sleepunsorted": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "sleepreachkept": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "periodrunsplitonnone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "periodeveryflowastart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()"
+    ]
+  },
+  "periodgapclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthTests/flowTwoDaysAfterTheFlowBeforeItIsThePeriodStillAndASecondLaterStartsAnother()"
+    ]
+  },
+  "healthsortedbyvaluefirst": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()"
+    ]
+  },
+  "healthinfinitekept": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()"
+    ]
+  },
+  "healthbackwardskept": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()"
+    ]
+  },
+  "healthcountsfromstart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "healthcountsfromend": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "flowfromitsend": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "moodfromitsend": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()"
+    ]
+  },
+  "symptomsfromtheirend": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()"
+    ]
+  },
+  "sleepfromitsstart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "periodgaponeday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()"
+    ]
+  },
+  "healthwindowtwodays": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "sleepinminutes": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()"
+    ]
+  },
+  "restingasvariability": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "respiratorydropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "oxygenasrespiratory": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "wristtemperaturedropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "stepsmean": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()"
+    ]
+  },
+  "exerciseasdaylight": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "audiosum": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "daylightdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "caffeineaswater": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "alcoholdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "waterdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()"
+    ]
+  },
+  "valencemean": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()"
+    ]
+  },
+  "nauseaasfatigue": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()"
+    ]
+  },
+  "dizzinessdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()"
+    ]
+  },
+  "fatiguedropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()"
+    ]
+  },
+  "appetiteasmood": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()"
+    ]
+  },
+  "mooddropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()"
+    ]
+  },
+  "periodspanthirty": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()"
+    ]
+  },
+  "periodspanopen": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()"
+    ]
+  },
+  "periodfuturestart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()"
+    ]
+  },
+  "periodfirststart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()"
+    ]
+  },
+  "flowdayutc": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "flowmidnightleftout": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()"
+    ]
+  },
+  "flowuntrackedfalse": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()",
+      "TrainingSetHealthTests/withNoHealthSamplesEveryHealthFeatureIsMissingAndTheExamplesAreThePressuresAlone()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "flowuntrackedrecordnil": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "flowtrackednil": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()"
+    ]
+  },
+  "levelchangesigned": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()"
+    ]
+  },
+  "levelchangesameday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/aLevelWithNothingTheDayBeforeHasNoChangeAndOneWithNothingInTheDayIsMissing()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "levelearliest": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/aLevelWithNothingTheDayBeforeHasNoChangeAndOneWithNothingInTheDayIsMissing()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()"
+    ]
+  },
+  "healthignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aLevelIsTheLatestValueOfTheDayAndItsChangeFromTheLatestOfTheDayBefore()",
+      "TrainingSetHealthTests/aLevelWithNothingTheDayBeforeHasNoChangeAndOneWithNothingInTheDayIsMissing()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()",
+      "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()",
+      "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
   }
 }

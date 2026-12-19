@@ -3,8 +3,8 @@ extension TrainingExample {
     // or the changes where they are, altitude included, is for the model to learn from their data.
     /// The features of one hour: the weather source's pressure and its other conditions, the air
     /// quality source's air, the barometer's pressure when it recorded at the hour, and the context
-    /// beyond the weather: the time of day and week, the daylight, the person's travel and how busy
-    /// their calendar is.
+    /// beyond the weather: the time of day and week, the daylight, the person's travel, how busy
+    /// their calendar is, and what the Health data they share says.
     public struct Features: Hashable, Sendable {
         /// The weather source's sea-level pressure features.
         public let weather: SeriesFeatures
@@ -26,8 +26,11 @@ extension TrainingExample {
         /// How busy the person's calendar is on the hour's day and the next, each missing unless
         /// they let the app read it.
         public let schedule: ScheduleFeatures
+        /// What the Health data the person shares says before the hour, each missing unless they
+        /// let the app read it and Health holds it.
+        public let health: HealthFeatures
 
-        /// The features of both series, the weather's conditions, the air and the context.
+        /// The features of both series, the weather's conditions, the air, the context and Health.
         ///
         /// - Parameters:
         ///   - weather: The weather source's pressure features.
@@ -38,6 +41,7 @@ extension TrainingExample {
         ///   - daylight: The daylight, or `nil`, unless given.
         ///   - travel: The travel; every feature missing unless given.
         ///   - schedule: The calendar's load; both days missing unless given.
+        ///   - health: What Health says; every feature missing unless given.
         public init(
             weather: SeriesFeatures,
             barometer: SeriesFeatures?,
@@ -46,7 +50,8 @@ extension TrainingExample {
             time: TimeFeatures? = nil,
             daylight: DaylightFeatures? = nil,
             travel: TravelFeatures = TravelFeatures(),
-            schedule: ScheduleFeatures = ScheduleFeatures()
+            schedule: ScheduleFeatures = ScheduleFeatures(),
+            health: HealthFeatures = HealthFeatures()
         ) {
             self.weather = weather
             self.barometer = barometer
@@ -56,6 +61,7 @@ extension TrainingExample {
             self.daylight = daylight
             self.travel = travel
             self.schedule = schedule
+            self.health = health
         }
     }
 }

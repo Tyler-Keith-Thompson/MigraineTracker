@@ -66,6 +66,48 @@ struct HealthServicePropertyTests {
         }
     }
 
+    // The reference: every kind the store answers for, as it answers, and none for a kind it refuses
+    // for want of access.
+    @Test("The samples read are each kind's as the store gives them, none for a refused kind", .tags(.randomized))
+    func samplesReadMatchTheReference() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            var stored: [HealthDataType: [HealthSample]] = [:]
+            var refused: Set<HealthDataType> = []
+            for type in HealthDataType.allCases {
+                if generator.bernoulli(0.2) {
+                    refused.insert(type)
+                }
+                stored[type] = (0 ..< generator.integer(in: 0 ... 4)).map { _ in
+                    let start = Date(timeIntervalSince1970: TimeInterval(1_797_300_000 + generator.integer(in: 0 ... 100_000)))
+                    return HealthSample(start: start, end: start.addingTimeInterval(3_600), value: generator.uniform(in: -10.0 ..< 10_000.0))
+                }
+            }
+            let storedSamples = stored
+            let refusedKinds = refused
+            let expected = HealthSamples(storedSamples.filter { !refusedKinds.contains($0.key) })
+            let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
+
+            try await withTestContainer {
+                Container.healthService.useProduction()
+                let store = MockHealthStore()
+                given(store).isHealthDataAvailable.willReturn(true)
+                given(store).featureRequestStatus().willReturn(.unnecessary)
+                given(store).samples(of: .any, in: .any).willProduce { type, _ in
+                    guard !refusedKinds.contains(type) else { throw HealthServiceError.notAuthorized }
+                    return storedSamples[type] ?? []
+                }
+                Container.healthServiceStore.register { store }
+
+                let sut = Container.healthService()
+                let actual = try await sut.healthSamples(in: interval).execute()
+
+                #expect(actual == expected, "seed \(seed)")
+            }
+        }
+    }
+
     private static func reference(_ severity: HeadacheSeverity) -> MigraineEntry.Severity? {
         [.mild: .mild, .moderate: .moderate, .severe: .severe][severity]
     }

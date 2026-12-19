@@ -4,6 +4,7 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
+import HealthService
 import Foundation
 import MigraineLog
 import Mockable
@@ -43,6 +44,9 @@ struct SettingsViewCalendarTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let expectedWhy = "Headfront can learn whether busy days come before your pain. "
                     + "It reads only how busy each day is, on this iPhone, and never what's on it."
                 var actualWhy: String?
@@ -84,6 +88,9 @@ struct SettingsViewCalendarTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let words = "Headfront uses how busy each day of your calendar is."
                 var buttonGone: Bool?
 
@@ -132,6 +139,9 @@ struct SettingsViewCalendarTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 let words = "Calendar access is off. You can turn it on in the Settings app, under Headfront."
                 var hectopascalsSelected: Bool?
 
@@ -189,6 +199,9 @@ struct SettingsViewCalendarTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 var disabledWhileAsking: Bool?
 
                 let sut = SettingsView()
@@ -234,6 +247,9 @@ struct SettingsViewCalendarTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let healthService = MockHealthService()
+                given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 var actualWords: String?
                 var buttonGone: Bool?
 

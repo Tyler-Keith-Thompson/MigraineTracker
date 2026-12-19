@@ -1,6 +1,7 @@
 import BarometerService
 import CalendarService
 import Foundation
+import HealthService
 import PressureHistory
 
 /// The examples the migraine model learns from: one for each whole hour that has a weather reading,
@@ -61,6 +62,16 @@ import PressureHistory
 /// - **The calendar** (``TrainingExample/ScheduleFeatures``): the hours booked and the events of
 ///   the hour's day and the next, from the ``/CalendarService/CalendarLoad`` given, missing without
 ///   one.
+/// - **Health** (``TrainingExample/HealthFeatures``), from the ``/HealthService/HealthSamples``
+///   given, each missing without them: the hours asleep, the heart rate variability, the resting
+///   heart rate, the respiratory rate, the blood oxygen and the wrist temperature (each its latest
+///   value and its change from the day before), the steps, the exercise, the noise, the daylight, the
+///   caffeine, the alcohol and the water, each over the 24 hours up to the hour, whether a flow
+///   record started that day and the days since the period started, the latest mood, and how often
+///   the person noted nausea, dizziness, fatigue, a change in appetite or in mood. A measurement
+///   counts once it ended and a record of a day or a moment once it started, so no sample after
+///   the hour counts. A value that isn't a finite number, or a sample that ends before it starts,
+///   is damaged and doesn't count.
 ///
 /// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
 /// outside -500 through 9,000 meters, is damaged and doesn't count.
@@ -114,9 +125,13 @@ public struct TrainingSet: Hashable, Sendable {
     ///     them; `nil` unless given.
     ///   - calendarLoad: How busy each day of the person's calendar is, counted in `calendar`, or
     ///     `nil` when they haven't let the app read it; `nil` unless given.
+    ///   - health: The Health data the person lets the app read, from ``healthLookBack`` before
+    ///     `hours` so the first examples have their periods; none unless given.
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
-    /// - Complexity: O(*n* + *e* log *e* + *m* log *m*) for *n* entries, the *e* hours with a weather
-    ///   reading, and *m* migraine starts; each example reads the 72 hours before it for the travel.
+    /// - Complexity: O(*n* + *e* log *e* + *m* log *m* + *s* log *s*) for *n* entries, the *e* hours
+    ///   with a weather reading, *m* migraine starts and *s* Health samples; each example reads the
+    ///   72 hours before it for the travel, and each kind's samples in O(log *s*), the sleep's of the
+    ///   day before in O(*k* log *k*) for those *k*.
     public init(
         entries: some Sequence<PressureHistoryEntry>,
         migraineStarts: some Sequence<Date>,
@@ -124,7 +139,8 @@ public struct TrainingSet: Hashable, Sendable {
         horizonInHours: Int = TrainingSet.defaultHorizonInHours,
         calendar: Calendar = TrainingSet.gregorianInGMT,
         holidays: PublicHolidays? = nil,
-        calendarLoad: CalendarLoad? = nil
+        calendarLoad: CalendarLoad? = nil,
+        health: HealthSamples = HealthSamples()
     ) throws(NonPositiveHorizon) {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
@@ -136,6 +152,7 @@ public struct TrainingSet: Hashable, Sendable {
         let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)
         let airQuality = AirQualityLevels(readings: entries.compactMap(\.airQualityReading), tolerance: Self.weatherTolerance)
         let track = LocationTrack(entries: entries, tolerance: Self.weatherTolerance)
+        let healthLevels = HealthLevels(health)
         let starts = migraineStarts.map(\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()
         let horizon = Double(horizonInHours) * HourlyLevels.secondsPerHour
         var nextStart = starts.startIndex
@@ -163,7 +180,8 @@ public struct TrainingSet: Hashable, Sendable {
                         time: TrainingExample.TimeFeatures(date, in: calendar, holidays: holidays),
                         daylight: track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) },
                         travel: TrainingExample.TravelFeatures(track: track, at: hour),
-                        schedule: TrainingExample.ScheduleFeatures(date, in: calendar, load: calendarLoad)
+                        schedule: TrainingExample.ScheduleFeatures(date, in: calendar, load: calendarLoad),
+                        health: TrainingExample.HealthFeatures(levels: healthLevels, at: hour, in: calendar)
                     ),
                     label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 )
@@ -178,6 +196,12 @@ public struct TrainingSet: Hashable, Sendable {
         calendar.locale = Locale(identifier: "en_US_POSIX")
         return calendar
     }
+
+    // The days since a period started reach 60 back, and the flow before it two more decide whether
+    // it started then.
+    /// How long before the first hour the Health samples should start, so each example has all it
+    /// reads: 62 days.
+    public static let healthLookBack: TimeInterval = 62 * 24 * 60 * 60
 
     /// How long before an hour a weather reading may be taken and still give its pressure: half an
     /// hour.

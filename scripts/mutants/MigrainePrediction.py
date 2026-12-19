@@ -197,4 +197,15 @@ MUTANTS = [
     # After hourcosinedropped, whose new text holds this one's old first.
     Mutant("unknownholidayasnone", V, "isHoliday?.number", "(isHoliday ?? false).number", nth=1),
     Mutant("sunriseassunset", V, "[dayLengthInHours, sunrise, sunset, isSunUp.number]", "[dayLengthInHours, sunset, sunset, isSunUp.number]"),
+    # Health's columns, last and in their order.
+    Mutant("healthleftout", V, "features.health.values", "Self.missing(Self.healthCount)"),
+    Mutant("healthlevelchangedropped", V, "[$0?.level, $0?.twentyFourHourChange]", "[$0?.level, $0?.level]"),
+    Mutant("restingasvariability", V, "[heartRateVariability, restingHeartRate, respiratoryRate, oxygenSaturation, wristTemperature]", "[heartRateVariability, heartRateVariability, respiratoryRate, oxygenSaturation, wristTemperature]"),
+    Mutant("stepsasexercise", V, "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]", "[exerciseMinutes, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]"),
+    Mutant("waterascaffeine", V, "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]", "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, caffeine]"),
+    Mutant("valenceasdays", V, "[menstrualFlowToday?.number, daysSincePeriodStarted, stateOfMindValence]", "[menstrualFlowToday?.number, daysSincePeriodStarted, daysSincePeriodStarted]"),
+    # After valenceasdays, whose new text holds this one's old first.
+    Mutant("flowinverted", V, "menstrualFlowToday?.number", "menstrualFlowToday.map { $0 ? 0 : 1 }", nth=1),
+    Mutant("symptomsreordered", V, "[nausea, dizziness, fatigue, appetiteChanges, moodChanges]", "[dizziness, nausea, fatigue, appetiteChanges, moodChanges]"),
+    Mutant("sleepdropped", V, "[sleepHours]", "[Double?.none]"),
 ]

@@ -481,5 +481,43 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()"
     ]
+  },
+  "traininghealthnotreused": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/everyKindsModelAndRiskShareOneHealthReadEach()"
+    ]
+  },
+  "traininghealthdropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/everyKindsModelAndRiskShareOneHealthReadEach()",
+      "MigraineRiskServiceHealthTests/withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack()"
+    ]
+  },
+  "recenthealthdropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/everyKindsModelAndRiskShareOneHealthReadEach()",
+      "MigraineRiskServiceHealthTests/withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack()"
+    ]
+  },
+  "healthfailurefails": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()"
+    ]
+  },
+  "healthcancellationleftout": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/aHealthReadCancelledStopsTheRiskAndKeepsNoModel()"
+    ]
+  },
+  "fittedwithouthealthkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()",
+      "MigraineRiskServiceHealthTests/onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt()"
+    ]
+  },
+  "healthnolookback": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack()"
+    ]
   }
 }

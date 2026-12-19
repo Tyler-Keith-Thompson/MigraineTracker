@@ -56,6 +56,31 @@ struct HealthStoreTests {
         }
     }
 
+    @Test func theProductionServiceWithoutHealthDataReadsNoSamplesAndRefusesToAsk() async throws {
+        try await withTestContainer {
+            Container.healthService.useProduction()
+            Container.healthServiceStore.useProduction()
+            let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
+            let expectedAccess = HealthFeatureAccess.unavailable
+            let expectedSamples = HealthSamples()
+            let expectedAsk = HealthServiceError.unavailable
+
+            let sut = Container.healthService()
+            let actualAccess = try await sut.featureAccess().execute()
+            let actualSamples = try await sut.healthSamples(in: interval).execute()
+            var actualAsk: HealthServiceError?
+            do {
+                try await sut.requestFeatureAuthorization().execute()
+            } catch {
+                actualAsk = error as? HealthServiceError
+            }
+
+            #expect(actualAccess == expectedAccess)
+            #expect(actualSamples == expectedSamples)
+            #expect(actualAsk == expectedAsk)
+        }
+    }
+
     @Test func everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable() async {
         await withTestContainer {
             Container.healthServiceStore.useProduction()
@@ -67,7 +92,7 @@ struct HealthStoreTests {
                 syncIdentifier: "id",
                 syncVersion: 1
             )
-            let expected = [HealthServiceError?](repeating: .unavailable, count: 5)
+            let expected = [HealthServiceError?](repeating: .unavailable, count: 8)
 
             let sut = Container.healthServiceStore()
             var actual: [HealthServiceError?] = []
@@ -76,6 +101,9 @@ struct HealthStoreTests {
             do { try await sut.save(sample) } catch { actual.append(error as? HealthServiceError) }
             do { try await sut.deleteHeadaches(syncIdentifier: "id") } catch { actual.append(error as? HealthServiceError) }
             do { _ = try await sut.headaches(in: interval) } catch { actual.append(error as? HealthServiceError) }
+            do { _ = try await sut.featureRequestStatus() } catch { actual.append(error as? HealthServiceError) }
+            do { try await sut.requestFeatureAuthorization() } catch { actual.append(error as? HealthServiceError) }
+            do { _ = try await sut.samples(of: .sleep, in: interval) } catch { actual.append(error as? HealthServiceError) }
 
             #expect(actual == expected)
         }

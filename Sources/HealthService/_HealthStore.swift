@@ -4,14 +4,16 @@ import Foundation
 // decisions (when the app may write, what a migraine is written as, which headaches are read back)
 // live in _HealthService, where the Mac tests reach them; this file only translates HealthKit's
 // types and errors. What it builds for HealthKit (the sample, its metadata, the predicates) and
-// reads back from it is in small package functions below, which the simulator's tests check
-// without the store, since the test host has no HealthKit entitlement to call it with.
+// reads back from it is in small package functions below and in HealthDataType+HealthKit.swift,
+// which the simulator's tests check without the store, since the test host has no HealthKit
+// entitlement to call it with.
 #if canImport(HealthKit) && os(iOS)
 import HealthKit
 import os
 
 struct _HealthStore: HealthStore {
-    private static let logger = Logger(subsystem: "HealthService", category: "_HealthStore")
+    // Fileprivate so the error translation below logs under the store's name.
+    fileprivate static let logger = Logger(subsystem: "HealthService", category: "_HealthStore")
     private static let headache = HKCategoryType(.headache)
     private let store = HKHealthStore()
 
@@ -81,15 +83,81 @@ struct _HealthStore: HealthStore {
         }
     }
 
+    func featureRequestStatus() async throws -> HealthRequestStatus {
+        try await translating(otherwise: .cannotAuthorize) {
+            HealthRequestStatus(try await store.statusForAuthorizationRequest(toShare: [], read: Self.featureTypes))
+        }
+    }
+
+    func requestFeatureAuthorization() async throws {
+        try await translating(otherwise: .cannotAuthorize) {
+            try await store.requestAuthorization(toShare: [], read: Self.featureTypes)
+        }
+    }
+
+    func samples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample] {
+        let predicate = NSPredicate.samples(overlapping: interval)
+        let store = store
+        return try await translating(otherwise: .cannotRead) {
+            switch type.reading {
+            case let .quantity(identifier, unit, options):
+                // Hourly from the whole hour at or before the start, so every bucket is a whole
+                // hour of UTC, as the training set's hours are.
+                let descriptor = HKStatisticsCollectionQueryDescriptor(
+                    predicate: .quantitySample(type: HKQuantityType(identifier), predicate: predicate),
+                    options: options,
+                    anchorDate: Date(timeIntervalSince1970: (interval.start.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600),
+                    intervalComponents: DateComponents(hour: 1)
+                )
+                return try await descriptor.result(for: store).statistics().compactMap { statistics in
+                    HealthSample(statistics, of: type, unit: unit, options: options)
+                }
+            case .category(let identifier):
+                let descriptor = HKSampleQueryDescriptor(
+                    predicates: [.categorySample(type: HKCategoryType(identifier), predicate: predicate)],
+                    sortDescriptors: []
+                )
+                return try await descriptor.result(for: store).compactMap { HealthSample($0, of: type) }
+            case .stateOfMind:
+                let descriptor = HKSampleQueryDescriptor(predicates: [.stateOfMind(predicate)], sortDescriptors: [])
+                return try await descriptor.result(for: store).map(HealthSample.init)
+            }
+        }
+    }
+
+    /// Every kind the predictions may read, asked for together.
+    private static let featureTypes = Set(HealthDataType.allCases.map(\.objectType))
+
     /// The result of `body`, with HealthKit's errors translated into the service's and cancellation
-    /// left as it is.
+    /// as `CancellationError`.
     private func translating<T>(otherwise fallback: HealthServiceError, _ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
-        } catch is CancellationError {
-            throw CancellationError()
         } catch {
-            throw HealthServiceError(error, otherwise: fallback, logger: Self.logger)
+            throw HealthServiceError.translating(healthKitError: error, otherwise: fallback)
+        }
+    }
+}
+
+extension HealthServiceError {
+    // A query cancelled with its task throws Foundation's user-cancelled error rather than Swift's,
+    // and a caller that stops on CancellationError would otherwise read it as a failure to log.
+    /// What the store throws for `error`, which HealthKit threw: `CancellationError` for a
+    /// cancellation, Swift's or Foundation's (`CocoaError.userCancelled`), and otherwise the
+    /// service's error HealthKit's means, `fallback` for one it doesn't know.
+    ///
+    /// - Parameters:
+    ///   - error: What HealthKit threw.
+    ///   - fallback: The error for a failure HealthKit's codes don't name.
+    /// - Returns: The error to throw.
+    package static func translating(healthKitError error: any Error, otherwise fallback: HealthServiceError) -> any Error {
+        switch error {
+        case is CancellationError:
+            return CancellationError()
+        case let error as CocoaError where error.code == .userCancelled:
+            return CancellationError()
+        default:
+            return HealthServiceError(error, otherwise: fallback, logger: _HealthStore.logger)
         }
     }
 }
@@ -249,6 +317,18 @@ struct _HealthStore: HealthStore {
     }
 
     func headaches(in interval: DateInterval) async throws -> [StoredHeadache] {
+        throw HealthServiceError.unavailable
+    }
+
+    func featureRequestStatus() async throws -> HealthRequestStatus {
+        throw HealthServiceError.unavailable
+    }
+
+    func requestFeatureAuthorization() async throws {
+        throw HealthServiceError.unavailable
+    }
+
+    func samples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample] {
         throw HealthServiceError.unavailable
     }
 }

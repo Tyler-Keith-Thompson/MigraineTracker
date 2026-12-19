@@ -11,10 +11,14 @@
 # error codes. Reaching them needs HealthKit's own answers: the test host has no HealthKit
 # entitlement, so every call there fails, and no test can answer HealthKit's sheet. What the store
 # builds for HealthKit and reads back (HKCategorySample.headache, NSPredicate.headaches(startedIn:)
-# and headaches(syncIdentifier:), StoredHeadache(_:sourceBundleIdentifier:app:)) is pinned by
+# and headaches(syncIdentifier:), StoredHeadache(_:sourceBundleIdentifier:app:), and for the
+# features HealthDataType.objectType, NSPredicate.samples(overlapping:), HealthSample(_:of:) over a
+# category sample and HealthSample(_:) over a state of mind) is pinned by
 # HealthKitTranslationTests, which run in the simulator alone (HealthServiceTestsSimulator), and a
 # simulator target's mutants are never cached (PT-174), so every `just mutate` would rebuild and
-# rerun them all; they aren't planted. The stand-in store's mutants below are caught on the Mac,
+# rerun them all; they aren't planted. The same holds for HealthServiceError.translating(healthKitError:
+# otherwise:), the store's error translation (a user-cancelled query as CancellationError), which
+# HealthKitTranslationTests pin there. The stand-in store's mutants below are caught on the Mac,
 # where it is the production one.
 #
 # HealthService.pins.json beside this file names the tests that caught each mutant; `just mutate`
@@ -25,6 +29,7 @@ TESTS = ["HealthServiceTests"]
 
 S = "HealthService.swift"
 H = "_HealthStore.swift"
+HS = "HealthSamples.swift"
 
 MUTANTS = [
     # Whether to ask.
@@ -32,7 +37,7 @@ MUTANTS = [
     Mutant("unknownasks", S, "status == .shouldRequest", "status != .unnecessary"),
     # Each mutant writes its `old` into its own else branch, so a later `old` that an earlier one
     # contains counts that copy too; these are ordered so each `nth` names the occurrence meant.
-    Mutant("readfallback", S, ".cannotRead", ".cannotSave"),
+    Mutant("readfallback", S, ".cannotRead", ".cannotSave", nth=0),
     Mutant("askfallback", S, ".cannotAuthorize", ".cannotDelete", nth=0),
     Mutant("requestfallback", S, ".cannotAuthorize", ".cannotDelete", nth=1),
     Mutant("deletefallback", S, ".cannotDelete", ".cannotSave", nth=2),
@@ -73,7 +78,8 @@ MUTANTS = [
     Mutant("severewrittenmoderate", S, "self = .severe", "self = .moderate", mode="stmt"),
     # Errors.
     Mutant("storeerrorreplaced", S, "            throw error", "            throw fallback", mode="stmt"),
-    Mutant("cancellationreplaced", S, "            throw CancellationError()", "            throw fallback", mode="stmt"),
+    # The third copy, in translating(otherwise:_:): featureAccess() and healthSamples(in:) hold the first two.
+    Mutant("cancellationreplaced", S, "            throw CancellationError()", "            throw fallback", mode="stmt", nth=2),
     # Reading.
     Mutant("readwithoutdata", S, "            guard store.isHealthDataAvailable else { throw HealthServiceError.unavailable }", "", mode="stmt", nth=1),
     Mutant("unaskedreadthrows", S, "                return []", "                throw HealthServiceError.notAuthorized", mode="stmt"),
@@ -90,4 +96,42 @@ MUTANTS = [
     # Only migraines and headaches reach Health.
     Mutant("everykindsaved", S, "entry.kind.isHeadache", "true", nth=0),
     Mutant("everykinddeleted", S, "entry.kind.isHeadache", "true", nth=1),
+
+    # Whether the person was asked for the features.
+    Mutant("featuresunavailableasked", S, "guard store.isHealthDataAvailable else { return .unavailable }", "", mode="stmt"),
+    Mutant("featuresrequestedwhennot", S, "status == .unnecessary ? .requested : .notRequested", ".requested"),
+    Mutant("featuresnotrequestedwhenso", S, "status == .unnecessary ? .requested : .notRequested", ".notRequested"),
+    # The store's own answers while finding out whether the person was asked.
+    Mutant("featurerestrictionthrows", S, "                return .unavailable", "                throw HealthServiceError.unavailable", mode="stmt"),
+    Mutant("featureunaskedthrows", S, "                return .notRequested", "                throw HealthServiceError.notAuthorized", mode="stmt"),
+    Mutant("featureothererrorkept", S, "                throw HealthServiceError.cannotAuthorize", "                throw HealthServiceError.cannotRead", mode="stmt"),
+    Mutant("featurecancellationfails", S, "                throw CancellationError()", "                throw HealthServiceError.cannotAuthorize", mode="stmt", nth=0),
+    # Asking for them.
+    Mutant("featureaskwithoutdata", S, "            guard store.isHealthDataAvailable else { throw HealthServiceError.unavailable }", "", mode="stmt", nth=2),
+    Mutant("featureaskfallbackread", S, "HealthServiceError.translating(otherwise: .cannotAuthorize) {\n                try await store.requestFeatureAuthorization()\n            }", "HealthServiceError.translating(otherwise: .cannotRead) {\n                try await store.requestFeatureAuthorization()\n            }"),
+    # After featureaskfallbackread, whose new text holds this one's old first.
+    Mutant("featureasknothing", S, "                try await store.requestFeatureAuthorization()", "", mode="stmt", nth=1),
+    # Reading them.
+    Mutant("samplesreadwithoutdata", S, "guard store.isHealthDataAvailable else { return HealthSamples() }", "", mode="stmt"),
+    Mutant("samplesreadunasked", S, "guard status == .unnecessary else { return HealthSamples() }", "", mode="stmt"),
+    Mutant("sampleslastkindonly", S, "HealthDataType.allCases", "Array(HealthDataType.allCases.suffix(1))"),
+    Mutant("sampleskindsswapped", S, "            samples[type] = try await featureSamples(of: type, in: interval)", "            samples[HealthDataType.allCases.first ?? type] = try await featureSamples(of: type, in: interval)", mode="stmt"),
+    # The original, in the else branch: sampleskindsswapped's new text holds the first copy.
+    Mutant("samplesintervalwidened", S, "try await featureSamples(of: type, in: interval)", "try await featureSamples(of: type, in: DateInterval(start: interval.start, duration: interval.duration + 1))", nth=1),
+    Mutant("samplesnotcancelledbetweenkinds", S, "            try Task.checkCancellation()", "", mode="stmt"),
+    # The store's own answers while reading them.
+    Mutant("samplesrestrictionthrows", S, "                return HealthSamples()", "                throw HealthServiceError.unavailable", mode="stmt"),
+    # The second copy: featureothererrorkept's new text holds the first.
+    Mutant("samplesothererrorkept", S, "                throw HealthServiceError.cannotRead", "                throw HealthServiceError.cannotAuthorize", mode="stmt", nth=1),
+    # The second copy: featurecancellationfails' else branch holds the first.
+    Mutant("samplescancellationfails", S, "                throw CancellationError()", "                throw HealthServiceError.cannotRead", mode="stmt", nth=1),
+    # The second copy: the first is samplesrestrictionthrows' else branch, whose line holds it.
+    Mutant("samplesunaskedthrows", S, "            return HealthSamples()", "            throw HealthServiceError.notAuthorized", mode="stmt", nth=1),
+    # The second copy: the first is inside the headache read's "                return []".
+    Mutant("refusedkindthrows", S, "            return []", "            throw HealthServiceError.notAuthorized", mode="stmt", nth=1),
+    # Samples of no kind kept as none.
+    Mutant("emptykindskept", HS, "samples.filter { !$0.value.isEmpty }", "samples"),
+    # The stand-in store's feature calls.
+    Mutant("standinfeaturestatussilent", H, "        throw HealthServiceError.unavailable", "        return .unnecessary", mode="stmt", nth=5),
+    Mutant("standinsamplesnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=7),
 ]

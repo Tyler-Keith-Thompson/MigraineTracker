@@ -251,5 +251,141 @@
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthServiceKindTests/anEntryOfAnotherKindIsNeverDeletedFromHealth(kind:)"
     ]
+  },
+  "featuresunavailableasked": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/withoutHealthDataTheFeaturesAreUnavailableAndHealthKitIsNotConsulted()"
+    ]
+  },
+  "featuresrequestedwhennot": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/theFeaturesAreRequestedOnlyOnceHealthKitWouldShowNoSheet(status:expected:)"
+    ]
+  },
+  "featuresnotrequestedwhenso": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/theFeaturesAreRequestedOnlyOnceHealthKitWouldShowNoSheet(status:expected:)"
+    ]
+  },
+  "featurerestrictionthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/aStoreThatSaysHealthIsUnavailableMakesTheFeaturesUnavailable()"
+    ]
+  },
+  "featureunaskedthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/aStoreThatSaysThePersonWasNotAskedMakesTheFeaturesNotRequested()"
+    ]
+  },
+  "featureothererrorkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/anyOtherErrorOfTheStoresForTheFeatureStatusThrowsCannotAuthorize(storeError:)",
+      "HealthServiceFeatureAccessTests/whetherTheFeaturesWereRequestedThatHealthKitCannotSayThrowsCannotAuthorize()"
+    ]
+  },
+  "featurecancellationfails": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/whetherTheFeaturesWereRequestedCancelledInHealthKitThrowsCancellationError()"
+    ]
+  },
+  "featureaskwithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/askingForTheFeaturesWithoutHealthDataThrowsUnavailableAndAsksNothing()"
+    ]
+  },
+  "featureaskfallbackread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/askingForTheFeaturesThatHealthKitCannotDoThrowsCannotAuthorize()"
+    ]
+  },
+  "featureasknothing": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFeatureAccessTests/askingForTheFeaturesAsksHealthKitOnce()",
+      "HealthServiceFeatureAccessTests/askingForTheFeaturesCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceFeatureAccessTests/askingForTheFeaturesThatHealthKitCannotDoThrowsCannotAuthorize()"
+    ]
+  },
+  "samplesreadwithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/withoutHealthDataTheSamplesAreEmptyAndHealthKitIsNotConsulted()"
+    ]
+  },
+  "samplesreadunasked": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/beforeThePersonIsAskedTheSamplesAreEmptyAndNoKindIsRead(status:)"
+    ]
+  },
+  "sampleslastkindonly": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadThrowsCannotRead()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
+    ]
+  },
+  "sampleskindsswapped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
+    ]
+  },
+  "samplesintervalwidened": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
+    ]
+  },
+  "samplesnotcancelledbetweenkinds": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aReadCancelledBetweenKindsReadsNoMoreKindsAndThrowsCancellationError()"
+    ]
+  },
+  "samplesrestrictionthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aKindTheStoreSaysIsUnavailableEmptiesEveryKind()",
+      "HealthServiceSamplesTests/aStoreThatSaysHealthIsUnavailableWhenAskedWhetherThePersonWasAskedGivesNoSamples()"
+    ]
+  },
+  "samplesothererrorkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadThrowsCannotRead()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindThrowsCannotRead(storeError:)",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresWhetherThePersonWasAskedThrowsCannotRead(storeError:)",
+      "HealthServiceSamplesTests/whetherThePersonWasAskedThatHealthKitCannotSayThrowsCannotRead()"
+    ]
+  },
+  "samplescancellationfails": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aReadCancelledBetweenKindsReadsNoMoreKindsAndThrowsCancellationError()",
+      "HealthServiceSamplesTests/aReadCancelledInHealthKitThrowsCancellationError()"
+    ]
+  },
+  "samplesunaskedthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aStoreThatSaysThePersonWasNotAskedGivesNoSamplesAndReadsNoKind()"
+    ]
+  },
+  "refusedkindthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()"
+    ]
+  },
+  "emptykindskept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()",
+      "HealthServiceSamplesTests/samplesOfEveryKindEmptyEqualNoSamples()"
+    ]
+  },
+  "standinfeaturestatussilent": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
+  },
+  "standinsamplesnone": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
   }
 }

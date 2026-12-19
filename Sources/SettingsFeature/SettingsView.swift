@@ -2,6 +2,7 @@ import CalendarService
 import CloudSync
 import DependencyInjection
 import DesignSystem
+import HealthService
 import MigraineLog
 import OnboardingFeature
 import PressureUnits
@@ -9,7 +10,8 @@ import SwiftUI
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
-/// for each kind, the offer to read how busy the person's calendar is, the switch that syncs the log
+/// for each kind, the offer to read how busy the person's calendar is, the offer to learn from their
+/// Health data, the switch that syncs the log
 /// and history with the person's other devices, two large buttons, one that shows the onboarding
 /// again and one that lists the studies it cites, and last the credit for the weather and air
 /// quality data, with a link to each source and to their licence.
@@ -27,6 +29,10 @@ import SwiftUI
 /// "Use your calendar" asks the person, with the system's question, to let the app read how busy
 /// each day of their calendar is; the section then says whether it does.
 ///
+/// "Use your Health data for predictions" asks the person, with HealthKit's sheet, to let the app read
+/// their sleep, heart, activity, cycle, drinks, mood and a few symptoms, each kind allowed or refused
+/// on its own; the section then says Headfront uses what they share, as HealthKit never says which.
+///
 /// "Sync with your other devices" is a switch, on until the person turns it off, over where syncing
 /// stands in words, which follow each pass that ends while the screen shows.
 public struct SettingsView: View {
@@ -34,6 +40,7 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
+    @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
@@ -52,6 +59,7 @@ public struct SettingsView: View {
     // Apart from `state` too: the calendar's answer shows within the settings. Here rather than in
     // the section, whose own state ViewInspector can't read.
     @State private var calendarStep: CalendarStep
+    @State private var healthStep = HealthStep.checking // Health's, here for the same reason.
     @State private var syncStep: SyncStep // The sync's, here for the same reason.
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
@@ -67,7 +75,8 @@ public struct SettingsView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference, the calendar service and the device sync from the current container.
+    /// preference, the calendar service, the Health service and the device sync from the current
+    /// container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -140,6 +149,8 @@ public struct SettingsView: View {
 
                 // After the main kind, as both shape what the app learns, and before its own pages.
                 CalendarSection(step: $calendarStep, calendarService: calendarService)
+                // Beside the calendar, as both are what the app may learn from beyond the weather.
+                HealthSection(step: $healthStep, healthService: healthService)
                 // After the calendar, as both say what the app reads and where it goes.
                 SyncSection(step: $syncStep, deviceSync: deviceSync)
 
@@ -314,48 +325,6 @@ extension SettingsView {
         case closed
         /// It is, with why the last name tried won't do, if it didn't.
         case open(problem: InvalidPainName?)
-    }
-
-    /// A row of the main kind: one for each kind, joint pain wherever it is.
-    private enum MainKindOption: CaseIterable {
-        case migraine
-        case headache
-        case jointPain
-        case backPain
-        case other
-
-        /// What the row says.
-        var title: String {
-            switch self {
-            case .migraine: "Migraine"
-            case .headache: "Headache"
-            case .jointPain: "Joint pain"
-            case .backPain: "Back pain"
-            case .other: "Other"
-            }
-        }
-
-        /// Whether `kind` is this row's.
-        func holds(_ kind: PainKind) -> Bool {
-            switch (self, kind) {
-            case (.migraine, .migraine), (.headache, .headache), (.jointPain, .jointPain), (.backPain, .backPain), (.other, .other): true
-            default: false
-            }
-        }
-
-        // Joint pain where the person said, kept when its row is tapped again; joint pain anywhere
-        // when it is picked anew, as the row doesn't ask where.
-        /// The kind a tap on the row picks, given the one picked now, or nil for Other, which asks for
-        /// a name first.
-        func kind(keeping current: PainKind) -> PainKind? {
-            switch self {
-            case .migraine: .migraine
-            case .headache: .headache
-            case .jointPain: if case .jointPain = current { current } else { .jointPain(nil) }
-            case .backPain: .backPain
-            case .other: nil
-            }
-        }
     }
 }
 
