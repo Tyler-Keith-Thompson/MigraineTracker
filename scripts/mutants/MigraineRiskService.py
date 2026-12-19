@@ -29,7 +29,6 @@ N = "LocalNotification+HighRisk.swift"
 SM = "StoredMigraineModels.swift"
 M = "MigraineModelStore.swift"
 K = "MigraineModelDataKeySource.swift"
-C = "MigraineRiskCalendar.swift"
 S = "StoredMigraineModel.swift"
 
 MUTANTS = [
@@ -142,11 +141,11 @@ MUTANTS = [
     Mutant("missingkeymade", K, "guard !sealedModelExists else { throw .missingDataKey }", "", mode="stmt"),
     Mutant("alreadyexistsfails", K, "                    return try dataKeyStore.dataKey()\n", "                    throw DataKeyError.alreadyExists\n", mode="stmt"),
     Mutant("unwrapasunavailable", K, ".cannotUnwrapDataKey", ".dataKeyUnavailable"),
-    # The calendar and the person's region (HistoryReads.swift, MigraineRiskService.swift,
-    # MigraineRiskCalendar.swift).
+    # The calendar and the person's region (HistoryReads.swift, MigraineRiskService.swift; the
+    # region's holidays are TrainingSetModule's PublicHolidays.known(in:), planted there).
     Mutant("trainingdaysnotnextday", H, "hours.upperBound.addingTimeInterval(24 * 60 * 60)", "hours.upperBound"),
     Mutant("recentloaddropped", H, "calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()", "Optional<CalendarLoad>.none", nth=1),
-    Mutant("holidaysdropped", H, "_MigraineRiskService.holidays(in: calendar.locale ?? .autoupdatingCurrent)", "nil"),
+    Mutant("holidaysdropped", H, "PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)", "nil"),
     Mutant(
         "trainingcalendargmt",
         H,
@@ -156,6 +155,4 @@ MUTANTS = [
     # In the training set's original branch, after the one above wraps it.
     Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none", nth=1),
     Mutant("featurespanoneday", R, "73 * 60 * 60", "25 * 60 * 60"),
-    Mutant("holidayseverywhere", C, "locale.region == .unitedStates", "true"),
-    Mutant("holidaysnowhere", C, "locale.region == .unitedStates", "false", nth=0),
 ]

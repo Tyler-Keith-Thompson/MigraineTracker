@@ -476,20 +476,5 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()"
     ]
-  },
-  "holidayseverywhere": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceCalendarTests/refusingTheCalendarLeavesTheRiskWorkingAndReadsNoEvent()",
-      "MigraineRiskServiceCalendarTests/theHolidaysAreTheUSFederalOnesInTheUSAndUnknownElsewhere(identifier:isUnitedStates:)",
-      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()",
-      "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
-      "MigraineRiskServiceTests/theThirtiethMigraineFitsTheModelAgainWithTheConditions()"
-    ]
-  },
-  "holidaysnowhere": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceCalendarTests/inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip()",
-      "MigraineRiskServiceCalendarTests/theHolidaysAreTheUSFederalOnesInTheUSAndUnknownElsewhere(identifier:isUnitedStates:)"
-    ]
   }
 }

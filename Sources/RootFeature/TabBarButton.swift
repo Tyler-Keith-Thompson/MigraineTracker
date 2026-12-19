@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// One of the tab bar's three buttons: a screen's icon above its name, filling its share of the
+/// One of the tab bar's four buttons: a screen's icon above its name, filling its share of the
 /// bar.
 ///
 /// The chosen one differs by more than its color: bold text, a fill behind it, and VoiceOver's
@@ -17,6 +17,7 @@ struct TabBarButton: View {
     @ScaledMetric(relativeTo: .title2) private var minimumHeight: CGFloat = 64
     @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 4
     @ScaledMetric(relativeTo: .title2) private var padding: CGFloat = 8
+    @ScaledMetric(relativeTo: .title2) private var sidePadding: CGFloat = 2
     @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
 
     var body: some View {
@@ -37,7 +38,9 @@ struct TabBarButton: View {
                             .font(isSelected ? .title2Bold : .title2Regular)
                     }
             }
-            .padding(padding)
+            // Little at the sides, so a name has most of its quarter of a narrow phone.
+            .padding(.vertical, padding)
+            .padding(.horizontal, sidePadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .frame(minHeight: minimumHeight)
             .foregroundStyle(isSelected ? Color.selectedContent : Color.textSecondary)
@@ -62,6 +65,7 @@ extension Screen {
         switch self {
         case .home: "Home"
         case .history: "History"
+        case .insights: "Insights"
         case .settings: "Settings"
         }
     }
@@ -71,6 +75,7 @@ extension Screen {
         switch self {
         case .home: "house.fill"
         case .history: "chart.bar.fill"
+        case .insights: "lightbulb.fill"
         case .settings: "gearshape.fill"
         }
     }

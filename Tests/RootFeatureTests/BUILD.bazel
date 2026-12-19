@@ -17,6 +17,7 @@ swift_library(
     deps = [
         "//Sources/CalendarService",
         "//Sources/RootFeature",
+        "//Sources/InsightsFeature",
         "//Sources/Onboarding",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",

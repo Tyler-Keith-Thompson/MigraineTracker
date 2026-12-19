@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The app's first view: the onboarding until the person has finished or skipped it, then the home, history and settings screens under a bar of three large buttons.
+# The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a bar of four large buttons.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -12,6 +12,7 @@ swift_library(
     deps = [
         "//Sources/HomeFeature",
         "//Sources/HistoryFeature",
+        "//Sources/InsightsFeature",
         "//Sources/SettingsFeature",
         "//Sources/OnboardingFeature",
         "//Sources/Onboarding",

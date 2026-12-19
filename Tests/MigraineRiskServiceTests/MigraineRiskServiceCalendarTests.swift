@@ -238,14 +238,4 @@ struct MigraineRiskServiceCalendarTests {
             #expect(assessments?.assessment(of: PainKind.migraine.category) == expectedRisk)
         }
     }
-
-    // The holidays are known for the US alone; elsewhere, and with no region, they are missing.
-    @Test(arguments: [("en_US", true), ("es_US", true), ("en_GB", false), ("fr_CA", false), ("en", false)])
-    func theHolidaysAreTheUSFederalOnesInTheUSAndUnknownElsewhere(identifier: String, isUnitedStates: Bool) {
-        let expected: PublicHolidays? = isUnitedStates ? .unitedStatesFederal : nil
-
-        let actual = _MigraineRiskService.holidays(in: Locale(identifier: identifier))
-
-        #expect(actual == expected)
-    }
 }

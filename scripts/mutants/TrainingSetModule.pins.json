@@ -824,6 +824,16 @@
       "TrainingSetContextPropertyTests/theDaysLengthIsTheSunriseEquationsWithinTenMinutes()"
     ]
   },
+  "holidayseverywhere": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/theHolidaysKnownAreTheUSFederalOnesInTheUSAndNoneElsewhere(identifier:isUnitedStates:)"
+    ]
+  },
+  "holidaysnowhere": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PublicHolidaysTests/theHolidaysKnownAreTheUSFederalOnesInTheUSAndNoneElsewhere(identifier:isUnitedStates:)"
+    ]
+  },
   "newyearsnotobservedbefore": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "PublicHolidaysTests/aHolidayOnAWeekendIsObservedOnTheNearestWeekday()"
@@ -872,8 +882,7 @@
   },
   "labordayinaugust": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()",
-      "TrainingSetContextPropertyTests/theHolidaysAreTheRulesWalkedDayByDay()"
+      "PublicHolidaysTests/everyUSFederalHolidayOf2026IsAHoliday()"
     ]
   },
   "nthoffsetwithoutwrap": {
@@ -974,7 +983,6 @@
   },
   "shiftthresholdone": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetContextPropertyTests/theTravelIsTheWidestChangeAScanOfEveryReadingFinds()",
       "TrainingSetContextTests/aShiftUnderTwoHoursCountsAsNone()"
     ]
   },

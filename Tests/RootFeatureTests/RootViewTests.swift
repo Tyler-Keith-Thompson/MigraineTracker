@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import InsightsFeature
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -241,7 +242,7 @@ struct RootViewTests {
 
     // Each screen is told apart by what only it shows, and the bar's button for it is the one
     // VoiceOver calls selected.
-    @Test func theBarGoesFromHomeToHistoryToSettingsAndBackHome() async throws {
+    @Test func theBarGoesFromHomeToHistoryToInsightsToSettingsAndBackHome() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -281,22 +282,26 @@ struct RootViewTests {
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
                 let calendarService = MockCalendarService()
-                given(calendarService).access.willReturn(.notDetermined)
+                given(calendarService)
+                    .access.willReturn(.notDetermined)
+                    .load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
                 Container.calendarService.register { calendarService }
+                Container.insightsCalendar.register { Calendar(identifier: .gregorian) }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 let home = "Reading the air pressure"
                 let history = "History"
+                let insights = "Insights"
                 let settings = "Pressure unit"
-                let expectedSelections = ["Home", "History", "Settings", "Home"]
+                let expectedSelections = ["Home", "History", "Insights", "Settings", "Home"]
                 var actualScreens = [String]()
                 var actualSelections = [String]()
 
                 // Each screen by a header only it shows: the bar's button says "History" too, but
                 // not as a header.
                 func visible<V>(in view: InspectableView<V>) -> String {
-                    [home, history, settings].filter { words in
+                    [home, history, insights, settings].filter { words in
                         let header = try? view.find(ViewType.Text.self) { text in
                             try text.string() == words && text.accessibilityTraits().contains(.isHeader)
                         }
@@ -304,7 +309,7 @@ struct RootViewTests {
                     }.joined(separator: ", ")
                 }
                 func selected<V>(in view: InspectableView<V>) -> String {
-                    ["Home", "History", "Settings"].filter { title in
+                    ["Home", "History", "Insights", "Settings"].filter { title in
                         (try? view.find(button: title).accessibilityTraits().contains(.isSelected)) == true
                     }.joined(separator: ", ")
                 }
@@ -316,6 +321,11 @@ struct RootViewTests {
                         actualScreens.append(visible(in: view))
                         actualSelections.append(selected(in: view))
                         try view.find(button: "History").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualScreens.append(visible(in: view))
+                        actualSelections.append(selected(in: view))
+                        try view.find(button: "Insights").tap()
                     }
                     try await sut.inspection.inspect { view in
                         actualScreens.append(visible(in: view))
@@ -334,7 +344,7 @@ struct RootViewTests {
                     }
                 }
 
-                #expect(actualScreens == [home, history, settings, home])
+                #expect(actualScreens == [home, history, insights, settings, home])
                 #expect(actualSelections == expectedSelections)
             }
         }

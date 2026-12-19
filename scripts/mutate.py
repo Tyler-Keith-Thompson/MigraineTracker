@@ -140,6 +140,16 @@ class Mutant:
     module: str | None = None
 
 
+def swiftpm():
+    """Whether the project builds with SwiftPM too: the template stamp's `swiftpm`, true unless it
+    says otherwise."""
+    try:
+        with open(os.path.join(ROOT, ".template.json")) as stamp:
+            return json.load(stamp).get("swiftpm", True)
+    except (OSError, ValueError):
+        return True
+
+
 def load_spec(module):
     """The spec's mutants, its test bundles, their speed-reliant bundles, and the seconds a bundle may
     run under a mutant (LIMIT). A bundle's
@@ -155,13 +165,16 @@ def load_spec(module):
                  f"scripts/modules.py lists: a live test reaches a real service, so no mutant runs it. "
                  f"Name the module's offline test targets instead.")
     # A bundle's speed-reliant tests run through SwiftPM (run_timed), in a copy of the root manifest
-    # this project doesn't have; stopping here beats building every mutant first.
+    # a project without SwiftPM doesn't have. There the mutants run against the bundle's other tests
+    # alone: its Performance/ tests bound time, which no mutant here is meant to be caught by.
     speed_reliant = [b for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
-    if speed_reliant:
-        sys.exit(f"scripts/mutants/{module}.py: TESTS names {', '.join(speed_reliant)}, "
-                 f"{'a PERFORMANCE_TESTS target' if len(speed_reliant) == 1 else 'PERFORMANCE_TESTS targets'}, whose timed tests run through SwiftPM, which this project doesn't have "
-                 f"(--no-swiftpm). Name test targets without Performance/ tests instead.")
-    timed =[TABLE["performance_target"](b) for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
+    if speed_reliant and not swiftpm():
+        print(f"scripts/mutants/{module}.py: {', '.join(speed_reliant)} also hold Performance/ tests, which "
+              f"run through SwiftPM, which this project doesn't have (--no-swiftpm); the mutants run against "
+              f"their other tests alone.", flush=True)
+        timed = []
+    else:
+        timed = [TABLE["performance_target"](b) for b in speed_reliant]
     return spec["MUTANTS"], list(spec["TESTS"]), timed, spec.get("LIMIT", LIMIT)
 
 

@@ -17,6 +17,17 @@ public enum PublicHolidays: Hashable, Sendable {
     /// both holidays.
     case unitedStatesFederal
 
+    // US-only, as the weather is: another region's holidays aren't known, so they are missing there
+    // rather than taken for none.
+    /// The public holidays of `locale`'s region, or `nil` where the app doesn't know them: the
+    /// United States' federal holidays in the United States, and none known anywhere else or with no
+    /// region.
+    ///
+    /// - Parameter locale: The person's locale, whose region names their country.
+    public static func known(in locale: Locale) -> PublicHolidays? {
+        locale.region == .unitedStates ? .unitedStatesFederal : nil
+    }
+
     /// Whether `day` is a holiday, or the day one is observed.
     ///
     /// - Parameter day: A day of the Gregorian calendar.

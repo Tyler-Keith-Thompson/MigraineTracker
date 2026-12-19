@@ -1,13 +1,15 @@
 import DependencyInjection
 import HistoryFeature
 import HomeFeature
+import InsightsFeature
 import Onboarding
 import OnboardingFeature
 import SettingsFeature
 import SwiftUI
 
 /// The app's first view: the onboarding until the person has finished or skipped it, then the
-/// home, history and settings screens, under a bar of three large buttons that goes between them.
+/// home, history, insights and settings screens, under a bar of four large buttons that goes between
+/// them.
 ///
 /// A person who has been through the onboarding, on this launch or an earlier one, goes straight to
 /// the home screen. One who hasn't sees the onboarding first, and the home screen once they finish
@@ -22,7 +24,7 @@ public struct RootView: View {
     // services in the one this view was made in.
     private let container = Container.current
     @State private var state: ViewState
-    // Which of the three the bar shows: an input to the `.home` state rather than a state of its
+    // Which of the four the bar shows: an input to the `.home` state rather than a state of its
     // own, so the bar remembers it while the view lasts.
     @State private var screen = Screen.home
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
@@ -70,6 +72,10 @@ public struct RootView: View {
             withContainer(container) {
                 HistoryView()
             }
+        case .insights:
+            withContainer(container) {
+                InsightsView()
+            }
         case .settings:
             withContainer(container) {
                 SettingsView()
@@ -83,7 +89,7 @@ extension RootView {
     private enum ViewState: Equatable {
         /// The onboarding, for a person who hasn't finished or skipped it.
         case onboarding
-        /// The home, history and settings screens, one at a time, under the bar.
+        /// The home, history, insights and settings screens, one at a time, under the bar.
         case home
     }
 }

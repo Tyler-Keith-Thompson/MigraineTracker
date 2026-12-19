@@ -1,4 +1,5 @@
 import CalendarService
+import Foundation
 import Testing
 import TrainingSetModule
 
@@ -84,6 +85,16 @@ struct PublicHolidaysTests {
         let expected = [false, true]
 
         let actual = days.map(PublicHolidays.unitedStatesFederal.contains)
+
+        #expect(actual == expected)
+    }
+
+    // The holidays are known for the US alone; elsewhere, and with no region, they are missing.
+    @Test(arguments: [("en_US", true), ("es_US", true), ("en_GB", false), ("fr_CA", false), ("en", false)])
+    func theHolidaysKnownAreTheUSFederalOnesInTheUSAndNoneElsewhere(identifier: String, isUnitedStates: Bool) {
+        let expected: PublicHolidays? = isUnitedStates ? .unitedStatesFederal : nil
+
+        let actual = PublicHolidays.known(in: Locale(identifier: identifier))
 
         #expect(actual == expected)
     }

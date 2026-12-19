@@ -6,6 +6,7 @@ import Clocks
 import DependencyInjection
 import HealthService
 import HistoryBackfill
+import InsightsFeature
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -252,6 +253,98 @@ struct RootViewSnapshotTests {
             }
             try await sut.inspection.inspect { view in
                 _ = try view.find(text: "Pressure unit")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPhone13,
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func rootViewOnInsights(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let barometerService = MockBarometerService()
+            given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
+            let onboardingRecord = MockOnboardingRecord()
+            given(onboardingRecord).isFinished.willReturn(true)
+            Container.onboardingRecord.register { onboardingRecord }
+            let locationService = MockLocationService()
+            Container.barometerService.register { barometerService }
+            // The history and the calendar never answer either: the screen reads them beside the log.
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).entries(in: .any).willProduce { _ in SingleValueSubject<[PressureHistoryEntry]>().eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { historyStore }
+            Container.locationService.register { locationService }
+            // The log never answers, so the screen stays on its first state. A screen shown inside
+            // the root view has state ViewInspector can't read, so the root can't wait for a later
+            // one; InsightsFeature's own snapshots pin those.
+            let migraineLog = MockMigraineLogStore()
+            given(migraineLog).entries(in: .any).willProduce { _ in SingleValueSubject<[MigraineEntry]>().eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { migraineLog }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+            Container.migraineLogClock.register { clock }
+            Container.historyClock.register { AnyClock(TestClock()) }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            // The risk is worked out apart from what this test pins, so it never arrives.
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+            Container.migraineRiskService.register { riskService }
+            Container.storedWeatherReadings.useProduction()
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
+            let calendarService = MockCalendarService()
+            given(calendarService)
+                .access.willReturn(.notDetermined)
+                .load(in: .any, calendar: .any).willProduce { _, _ in SingleValueSubject<CalendarLoad?>().eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            // Fixed, so the image doesn't turn on the simulator's region or time zone.
+            Container.insightsCalendar.register {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = .gmt
+                calendar.locale = Locale(identifier: "en_US")
+                return calendar
+            }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+
+            let sut = RootView()
+            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            _ = try await started.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "Insights").tap()
+            }
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "Looking for patterns…")
             }
 
             assertBazelSnapshot(

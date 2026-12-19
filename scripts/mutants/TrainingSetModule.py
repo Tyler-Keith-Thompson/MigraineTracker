@@ -216,6 +216,8 @@ MUTANTS = [
     Mutant("declinationnoobliquity", SD, "asin(sin(obliquity) * sin(apparentLongitude))", "asin(sin(apparentLongitude))"),
     Mutant("julianepoch", SD, "time / 86_400 + 2_440_587.5", "time / 86_400 + 2_440_588.5"),
     # The holidays (PublicHolidays.swift).
+    Mutant("holidayseverywhere", PH, "locale.region == .unitedStates", "true"),
+    Mutant("holidaysnowhere", PH, "locale.region == .unitedStates", "false", nth=0),
     Mutant("newyearsnotobservedbefore", PH, "(day.year ... day.year + 1)", "(day.year ... day.year)"),
     Mutant("juneteenthalways", PH, "year >= 2021", "year >= 2020"),
     Mutant("juneteenthfrom2022", PH, "year >= 2021", "year >= 2022"),

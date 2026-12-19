@@ -35,7 +35,7 @@ struct HistoryReads {
         self.calendarService = calendarService
         self.now = now
         self.calendar = calendar
-        holidays = _MigraineRiskService.holidays(in: calendar.locale ?? .autoupdatingCurrent)
+        holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
     /// The training set a model of `hours` is fitted to, labelled by `migraineStarts`: the history

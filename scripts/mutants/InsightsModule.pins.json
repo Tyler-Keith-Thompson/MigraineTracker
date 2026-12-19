@@ -1,0 +1,579 @@
+{
+  "fallreadasrise": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "risestrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aWeatherEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "fastfallreadsday": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "barometerreadsweather": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "barometerrisereadsfall": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "temperaturefallreadsrise": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aWeatherEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "humidityreadstemperature": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aWeatherEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "gustsreadwind": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aWeatherEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "rainreadstwelvehours": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aWeatherEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "airstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "particlesreadpm10": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "ozonereadsnitrogen": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "pollenmin": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "ragweedforgotten": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aBarometerOrAirEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "shiftoneway": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aTravelOrCalendarEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "shiftoverday": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aTravelOrCalendarEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "elevationoneway": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aTravelOrCalendarEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "busyreadstomorrow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aTravelOrCalendarEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "daybeforereadstoday": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aTravelOrCalendarEventIsPresentFromItsThresholdAndAbsentShortOfIt(exposure:)"
+    ]
+  },
+  "holidaymissingasno": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/aHolidayIsPresentOnAHolidayAndMissingWhereHolidaysAreUnknown()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "dayfallsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "fastfallsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "temperaturelarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "humiditysmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "rainsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "airindexsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "particleslarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "ozonesmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "pollensmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "shiftsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "elevationsmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "busysmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()"
+    ]
+  },
+  "fewerweeks": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "unpairedkept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairWithoutAnAnswerOnOneSideIsLeftOutForThatEvent()",
+      "CaseCrossoverTests/anEpisodeInTheLastWeekOfDataGetsNoUnpairedEarlierControls()",
+      "CaseCrossoverTests/onlyTheWeeksWithDataOnBothSidesAreCompared()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()"
+    ]
+  },
+  "afterleftout": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairIsDroppedWhenEitherOfItsHoursIsExcluded()",
+      "CaseCrossoverTests/aPairWithoutAnAnswerOnOneSideIsLeftOutForThatEvent()",
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
+      "CaseCrossoverTests/onlyTheWeeksWithDataOnBothSidesAreCompared()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "noexclusion": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairIsDroppedWhenEitherOfItsHoursIsExcluded()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()"
+    ]
+  },
+  "shortexclusion": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairIsDroppedWhenEitherOfItsHoursIsExcluded()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()"
+    ]
+  },
+  "fixedweek": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()"
+    ]
+  },
+  "hourroundedup": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "emptysetkept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/anEpisodeWithNoControlsHasNoSet()"
+    ]
+  },
+  "missingcontrolunexposed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairWithoutAnAnswerOnOneSideIsLeftOutForThatEvent()",
+      "CaseCrossoverTests/anEpisodeInTheLastWeekOfDataGetsNoUnpairedEarlierControls()",
+      "CaseCrossoverTests/onlyTheWeeksWithDataOnBothSidesAreCompared()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()"
+    ]
+  },
+  "usableoneside": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/anEpisodeInTheLastWeekOfDataGetsNoUnpairedEarlierControls()"
+    ]
+  },
+  "usablewithoutcase": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/anEpisodeWithNoDataHasNoSet()"
+    ]
+  },
+  "caseuncounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/controlsAllExposedLeaveNothingKnown()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/oneSetGivesTheShareOfItsExposedMembers()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "allexposedinformative": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/aSetWithNoControlsIsLeftOut()",
+      "ConditionalOddsRatioTests/controlsAllExposedLeaveNothingKnown()"
+    ]
+  },
+  "chanceinverted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()"
+    ]
+  },
+  "chanceswapped": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()"
+    ]
+  },
+  "logsumdropped": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioPropertyTests/manySetsKeepTheRules()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "tiltreversed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioPropertyTests/manySetsKeepTheRules()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/aSurerPatternComesFirstThoughItsLowerEndIsLower()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "unnormalized": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioPropertyTests/manySetsKeepTheRules()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/oneSetGivesTheShareOfItsExposedMembers()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "atleaststrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/oneSetGivesTheShareOfItsExposedMembers()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "atmoststrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()"
+    ]
+  },
+  "uninformativekept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/aSetWithNoControlsIsLeftOut()",
+      "ConditionalOddsRatioTests/controlsAllExposedLeaveNothingKnown()"
+    ]
+  },
+  "ninetypercent": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "onetailed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "lowerfromnext": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "upperunbounded": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()"
+    ]
+  },
+  "pvalueattwo": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/oneSetGivesTheShareOfItsExposedMembers()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "loosetolerance": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "searchnotcancellable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioTests/aCancelledTaskStopsTheSearch()"
+    ]
+  },
+  "emptyestimatezero": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/aSetWithNoControlsIsLeftOut()",
+      "ConditionalOddsRatioTests/controlsAllExposedLeaveNothingKnown()",
+      "ConditionalOddsRatioTests/noSetsLeaveNothingKnown()",
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "rootfallsback": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ConditionalOddsRatioPropertyTests/anySetsMatchTheEnumeration()",
+      "ConditionalOddsRatioTests/everyEpisodeExposedAndNoControlGivesAnInfiniteEstimateAndAClosedFormLowerEnd()",
+      "ConditionalOddsRatioTests/matchedPairsGiveMcNemarsEstimateAndTheClopperPearsonInterval()",
+      "ConditionalOddsRatioTests/noEpisodeExposedGivesAZeroEstimateAndAPValueOfOne()",
+      "ConditionalOddsRatioTests/setsOfDifferentSizesMatchAnIndependentReference()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "stepdown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "BenjaminiHochbergPropertyTests/anyPValuesMatchTheReference()",
+      "BenjaminiHochbergTests/aPValueOverItsStepIsADiscoveryWhenALargerOnePasses()",
+      "BenjaminiHochbergTests/tiedPValuesAreDiscoveriesTogether()"
+    ]
+  },
+  "bonferroni": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "BenjaminiHochbergPropertyTests/anyPValuesMatchTheReference()",
+      "BenjaminiHochbergTests/aPValueOverItsStepIsADiscoveryWhenALargerOnePasses()",
+      "BenjaminiHochbergTests/theSmallestPValuesUnderTheirStepAreDiscoveries()",
+      "BenjaminiHochbergTests/tiedPValuesAreDiscoveriesTogether()"
+    ]
+  },
+  "uncorrected": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "BenjaminiHochbergPropertyTests/anyPValuesMatchTheReference()",
+      "BenjaminiHochbergTests/noPValueUnderItsStepMakesNoDiscovery()"
+    ]
+  },
+  "rankfromzero": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "BenjaminiHochbergPropertyTests/anyPValuesMatchTheReference()",
+      "BenjaminiHochbergTests/aPValueOverItsStepIsADiscoveryWhenALargerOnePasses()",
+      "BenjaminiHochbergTests/onePValueAtTheRateIsADiscovery()",
+      "BenjaminiHochbergTests/tiedPValuesAreDiscoveriesTogether()",
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "fivepercent": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()"
+    ]
+  },
+  "strongfromten": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CertaintyTests/nineteenEpisodesWithALowerEndOfTwoAreSomeEvidence()",
+      "InsightsTests/aSurerPatternComesFirstThoughItsLowerEndIsLower()"
+    ]
+  },
+  "stronglowerone": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CertaintyTests/aLowerEndJustUnderTwoIsNoStrongPattern()",
+      "CertaintyTests/aLowerEndOfOneIsAnEarlySign()"
+    ]
+  },
+  "somefromfive": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CertaintyTests/nineEpisodesAreAnEarlySign()"
+    ]
+  },
+  "somelowerany": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CertaintyTests/aLowerEndOfOneIsAnEarlySign()"
+    ]
+  },
+  "fourenough": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/noEpisodesNeedFiveMore()",
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+    ]
+  },
+  "needsmorewrong": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/fourEpisodesWithDataNeedOneMore()"
+    ]
+  },
+  "gatecountslogged": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/episodesWithNoDataDontCountTowardFive()",
+      "InsightsTests/fourEpisodesWithDataNeedOneMore()",
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+    ]
+  },
+  "nodatacounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "checksnotcancellable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/aCancelledTaskStopsTheSearch()"
+    ]
+  },
+  "certaintyignored": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/aSurerPatternComesFirstThoughItsLowerEndIsLower()"
+    ]
+  },
+  "leastsurefirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/aSurerPatternComesFirstThoughItsLowerEndIsLower()"
+    ]
+  },
+  "everypatternshown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/anEpisodeReadsTheWholeHourBeforeItsStart()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "unsorted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "weakestfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/patternsComeStrongestFirst()"
+    ]
+  },
+  "triggersbelowfiveskipped": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+    ]
+  },
+  "namescasesensitive": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/triggersNotedAreCountedMostFirst()"
+    ]
+  },
+  "zerocountsshown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/noEpisodesNeedFiveMore()",
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()",
+      "InsightsTests/triggersNotedAreCountedMostFirst()"
+    ]
+  },
+  "tiesreordered": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/triggersNotedAreCountedMostFirst()"
+    ]
+  },
+  "countsascending": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/triggersNotedAreCountedMostFirst()"
+    ]
+  },
+  "exposedepisodesall": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()"
+    ]
+  },
+  "controlsasexposed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "certaintyfromcontrols": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  }
+}

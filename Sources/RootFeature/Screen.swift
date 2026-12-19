@@ -4,6 +4,8 @@ enum Screen: CaseIterable, Hashable {
     case home
     /// The pressure and migraines recorded.
     case history
+    /// What tended to come before the migraines.
+    case insights
     /// The unit pressure shows in.
     case settings
 }
