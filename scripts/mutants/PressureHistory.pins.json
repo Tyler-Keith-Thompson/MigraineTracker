@@ -89,7 +89,6 @@
       "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
       "PressureHistoryStoreTests/appendsAccumulate()",
       "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
-      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
       "PressureHistoryStoreTests/readingsAppendedOutOfOrderComeBackOldestFirst()"
     ]
@@ -156,6 +155,29 @@
   "recordsunnoticed": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "readmodelactornotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aNewHistoryReadWhileAKeyIsHeldOpensOnceUnderIt()"
+    ]
+  },
+  "readsealedasempty": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aStoreWithSealedReadingsAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneWithNoKeptKeyThrowsMissingDataKey()"
+    ]
+  },
+  "reademptymakeskey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "reademptythrows": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
     ]
   },
   "keyidentifierunchecked": {
@@ -262,6 +284,26 @@
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
       "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "heldmissingasunavailable": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "heldfailureasnone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "heldkeynotkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aNewHistoryReadWhileAKeyIsHeldOpensOnceUnderIt()",
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistorySealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "PressureHistorySealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
     ]
   },
   "hourroundedup": {
@@ -1662,7 +1704,6 @@
   },
   "conditionsnotpreferred": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
       "PressureHistoryWeatherConditionsTests/ofAnHoursWeatherReadingsCompactionKeepsTheOneWithConditionsWhateverItsPressure()"
     ]
   },
@@ -1995,6 +2036,11 @@
       "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()"
     ]
   },
+  "removeallmakeskey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
   "removeallskipped": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryRemoveAllTests/aRemovalIsKeptWhenTheFileStoreIsReopened()",
@@ -2170,6 +2216,16 @@
       "PressureHistorySyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
     ]
   },
+  "marksyncedmakeskey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "markallunsyncedmakeskey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
   "marksyncedskipped": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/anAppendedReadingGoesOutOnceAndNotAgainOnceMarkedSynced()"
@@ -2185,6 +2241,27 @@
   "markallunsyncedskipped": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "readingsmakekey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "entriesmakekey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "compactmakeskey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
+    ]
+  },
+  "unsyncedmakekey": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCreationGateTests/everyCallButKeepingOnANewHistoryWhileTheGateIsHeldAnswersAsAnEmptyHistoryAndMakesNoKey()"
     ]
   },
   "zerolimitunbounded": {

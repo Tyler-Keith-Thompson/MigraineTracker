@@ -290,6 +290,7 @@ struct MigraineLogSealingTests {
     @Test func aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MigraineLogTests-\(UUID().uuidString)")
         let url = directory.appending(path: "MigraineLog.store")
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
@@ -302,9 +303,7 @@ struct MigraineLogSealingTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 do {
-                    _ = try await Container.migraineLogFileStore(url)
-                        .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
-                        .execute()
+                    try await Container.migraineLogFileStore(url).append(entry).execute()
                 } catch {
                     actual = error as? MigraineLogError
                 }

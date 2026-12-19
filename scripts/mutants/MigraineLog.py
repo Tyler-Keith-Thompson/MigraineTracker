@@ -39,10 +39,13 @@
 # kind, location and name guards are planted: the kind tests seal laid-out bytes of their own under
 # the store's key, as layout 1's writer and a damaged writer would have.
 #
-# Not planted: the `.background` each call but the append opens the store for. The mutants on those
-# calls copy their text, so a mutant of the purpose would name an occurrence that moves with them;
-# openpurposeasperson plants the same bug where every call meets the key, and
-# readingANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable catches it.
+# Not planted: the `.background` the receive opens the store for. openpurposeasperson plants the
+# same bug where the key is asked for, and
+# receivingOnANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable catches it.
+#
+# Not planted: EphemeralDataKey's heldDataKey() giving nil. An in-memory store that holds no entry
+# then answers every read as empty without opening, as it does opened, and the first write opens it
+# under the same key, so no caller can tell.
 #
 # The predicate inside #Predicate can't hold a mutant switch, so the hour range's ends are mutated
 # where they are computed instead.
@@ -100,6 +103,20 @@ PK = "SealedMigraineEntry+PainKind.swift"
 J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
 
+# The removal's and the trigger update's work, which their eager mutants run at once.
+REMOVE_WORK = """DeferredTask {
+            // An empty log, with no key to open it, holds no entry to remove.
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.remove(entry)
+        }"""
+# The guard before removeAll(), markSynced(_:) and markAllUnsynced(), which a store holding nothing,
+# with no key held, ends at.
+NO_KEY_GUARD = "guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }"
+TRIGGERS_WORK = """DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.updateTriggers(of: entry, to: triggers)
+        }"""
+
 MUTANTS = [
     # The store and how it is kept.
     Mutant("defaultnotcached", S, ".cached", "Scope.unique as Scope", nth=0),
@@ -117,14 +134,12 @@ MUTANTS = [
     # one's is the third.
     Mutant("appendwaitsongate", S, ".personLogged", ".background", nth=2),
     # As for the append: an eager removal, then one that never reaches the model actor.
-    Mutant("removeeager", S,
-           "return DeferredTask { try await handle.modelActor(for: .background).remove(entry) }",
-           "let work = DeferredTask { try await handle.modelActor(for: .background).remove(entry) }\nwork.run()\nreturn work",
-           mode="stmt"),
-    Mutant("removeskipped", S, "try await handle.modelActor(for: .background).remove(entry)", "_ = try await handle.modelActor(for: .background)",
-           mode="stmt", nth=1),
+    Mutant("removeeager", S, "return " + REMOVE_WORK, "let work = " + REMOVE_WORK + "\nwork.run()\nreturn work", mode="stmt"),
+    # The mutant before this one writes the removal into its new text, so this one's `old` is the
+    # second occurrence.
+    Mutant("removeskipped", S, "try await modelActor.remove(entry)", "_ = modelActor", mode="stmt", nth=1),
     Mutant("entriesempty", S,
-           "return DeferredTask { try await handle.modelActor(for: .background).entries(in: interval) }",
+           "return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.entries(in: interval) ?? [] }",
            "return DeferredTask { [MigraineEntry]() }",
            mode="stmt"),
     # Whole statements, as the store's initializer takes `some` source, which a ternary between two
@@ -145,14 +160,15 @@ MUTANTS = [
            'ModelConfiguration("MigraineLog", isStoredInMemoryOnly: true, cloudKitDatabase: .none)'),
 
     # Opening the store.
-    Mutant("modelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt"),
+    Mutant("modelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt", nth=0),
     Mutant("permanentfailureforgotten", H, "state = .failed(error)", "", mode="stmt"),
-    # `true` occurs three times in the handle's file, once for each failure that lasts, in the order
-    # missingDataKey, wrongDataKey, cannotUnwrapDataKey; each mutant before keeps its `old` in its
-    # else branch and writes a `false` before it, so the count of `true`s doesn't move.
-    Mutant("missingkeyforgotten", H, "true", "false", nth=0),
-    Mutant("wrongkeyforgotten", H, "true", "false", nth=1),
-    Mutant("unwrapfailureforgotten", H, "true", "false", nth=2),
+    # `true` occurs four times in the handle's file: the sealed entries a read without making a key
+    # tells of, then once for each failure that lasts, in the order missingDataKey, wrongDataKey,
+    # cannotUnwrapDataKey; each mutant before keeps its `old` in its else branch and writes a `false`
+    # before it, so the count of `true`s doesn't move.
+    Mutant("missingkeyforgotten", H, "true", "false", nth=1),
+    Mutant("wrongkeyforgotten", H, "true", "false", nth=2),
+    Mutant("unwrapfailureforgotten", H, "true", "false", nth=3),
     # The three before this one write a `false` each, so the transient failures' is the fourth.
     Mutant("transientremembered", H, "false", "true", nth=3),
     Mutant("directorynotprotected", H, "url.protectDirectory()", "", mode="stmt"),
@@ -160,6 +176,17 @@ MUTANTS = [
     Mutant("filesnotprotected", H, "url.protectStoreFiles()", "", mode="stmt"),
     Mutant("backupnotexcluded", H, "url.excludeStoreFilesFromBackup()", "", mode="stmt"),
     Mutant("recordsunnoticed", H, "first != nil", "false"),
+    # Reading without making a key: the store opened for a read is kept too; a store holding sealed
+    # entries still needs the key kept, never a new one, and throws without it; one holding none
+    # opens only under a key held, and gives nothing otherwise. `state = .opened(modelActor)` occurs
+    # first in modelActor(for:); `store.holdsEntries` first in its key.
+    Mutant("readmodelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt", nth=1),
+    Mutant("readsealedasempty", H, "store.holdsEntries", "false", nth=1),
+    # The four mutants before the handle's other `true`s keep it the first.
+    Mutant("readsealedmakeskey", H, "true", "false", nth=0),
+    Mutant("reademptymakeskey", H, "dataKeys.heldDataKey()", "dataKeys.dataKey(sealedEntriesExist: false, for: .background)"),
+    # `return nil` occurs first where no key is held.
+    Mutant("reademptythrows", H, "return nil", "throw .dataKeyUnavailable", mode="stmt", nth=0),
     Mutant("keyidentifierunchecked", H, "first.keyIdentifier != dataKey.identifier", "false"),
     # Not `.none`: macOS keeps a file asked for `.none` at completeUntilFirstUserAuthentication, so
     # the tests, which run on the Mac, couldn't tell.
@@ -185,10 +212,10 @@ MUTANTS = [
     # `purpose` in order: the protocol's parameter doc and declaration, the ephemeral key's and the
     # Keychain key's parameters, then the make's argument.
     Mutant("purposeignored", K, "purpose", "DataKeyCreationGate.Purpose.background", nth=4),
-    Mutant("openpurposeignored", H, "open(for: purpose)", "open(for: .background)"),
-    # `purpose` in order: modelActor(for:)'s parameter doc and declaration, its open(for:) call,
-    # open(for:)'s parameter, then the key's argument.
-    Mutant("openpurposeasperson", H, "purpose", "DataKeyCreationGate.Purpose.personLogged", nth=4),
+    # `purpose` in order: modelActor(for:)'s parameter doc and declaration, then the key's argument;
+    # the mutant before this one keeps it in its else branch.
+    Mutant("openpurposeignored", H, "purpose", "DataKeyCreationGate.Purpose.background", nth=2),
+    Mutant("openpurposeasperson", H, "purpose", "DataKeyCreationGate.Purpose.personLogged", nth=2),
     # The key the other store made between the read and the make isn't read again, so the first save
     # fails as unavailable. `return try dataKeyStore.dataKey()` occurs first for the first read.
     Mutant("madeelsewherenotread", K, "return try dataKeyStore.dataKey()", "throw DataKeyError.alreadyExists",
@@ -196,6 +223,12 @@ MUTANTS = [
     # The mutants before this one keep every `throw MigraineLogError(error)` in their else branches, so the
     # read again's is still the first.
     Mutant("rereadfailureasmissing", K, "throw MigraineLogError(error)", "throw .missingDataKey", mode="stmt", nth=0),
+    # The key held, never made: none kept is nil, a key that can't be read throws as ever, and the
+    # one kept is the one given. `throw MigraineLogError(error)` occurs a fifth time there, and
+    # `return try dataKeyStore.dataKey()` a third.
+    Mutant("heldmissingasunavailable", K, "return nil", "throw .dataKeyUnavailable", mode="stmt"),
+    Mutant("heldfailureasnone", K, "throw MigraineLogError(error)", "return nil", mode="stmt", nth=4),
+    Mutant("heldkeynotkept", K, "return try dataKeyStore.dataKey()", "return DataKey()", mode="stmt", nth=2),
 
     # Sealing and opening an entry.
     # First of this file's: a later one's switch, `__mutant(35)`, would hold the first "35".
@@ -267,7 +300,10 @@ MUTANTS = [
     Mutant("removalunsaved", A, "try save()", "", mode="stmt", nth=1),
 
     # Removing every entry.
-    Mutant("removeallskipped", S, "try await handle.modelActor(for: .background).removeAll()", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    # Ahead of removeallskipped, whose `old` this one's holds.
+    Mutant("removeallmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.removeAll()",
+           "try await handle.modelActor(for: .background).removeAll()", mode="stmt"),
+    Mutant("removeallskipped", S, "try await modelActor.removeAll()", "_ = modelActor", mode="stmt"),
     Mutant("removealldeletesnothing", V, "try modelContext.delete(model: SealedMigraineEntry.self)", "", mode="stmt"),
     Mutant("removallerrorasfetch", V, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
 
@@ -416,12 +452,8 @@ MUTANTS = [
     Mutant("triggersfromplaintextlost", R, "plaintext.triggers", "Triggers()"),
     Mutant("replacingtriggerskeepsold", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
     Mutant("replacingtriggersdropskind", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: kind, triggers: triggers)", "MigraineEntry(id: id, start: start, end: end, severity: severity, triggers: triggers)"),
-    Mutant("updatetriggerseager", S,
-           "return DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }",
-           "let work = DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }\nwork.run()\nreturn work",
-           mode="stmt"),
-    Mutant("updatetriggersskipped", S, "try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers)", "_ = try await handle.modelActor(for: .background)",
-           mode="stmt", nth=1),
+    Mutant("updatetriggerseager", S, "return " + TRIGGERS_WORK, "let work = " + TRIGGERS_WORK + "\nwork.run()\nreturn work", mode="stmt"),
+    Mutant("updatetriggersskipped", S, "try await modelActor.updateTriggers(of: entry, to: triggers)", "_ = modelActor", mode="stmt", nth=1),
     Mutant("updatetriggersotherhour", U, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
     Mutant("updatetriggersanyid", U, "opened.id == entry.id", "true"),
     Mutant("updatetriggersnotfoundquiet", U, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
@@ -448,10 +480,27 @@ MUTANTS = [
     Mutant("receivedunsynced", R, "        synced = true", "", mode="stmt"),
 
     # The sync's calls on the store.
-    Mutant("unsyncedskipped", S, "try await handle.modelActor(for: .background).unsyncedRecords(limit: limit)", "[]"),
-    Mutant("marksyncedskipped", S, "try await handle.modelActor(for: .background).markSynced(records)", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    Mutant("unsyncedskipped", S, "try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? []", "[]"),
+    # Each ahead of the skipped one whose `old` it holds, as removeallmakeskey is.
+    Mutant("marksyncedmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.markSynced(records)",
+           "try await handle.modelActor(for: .background).markSynced(records)", mode="stmt"),
+    Mutant("markallunsyncedmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.markAllUnsynced()",
+           "try await handle.modelActor(for: .background).markAllUnsynced()", mode="stmt"),
+    Mutant("marksyncedskipped", S, "try await modelActor.markSynced(records)", "_ = modelActor", mode="stmt"),
     Mutant("receiveskipped", S, "try await handle.modelActor(for: .background).receive(records)", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
-    Mutant("markallunsyncedskipped", S, "try await handle.modelActor(for: .background).markAllUnsynced()", "_ = try await handle.modelActor(for: .background)", mode="stmt"),
+    Mutant("markallunsyncedskipped", S, "try await modelActor.markAllUnsynced()", "_ = modelActor", mode="stmt"),
+
+    # Each call but keeping on a log that holds nothing, with no key held: it makes none, and answers
+    # as an empty log. Each mutant opens the store as a write does.
+    Mutant("entriesmakekey", S, "try await handle.modelActorWithoutMakingAKey()?.entries(in: interval) ?? []",
+           "try await handle.modelActor(for: .background).entries(in: interval)"),
+    # unsyncedskipped keeps this one's `old` in its else branch.
+    Mutant("unsyncedmakekey", S, "try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? []",
+           "try await handle.modelActor(for: .background).unsyncedRecords(limit: limit)"),
+    # `throw MigraineLogError.entryNotFound` occurs in the removal, then the trigger update, each
+    # twice once the eager mutants copy them.
+    Mutant("emptyremovequiet", S, "throw MigraineLogError.entryNotFound", "return", mode="stmt", nth=1),
+    Mutant("emptytriggersquiet", S, "throw MigraineLogError.entryNotFound", "return", mode="stmt", nth=3),
     Mutant("zerolimitunbounded", J, "guard limit > 0 else { return [] }", "", mode="stmt"),
     Mutant("limitignored", J, "descriptor.fetchLimit = limit", "", mode="stmt"),
     Mutant("unnamedsentunnamed", J, "record.syncName = UUID().uuidString", "", mode="stmt"),

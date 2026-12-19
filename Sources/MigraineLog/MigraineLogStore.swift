@@ -13,6 +13,10 @@ import Mockable
 /// hour it started in is kept in the clear, for range queries. Each change seals when it was made,
 /// and a removal leaves a sealed tombstone, so the person's other devices keep the last change and
 /// never bring a removed entry back.
+///
+/// Only keeping an entry, or records from another device, makes the data key. Every other call on
+/// a log that holds no entry, while the device holds no key, answers as an empty log does (no
+/// entries, ``MigraineLogError/entryNotFound``, or nothing to do) without making one.
 @Mockable
 public protocol MigraineLogStore: Sendable {
     /// Keeps `entry`, as work that runs when it is executed.
@@ -167,42 +171,60 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).remove(entry) }
+        return DeferredTask {
+            // An empty log, with no key to open it, holds no entry to remove.
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.remove(entry)
+        }
     }
 
     func updateTriggers(of entry: MigraineEntry, to triggers: Triggers) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).updateTriggers(of: entry, to: triggers) }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.updateTriggers(of: entry, to: triggers)
+        }
     }
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).removeAll() }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.removeAll()
+        }
     }
 
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[MigraineEntry]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).entries(in: interval) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.entries(in: interval) ?? [] }
     }
 
     func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[MigraineLogRecord]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).unsyncedRecords(limit: limit) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? [] }
     }
 
     func markSynced(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).markSynced(records) }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.markSynced(records)
+        }
     }
 
     func receive(_ records: [MigraineLogRecord]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        // A key of its own, as a write: the sync hands over only records under a key this device
+        // holds, so opening never makes one for them.
         return DeferredTask { try await handle.modelActor(for: .background).receive(records) }
     }
 
     func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .background).markAllUnsynced() }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.markAllUnsynced()
+        }
     }
 }
 

@@ -20,6 +20,10 @@ import Mockable
 /// Each reading and summary is sealed with AES-256-GCM under the data key before it reaches the
 /// store, its weather conditions and air quality included; only the hour it was taken in is kept in the clear, for
 /// range queries. Records travel to and from the person's other devices as they are kept, sealed.
+///
+/// Only keeping readings, or records from another device, makes the data key. Every other call on a
+/// history that holds no reading or summary, while the device holds no key, answers as an empty
+/// history does (none, ``PressureHistoryCompaction/unchanged``, or nothing to do) without making one.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
     /// Keeps `readings`, as work that runs when it is executed.
@@ -181,42 +185,53 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func readings(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureReading]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().entries(in: interval).map(\.reading) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.entries(in: interval).map(\.reading) ?? [] }
     }
 
     func entries(in interval: DateInterval) -> any AsynchronousUnitOfWork<[PressureHistoryEntry]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().entries(in: interval) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.entries(in: interval) ?? [] }
     }
 
     func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().compact(now: now) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.compact(now: now) ?? .unchanged }
     }
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().removeAll() }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.removeAll()
+        }
     }
 
     func unsyncedRecords(limit: Int) -> any AsynchronousUnitOfWork<[PressureHistoryRecord]> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().unsyncedRecords(limit: limit) }
+        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? [] }
     }
 
     func markSynced(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().markSynced(records) }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.markSynced(records)
+        }
     }
 
     func receive(_ records: [PressureHistoryRecord]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        // A key of its own, as a write: the sync hands over only records under a key this device
+        // holds, so opening never makes one for them.
         return DeferredTask { try await handle.modelActor().receive(records) }
     }
 
     func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor().markAllUnsynced() }
+        return DeferredTask {
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
+            try await modelActor.markAllUnsynced()
+        }
     }
 }
 

@@ -266,6 +266,11 @@ struct PressureHistorySealingTests {
     @Test func aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.0, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1),
+            source: .barometer
+        )
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKey().willThrow(DataKeyError.missing)
@@ -278,9 +283,7 @@ struct PressureHistorySealingTests {
                 Container.pressureHistoryFileStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 do {
-                    _ = try await Container.pressureHistoryFileStore(url)
-                        .readings(in: DateInterval(start: .distantPast, end: .distantFuture))
-                        .execute()
+                    try await Container.pressureHistoryFileStore(url).append([reading]).execute()
                 } catch {
                     actual = error as? PressureHistoryError
                 }

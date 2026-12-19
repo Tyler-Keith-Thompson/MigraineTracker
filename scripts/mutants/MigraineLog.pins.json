@@ -114,7 +114,6 @@
       "MigraineLogPropertyTests/aRangeGivesBackTheEntriesThatStartedInsideIt()",
       "MigraineLogPropertyTests/everyEntryIsSealedAndOpenedBackUnchanged()",
       "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
-      "MigraineLogSealingTests/aDeviceKeyThatDoesNotUnwrapWhenMakingAKeyThrowsCannotUnwrapDataKey()",
       "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
       "MigraineLogSealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
       "MigraineLogSealingTests/aSealedEntryChangedInTheFileThrowsDamagedEntry()",
@@ -229,7 +228,6 @@
       "MigraineLogStoreTests/anEntryWithNoValidStartIsKeptAndFallsInNoRange()",
       "MigraineLogStoreTests/entriesAppendedOutOfOrderComeBackEarliestFirst()",
       "MigraineLogStoreTests/everyResolutionInAContainerSharesOneLog()",
-      "MigraineLogStoreTests/nothingRunsUntilTheWorkIsExecuted()",
       "MigraineLogStoreTests/oneAppendedEntryComesBack()",
       "MigraineLogStoreTests/twoMigrainesLoggedAtTheSameMomentAreTwoEntries()"
     ]
@@ -288,6 +286,30 @@
       "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
     ]
   },
+  "readmodelactornotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aNewLogReadWhileAKeyIsHeldOpensOnceUnderIt()"
+    ]
+  },
+  "readsealedasempty": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aStoreWithSealedEntriesAndNoKeptKeyThrowsMissingDataKeyAndMakesNoNewKey()"
+    ]
+  },
+  "reademptymakeskey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedAfterAnEmptyReadWhileTheGateIsHeldIsKeptAndReadBack()",
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()",
+      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldGivesNoEntriesAndMakesNoKey()"
+    ]
+  },
+  "reademptythrows": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedAfterAnEmptyReadWhileTheGateIsHeldIsKeptAndReadBack()",
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()",
+      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldGivesNoEntriesAndMakesNoKey()"
+    ]
+  },
   "keyidentifierunchecked": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogSealingTests/aStoreReopenedUnderAnotherKeyThrowsWrongDataKeyFromEntriesAndAppend()"
@@ -318,8 +340,6 @@
   },
   "readfailureasmissing": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
-      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
-      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()",
       "MigraineLogSealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()"
     ]
   },
@@ -369,7 +389,7 @@
   },
   "openpurposeasperson": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
-      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable()"
+      "MigraineLogCreationGateTests/receivingOnANewLogWhileTheGateIsHeldMakesNoKeyAndThrowsDataKeyUnavailable()"
     ]
   },
   "madeelsewherenotread": {
@@ -382,6 +402,27 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogSealingTests/aDataKeyThatCannotBeMadeThrowsDataKeyUnavailable(_:)",
       "MigraineLogSealingTests/aKeyTheOtherStoreMadeMeanwhileThatDoesNotUnwrapThrowsCannotUnwrapDataKey()"
+    ]
+  },
+  "heldmissingasunavailable": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedAfterAnEmptyReadWhileTheGateIsHeldIsKeptAndReadBack()",
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()",
+      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldGivesNoEntriesAndMakesNoKey()"
+    ]
+  },
+  "heldfailureasnone": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
+    ]
+  },
+  "heldkeynotkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedAfterAnEmptyReadWhileTheGateIsHeldIsKeptAndReadBack()",
+      "MigraineLogCreationGateTests/aNewLogReadWhileAKeyIsHeldOpensOnceUnderIt()",
+      "MigraineLogSealingTests/aDataKeyThatCannotBeReadThrowsDataKeyUnavailableAndIsAskedForAgain(_:)",
+      "MigraineLogSealingTests/aKeptKeyThatDoesNotUnwrapThrowsCannotUnwrapDataKeyWithoutAskingAgain()"
     ]
   },
   "layoutonelengthwrong": {
@@ -884,6 +925,11 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogRemoveFileStoreTests/aRemovalIsKeptWhenTheStoreIsReopened()",
       "MigraineLogRemoveFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsTheEntry()"
+    ]
+  },
+  "removeallmakeskey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
     ]
   },
   "removeallskipped": {
@@ -2159,6 +2205,16 @@
       "MigraineLogSyncTests/unsyncedRecordsGivesNoMoreThanItsLimit()"
     ]
   },
+  "marksyncedmakeskey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
+  "markallunsyncedmakeskey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
   "marksyncedskipped": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogSyncTests/anAppendedEntryGoesOutOnceAndNotAgainOnceMarkedSynced()"
@@ -2177,6 +2233,27 @@
   "markallunsyncedskipped": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogSyncTests/markAllUnsyncedSendsEveryRecordAgain()"
+    ]
+  },
+  "entriesmakekey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/aMigraineLoggedAfterAnEmptyReadWhileTheGateIsHeldIsKeptAndReadBack()",
+      "MigraineLogCreationGateTests/readingANewLogWhileTheGateIsHeldGivesNoEntriesAndMakesNoKey()"
+    ]
+  },
+  "unsyncedmakekey": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
+  "emptyremovequiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
+  "emptytriggersquiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
     ]
   },
   "zerolimitunbounded": {

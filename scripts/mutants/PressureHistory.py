@@ -19,6 +19,10 @@
 # Not planted: EphemeralDataKey handing out a new key on each call. The handle asks for a key once,
 # when it opens, and keeps the model actor that holds it, so no caller can tell.
 #
+# Not planted: EphemeralDataKey's heldDataKey() giving nil. An in-memory store that holds nothing
+# then answers every read as empty without opening, as it does opened, and the first write opens it
+# under the same key, so no caller can tell.
+#
 # Not planted: the `.cannotSave` thrown when sealing a reading fails. A reading's plaintext is a
 # fixed layout of bytes, always made, and AES-GCM seals under a 256-bit key with a random nonce only
 # fail on a broken random source.
@@ -101,6 +105,10 @@ APPEND_WORK = """DeferredTask {
             try await handle.modelActor().append(readings)
         }"""
 
+# The guard before removeAll(), markSynced(_:) and markAllUnsynced(), which a store holding nothing,
+# with no key held, ends at.
+NO_KEY_GUARD = "guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }"
+
 MUTANTS = [
     # The store and how it is kept.
     Mutant("defaultnotcached", S, ".cached", "Scope.unique as Scope", nth=0),
@@ -119,14 +127,15 @@ MUTANTS = [
            'ModelConfiguration("PressureHistory", isStoredInMemoryOnly: true, cloudKitDatabase: .none)'),
 
     # Opening the store.
-    Mutant("modelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt"),
+    Mutant("modelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt", nth=0),
     Mutant("permanentfailureforgotten", H, "state = .failed(error)", "", mode="stmt"),
-    # `true` occurs three times in the handle's file, once for each failure that lasts, in the order
-    # missingDataKey, wrongDataKey, cannotUnwrapDataKey; each mutant before keeps its `old` in its
-    # else branch and writes a `false` before it, so the count of `true`s doesn't move.
-    Mutant("missingkeyforgotten", H, "true", "false", nth=0),
-    Mutant("wrongkeyforgotten", H, "true", "false", nth=1),
-    Mutant("unwrapfailureforgotten", H, "true", "false", nth=2),
+    # `true` occurs four times in the handle's file: the sealed records a read without making a key
+    # tells of, then once for each failure that lasts, in the order missingDataKey, wrongDataKey,
+    # cannotUnwrapDataKey; each mutant before keeps its `old` in its else branch and writes a `false`
+    # before it, so the count of `true`s doesn't move.
+    Mutant("missingkeyforgotten", H, "true", "false", nth=1),
+    Mutant("wrongkeyforgotten", H, "true", "false", nth=2),
+    Mutant("unwrapfailureforgotten", H, "true", "false", nth=3),
     # The three before this one write a `false` each, so the transient failures' is the fourth.
     Mutant("transientremembered", H, "false", "true", nth=3),
     Mutant("directorynotprotected", H, "url.protectDirectory()", "", mode="stmt"),
@@ -135,6 +144,17 @@ MUTANTS = [
     Mutant("filesnotprotected", H, "url.protectStoreFiles()", "", mode="stmt"),
     Mutant("backupnotexcluded", H, "url.excludeStoreFilesFromBackup()", "", mode="stmt"),
     Mutant("recordsunnoticed", H, "!keyIdentifiers.isEmpty", "false"),
+    # Reading without making a key: the store opened for a read is kept too; a store holding sealed
+    # records still needs the key kept, never a new one, and throws without it; one holding none
+    # opens only under a key held, and gives nothing otherwise. `state = .opened(modelActor)` occurs
+    # first in modelActor(); `store.holdsRecords` first in its key.
+    Mutant("readmodelactornotkept", H, "state = .opened(modelActor)", "", mode="stmt", nth=1),
+    Mutant("readsealedasempty", H, "store.holdsRecords", "false", nth=1),
+    # The four mutants before the handle's other `true`s keep it the first.
+    Mutant("readsealedmakeskey", H, "true", "false", nth=0),
+    Mutant("reademptymakeskey", H, "dataKeys.heldDataKey()", "dataKeys.dataKey(sealedReadingsExist: false)"),
+    # `return nil` occurs first where no key is held.
+    Mutant("reademptythrows", H, "return nil", "throw .dataKeyUnavailable", mode="stmt", nth=0),
     Mutant("keyidentifierunchecked", H, "_ = try dataKeys.dataKey(identifiedBy: identifier)", "", mode="stmt"),
     Mutant("summarykeyunchecked", H, "context.fetch(readings).map(\\.keyIdentifier) + context.fetch(summaries).map(\\.keyIdentifier)",
            "context.fetch(readings).map(\\.keyIdentifier)"),
@@ -166,6 +186,12 @@ MUTANTS = [
     # The mutants before this one keep every `throw PressureHistoryError(error)` in their else branches, so the
     # read again's is still the first.
     Mutant("rereadfailureasmissing", K, "throw PressureHistoryError(error)", "throw .missingDataKey", mode="stmt", nth=0),
+    # The key held, never made: none kept is nil, a key that can't be read throws as ever, and the
+    # one kept is the one given. `throw PressureHistoryError(error)` occurs a fifth time there, and
+    # `return try dataKeyStore.dataKey()` a third.
+    Mutant("heldmissingasunavailable", K, "return nil", "throw .dataKeyUnavailable", mode="stmt"),
+    Mutant("heldfailureasnone", K, "throw PressureHistoryError(error)", "return nil", mode="stmt", nth=4),
+    Mutant("heldkeynotkept", K, "return try dataKeyStore.dataKey()", "return DataKey()", mode="stmt", nth=2),
 
     # Sealing and opening a reading.
     Mutant("hourroundedup", R, "(date.timeIntervalSince1970 / 3_600).rounded(.down)", "(date.timeIntervalSince1970 / 3_600).rounded(.up)"),
@@ -282,7 +308,7 @@ MUTANTS = [
     Mutant("latestfiledhourfirst", A, "hours.min()", "hours.max()"),
     Mutant("damagedfailsrange", A, 'logger.notice("A damaged record was skipped")', "throw .cannotFetch", mode="stmt"),
     Mutant("wrongkeyskipped", A, "throw .wrongDataKey", "continue", mode="stmt"),
-    Mutant("compactskipped", S, "try await handle.modelActor().compact(now: now)", "PressureHistoryCompaction.unchanged", mode="stmt"),
+    Mutant("compactskipped", S, "try await handle.modelActorWithoutMakingAKey()?.compact(now: now) ?? .unchanged", "PressureHistoryCompaction.unchanged"),
 
     # Paging the hour index.
     Mutant("pagesuncancellable", D, "try Task.checkCancellation()", "", mode="stmt"),
@@ -405,7 +431,10 @@ MUTANTS = [
     Mutant("plaintextlocationlost", P, "Coordinate(latitude: stored.latitude, longitude: stored.longitude)", "nil"),
 
     # Removing every record.
-    Mutant("removeallskipped", S, "try await handle.modelActor().removeAll()", "_ = try await handle.modelActor()", mode="stmt"),
+    # Ahead of removeallskipped, whose `old` this one's holds.
+    Mutant("removeallmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.removeAll()",
+           "try await handle.modelActor().removeAll()", mode="stmt"),
+    Mutant("removeallskipped", S, "try await modelActor.removeAll()", "_ = modelActor", mode="stmt"),
     Mutant("removeallkeepsreadings", V, "try modelContext.delete(model: SealedPressureReading.self)", "", mode="stmt"),
     Mutant("removeallkeepssummaries", V, "try modelContext.delete(model: SealedHourlyPressure.self)", "", mode="stmt"),
     Mutant("removallerrorasfetch", V, "throw .cannotSave", "throw .cannotFetch", mode="stmt"),
@@ -433,10 +462,26 @@ MUTANTS = [
     Mutant("compactedsummaryopenedwithcurrent", C, "keys[record.keyIdentifier] ?? dataKey", "dataKey", nth=1),
     Mutant("otherkeysunasked", A, "dataKeys.dataKey(identifiedBy: identifier)", "dataKey"),
     # The sync's calls on the store.
-    Mutant("unsyncedskipped", S, "try await handle.modelActor().unsyncedRecords(limit: limit)", "[]"),
-    Mutant("marksyncedskipped", S, "try await handle.modelActor().markSynced(records)", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("unsyncedskipped", S, "try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? []", "[]"),
+    # Each ahead of the skipped one whose `old` it holds, as removeallmakeskey is.
+    Mutant("marksyncedmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.markSynced(records)",
+           "try await handle.modelActor().markSynced(records)", mode="stmt"),
+    Mutant("markallunsyncedmakeskey", S, NO_KEY_GUARD + "\n            try await modelActor.markAllUnsynced()",
+           "try await handle.modelActor().markAllUnsynced()", mode="stmt"),
+    Mutant("marksyncedskipped", S, "try await modelActor.markSynced(records)", "_ = modelActor", mode="stmt"),
     Mutant("receiveskipped", S, "try await handle.modelActor().receive(records)", "_ = try await handle.modelActor()", mode="stmt"),
-    Mutant("markallunsyncedskipped", S, "try await handle.modelActor().markAllUnsynced()", "_ = try await handle.modelActor()", mode="stmt"),
+    Mutant("markallunsyncedskipped", S, "try await modelActor.markAllUnsynced()", "_ = modelActor", mode="stmt"),
+    # Each call but keeping on a history that holds nothing, with no key held: it makes none, and
+    # answers as an empty history. Each mutant opens the store as a write does; the skipped mutants
+    # before keep each `old` in their else branches.
+    Mutant("readingsmakekey", S, "try await handle.modelActorWithoutMakingAKey()?.entries(in: interval).map(\\.reading) ?? []",
+           "try await handle.modelActor().entries(in: interval).map(\\.reading)"),
+    Mutant("entriesmakekey", S, "try await handle.modelActorWithoutMakingAKey()?.entries(in: interval) ?? []",
+           "try await handle.modelActor().entries(in: interval)"),
+    Mutant("compactmakeskey", S, "try await handle.modelActorWithoutMakingAKey()?.compact(now: now) ?? .unchanged",
+           "try await handle.modelActor().compact(now: now)"),
+    Mutant("unsyncedmakekey", S, "try await handle.modelActorWithoutMakingAKey()?.unsyncedRecords(limit: limit) ?? []",
+           "try await handle.modelActor().unsyncedRecords(limit: limit)"),
     # What goes out: readings first, up to the limit, then summaries in what is left of it.
     Mutant("zerolimitunbounded", J, "guard limit > 0 else { return [] }", "", mode="stmt"),
     Mutant("readinglimitignored", J, "readings.fetchLimit = limit", "", mode="stmt"),

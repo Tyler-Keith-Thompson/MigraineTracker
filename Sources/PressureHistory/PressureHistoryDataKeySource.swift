@@ -22,6 +22,14 @@ protocol PressureHistoryDataKeySource: Sendable {
     ///   device's key, or ``PressureHistoryError/dataKeyUnavailable`` when they can't be read
     ///   otherwise.
     func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey
+
+    /// The key ``dataKey(sealedReadingsExist:)`` gives when one is held, never making one.
+    ///
+    /// - Returns: The key, or nil when none is kept.
+    /// - Throws: ``PressureHistoryError/cannotUnwrapDataKey`` when the kept key doesn't open with
+    ///   this device's key, or ``PressureHistoryError/dataKeyUnavailable`` when it can't be read
+    ///   otherwise.
+    func heldDataKey() throws(PressureHistoryError) -> DataKey?
 }
 
 // A store in memory dies with the process, and its key with it, so the Keychain isn't asked: the
@@ -37,6 +45,10 @@ struct EphemeralDataKey: PressureHistoryDataKeySource {
     func dataKey(identifiedBy identifier: Data) throws(PressureHistoryError) -> DataKey {
         guard identifier == key.identifier else { throw .wrongDataKey }
         return key
+    }
+
+    func heldDataKey() throws(PressureHistoryError) -> DataKey? {
+        key
     }
 }
 
@@ -75,6 +87,16 @@ struct KeychainDataKey: PressureHistoryDataKeySource {
             return try dataKeyStore.dataKey(identifiedBy: identifier)
         } catch .missing {
             throw .wrongDataKey
+        } catch {
+            throw PressureHistoryError(error)
+        }
+    }
+
+    func heldDataKey() throws(PressureHistoryError) -> DataKey? {
+        do throws(DataKeyError) {
+            return try dataKeyStore.dataKey()
+        } catch .missing {
+            return nil
         } catch {
             throw PressureHistoryError(error)
         }

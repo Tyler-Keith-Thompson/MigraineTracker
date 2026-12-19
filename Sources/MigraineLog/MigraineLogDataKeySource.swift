@@ -28,6 +28,13 @@ protocol MigraineLogDataKeySource: Sendable {
     ///   ``MigraineLogError/cannotUnwrapDataKey`` when the kept keys don't open with this device's
     ///   key, or ``MigraineLogError/dataKeyUnavailable`` when they can't be read otherwise.
     func dataKey(identifiedBy identifier: Data) throws(MigraineLogError) -> DataKey
+
+    /// The key ``dataKey(sealedEntriesExist:for:)`` gives when one is held, never making one.
+    ///
+    /// - Returns: The key, or nil when none is kept.
+    /// - Throws: ``MigraineLogError/cannotUnwrapDataKey`` when the kept key doesn't open with this
+    ///   device's key, or ``MigraineLogError/dataKeyUnavailable`` when it can't be read otherwise.
+    func heldDataKey() throws(MigraineLogError) -> DataKey?
 }
 
 // A store in memory dies with the process, and its key with it, so the Keychain isn't asked: the
@@ -43,6 +50,10 @@ struct EphemeralDataKey: MigraineLogDataKeySource {
     func dataKey(identifiedBy identifier: Data) throws(MigraineLogError) -> DataKey {
         guard identifier == key.identifier else { throw .wrongDataKey }
         return key
+    }
+
+    func heldDataKey() throws(MigraineLogError) -> DataKey? {
+        key
     }
 }
 
@@ -81,6 +92,16 @@ struct KeychainDataKey: MigraineLogDataKeySource {
             return try dataKeyStore.dataKey(identifiedBy: identifier)
         } catch .missing {
             throw .wrongDataKey
+        } catch {
+            throw MigraineLogError(error)
+        }
+    }
+
+    func heldDataKey() throws(MigraineLogError) -> DataKey? {
+        do throws(DataKeyError) {
+            return try dataKeyStore.dataKey()
+        } catch .missing {
+            return nil
         } catch {
             throw MigraineLogError(error)
         }

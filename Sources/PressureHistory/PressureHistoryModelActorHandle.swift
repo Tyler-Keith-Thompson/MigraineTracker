@@ -44,26 +44,70 @@ actor PressureHistoryModelActorHandle {
     ///   rewrite of a store written before sealing throws. The first three, once thrown, are
     ///   thrown by every later call without trying again.
     func modelActor() throws(PressureHistoryError) -> PressureHistoryModelActor {
+        if let modelActor = try opened() {
+            return modelActor
+        }
+        let modelActor = try remembering { () throws(PressureHistoryError) in
+            let store = try openStore()
+            return try store.modelActor(sealedUnder: dataKeys.dataKey(sealedReadingsExist: store.holdsRecords), dataKeys: dataKeys)
+        }
+        state = .opened(modelActor)
+        return modelActor
+    }
+
+    // Nothing is kept when there is nothing to open: the store isn't opened for later calls, so the
+    // first call after a key exists (one another device shares, or one made once the creation gate
+    // opens) opens it under that key.
+    /// The store's model actor as ``modelActor()`` gives it, but never making the data key: nil when
+    /// the store holds no sealed reading or summary and the device holds no key, so a call that only
+    /// reads, or changes what is there, has nothing to act on.
+    ///
+    /// A store written before sealing is still rewritten sealed first, which makes the key it
+    /// needs, as for ``modelActor()``.
+    ///
+    /// - Throws: What ``modelActor()`` throws.
+    func modelActorWithoutMakingAKey() throws(PressureHistoryError) -> PressureHistoryModelActor? {
+        if let modelActor = try opened() {
+            return modelActor
+        }
+        let modelActor = try remembering { () throws(PressureHistoryError) -> PressureHistoryModelActor? in
+            let store = try openStore()
+            let dataKey = try store.holdsRecords ? dataKeys.dataKey(sealedReadingsExist: true) : dataKeys.heldDataKey()
+            guard let dataKey else { return nil }
+            return try store.modelActor(sealedUnder: dataKey, dataKeys: dataKeys)
+        }
+        guard let modelActor else { return nil }
+        state = .opened(modelActor)
+        return modelActor
+    }
+
+    /// The model actor made already, nil while the store isn't opened.
+    ///
+    /// - Throws: The failure remembered for the life of the process, once one was.
+    private func opened() throws(PressureHistoryError) -> PressureHistoryModelActor? {
         switch state {
+        case .unopened:
+            return nil
         case .opened(let modelActor):
             return modelActor
         case .failed(let error):
             throw error
-        case .unopened:
-            do {
-                let modelActor = try open()
-                state = .opened(modelActor)
-                return modelActor
-            } catch {
-                if error.lastsForTheProcess {
-                    state = .failed(error)
-                }
-                throw error
-            }
         }
     }
 
-    private func open() throws(PressureHistoryError) -> PressureHistoryModelActor {
+    /// What `open` gives, remembering the failure it throws when no later call can change it.
+    private func remembering<Opened>(_ open: () throws(PressureHistoryError) -> Opened) throws(PressureHistoryError) -> Opened {
+        do {
+            return try open()
+        } catch {
+            if error.lastsForTheProcess {
+                state = .failed(error)
+            }
+            throw error
+        }
+    }
+
+    private func openStore() throws(PressureHistoryError) -> OpenedStore {
         if case .file(let url) = storage {
             url.protectDirectory()
             try sealPlaintextReadings(at: url)
@@ -89,22 +133,44 @@ actor PressureHistoryModelActorHandle {
         readings.fetchLimit = 1
         var summaries = FetchDescriptor<SealedHourlyPressure>(sortBy: [SortDescriptor(\.hour)])
         summaries.fetchLimit = 1
-        let keyIdentifiers: [Data]
         do {
-            keyIdentifiers = try context.fetch(readings).map(\.keyIdentifier) + context.fetch(summaries).map(\.keyIdentifier)
+            return OpenedStore(
+                container: container,
+                keyIdentifiers: try context.fetch(readings).map(\.keyIdentifier) + context.fetch(summaries).map(\.keyIdentifier)
+            )
         } catch {
             let error = error as NSError
             Self.logger.error("Reading the store failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
             throw .cannotOpenStore
         }
-        let dataKey = try dataKeys.dataKey(sealedReadingsExist: !keyIdentifiers.isEmpty)
-        // One record of each kind tells: the store seals every record under a key it held when it
-        // opened, the current one, or one another of the person's devices shared since. A key this
-        // device doesn't hold at all means the store holds another key's history (MT-36).
-        for identifier in keyIdentifiers where identifier != dataKey.identifier {
-            _ = try dataKeys.dataKey(identifiedBy: identifier)
+    }
+}
+
+extension PressureHistoryModelActorHandle {
+    /// The store opened, before its data key is known.
+    private struct OpenedStore {
+        let container: ModelContainer
+        /// The keys the earliest reading and the earliest summary are sealed under, none for a
+        /// kind the store holds none of.
+        let keyIdentifiers: [Data]
+
+        /// Whether the store holds a sealed reading or summary, which a new key couldn't open.
+        var holdsRecords: Bool { !keyIdentifiers.isEmpty }
+
+        /// The model actor over the store, its new records sealed under `dataKey`.
+        ///
+        /// - Throws: What ``PressureHistoryDataKeySource/dataKey(identifiedBy:)`` throws when one
+        ///   of the store's records is sealed under a key other than `dataKey`.
+        func modelActor(sealedUnder dataKey: DataKey, dataKeys: any PressureHistoryDataKeySource) throws(PressureHistoryError)
+            -> PressureHistoryModelActor {
+            // One record of each kind tells: the store seals every record under a key it held when
+            // it opened, the current one, or one another of the person's devices shared since. A key
+            // this device doesn't hold at all means the store holds another key's history (MT-36).
+            for identifier in keyIdentifiers where identifier != dataKey.identifier {
+                _ = try dataKeys.dataKey(identifiedBy: identifier)
+            }
+            return PressureHistoryModelActor(modelContainer: container, dataKey: dataKey, dataKeys: dataKeys)
         }
-        return PressureHistoryModelActor(modelContainer: container, dataKey: dataKey, dataKeys: dataKeys)
     }
 }
 
