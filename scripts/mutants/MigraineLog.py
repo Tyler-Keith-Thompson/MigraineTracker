@@ -81,7 +81,8 @@
 # actor's removal when the store is open already, as opening it again over the same container under
 # the same key leaves it as it was; and dropping the save after the batch deletes, which survives:
 # SwiftData's batch delete reaches the store without it in practice, though its documentation says
-# it takes effect at the next save, which the code follows.
+# it takes effect at the next save, which the code follows. The saves after
+# removeAll's batch deletes are not planted for the same reason.
 #
 TESTS = ["MigraineLogTests"]
 
