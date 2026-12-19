@@ -220,18 +220,32 @@ fi
 # take the same turns rather than share the simulator between two xcodebuild test sessions. The
 # wait leaves a minute of the test's timeout for the run to say so, rather than be killed silently.
 wait=$(( ${TEST_TIMEOUT:-300} > 120 ? ${TEST_TIMEOUT:-300} - 60 : ${TEST_TIMEOUT:-300} / 2 ))
+# A hosted run removes its host first, under the lock, so xcodebuild installs this build of it.
+# Installing over an earlier install keeps every file whose size and modification time match;
+# Bazel gives every file one fixed time, and a change that leaves a binary's size alone (its
+# page-aligned segments, or the entitlements a simulator build embeds in __TEXT,__entitlements)
+# would otherwise run the earlier binary: one another checkout installed, say.
+host_bundle_id=""
+if [[ -n "$host" ]]; then
+  host_bundle_id="$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$host/Info.plist")"
+fi
 # pipefail: xcodebuild's status, not tee's.
 /usr/bin/perl -MFcntl=:flock -e '
-  my ($lock, $wait, @command) = @ARGV;
+  my ($lock, $wait, $udid, $host_bundle_id, @command) = @ARGV;
   open(my $handle, ">>", $lock) or die "error: cannot open the simulator lock $lock: $!\n";
   my $deadline = time + $wait;
   until (flock($handle, LOCK_EX | LOCK_NB)) {
     die "error: waited ${wait}s for $lock: another run holds the simulator\n" if time >= $deadline;
     sleep 1;
   }
+  # Succeeds when the host is not installed, too.
+  if ($host_bundle_id ne "") {
+    system("xcrun", "simctl", "uninstall", $udid, $host_bundle_id) == 0
+      or die "error: could not remove the test host $host_bundle_id from the simulator $udid\n";
+  }
   system(@command);
   exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
-' "/tmp/${name}.run.lock" "$wait" xcodebuild test-without-building "${arguments[@]}" 2>&1 | tee "$log" || status=$?
+' "/tmp/${name}.run.lock" "$wait" "$udid" "$host_bundle_id" xcodebuild test-without-building "${arguments[@]}" 2>&1 | tee "$log" || status=$?
 # One archive in place of the bundle's thousands of files: after the test exits, Bazel's
 # test-setup.sh runs `stat` and `file` once per undeclared output, which for a large bundle takes
 # longer than the test's timeout. tools/archive_result_bundle.sh does the same for the macOS

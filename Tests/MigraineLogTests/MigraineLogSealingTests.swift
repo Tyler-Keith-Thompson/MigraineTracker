@@ -8,8 +8,8 @@ import SwiftData
 import Testing
 
 // What the file store keeps on disk, and what it does with the data key it is given. The crypto is
-// real; only the data key store, which reaches the Keychain, is a mock (the real Keychain refuses
-// test processes, MT-37). Each test keeps its store in a directory of its own under the temporary
+// real; only the data key store, which reaches the Keychain, is a mock (these tests also run on the
+// Mac and in the watch simulator, where the Keychain refuses them). Each test keeps its store in a directory of its own under the temporary
 // directory, removed in a `defer` however the test ends, then checked gone.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineLogSealingTests {

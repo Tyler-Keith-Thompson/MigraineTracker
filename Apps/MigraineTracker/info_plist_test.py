@@ -29,6 +29,10 @@ server picks the group, though, and ATS can't require one: checked on
 2026-12-16 with OpenSSL 4.1.1, api.open-meteo.com negotiates TLS 1.3 with X25519 alone and refuses
 a handshake that offers only X25519MLKEM768, so its traffic is classical until it adds the hybrid.
 A new host gets an entry here before the app reaches it.
+
+The simulator's build takes Simulator.entitlements instead: the same entitlements, and the
+application identifier and Keychain group the simulator's Keychain refuses an app without, named
+with `SIMULATOR.` and the bundle identifier, as no provisioning profile gives the simulator a team.
 """
 
 # The hosts the app reaches, each with its subdomains.
@@ -43,6 +47,10 @@ ENDPOINT_HOSTS = ["api.open-meteo.com", "archive-api.open-meteo.com", "air-quali
 # Sources/KeySharing/_KeySharingDatabase.swift names: "iCloud." and the app's bundle identifier.
 ICLOUD_CONTAINER = "iCloud.io.github.tyler-keith-thompson.migrainetracker"
 
+# The app's bundle identifier (Apps/MigraineTracker/BUILD.bazel), which the simulator's application
+# identifier and Keychain group name after `SIMULATOR.`.
+BUNDLE_ID = "io.github.tyler-keith-thompson.migrainetracker"
+
 # The background refresh task the weather fill registers: the app's bundle identifier and
 # ".weatherfill". BGTaskScheduler refuses to register one not listed, so the app's constant is read
 # from its source too and must match.
@@ -54,6 +62,7 @@ import unittest
 
 INFO_PLIST = "Apps/MigraineTracker/Info.plist"
 ENTITLEMENTS = "Apps/MigraineTracker/MigraineTracker.entitlements"
+SIMULATOR_ENTITLEMENTS = "Apps/MigraineTracker/Simulator.entitlements"
 APP_SOURCE = "Apps/MigraineTracker/MigraineTrackerApp.swift"
 
 
@@ -119,6 +128,21 @@ class InfoPlistTest(unittest.TestCase):
             "com.apple.developer.icloud-container-identifiers": [ICLOUD_CONTAINER],
             "com.apple.developer.icloud-services": ["CloudKit"],
         })
+
+    def test_the_simulator_build_is_entitled_as_a_device_is_and_names_its_application_and_keychain_group(self):
+        with open(ENTITLEMENTS, "rb") as file:
+            device = plistlib.load(file)
+        with open(SIMULATOR_ENTITLEMENTS, "rb") as file:
+            simulator = plistlib.load(file)
+        expected = {
+            **device,
+            "application-identifier": f"SIMULATOR.{BUNDLE_ID}",
+            "keychain-access-groups": [f"SIMULATOR.{BUNDLE_ID}"],
+        }
+
+        actual = simulator
+
+        self.assertEqual(actual, expected)
 
     def test_the_app_never_asks_for_the_location_in_the_background(self):
         with open(INFO_PLIST, "rb") as file:

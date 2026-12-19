@@ -30,8 +30,9 @@ watchos_application(
     # The complications and the Smart Stack widget.
     extensions = ["//Apps/MigraineTrackerWatchWidget"],
     # The watch simulator refuses an app the Keychain (errSecMissingEntitlement) unless it names its
-    # application identifier and Keychain groups, which the iPhone simulator doesn't ask for; without
-    # them the watch's migraine log has no data key, and no migraine can be saved. The second group
+    # application identifier and Keychain groups, as the iPhone simulator does (the iPhone app's
+    # Simulator.entitlements); without them the watch's migraine log has no data key, and no
+    # migraine can be saved. The second group
     # is the one it shares with its widget extension, where it keeps the report the complications
     # show (WatchTransfer's _SharedKeychain). The simulator's build names them with `SIMULATOR.`; a
     # device build's are named with the team's prefix, which rules_apple substitutes for

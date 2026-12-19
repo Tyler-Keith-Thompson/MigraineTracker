@@ -11,7 +11,9 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   `just mutate` refuses a spec whose `TESTS` names such a target, since its timed tests run through
   SwiftPM, which this project doesn't have.
 - Run a test target in the iOS simulator as well (the tests of a module every platform builds that
-  holds code under `#if canImport(UIKit)`): its name in `SIMULATOR_TESTS`, then `just modules`. It
+  holds code under `#if canImport(UIKit)`, or tests under `#if os(iOS)` that reach the real
+  Keychain, which `tools/test_host`'s simulator entitlements let in and a Mac test binary can't):
+  its name in `SIMULATOR_TESTS`, then `just modules`. It
   keeps its run on the Mac and Linux, and gains
   `//Tests/<Target>:<Target>Simulator`, an `ios_unit_test` of the same tests inside
   `tools/test_host`, which `just test` runs on a Mac and Linux skips. Every iOS simulator test

@@ -14,9 +14,9 @@ import Security
 // the Keychain reports it. That probe item, which holds no data, stays in the process's own group, so
 // later calls find it rather than add another.
 //
-// No test runs this against the real Keychain: the Keychain refuses a process with no application
-// identifier (errSecMissingEntitlement), which an unsigned test binary on the Mac and Bazel's
-// simulator test host both are. The watch app's launch check (Apps/MigraineTrackerWatchLaunchTests)
+// No test runs this against the real Keychain: an unsigned test binary on the Mac has no application
+// identifier (errSecMissingEntitlement), and the simulator test host's entitlements don't name the
+// shared group. The watch app's launch check (Apps/MigraineTrackerWatchLaunchTests)
 // shows the app's build can keep an item in the shared group. The dictionaries the calls pass are
 // built by the static functions below, which tests check value by value; they are `package` for
 // that, as the type is.

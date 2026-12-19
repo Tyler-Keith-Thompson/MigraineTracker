@@ -24,10 +24,16 @@ swift_library(
 
 # The host every simulator test runs in (scripts/modules.py names it as each ios_unit_test's
 # test_host): without one, a test runs as a logic test, where UIKit traps tearing down a window.
+# Its entitlements name an application identifier and a Keychain group, so tests in it reach the
+# simulator's Keychain, which refuses a process without them (errSecMissingEntitlement). A simulator
+# build carries them in its __TEXT,__entitlements section, which the simulator reads; the runner
+# removes the host before each run, as an install over an earlier one keeps a binary of the same
+# size. `SIMULATOR.` stands for the team no profile gives the simulator.
 ios_application(
     name = "test_host",
     testonly = True,
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker.testhost",
+    entitlements = "Simulator.entitlements",
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",

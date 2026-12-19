@@ -84,14 +84,15 @@ APPLE_ONLY_PACKAGES = []
 APPLE_ONLY_TESTS = []
 
 # Test targets that also run in the iOS simulator, by name: tests of a module every platform builds
-# that holds code for UIKit alone (`#if canImport(UIKit)`). Each keeps its swift_test on the Mac
+# that holds code for UIKit alone (`#if canImport(UIKit)`), or whose tests reach the Keychain, which
+# only tools/test_host is entitled to (`#if os(iOS)`). Each keeps its swift_test on the Mac
 # (and Linux), and gains `<name>Simulator`, an ios_unit_test of the same
 # test library hosted by tools/test_host, which Bazel runs on macOS alone. A target that depends on
 # an iOS module or a Bazel label runs in the simulator alone already and isn't listed. Needs the
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests", "WatchTransferTests", "CalendarServiceTests", "KeySharingTests"]
+SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests", "WatchTransferTests", "CalendarServiceTests", "KeySharingTests", "EnvelopeEncryptionTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),

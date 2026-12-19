@@ -69,8 +69,15 @@ ios_application(
     # (Sources/HealthService), and CloudKit in the app's iCloud container, where the person's devices
     # share the data key (Sources/KeySharing). A device build needs the app's own provisioning
     # profile, which holds the capabilities; the team's wildcard one can't
-    # (tools/iphone/signing-profile.sh).
-    entitlements = "MigraineTracker.entitlements",
+    # (tools/iphone/signing-profile.sh). The simulator's build takes Simulator.entitlements: the
+    # same, and the application identifier and Keychain group the simulator's Keychain refuses an
+    # app without (errSecMissingEntitlement), which leaves no data key and so no reading or migraine
+    # saved. A device build takes those from its provisioning profile; the simulator's are named
+    # with `SIMULATOR.`, as no profile substitutes `$(AppIdentifierPrefix)` there.
+    entitlements = select({
+        "@build_bazel_apple_support//constraints:device": "MigraineTracker.entitlements",
+        "//conditions:default": "Simulator.entitlements",
+    }),
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
@@ -145,5 +152,6 @@ python_test(
         "Info.plist",
         "MigraineTracker.entitlements",
         "MigraineTrackerApp.swift",
+        "Simulator.entitlements",
     ],
 )

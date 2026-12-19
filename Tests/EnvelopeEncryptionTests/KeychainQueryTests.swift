@@ -20,7 +20,7 @@ struct KeychainQueryTests {
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
 
-        let actual = _Keychain.addition(of: data, account: "dataKey") as NSDictionary
+        let actual = _Keychain().addition(of: data, account: "dataKey") as NSDictionary
 
         #expect(actual == expected)
     }
@@ -36,7 +36,24 @@ struct KeychainQueryTests {
             kSecMatchLimit: kSecMatchLimitOne
         ]
 
-        let actual = _Keychain.readQuery(account: "deviceKey") as NSDictionary
+        let actual = _Keychain().readQuery(account: "deviceKey") as NSDictionary
+
+        #expect(actual == expected)
+    }
+
+    @Test func anItemIsNamedByTheServiceTheKeychainWasGiven() {
+        let service = "EnvelopeEncryptionTests.service"
+        let expected: NSDictionary = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: "deviceKey",
+            kSecAttrSynchronizable: false,
+            kSecUseDataProtectionKeychain: true,
+            kSecReturnData: true,
+            kSecMatchLimit: kSecMatchLimitOne
+        ]
+
+        let actual = _Keychain(service: service).readQuery(account: "deviceKey") as NSDictionary
 
         #expect(actual == expected)
     }

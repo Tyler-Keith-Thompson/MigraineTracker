@@ -9,7 +9,7 @@ import Testing
 
 // What a removal from the file store throws when the store can't be opened, read or written, or an
 // entry filed beside the one to remove won't open, and that it removes nothing then. The crypto is
-// real; only the data key store, which reaches the Keychain, is a mock (MT-37). Each test keeps its
+// real; only the data key store, which reaches the Keychain, is a mock. Each test keeps its
 // store in a directory of its own under the temporary directory, removed in a `defer` however the
 // test ends, then checked gone.
 @Suite(.timeLimit(.minutes(1)))

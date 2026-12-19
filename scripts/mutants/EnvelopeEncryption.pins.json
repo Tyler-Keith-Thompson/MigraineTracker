@@ -308,5 +308,40 @@
       "KeychainQueryTests/anItemIsAddedAfterFirstUnlockOnThisDeviceOnlyUnsyncedInTheDataProtectionKeychain()",
       "KeychainQueryTests/anItemIsReadUnsyncedFromTheDataProtectionKeychainOneMatchWithItsData()"
     ]
+  },
+  "serviceignored": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTests": [
+      "KeychainQueryTests/anItemIsNamedByTheServiceTheKeychainWasGiven()"
+    ]
+  },
+  "nothingfoundthrows": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTestsSimulator": [
+      "KeychainTests/anAccountWithNoItemReadsNil()",
+      "KeychainTests/anItemUnderAnotherServiceIsNotRead()"
+    ]
+  },
+  "founddatadropped": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTestsSimulator": [
+      "KeychainTests/addingASecondItemForAnAccountThrowsDuplicateItemAndKeepsTheFirst()",
+      "KeychainTests/anItemAddedIsReadBack()"
+    ]
+  },
+  "addfailureignored": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTestsSimulator": [
+      "KeychainTests/addingASecondItemForAnAccountThrowsDuplicateItemAndKeepsTheFirst()"
+    ]
+  },
+  "addgivenreadquery": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTestsSimulator": [
+      "KeychainTests/addingASecondItemForAnAccountThrowsDuplicateItemAndKeepsTheFirst()",
+      "KeychainTests/anItemAddedIsKeptAfterFirstUnlockOnThisDeviceOnlyAndNeverSynced()",
+      "KeychainTests/anItemAddedIsReadBack()"
+    ]
+  },
+  "readgivenaddition": {
+    "//Tests/EnvelopeEncryptionTests:EnvelopeEncryptionTestsSimulator": [
+      "KeychainTests/addingASecondItemForAnAccountThrowsDuplicateItemAndKeepsTheFirst()",
+      "KeychainTests/anItemAddedIsReadBack()"
+    ]
   }
 }

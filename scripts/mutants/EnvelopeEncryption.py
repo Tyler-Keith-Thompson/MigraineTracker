@@ -11,11 +11,11 @@
 #   than it was sealed under and fails: cannotUnwrap either way. The check stays so an envelope of a
 #   later layout is never parsed as this one's.
 #
-# Not planted: _Keychain.swift's Security framework calls themselves. The Keychain refuses a process
-# with no application identifier (errSecMissingEntitlement, -34018): an unsigned test binary on the
-# Mac and Bazel's simulator test host both lack one, so no test can reach the real Keychain. The
-# KeychainError it throws is pinned through KeychainError(status) instead, and the dictionaries the
-# calls pass through readQuery(account:) and addition(of:account:), planted below.
+# Not planted: _Keychain's read failure thrown as nil. The test host is entitled to the Keychain, and
+# no query _Keychain builds makes a read fail there, so no test can bring one about; the
+# KeychainError it throws is pinned through KeychainError(status). The real Keychain is reached in
+# the iOS simulator alone (KeychainTests, inside tools/test_host), so the mutants of its calls below
+# are caught there; the dictionaries' are caught on the Mac too, value by value.
 #
 # Not planted: SealingError.cannotSeal and the `.failure` thrown when generating the device key or
 # sealing the wrapped key fails. CryptoKit's AES-GCM seal, X-Wing key generation and HPKE seal fail
@@ -140,4 +140,16 @@ MUTANTS = [
     Mutant("everymatch", K, "kSecMatchLimitOne", "kSecMatchLimitAll"),
     # The logger's subsystem is the first "EnvelopeEncryption".
     Mutant("otherservice", K, '"EnvelopeEncryption"', '"Other"', nth=1),
+    Mutant("serviceignored", K, "self.service = service", 'self.service = "EnvelopeEncryption"', mode="stmt"),
+
+    # The Keychain's calls, against the real Keychain in the iOS simulator.
+    Mutant("nothingfoundthrows", K, "return nil", "throw KeychainError(errSecItemNotFound)", mode="stmt"),
+    Mutant("founddatadropped", K, "return result as? Data", "return nil", mode="stmt"),
+    # `throw KeychainError(status)` occurs in data(account:), then in add(_:account:).
+    Mutant("addfailureignored", K, "throw KeychainError(status)", "return", mode="stmt", nth=1),
+    Mutant("addgivenreadquery", K, "addition(of: data, account: account) as CFDictionary",
+           "readQuery(account: account) as CFDictionary"),
+    # The read's comes first, then the one the mutant before this one writes.
+    Mutant("readgivenaddition", K, "readQuery(account: account) as CFDictionary",
+           "addition(of: Data(), account: account) as CFDictionary", nth=0),
 ]
