@@ -17,6 +17,7 @@ swift_library(
         "//Sources/CalendarService",
         "//Sources/TrainingSetModule",
         "//Sources/PressureUnits",
+        "//Sources/SummaryWriting",
         "//Sources/DesignSystem",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

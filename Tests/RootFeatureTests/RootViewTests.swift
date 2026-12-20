@@ -18,6 +18,7 @@ import Mockable
 import Onboarding
 import PressureHistory
 import PressureUnits
+import SummaryWriting
 import SwiftUI
 import Testing
 import UsageAnalytics
@@ -318,6 +319,9 @@ struct RootViewTests {
                     .status.willReturn(.syncing)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
+                let summaryWriter = MockSummaryWriter()
+                given(summaryWriter).write(.any).willProduce { draft in draft.template }
+                Container.summaryWriter.register { summaryWriter }
                 Container.insightsCalendar.register { Calendar(identifier: .gregorian) }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)

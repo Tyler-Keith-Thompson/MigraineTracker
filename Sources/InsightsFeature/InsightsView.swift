@@ -8,6 +8,7 @@ import MigraineLog
 import os
 import PressureHistory
 import PressureUnits
+import SummaryWriting
 import SwiftUI
 
 /// The insights screen: what tended to come before the person's episodes of each kind of pain, in
@@ -28,7 +29,9 @@ import SwiftUI
 /// (`Insights`). Then, under "Your latest migraines", an early look at the latest three episodes
 /// the patterns don't cover yet (every one while fewer than five can be compared), none within a
 /// day of another: a card for each rare event that came before them, with how often it comes before
-/// ordinary days and "too early to tell". Under them, what the person noted before the kind's
+/// ordinary days and "too early to tell", led by a summary of what they had in common (written on
+/// the device by `SummaryWriter`, the template's words where it can't) and followed by a card for
+/// each with the weather before and after it. Under them, what the person noted before the kind's
 /// episodes, each with how many it came before. VoiceOver reads each card as one.
 ///
 /// The screen reads the log, the pressure history of the year before now (with the four weeks
@@ -46,6 +49,7 @@ public struct InsightsView: View {
     @ConstructorInjected(Container.insightsCalendar) private var calendar: Calendar
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
+    @ConstructorInjected(Container.summaryWriter) private var summaryWriter: SummaryWriter
     @State private var state = ViewState.loading
     // An input to which kinds show rather than a state of its own, kept while the screen lives.
     @State private var filter = PainKindFilter.all
@@ -67,8 +71,8 @@ public struct InsightsView: View {
     static let featureSpan: TimeInterval = 73 * 60 * 60
 
     /// The screen, resolving the migraine log and its clock, the main kind of pain, the pressure
-    /// history, the calendar service and calendar, and the pressure and temperature unit preferences
-    /// from the current container.
+    /// history, the calendar service and calendar, the pressure and temperature unit preferences and
+    /// the summary writer from the current container.
     public init() { }
 
     public var body: some View {
@@ -142,7 +146,13 @@ public struct InsightsView: View {
                 calendarLoad: try await load
             )
             // With nothing logged, the kind the one-tap button logs says how many to log.
-            newState = .insights(kinds.isEmpty ? [try .unlogged(mainKind.kind, calendar: calendar, now: now)] : kinds, units)
+            let shown = kinds.isEmpty ? [try .unlogged(mainKind.kind, calendar: calendar, now: now)] : kinds
+            var summarized: [KindInsights] = []
+            for var kind in shown {
+                kind.summary = await summary(of: kind, units: units)
+                summarized.append(kind)
+            }
+            newState = .insights(summarized, units)
         } catch is CancellationError {
             return
         } catch let error as MigraineLogError {
@@ -160,6 +170,20 @@ public struct InsightsView: View {
         }
         guard !Task.isCancelled else { return }
         state = newState
+    }
+
+    // The writer only when there is something to say: the sentence that nothing was unusual is one
+    // the template says as well as any writer could.
+    /// What `kind`'s latest episodes had in common, in the writer's words; how many things were
+    /// checked when nothing was unusual and no rare event came before them; `nil` without an early
+    /// look, or when its rare events say it.
+    private func summary(of kind: KindInsights, units: InsightUnits) async -> String? {
+        guard let look = kind.insights.earlyLook, let around = kind.insights.weatherAround else { return nil }
+        let painKind = kind.category.kind
+        if let draft = InsightsCopy.summaryDraft(around.summary, kind: painKind, units: units) {
+            return await summaryWriter.write(draft)
+        }
+        return look.signs.isEmpty ? InsightsCopy.nothingUnusual(checked: around.summary.checked, episodes: look.starts.count, kind: painKind) : nil
     }
 
     // The calendar adds to the insights rather than making them: when it can't be read, the rest

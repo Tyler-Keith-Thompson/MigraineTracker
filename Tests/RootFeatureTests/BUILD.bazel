@@ -20,6 +20,7 @@ swift_library(
         "//Sources/KeySharing",
         "//Sources/RootFeature",
         "//Sources/InsightsFeature",
+        "//Sources/SummaryWriting",
         "//Sources/Onboarding",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",

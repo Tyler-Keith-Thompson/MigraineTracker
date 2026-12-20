@@ -32,6 +32,10 @@
 # Not planted: the history reaching an hour at or past the latest example rather than past it. The
 # latest hour holds an example, so the two read every hour without one alike.
 #
+# Not planted: the near miss's `guard shared >= 2`. With one thing shared a day scores 0 or 1, and a
+# near miss needs a score above 0 and short of all, so none is named either way; the guard only
+# spares the scan of 90 days of hours.
+#
 # InsightsModule.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed.
 
@@ -49,6 +53,15 @@ I = "Insights.swift"
 N = "Pattern.swift"
 E = "EpisodeCounts.swift"
 R = "OrdinaryHours.swift"
+W = "HourMatching.swift"
+V = "HourMatchedEvent+Presence.swift"
+U = "HourMatchedEvent.swift"
+L = "LowAhead.swift"
+G = "ChangeBefore.swift"
+S = "EpisodeWeather+Sides.swift"
+Y = "WeatherSummary.swift"
+Z = "WeatherChange.swift"
+Q = "WeatherQuantity.swift"
 
 MUTANTS = [
     # Which way each event reads, and from which value.
@@ -206,4 +219,67 @@ MUTANTS = [
     Mutant("exposedepisodesall", N, "exposedEpisodes = sets.filter(\\.caseExposed).count", "exposedEpisodes = sets.count", mode="stmt"),
     Mutant("controlsasexposed", N, "exposedControls = sets.reduce(0) { $0 + $1.exposedControls }", "exposedControls = sets.reduce(0) { $0 + $1.controls }", mode="stmt"),
     Mutant("certaintyfromcontrols", N, "certainty = Certainty(episodes: sets.count, oddsRatio: oddsRatio)", "certainty = Certainty(episodes: sets.reduce(0) { $0 + $1.controls }, oddsRatio: oddsRatio)", mode="stmt"),
+    # The hour-matched events around the latest episodes: which way each reads and from which value.
+    Mutant("hmlowabove", V, "features.weather.level <= $0", "features.weather.level >= $0"),
+    Mutant("hmallpressureloose", V, "features.weather.sixHourChange.map { $0 <= -1.5 }", "features.weather.sixHourChange.map { $0 <= -1 }"),
+    Mutant("hmalltemperatureloose", V, "features.conditions.temperature?.sixHourChange.map { $0 <= -3 }", "features.conditions.temperature?.sixHourChange.map { $0 <= -2 }"),
+    Mutant("hmallhumidityloose", V, "features.conditions.relativeHumidity?.sixHourChange.map { $0 >= 10 }", "features.conditions.relativeHumidity?.sixHourChange.map { $0 >= 5 }"),
+    Mutant("hmallunknownwins", V, "parts.contains(false)", "parts.contains(false) && !parts.contains(nil)"),
+    Mutant("hmallunknowntrue", V, "parts.contains(nil) ? nil : true", "Optional(true)"),
+    Mutant("hmthresholdstrict", V, "isFall ? size <= -threshold : size >= threshold", "isFall ? size < -threshold : size > threshold"),
+    Mutant("hmtwelvereadsday", V, "features.weather.twelveHourChange", "features.weather.twentyFourHourChange"),
+    Mutant("hmthreereadssix", V, "features.conditions.temperature?.threeHourChange", "features.conditions.temperature?.sixHourChange"),
+    Mutant("hmwindowshort", U, "self == .pressureLow ? 24 : 8", "self == .pressureLow ? 24 : 4"),
+    # The person's tenth percentile and the low ahead.
+    Mutant("hmpercentilefew", W, "levels.count < Self.fewestPercentileHours", "levels.count < 0"),
+    Mutant("hmpercentilemedian", W, "Double(levels.count) * 0.1", "Double(levels.count) * 0.5"),
+    Mutant("hmlowlast", W, "level < low", "level <= low"),
+    Mutant("hmlowfirsthour", W, "1 ... known", "1 ... min(known, 1)"),
+    Mutant("hmweeknarrow", W, "lowHour - Self.halfWeek", "lowHour - 12"),
+    Mutant("hmlowestofweekstrict", W, "week.allSatisfy { $0 >= low }", "week.allSatisfy { $0 > low }"),
+    Mutant("hmknownoverflow", W, "max(0, min(hours, latestHour - hour))", "max(0, hours)"),
+    Mutant("hmcompletealways", L, "hoursKnown >= Self.hours", "hoursKnown > 0"),
+    # The changes before and their same-hour rates.
+    Mutant("hmsteadyrated", W, "steady ? nil : rate(of: change, of: quantity, over: span, at: days)", "rate(of: change, of: quantity, over: span, at: days)"),
+    Mutant("hmratesign", W, "change < 0 ? $0 <= change : $0 >= change", "change < 0 ? $0 >= change : $0 <= change"),
+    Mutant("hmratefewdays", W, "changes.count >= OrdinaryHours.fewestDays", "changes.count >= 1"),
+    Mutant("hmordinaryneareps", W, "!offsets.contains { nearEpisodes.contains(hour + $0) }", "true"),
+    Mutant("hmordinarystartonly", W, "!offsets.contains { nearEpisodes.contains(hour + $0) }", "!nearEpisodes.contains(hour)"),
+    Mutant("hmsteadysigned", G, "abs(change) < quantity.smallestNotableChange", "change < quantity.smallestNotableChange"),
+    # The windows after the logged hour.
+    Mutant("hmwindowfromnext", W, "0 ... event.hoursAfter", "1 ... event.hoursAfter", nth=0),
+    Mutant("hmwindowunanswered", W, "answered ? EventWindow(exposed: exposed, extreme: extreme) : nil", "EventWindow(exposed: exposed, extreme: extreme)"),
+    Mutant("hmextremewrongway", W, "event.isFall ? min($0, size) : max($0, size)", "event.isFall ? max($0, size) : min($0, size)"),
+    Mutant("hmafterunexposed", W, "window.exposed", "true"),
+    # The summary.
+    Mutant("hmmostisany", W, "count * 2 > total", "count > 0"),
+    Mutant("hmcommonshared", W, "rate.proportion < OrdinaryHours.rareRate", "rate.proportion <= 1"),
+    Mutant("hmcheckeddouble", W, "checked += 1", "checked += 2", mode="stmt"),
+    Mutant("hmlowunfalling", W, "$0.keptFalling && $0.isSettled", "$0.isSettled"),
+    Mutant("hmlowunsettled", W, "$0.keptFalling && $0.isSettled", "$0.keptFalling"),
+    Mutant("hmroseatlow", W, "$0.weather.level > low", "$0.weather.level >= low"),
+    Mutant("hmsettledincomplete", L, "isComplete && roseAfter", "roseAfter"),
+    Mutant("hmsettledunrisen", L, "isComplete && roseAfter", "isComplete"),
+    Mutant("hmlowanyweek", W, "Self.isMost(lowestOfWeek, of: episodes) || lowShared", "true"),
+    # The nearest day that matched in part.
+    Mutant("hmnearmissfull", W, "parts.count > whole", "true"),
+    Mutant("hmnearmissnowhole", W, "whole > 0", "true"),
+    Mutant("hmnearmissearliest", W, "(whole, score) > best?.rank ?? (0, 0)", "(whole, score) >= best?.rank ?? (0, 0)"),
+    Mutant("hmnearmissneareps", W, "isOrdinary($0, through: 0 ... LowAhead.hours)", "!nearEpisodes.contains($0)"),
+    Mutant("hmmatchedlowany", W, "dayLow.keptFalling && dayLow.lowLevel <= lowCeiling + WeatherQuantity.pressure.steadyBelow", "dayLow.keptFalling"),
+    Mutant("hmfellbeforerise", W, "(features[candidate]?.weather.twelveHourChange ?? 0) <= -WeatherQuantity.pressure.steadyBelow", "(features[candidate]?.weather.twelveHourChange ?? 0) >= -WeatherQuantity.pressure.steadyBelow"),
+    # Each side of a card: one line a part of the weather, the rarest span or event, the rest in a word.
+    Mutant("sidesteadyignored", S, "moved.isEmpty", "changes.isEmpty"),
+    Mutant("sidecommonfirst", S, "firstProportion < secondProportion", "firstProportion > secondProportion"),
+    Mutant("sidetiesmaller", S, "abs(size(first)) > abs(size(second))", "abs(size(first)) < abs(size(second))"),
+    Mutant("sidecommonshown", S, "proportion < OrdinaryHours.rareRate", "proportion <= 1"),
+    Mutant("siderarestrict", S, "proportion < OrdinaryHours.rareRate", "proportion <= OrdinaryHours.rareRate"),
+    Mutant("sideunratedsmallest", S, "candidates.max { abs(size($0)) < abs(size($1)) }", "candidates.min { abs(size($0)) < abs(size($1)) }"),
+    Mutant("sideunratedhidden", S, "candidates.max { abs(size($0)) < abs(size($1)) }", "nil"),
+    Mutant("sidetogetherdropped", S, "after.filter { $0.event.quantity == nil }", "[]"),
+    Mutant("sideafterallsteady", S, "WeatherSide(unusual: unusual, ordinary: ordinary, steady: [])", "WeatherSide(unusual: unusual, ordinary: [], steady: ordinary)"),
+    # The smallest change a card names, and the rate left out under it.
+    Mutant("smallasstep", W, "quantity.smallestNotableChange", "quantity.steadyBelow"),
+    # Insights carries the weather around the look, counting the early look's events as checked.
+    Mutant("hmnoweatheraround", I, "ordinary.baseRates(before: look.starts).count", "0"),
 ]

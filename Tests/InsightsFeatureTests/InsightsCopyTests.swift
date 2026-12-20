@@ -52,14 +52,7 @@ struct InsightsCopyTests {
                 )
             ),
             InsightsCopy.latestHeading(.migraine, episodes: 3),
-            InsightsCopy.nothingRare(
-                in: EarlyLook(starts: [Date(timeIntervalSince1970: 1_797_349_920)], signs: []),
-                kind: .migraine,
-                units: InsightUnits(
-                    pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"),
-                    calendar: Calendar(identifier: .gregorian)
-                )
-            ),
+            InsightsCopy.nothingUnusual(checked: 26, episodes: 2, kind: .migraine),
             InsightsCopy.baseRate(BaseRate(ordinaryDays: 100, exposedOrdinaryDays: 10), episodes: 1),
             InsightsCopy.certainty(.tooEarlyToTell, episodes: 1, kind: .migraine),
             InsightsCopy.certainty(.tooEarlyToTell, episodes: 3, kind: .migraine),
@@ -311,23 +304,20 @@ struct InsightsCopyTests {
         #expect(actual == expected)
     }
 
-    // Nothing rare: one sentence for the look, naming the one episode's day or counting several.
-    @Test func nothingRareIsSaidOnceForTheLook() {
-        let units = InsightUnits(
-            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
-        )
-        // 27 December 2026, 10:00 UTC, and the two days before it.
-        let starts = [0.0, 1, 2].map { Date(timeIntervalSince1970: 1_798_365_600 - $0 * 86_400) }
+    // Nothing unusual: how many things were checked, before this episode or these.
+    @Test func nothingUnusualSaysHowManyThingsWereChecked() {
         let expected = [
-            "Nothing Headfront checks stood out before your migraine on Dec 27.",
-            "Nothing Headfront checks stood out before your 3 latest migraines.",
-            "Nothing Headfront checks stood out before your 2 latest episodes of back pain."
+            "Checked 30 things; none were unusual for you before these migraines.",
+            "Checked 1 thing; none were unusual for you before this migraine.",
+            "Checked 12 things; none were unusual for you before these episodes of back pain.",
+            "Checked 12 things; none were unusual for you before this episode of back pain."
         ]
 
         let actual = [
-            InsightsCopy.nothingRare(in: EarlyLook(starts: [starts[0]], signs: []), kind: .migraine, units: units),
-            InsightsCopy.nothingRare(in: EarlyLook(starts: starts, signs: []), kind: .migraine, units: units),
-            InsightsCopy.nothingRare(in: EarlyLook(starts: Array(starts.prefix(2)), signs: []), kind: .backPain, units: units)
+            InsightsCopy.nothingUnusual(checked: 30, episodes: 2, kind: .migraine),
+            InsightsCopy.nothingUnusual(checked: 1, episodes: 1, kind: .migraine),
+            InsightsCopy.nothingUnusual(checked: 12, episodes: 3, kind: .backPain),
+            InsightsCopy.nothingUnusual(checked: 12, episodes: 1, kind: .backPain)
         ]
 
         #expect(actual == expected)

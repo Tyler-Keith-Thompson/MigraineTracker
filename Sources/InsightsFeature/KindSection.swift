@@ -10,9 +10,12 @@ import SwiftUI
 /// migraine" over one), an early look at the latest episodes the patterns don't cover yet; and
 /// last, what the person noted before them.
 ///
-/// The early look shows a card for each rare event that came before its episodes, with how many of
-/// them it came before, how often it comes before ordinary days and "too early to tell", or one
-/// sentence when nothing rare did.
+/// The early look opens on a summary of what its episodes had in common, in the writer's words, or
+/// how many things were checked when nothing was unusual and no rare event came before them, with
+/// "too early to tell"; then a card for each episode, the weather before and after it
+/// (``EpisodeCard``); then, under "Also before them", a card for each rare event over a day that
+/// came before them and the summary doesn't already name, with how many of them it came before and
+/// how often it comes before ordinary days.
 ///
 /// In a regular width, such as a full-screen iPad's, the cards stand two to a row, up to the
 /// accessibility text sizes, where one to a row keeps each sentence's lines long enough to read.
@@ -47,11 +50,24 @@ struct KindSection: View {
             }
             if let look = kind.insights.earlyLook {
                 heading(InsightsCopy.latestHeading(painKind, episodes: look.starts.count))
-                if look.signs.isEmpty {
-                    sentence(InsightsCopy.nothingRare(in: look, kind: painKind, units: units))
-                } else {
+                if let summary = kind.summary {
+                    PatternCard(sentence: summary, certainty: InsightsCopy.certainty(look.certainty, episodes: look.starts.count, kind: painKind))
+                        .accessibilityIdentifier("weatherSummary")
+                }
+                if let around = kind.insights.weatherAround {
                     cardLayout {
-                        earlySigns(look, kind: painKind)
+                        ForEach(around.episodes, id: \.start) { weather in
+                            EpisodeCard(weather: weather, kind: painKind, units: units)
+                        }
+                    }
+                }
+                let signs = kind.insights.weatherAround.map { around in
+                    InsightsCopy.signsNotInSummary(look.signs, summary: around.summary, units: units)
+                } ?? look.signs
+                if !signs.isEmpty {
+                    heading(InsightsCopy.alsoBeforeHeading(episodes: look.starts.count))
+                    cardLayout {
+                        earlySigns(signs, in: look, kind: painKind)
                     }
                 }
             }
@@ -94,9 +110,9 @@ struct KindSection: View {
         }
     }
 
-    /// A card for each sign of `look`, of the kind `painKind`.
-    private func earlySigns(_ look: EarlyLook, kind painKind: PainKind) -> some View {
-        ForEach(look.signs, id: \.exposure) { sign in
+    /// A card for each of `signs` of `look`, of the kind `painKind`.
+    private func earlySigns(_ signs: [EarlySign], in look: EarlyLook, kind painKind: PainKind) -> some View {
+        ForEach(signs, id: \.exposure) { sign in
             PatternCard(
                 sentence: InsightsCopy.earlySign(sign, in: look, kind: painKind, units: units),
                 certainty: InsightsCopy.certainty(look.certainty, episodes: look.starts.count, kind: painKind)

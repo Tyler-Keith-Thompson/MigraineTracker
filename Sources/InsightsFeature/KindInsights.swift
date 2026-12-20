@@ -11,6 +11,9 @@ struct KindInsights: Hashable, Sendable {
     let category: PainKind.Category
     /// What came before its episodes.
     let insights: Insights
+    /// What the latest episodes had in common, in the writer's words or the template's, or `nil`
+    /// when the screen shows no summary.
+    var summary: String?
 
     // Concurrent, off the main actor: a year of hours made into examples and checked against every
     // event is the heaviest work the screen does, and the screen must keep scrolling meanwhile.

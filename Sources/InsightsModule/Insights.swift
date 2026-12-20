@@ -34,6 +34,14 @@ import TrainingSetModule
 /// hour and before it are looked at together, an episode within a day of a later one looked at
 /// passed over, as its hours before it are mostly the later one's too.
 ///
+/// **The weather around them** (``WeatherAround``) reads each of those episodes as a person would
+/// tell it: the pressure at the logged hour, how the pressure, the temperature and the humidity
+/// changed over the 3, 6, 12 and 24 hours before, what came in the 8 hours after and where the
+/// pressure went in the 24 hours after, as the time logged is only roughly when the pain began.
+/// Each is set against the person's ordinary days at the same clock hour, so the day's own rhythm
+/// doesn't count (``HourMatchedEvent``). Over them all it says what they had in common and the
+/// nearest ordinary day that matched in part (``WeatherSummary``).
+///
 /// **The triggers noted** are counted plainly, with no statistic: how many episodes the person noted
 /// each before, most first, then in the order of `Trigger.allCases`, the ones they
 /// named last, a name counted once whatever its case.
@@ -60,6 +68,9 @@ public struct Insights: Hashable, Sendable {
     /// What came before the latest episodes the patterns don't yet cover, or `nil` when none can be
     /// looked at.
     public let earlyLook: EarlyLook?
+    /// The weather around the episodes the early look looks at, against the person's ordinary days at
+    /// the same clock hour, and what they had in common; `nil` without an early look.
+    public let weatherAround: WeatherAround?
     /// How many episodes the person noted each trigger before, most first; none noted, none listed.
     public let triggers: [TriggerCount]
 
@@ -90,7 +101,13 @@ public struct Insights: Hashable, Sendable {
         let counts = EpisodeCounts(statuses: statuses)
         let enough = counts.usable >= Self.episodesNeeded
         let looked = zip(starts, statuses).filter { !enough || $0.1.isAwaiting }.map(\.0)
-        earlyLook = try Self.earlyLook(at: looked, in: OrdinaryHours(features: design.features, starts: starts, calendar: calendar))
+        let ordinary = OrdinaryHours(features: design.features, starts: starts, calendar: calendar)
+        let look = try Self.earlyLook(at: looked, in: ordinary)
+        earlyLook = look
+        weatherAround = try look.map { look throws(CancellationError) in
+            try HourMatching(features: design.features, starts: starts, calendar: calendar)
+                .around(look.starts, checkedExposures: ordinary.baseRates(before: look.starts).count)
+        }
         guard enough else {
             search = .needsMoreEpisodes(counts)
             return

@@ -42,6 +42,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/CalendarService``
 - ``/TrainingSetModule``
 - ``/InsightsModule``
+- ``/SummaryWriting``
 - ``/MigrainePrediction``
 - ``/MigraineRiskService``
 - ``/LocationService``

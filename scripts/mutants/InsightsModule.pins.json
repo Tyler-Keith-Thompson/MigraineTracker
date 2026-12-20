@@ -378,7 +378,6 @@
       "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()",
       "EarlyLookTests/hoursWithinADayOfAnyEpisodeAreLeftOut()",
       "EarlyLookTests/ordinaryDaysAreTheCalendarsDays()",
-      "EarlyLookTests/overlappingWindowsCountEachDayOnce()",
       "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()",
       "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
     ]
@@ -853,6 +852,301 @@
   "certaintyfromcontrols": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "hmlowabove": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundFixtureTests/aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth()"
+    ]
+  },
+  "hmallpressureloose": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/allThreeTogetherNeedEachAndOneShortRulesThemOut(changes:expected:)"
+    ]
+  },
+  "hmalltemperatureloose": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/allThreeTogetherNeedEachAndOneShortRulesThemOut(changes:expected:)"
+    ]
+  },
+  "hmallhumidityloose": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/allThreeTogetherNeedEachAndOneShortRulesThemOut(changes:expected:)"
+    ]
+  },
+  "hmallunknownwins": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/allThreeTogetherNeedEachAndOneShortRulesThemOut(changes:expected:)"
+    ]
+  },
+  "hmallunknowntrue": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()",
+      "WeatherAroundTests/allThreeTogetherNeedEachAndOneShortRulesThemOut(changes:expected:)"
+    ]
+  },
+  "hmthresholdstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/eachEventComesAtItsThreshold(event:change:expected:)"
+    ]
+  },
+  "hmtwelvereadsday": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/eachEventComesAtItsThreshold(event:change:expected:)"
+    ]
+  },
+  "hmthreereadssix": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()",
+      "WeatherAroundTests/anEventCountsThroughEightHoursAfterTheLoggedHour(hoursAfter:counts:)"
+    ]
+  },
+  "hmwindowshort": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/anEventCountsThroughEightHoursAfterTheLoggedHour(hoursAfter:counts:)"
+    ]
+  },
+  "hmpercentilefew": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()",
+      "WeatherAroundTests/theLowIsTheNearestRankTenthPercentileOfAWeekOrMore(hours:low:below:)"
+    ]
+  },
+  "hmpercentilemedian": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/theLowIsTheNearestRankTenthPercentileOfAWeekOrMore(hours:low:below:)"
+    ]
+  },
+  "hmlowlast": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "hmlowfirsthour": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()",
+      "WeatherAroundTests/theLowIsReadOverTheTwentyFourHoursAfter(lowerAt:expectedLow:)",
+      "WeatherAroundTests/theWeekOfALowRunsEightyFourHoursEitherSide(lowerAfter:lowest:)"
+    ]
+  },
+  "hmweeknarrow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "hmlowestofweekstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()",
+      "WeatherAroundTests/theWeekOfALowRunsEightyFourHoursEitherSide(lowerAfter:lowest:)"
+    ]
+  },
+  "hmknownoverflow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()"
+    ]
+  },
+  "hmcompletealways": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()"
+    ]
+  },
+  "hmsteadyrated": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeBeforeIsRatedByOrdinaryDaysThatChangedAtLeastAsMuchTheSameWay(change:expected:)"
+    ]
+  },
+  "hmratesign": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/aChangeBeforeIsRatedByOrdinaryDaysThatChangedAtLeastAsMuchTheSameWay(change:expected:)"
+    ]
+  },
+  "hmratefewdays": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "hmordinaryneareps": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundEpisodeTests/ordinaryDaysLeaveOutTheHoursNearAnotherEpisode()"
+    ]
+  },
+  "hmordinarystartonly": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/anOrdinaryDayWhoseWindowReachesAnEpisodeIsLeftOut()",
+      "WeatherAroundWindowTests/theNearMissMatchesAPartOfTheWeatherWhole(withWholeDays:)"
+    ]
+  },
+  "hmsteadysigned": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/aRateOfOneInFourIsOrdinary(exposed:unusual:)",
+      "EpisodeWeatherSidesTests/beforeGivesEachUnusualPartItsRarestSpanAndTheRestInAWord()",
+      "WeatherAroundEpisodeTests/aChangeIsSteadyOnlyWhenSmallEitherWay(quantity:change:expected:)"
+    ]
+  },
+  "hmwindowfromnext": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()"
+    ]
+  },
+  "hmwindowunanswered": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()",
+      "WeatherAroundTests/theEveningsUsualCoolingDoesntStandOut()"
+    ]
+  },
+  "hmextremewrongway": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundEpisodeTests/anEventAfterIsNamedOnlyWhenItCameAndAtItsLargest()"
+    ]
+  },
+  "hmafterunexposed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundEpisodeTests/anEventAfterIsNamedOnlyWhenItCameAndAtItsLargest()"
+    ]
+  },
+  "hmmostisany": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()"
+    ]
+  },
+  "hmcommonshared": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()",
+      "WeatherAroundTests/theEveningsUsualCoolingDoesntStandOut()"
+    ]
+  },
+  "hmcheckeddouble": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundTests/aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt()"
+    ]
+  },
+  "hmlowunfalling": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundSummaryTests/aLowIsSharedOnlyWhenThePressureKeptFallingAfterMost()"
+    ]
+  },
+  "hmlowunsettled": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/aLowStillFallingIsNotShared(fallHours:lastOffset:)"
+    ]
+  },
+  "hmroseatlow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()",
+      "WeatherAroundTests/anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown()",
+      "WeatherAroundWindowTests/aLowStillFallingIsNotShared(fallHours:lastOffset:)"
+    ]
+  },
+  "hmsettledincomplete": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/aLowIsSettledOnceTheDayAfterIsInAndThePressureRose(hoursKnown:roseAfter:expected:)"
+    ]
+  },
+  "hmsettledunrisen": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/aLowIsSettledOnceTheDayAfterIsInAndThePressureRose(hoursKnown:roseAfter:expected:)",
+      "WeatherAroundWindowTests/aLowStillFallingIsNotShared(fallHours:lastOffset:)"
+    ]
+  },
+  "hmlowanyweek": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundSummaryTests/aLowIsSharedOnlyWhenItWasTheLowestOfTheWeekOrThePersonsOwn()"
+    ]
+  },
+  "hmnearmissfull": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundSummaryTests/aDayThatMatchedEverySharedChangeIsntANearMiss()"
+    ]
+  },
+  "hmnearmissnowhole": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/theNearMissMatchesAPartOfTheWeatherWhole(withWholeDays:)"
+    ]
+  },
+  "hmnearmissearliest": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundFixtureTests/aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth()",
+      "WeatherAroundSummaryTests/aDayThatMatchedEverySharedChangeIsntANearMiss()",
+      "WeatherAroundWindowTests/theNearMissMatchesAPartOfTheWeatherWhole(withWholeDays:)"
+    ]
+  },
+  "hmnearmissneareps": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundWindowTests/theNearMissMatchesAPartOfTheWeatherWhole(withWholeDays:)"
+    ]
+  },
+  "hmmatchedlowany": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundFixtureTests/aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth()"
+    ]
+  },
+  "hmfellbeforerise": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundFixtureTests/aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth()"
+    ]
+  },
+  "sidesteadyignored": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/beforeCallsSmallChangesSteadyAndShowsAChangeWithNoRate()"
+    ]
+  },
+  "sidecommonfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/beforeGivesEachUnusualPartItsRarestSpanAndTheRestInAWord()"
+    ]
+  },
+  "sidetiesmaller": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/afterGivesEachUnusualPartItsRarestEventThenAllThreeTogether()",
+      "EpisodeWeatherSidesTests/beforeGivesEachUnusualPartItsRarestSpanAndTheRestInAWord()"
+    ]
+  },
+  "sidecommonshown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/aRateOfOneInFourIsOrdinary(exposed:unusual:)",
+      "EpisodeWeatherSidesTests/afterGivesEachUnusualPartItsRarestEventThenAllThreeTogether()",
+      "EpisodeWeatherSidesTests/beforeGivesEachUnusualPartItsRarestSpanAndTheRestInAWord()"
+    ]
+  },
+  "siderarestrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/aRateOfOneInFourIsOrdinary(exposed:unusual:)"
+    ]
+  },
+  "sideunratedsmallest": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/beforeCallsSmallChangesSteadyAndShowsAChangeWithNoRate()"
+    ]
+  },
+  "sideunratedhidden": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/beforeCallsSmallChangesSteadyAndShowsAChangeWithNoRate()"
+    ]
+  },
+  "sidetogetherdropped": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/afterGivesEachUnusualPartItsRarestEventThenAllThreeTogether()"
+    ]
+  },
+  "sideafterallsteady": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeWeatherSidesTests/afterGivesEachUnusualPartItsRarestEventThenAllThreeTogether()"
+    ]
+  },
+  "smallasstep": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "hmnoweatheraround": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "WeatherAroundFixtureTests/aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth()"
     ]
   }
 }

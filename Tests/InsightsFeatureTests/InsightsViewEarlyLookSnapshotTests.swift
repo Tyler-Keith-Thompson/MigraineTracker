@@ -10,6 +10,7 @@ import Mockable
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
+import SummaryWriting
 import SwiftUI
 import Testing
 import TrainingSetModule
@@ -84,8 +85,11 @@ struct InsightsViewEarlyLookSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             let words = "Your latest migraines"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6_200 : 900
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 30_000 : 4_000
 
             let sut = InsightsView()
             let inspection = sut.inspection
@@ -172,8 +176,11 @@ struct InsightsViewEarlyLookSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             let words = "Your latest migraine"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_800 : 1_100
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 20_000 : 3_000
 
             let sut = InsightsView()
             let inspection = sut.inspection

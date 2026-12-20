@@ -10,6 +10,7 @@ import Mockable
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
+import SummaryWriting
 import SwiftUI
 import Testing
 import TrainingSetModule
@@ -99,6 +100,9 @@ struct InsightsViewPatternSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             let words = "Checked 3 things; 2 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 1_400
 
@@ -217,6 +221,9 @@ struct InsightsViewPatternSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             let words = "You've logged 2 headaches. Log 3 more headaches and Headfront will start looking for patterns."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_600 : 2_000
 

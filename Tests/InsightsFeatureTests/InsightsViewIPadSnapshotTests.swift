@@ -10,6 +10,7 @@ import Mockable
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
+import SummaryWriting
 import SwiftUI
 import Testing
 import TrainingSetModule
@@ -94,6 +95,9 @@ struct InsightsViewIPadSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             let words = "Checked 3 things; 2 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_200 : 900
 

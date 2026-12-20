@@ -167,13 +167,6 @@ enum InsightsCopy {
             + baseRate(sign.baseRate, episodes: look.starts.count)
     }
 
-    /// What the screen says of a look with nothing rare before its episodes: "Nothing Headfront
-    /// checks stood out before your migraine on Dec 18.", "Nothing Headfront checks stood out before
-    /// your 3 latest migraines."
-    static func nothingRare(in look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
-        "Nothing Headfront checks stood out before \(episodesLooked(look, kind: kind, units: units))."
-    }
-
     /// The episodes a look looks at, after "before": "your migraine on Dec 18", "your 3 latest
     /// migraines".
     private static func episodesLooked(_ look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
@@ -199,6 +192,12 @@ enum InsightsCopy {
     /// "Your latest migraines".
     static func latestHeading(_ kind: PainKind, episodes: Int) -> String {
         episodes == 1 ? "Your latest \(kind.name)" : "Your latest \(kind.plural)"
+    }
+
+    /// The heading over the early signs under the latest episodes' cards, the changes over a day the
+    /// cards don't name: "Also before it", "Also before them".
+    static func alsoBeforeHeading(episodes: Int) -> String {
+        episodes == 1 ? "Also before it" : "Also before them"
     }
 
     // "1 in N" to the nearest whole number, as a person pictures it; "rarely" below 1 in 50, where a

@@ -1,0 +1,117 @@
+{
+  "blankaccepted": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/blankWordsDontStand(words:)"
+    ]
+  },
+  "quantitiesignored": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftPropertyTests/wordsStandExactlyWithTheTemplatesNumbersInOrder()",
+      "SummaryDraftTests/aDecimalsPartsDontStandForIt()",
+      "SummaryDraftTests/aMonthAwayFromItsDayDoesntStand()",
+      "SummaryDraftTests/aNumberIsReadWithItsSeparators(template:words:)",
+      "SummaryDraftTests/wordsChangingANumberDontStand(words:)",
+      "SummaryDraftTests/wordsRepeatingANumberDontStand()",
+      "SummaryDraftTests/wordsSwappingNumbersDontStand(words:)",
+      "SummaryWriterTests/wordsChangingAFactGiveWayToTheTemplate()"
+    ]
+  },
+  "quantitiesunordered": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftPropertyTests/wordsStandExactlyWithTheTemplatesNumbersInOrder()",
+      "SummaryDraftTests/wordsSwappingNumbersDontStand(words:)"
+    ]
+  },
+  "markersignored": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsChangingAUnitOrItsCountDontStand(words:)"
+    ]
+  },
+  "markersuncounted": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsChangingAUnitOrItsCountDontStand(words:)"
+    ]
+  },
+  "claimsignored": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsBringingInAClaimDontStand(words:stands:)"
+    ]
+  },
+  "templateclaimsrefused": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/aClaimWordTheTemplateHoldsStands()"
+    ]
+  },
+  "decimalssplit": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/aNumberIsReadWithItsSeparators(template:words:)"
+    ]
+  },
+  "unitdropped": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsSwappingNumbersDontStand(words:)"
+    ]
+  },
+  "monthdropped": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/aMonthAwayFromItsDayDoesntStand()"
+    ]
+  },
+  "anywordamonth": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftPropertyTests/wordsStandExactlyWithTheTemplatesNumbersInOrder()",
+      "SummaryDraftTests/wordsKeepingEveryNumberStand()",
+      "SummaryDraftTests/wordsSwappingNumbersDontStand(words:)"
+    ]
+  },
+  "unitsnotmarkers": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsChangingAUnitOrItsCountDontStand(words:)"
+    ]
+  },
+  "monthsnotmarkers": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsChangingAUnitOrItsCountDontStand(words:)"
+    ]
+  },
+  "claimscasesensitive": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsBringingInAClaimDontStand(words:stands:)"
+    ]
+  },
+  "wordsplitonspace": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryDraftTests/wordsBringingInAClaimDontStand(words:stands:)"
+    ]
+  },
+  "availabilityignored": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/withoutTheModelTheTemplateWritesItAndTheModelIsNeverAsked()"
+    ]
+  },
+  "wordsunchecked": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/wordsChangingAFactGiveWayToTheTemplate()"
+    ]
+  },
+  "cancellationkeptnothing": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/aFailedOrCancelledAnswerGivesWayToTheTemplate(cancelled:)"
+    ]
+  },
+  "failurekeptnothing": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/aFailedOrCancelledAnswerGivesWayToTheTemplate(cancelled:)"
+    ]
+  },
+  "instructionsdropped": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/wordsKeepingEveryFactStand()"
+    ]
+  },
+  "promptwithoutfacts": {
+    "//Tests/SummaryWritingTests:SummaryWritingTests": [
+      "SummaryWriterTests/wordsKeepingEveryFactStand()"
+    ]
+  }
+}

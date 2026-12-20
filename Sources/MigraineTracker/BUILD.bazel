@@ -33,6 +33,7 @@ swift_library(
         "//Sources/HistoryBackfill",
         "//Sources/WatchTransfer",
         "//Sources/UsageAnalytics",
+        "//Sources/SummaryWriting",
     ],
     visibility = ["//visibility:public"],
 )
@@ -67,6 +68,7 @@ docc_archive(
         "//Sources/HistoryBackfill:HistoryBackfillDocumentation",
         "//Sources/WatchTransfer:WatchTransferDocumentation",
         "//Sources/UsageAnalytics:UsageAnalyticsDocumentation",
+        "//Sources/SummaryWriting:SummaryWritingDocumentation",
         "//Sources/SampleData:SampleDataDocumentation",
         "//Sources/WatchHomeFeature:WatchHomeFeatureDocumentation",
         "//Sources/PressureWidgetFeature:PressureWidgetFeatureDocumentation",

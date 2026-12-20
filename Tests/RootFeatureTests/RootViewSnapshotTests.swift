@@ -18,6 +18,7 @@ import Onboarding
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
+import SummaryWriting
 import SwiftUI
 import Testing
 import UIKit
@@ -397,6 +398,9 @@ struct RootViewSnapshotTests {
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             // Fixed, so the image doesn't turn on the simulator's region or time zone.
+            let summaryWriter = MockSummaryWriter()
+            given(summaryWriter).write(.any).willProduce { draft in draft.template }
+            Container.summaryWriter.register { summaryWriter }
             Container.insightsCalendar.register {
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = .gmt

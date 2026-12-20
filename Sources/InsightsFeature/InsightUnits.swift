@@ -26,12 +26,37 @@ struct InsightUnits: Hashable, Sendable {
 
     // A change of temperature, not a temperature: 5 degrees Celsius of change are 9 of Fahrenheit,
     // where converting 5 °C as a temperature would give 41.
-    /// A temperature change of `celsius` degrees: "5 °C", "9 °F".
-    func temperatureChange(_ celsius: Double) -> String {
+    /// A temperature change of `celsius` degrees, with up to `fractionLength` decimals: "5 °C",
+    /// "9 °F".
+    func temperatureChange(_ celsius: Double, fractionLength: Int = 1) -> String {
         switch temperatureUnit {
-        case .celsius: "\(number(celsius)) °C"
-        case .fahrenheit: "\(number(celsius * 9 / 5)) °F"
+        case .celsius: "\(number(celsius, fractionLength: fractionLength)) °C"
+        case .fahrenheit: "\(number(celsius * 9 / 5, fractionLength: fractionLength)) °F"
         }
+    }
+
+    /// A pressure of `hectopascals`, at the precision the person's unit shows a pressure in: "29.65
+    /// inHg", "1004 hPa".
+    func pressureLevel(_ hectopascals: Double) -> String {
+        let formatted = Measurement(value: hectopascals, unit: UnitPressure.hectopascals)
+            .formatted(PressureFormatStyle(unit: pressureUnit, locale: locale))
+        return "\(formatted.digits) \(formatted.symbol)"
+    }
+
+    /// A change in relative humidity of `points` percentage points, to the whole point: "25 points".
+    func humidityChange(_ points: Double) -> String {
+        let whole = number(points, fractionLength: 0)
+        return whole == "1" ? "1 point" : "\(whole) points"
+    }
+
+    /// The time of day of `date`: "10:00 PM".
+    func time(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).hour().minute())
+    }
+
+    /// The hour of the day `date` falls in, in the calendar's time zone, from 0 to 23.
+    func hourOfDay(_ date: Date) -> Int {
+        calendar.dateComponents(in: calendar.timeZone, from: date).hour ?? 0
     }
 
     /// A speed of `kilometersPerHour`, to the whole unit: "20 km/h", "12 mph".

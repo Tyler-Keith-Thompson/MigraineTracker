@@ -38,7 +38,14 @@ struct OrdinaryHours {
     init(features: [Int: TrainingExample.Features], starts: [Date], calendar: Calendar) {
         self.features = features
         self.calendar = calendar
-        nearEpisodes = Set(starts.flatMap { start -> [Int] in
+        nearEpisodes = Self.hours(near: starts)
+    }
+
+    /// The whole hours of UTC within a day of any of `starts`.
+    ///
+    /// - Complexity: O(*n*) for *n* episodes.
+    static func hours(near starts: [Date]) -> Set<Int> {
+        Set(starts.flatMap { start -> [Int] in
             guard let hour = CaseCrossover.hour(of: start) else { return [] }
             let day = Int(CaseCrossover.exclusion / 3_600)
             return ((hour - day) ... (hour + day)).filter { candidate in
