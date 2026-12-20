@@ -7,6 +7,7 @@ import Mockable
 import Onboarding
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import OnboardingFeature
 
@@ -15,14 +16,18 @@ import ViewInspector
 // QueueExecutor, so it stays.
 //
 // Each test taps Next three times and "Not now" on the motion page to reach the location page,
-// the last, which reads its answer in a task as it opens, so the test looks until its buttons are
-// there. Finishing calls the closure the test hands the view, which opens a gate.
+// which reads its answer in a task as it opens, so the test looks until its buttons are there.
+// Every way on from it leads to the last page, on usage analytics, which the test looks for the
+// same way; skipping calls the closure the test hands the view, which opens a gate.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct OnboardingViewLocationTests {
     @Test func aPersonNotYetAskedIsToldWhyAndThatTheAppWorksWithout() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -71,9 +76,12 @@ struct OnboardingViewLocationTests {
     }
 
     @Test(arguments: [LocationAuthorizationStatus.authorizedWhenInUse, .denied])
-    func allowAsksForTheLocationThenFinishesWhateverTheAnswer(answer: LocationAuthorizationStatus) async throws {
+    func allowAsksForTheLocationThenGoesOnToTheLastPageWhateverTheAnswer(answer: LocationAuthorizationStatus) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -84,9 +92,9 @@ struct OnboardingViewLocationTests {
                 let record = MockOnboardingRecord()
                 given(record).markFinished().willReturn()
                 Container.onboardingRecord.register { record }
-                let (finished, finish) = AsyncStream.makeStream(of: Void.self)
+                var finishes = 0
 
-                let sut = OnboardingView { finish.yield() }
+                let sut = OnboardingView { finishes += 1 }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -105,19 +113,24 @@ struct OnboardingViewLocationTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Allow location").tap()
                     }
-                    var gate = finished.makeAsyncIterator()
-                    await gate.next()
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
+                        await Task.yield()
+                    }
                 }
 
+                #expect(finishes == 0)
                 verify(locationService).requestWhenInUseAuthorization().called(.once)
-                verify(record).markFinished().called(.once)
+                verify(record).markFinished().called(.never)
             }
         }
     }
 
-    @Test func notNowFinishesWithoutAsking() async throws {
+    @Test func notNowGoesOnToTheLastPageWithoutAsking() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -127,7 +140,6 @@ struct OnboardingViewLocationTests {
                 let record = MockOnboardingRecord()
                 given(record).markFinished().willReturn()
                 Container.onboardingRecord.register { record }
-                let expected = 1
                 var finishes = 0
 
                 let sut = OnboardingView { finishes += 1 }
@@ -149,28 +161,34 @@ struct OnboardingViewLocationTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Not now").tap()
                     }
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
+                        await Task.yield()
+                    }
                 }
 
-                #expect(finishes == expected)
+                #expect(finishes == 0)
                 verify(locationService).requestWhenInUseAuthorization().called(.never)
-                verify(record).markFinished().called(.once)
+                verify(record).markFinished().called(.never)
             }
         }
     }
 
     // As the onboarding shown again from Settings finds it, or a person who answered before the
-    // onboarding existed: the answer, and Done instead of the question.
+    // onboarding existed: the answer, and Next instead of the question.
     @Test(arguments: [
         (LocationAuthorizationStatus.authorizedWhenInUse, "You've allowed this."),
         (.denied, "You've said no. To change that, open the Settings app, then Headfront."),
         (.restricted, "You've said no. To change that, open the Settings app, then Headfront.")
     ])
-    func aPersonWhoHasAnsweredSeesTheAnswerAndDoneWithoutBeingAskedAgain(
+    func aPersonWhoHasAnsweredSeesTheAnswerAndNextWithoutBeingAskedAgain(
         status: LocationAuthorizationStatus,
         expectedAnswer: String
     ) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -180,7 +198,6 @@ struct OnboardingViewLocationTests {
                 let record = MockOnboardingRecord()
                 given(record).markFinished().willReturn()
                 Container.onboardingRecord.register { record }
-                let expected = 1
                 var finishes = 0
                 var allowShown: Bool?
 
@@ -202,12 +219,15 @@ struct OnboardingViewLocationTests {
                     }
                     try await sut.inspection.inspect { view in
                         allowShown = (try? view.find(button: "Allow location")) != nil
-                        try view.find(button: "Done").tap()
+                        try view.find(button: "Next").tap()
+                    }
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
+                        await Task.yield()
                     }
                 }
 
                 #expect(allowShown == false)
-                #expect(finishes == expected)
+                #expect(finishes == 0)
                 verify(locationService).requestWhenInUseAuthorization().called(.never)
             }
         }
@@ -216,6 +236,9 @@ struct OnboardingViewLocationTests {
     @Test func leavingWhileThePersonIsAskedDoesNotFinish() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<LocationAuthorizationStatus>()
                 let cancelled = SingleValueSubject<Void>()
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
@@ -279,6 +302,9 @@ struct OnboardingViewLocationTests {
     @Test func allowLocationWaitsForTheAnswerWithAllowAndNotNowOffAndSkipOn() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<LocationAuthorizationStatus>()
                 let finished = SingleValueSubject<Void>()
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
@@ -326,7 +352,9 @@ struct OnboardingViewLocationTests {
                         skipDisabled = try view.find(button: "Skip").isDisabled()
                     }
                     try answer.send(.authorizedWhenInUse)
-                    try await finished.execute()
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
+                        await Task.yield()
+                    }
                 }
 
                 #expect(allowDisabled == true)
@@ -340,6 +368,9 @@ struct OnboardingViewLocationTests {
     @Test func skipWhileThePersonIsAskedFinishesOnceAndStopsAsking() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<LocationAuthorizationStatus>()
                 let cancelled = SingleValueSubject<Void>()
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)

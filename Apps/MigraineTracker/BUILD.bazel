@@ -31,12 +31,19 @@ swift_library(
         # The sync of the history and the log with the person's other devices, run after key sharing
         # and its state file registered (MigraineTrackerApp.swift).
         "//Sources/CloudSync",
+        # Usage analytics: the client whose tracker every view tracks through and its record store on
+        # disk (MigraineTrackerApp.swift).
+        "//Sources/UsageAnalytics",
+        "@swiftpkg_traffluent//:Persistence",
+        "@swiftpkg_traffluent//:SwiftUITracking",
+        "@swiftpkg_traffluent//:Trackers",
         # The risk's work, which each background refresh runs after its fill (MigraineTrackerApp.swift).
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         # The debug drawer and the plugins the app installs (MigraineTrackerApp.swift). Add a plugin's
         # product here and its install call there; release builds compile all of it to no-ops.
         "@swiftpkg_debugdrawer//:DebugDrawer",
+        "@swiftpkg_debugdrawer//:DebugDrawerAnalyticsPlugin",
         "@swiftpkg_debugdrawer//:DebugDrawerAppInfoPlugin",
         "@swiftpkg_debugdrawer//:DebugDrawerConsolePlugin",
         "@swiftpkg_debugdrawer//:DebugDrawerPerformancePlugin",
@@ -48,6 +55,8 @@ swift_library(
         "//conditions:default": [
             # The drawer's Sample Data entries, installed in MigraineTrackerApp.swift.
             "//Sources/SampleDataDrawer",
+            # The drawer's destination for usage analytics, registered in MigraineTrackerApp.swift.
+            "//Sources/UsageAnalyticsDrawer",
         ],
     }),
 )

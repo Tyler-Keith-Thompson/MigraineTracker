@@ -1,13 +1,14 @@
-"""The app's executable holds the debug-only sample data in a debug build and none of it optimized.
+"""The app's executable holds the debug-only modules in a debug build and none of them optimized.
 
-The sample data (Sources/SampleData) and the drawer's Sample Data entries (Sources/SampleDataDrawer)
-are linked into debug builds alone: BUILD.bazel adds SampleDataDrawer to the app's dependencies
-except under --compilation_mode=opt, and MigraineTrackerApp.swift imports and installs it under
+The sample data (Sources/SampleData), the drawer's Sample Data entries (Sources/SampleDataDrawer)
+and the drawer's usage analytics destination (Sources/UsageAnalyticsDrawer) are linked into debug
+builds alone: BUILD.bazel adds SampleDataDrawer and UsageAnalyticsDrawer to the app's dependencies
+except under --compilation_mode=opt, and MigraineTrackerApp.swift imports and installs them under
 `#if DEBUG`. This reads the executable out of the built .ipa and looks for the modules' names, which
 Swift writes into every symbol it mangles from them and into each module's own metadata, so a
 release binary that linked any of their code would hold them even stripped of its symbol table.
 
-Run with --absent (an optimized build: neither name may appear) or --present (a debug build: both
+Run with --absent (an optimized build: no name may appear) or --present (a debug build: each
 must, which shows the search finds what it looks for). BUILD.bazel picks the flag by compilation
 mode, so `just test-release` checks the release binary and `just test` the debug one.
 """
@@ -19,7 +20,7 @@ import zipfile
 
 # The modules a release binary must not hold, each as Swift mangles a module's name: its length,
 # then the name.
-MODULES = ["SampleData", "SampleDataDrawer"]
+MODULES = ["SampleData", "SampleDataDrawer", "UsageAnalyticsDrawer"]
 
 # The app's bundle and executable inside the .ipa.
 EXECUTABLE = "Payload/MigraineTracker.app/MigraineTracker"
@@ -40,7 +41,7 @@ def executable():
 class ReleaseBinaryTest(unittest.TestCase):
     expect_present = False
 
-    def test_the_sample_data_modules_are_linked_only_into_a_debug_build(self):
+    def test_the_debug_only_modules_are_linked_only_into_a_debug_build(self):
         binary = executable()
         for module in MODULES:
             with self.subTest(module=module):

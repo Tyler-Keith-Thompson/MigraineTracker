@@ -3,12 +3,13 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
-import HealthService
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -26,6 +27,9 @@ struct SettingsViewTemperatureTests {
     @Test func theTemperatureUnitThePreferenceGivesIsSelected() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -79,6 +83,9 @@ struct SettingsViewTemperatureTests {
         let reopened = try #require(UserDefaults(suiteName: suiteName))
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -128,6 +135,9 @@ struct SettingsViewTemperatureTests {
     @Test func eachTemperatureRowIsNamedByItsUnitAlone() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

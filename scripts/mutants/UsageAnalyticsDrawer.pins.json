@@ -1,0 +1,14 @@
+{
+  "noscreen": {
+    "//Tests/UsageAnalyticsDrawerTests:UsageAnalyticsDrawerTests": [
+      "DebugDrawerDestinationTests/theScreenAnEventWasTrackedOnShowsUnderScreen()"
+    ]
+  },
+  "noproperties": {
+    "//Tests/UsageAnalyticsDrawerTests:UsageAnalyticsDrawerTests": [
+      "DebugDrawerDestinationTests/aBooleanShowsAsABoolean()",
+      "DebugDrawerDestinationTests/anEventsPropertiesShowByNameWithTheirValues()",
+      "DebugDrawerDestinationTests/theScreenAnEventWasTrackedOnShowsUnderScreen()"
+    ]
+  }
+}

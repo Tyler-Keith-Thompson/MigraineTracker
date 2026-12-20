@@ -104,6 +104,28 @@ extension PermissionPage {
         ],
         allowTitle: "Allow location",
         allowHint: "Shows the iPhone's question about sharing your location.",
+        continueTitle: "Next"
+    )
+
+    // Not a system permission, but the same shape: what's asked, a button to allow, and the one
+    // on once it is on. What it lists must match UsageAnalytics' events.
+    static let analytics = PermissionPage(
+        symbol: "chart.bar.fill",
+        title: "Help improve Headfront",
+        paragraphs: [
+            """
+            If you turn this on, Headfront notes how you use it: which screens you open, whether \
+            you finish this introduction, the units you pick, and whether you turn on sync.
+            """,
+            """
+            It never notes your migraines or other pain, what came before them, the air pressure, \
+            your location, your Health data or your risk.
+            """,
+            "For now the notes stay on this iPhone. They're never sold or shared.",
+            "It's off unless you turn it on, and you can turn it off in Settings."
+        ],
+        allowTitle: "Share how I use Headfront",
+        allowHint: "Turns on notes of how you use Headfront.",
         continueTitle: "Done"
     )
 }
@@ -121,6 +143,8 @@ enum OnboardingCopy {
     static let continueHint = "Goes on with your answer."
     static let allowed = "You've allowed this."
     static let refused = "You've said no. To change that, open the Settings app, then Headfront."
+    static let analyticsNotNowHint = "Leaves it off."
+    static let analyticsGranted = "You've turned this on. To turn it off, open Settings in Headfront."
 
     static let sourcesTitle = "Sources"
     static let sourcesIntroduction = "Every figure in Headfront comes from one of these studies. Each link opens the study."

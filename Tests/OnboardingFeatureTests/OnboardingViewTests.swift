@@ -6,7 +6,10 @@ import LocationService
 import Mockable
 import Onboarding
 import SwiftUI
+import SwiftUITracking
 import Testing
+import TrackerTesting
+import UsageAnalytics
 import ViewInspector
 @testable import OnboardingFeature
 
@@ -22,6 +25,9 @@ struct OnboardingViewTests {
     @Test func theFirstPageSaysWeatherIsACommonTriggerAndOffersNextSourcesAndSkip() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 let record = MockOnboardingRecord()
@@ -58,6 +64,9 @@ struct OnboardingViewTests {
     @Test func nextGoesThroughTheExplainingPagesInOrderToMotionAccess() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -97,6 +106,9 @@ struct OnboardingViewTests {
     @Test func thePressurePageSaysTheEffectDiffersForEachPersonAndCitesItsStudies() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
@@ -130,6 +142,9 @@ struct OnboardingViewTests {
     @Test func theWhatHeadfrontDoesPageSaysItIsNotMedicalAdviceAndHasNoSources() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
@@ -156,54 +171,75 @@ struct OnboardingViewTests {
         }
     }
 
-    // Pages 0 to 2 explain; 3 asks for motion access and 4 for the location, neither yet answered.
-    // Skip on each keeps the record before it finishes, and asks for nothing.
-    @Test(arguments: 0 ... 4)
+    // Pages 0 to 2 explain; 3 asks for motion access, 4 for the location, neither yet answered,
+    // and 5 whether the person will share how they use the app. Skip on each keeps the record
+    // before it finishes, tracks that the person skipped, asks for nothing and leaves usage
+    // analytics off. The tracker records whatever is tracked; the client's consent is what keeps
+    // it from being recorded while off (UsageAnalyticsTests).
+    @Test(arguments: 0 ... 5)
     func skipOnAnyPageKeepsTheRecordThenFinishes(page: Int) async throws {
         try await withMainSerialExecutor {
-            try await withTestContainer {
-                let barometerService = MockBarometerService()
-                given(barometerService).authorizationStatus.willReturn(.notDetermined)
-                Container.barometerService.register { barometerService }
-                let locationService = MockLocationService()
-                given(locationService).authorizationStatus.willReturn(.notDetermined)
-                Container.locationService.register { locationService }
-                var marks = 0
-                let record = MockOnboardingRecord()
-                given(record).markFinished().willProduce { marks += 1 }
-                Container.onboardingRecord.register { record }
-                let expectedMarksAtFinish = [1]
-                var marksAtFinish = [Int]()
+            let tracked = try await withRecordingTracker { tracker in
+                try await withTestContainer {
+                    let analytics = MockAnalyticsClient()
+                    given(analytics).isGranted.willReturn(false)
+                    Container.analyticsClient.register { analytics }
+                    let barometerService = MockBarometerService()
+                    given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                    Container.barometerService.register { barometerService }
+                    let locationService = MockLocationService()
+                    given(locationService).authorizationStatus.willReturn(.notDetermined)
+                    Container.locationService.register { locationService }
+                    var marks = 0
+                    let record = MockOnboardingRecord()
+                    given(record).markFinished().willProduce { marks += 1 }
+                    Container.onboardingRecord.register { record }
+                    let expectedMarksAtFinish = [1]
+                    var marksAtFinish = [Int]()
 
-                let sut = OnboardingView { marksAtFinish.append(marks) }
-                try await ViewHosting.host(sut) {
-                    for _ in 0 ..< min(page, 3) {
+                    let sut = OnboardingView { marksAtFinish.append(marks) }
+                    try await ViewHosting.host(sut.tracker(tracker)) {
+                        for _ in 0 ..< min(page, 3) {
+                            try await sut.inspection.inspect { view in
+                                try view.find(button: "Next").tap()
+                            }
+                        }
+                        if page >= 3 {
+                            while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow motion access") }) == nil {
+                                await Task.yield()
+                            }
+                        }
+                        if page >= 4 {
+                            try await sut.inspection.inspect { view in
+                                try view.find(button: "Not now").tap()
+                            }
+                            while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow location") }) == nil {
+                                await Task.yield()
+                            }
+                        }
+                        if page == 5 {
+                            try await sut.inspection.inspect { view in
+                                try view.find(button: "Not now").tap()
+                            }
+                            while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
+                                await Task.yield()
+                            }
+                        }
                         try await sut.inspection.inspect { view in
-                            try view.find(button: "Next").tap()
+                            try view.find(button: "Skip").tap()
                         }
                     }
-                    if page >= 3 {
-                        while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow motion access") }) == nil {
-                            await Task.yield()
-                        }
-                    }
-                    if page == 4 {
-                        try await sut.inspection.inspect { view in
-                            try view.find(button: "Not now").tap()
-                        }
-                        while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow location") }) == nil {
-                            await Task.yield()
-                        }
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Skip").tap()
-                    }
+
+                    #expect(marksAtFinish == expectedMarksAtFinish)
+                    verify(barometerService).requestAuthorization().called(.never)
+                    verify(locationService).requestWhenInUseAuthorization().called(.never)
+                    verify(analytics).setGranted(.any).called(.never)
                 }
-
-                #expect(marksAtFinish == expectedMarksAtFinish)
-                verify(barometerService).requestAuthorization().called(.never)
-                verify(locationService).requestWhenInUseAuthorization().called(.never)
             }
+            let expectedEvents = [OnboardingEnded(outcome: .skipped)]
+
+            let actualEvents = tracked.events(of: OnboardingEnded.self)
+            #expect(actualEvents == expectedEvents)
         }
     }
 
@@ -211,6 +247,9 @@ struct OnboardingViewTests {
     func sourcesListEveryStudyWithItsLinkAndBackReturnsToThePage(page: Int) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }

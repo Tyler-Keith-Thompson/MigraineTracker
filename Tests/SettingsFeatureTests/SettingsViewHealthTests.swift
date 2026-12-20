@@ -11,6 +11,7 @@ import Mockable
 import SwiftUI
 import Synchronization
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -28,6 +29,9 @@ struct SettingsViewHealthTests {
     @Test func aPersonNotYetAskedSeesWhatIsReadAndTheButtonAndNothingIsAsked() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -78,6 +82,9 @@ struct SettingsViewHealthTests {
     @Test func whileTheSectionFindsOutWhetherThePersonWasAskedTheButtonIsOff() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -125,6 +132,9 @@ struct SettingsViewHealthTests {
     @Test func tappingTheButtonAsksOnceAndThenSaysHealthIsInUseAndWhereToChangeIt() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -181,6 +191,9 @@ struct SettingsViewHealthTests {
     @Test func aPersonAskedBeforeSeesThatHealthIsInUseWithoutAButton() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -225,6 +238,9 @@ struct SettingsViewHealthTests {
     @Test func aDeviceWithoutHealthDataSaysSoWithoutAButton() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -270,6 +286,9 @@ struct SettingsViewHealthTests {
     @Test func whetherThePersonWasAskedThatHealthCannotSayOffersTheButton() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -318,6 +337,9 @@ struct SettingsViewHealthTests {
     @Test func askingThatHealthCannotDoSaysSoAndTheButtonAsksAgain() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -384,6 +406,9 @@ struct SettingsViewHealthTests {
     @Test func askingOnADeviceWithoutHealthDataSaysSo() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -444,6 +469,9 @@ struct SettingsViewHealthTests {
     @Test func leavingWhileAskingAndComingBackAsksAgainAndThenSaysHealthIsInUse() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -522,6 +550,9 @@ struct SettingsViewHealthTests {
     @Test func leavingWhileCheckingAndComingBackChecksAgainAndThenOffersTheButton() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

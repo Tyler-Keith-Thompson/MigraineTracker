@@ -4,14 +4,15 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
-import HealthService
 import Foundation
+import HealthService
 import LocationService
 import MigraineLog
 import Mockable
 import Onboarding
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -35,6 +36,9 @@ struct SettingsViewTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let mainKind = MockMainPainKindPreference()
@@ -76,6 +80,9 @@ struct SettingsViewTests {
     @Test func aPersonWhoPickedHectopascalsSeesThemSelected() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -126,6 +133,9 @@ struct SettingsViewTests {
         let reopened = try #require(UserDefaults(suiteName: suiteName))
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let mainKind = MockMainPainKindPreference()
@@ -175,6 +185,9 @@ struct SettingsViewTests {
     @Test func tappingEachRowInTurnKeepsEachPick() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 given(unitPreference).setUnit(.any).willReturn()
@@ -229,6 +242,9 @@ struct SettingsViewTests {
     func eachRowSaysItsUnitByNameAlone(title: String, expected: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -267,6 +283,9 @@ struct SettingsViewTests {
     func theTitleAndTheSectionAreHeaders(text: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -309,6 +328,9 @@ struct SettingsViewTests {
     @Test func howHeadfrontWorksShowsTheOnboardingAgainAndSkipReturnsToTheSettings() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -369,6 +391,9 @@ struct SettingsViewTests {
     @Test func sourcesListsTheStudiesAndBackReturnsToTheSettings() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

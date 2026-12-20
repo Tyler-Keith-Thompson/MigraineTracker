@@ -2,8 +2,8 @@ import Afluent
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
-import CloudSync
 import Clocks
+import CloudSync
 import DependencyInjection
 import HealthService
 import HistoryBackfill
@@ -21,6 +21,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 import ViewInspector
 @testable import RootFeature
 
@@ -36,6 +37,9 @@ struct RootViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func rootViewOnHome(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
@@ -119,6 +123,9 @@ struct RootViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func rootViewOnHistory(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
@@ -228,6 +235,9 @@ struct RootViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func rootViewOnSettings(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
@@ -319,6 +329,9 @@ struct RootViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func rootViewOnInsights(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)

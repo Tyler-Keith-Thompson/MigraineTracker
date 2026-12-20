@@ -4,14 +4,15 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
-import HealthService
 import Foundation
+import HealthService
 import LocationService
 import MigraineLog
 import Mockable
 import Onboarding
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -34,6 +35,9 @@ struct SettingsViewMainKindTests {
     func theMainKindsRowIsTheOneSelected(kind: PainKind, expectedSelected: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -81,6 +85,9 @@ struct SettingsViewMainKindTests {
     func tappingARowPicksItsKind(row: String, expectedKind: PainKind) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -123,6 +130,9 @@ struct SettingsViewMainKindTests {
     @Test func tappingJointPainAgainKeepsWhereItIs() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -166,6 +176,9 @@ struct SettingsViewMainKindTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -220,6 +233,9 @@ struct SettingsViewMainKindTests {
     func aNameThatWontDoIsSaidAndNothingIsPicked(typed: String, expectedProblem: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }

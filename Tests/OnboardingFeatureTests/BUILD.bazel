@@ -26,6 +26,11 @@ swift_library(
         "@swiftpkg_viewinspector//:ViewInspector",
         "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
         "@swiftpkg_xctest_dynamic_overlay//:IssueReportingTestSupport",
+        "//Sources/UsageAnalytics",
+        "@swiftpkg_traffluent//:Events",
+        "@swiftpkg_traffluent//:SwiftUITracking",
+        "@swiftpkg_traffluent//:TrackerTesting",
+        "@swiftpkg_traffluent//:Trackers",
         "//tools/snapshots:BazelSnapshotTesting",
     ],
 )

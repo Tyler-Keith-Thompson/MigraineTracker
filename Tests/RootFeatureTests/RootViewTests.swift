@@ -1,8 +1,8 @@
 import Afluent
 import BarometerService
 import CalendarService
-import CloudSync
 import Clocks
+import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
@@ -20,6 +20,7 @@ import PressureHistory
 import PressureUnits
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import RootFeature
 
@@ -39,6 +40,9 @@ struct RootViewTests {
     @Test func aPersonOnTheirFirstLaunchSeesTheOnboardingThenTheHomeScreenAfterSkip() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -107,6 +111,9 @@ struct RootViewTests {
     @Test func aPersonWhoHasBeenThroughTheOnboardingGoesStraightToTheHomeScreen() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -176,6 +183,9 @@ struct RootViewTests {
     @Test func aPersonWhoRefusedBothPermissionsStillReachesAWorkingHomeScreen() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let started = SingleValueSubject<Void>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -256,6 +266,9 @@ struct RootViewTests {
     @Test func theBarGoesFromHomeToHistoryToInsightsToSettingsAndBackHome() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)

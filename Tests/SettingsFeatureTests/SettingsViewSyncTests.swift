@@ -4,12 +4,13 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
-import HealthService
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -55,6 +56,9 @@ struct SettingsViewSyncTests {
     func whereSyncingStandsShowsInWordsWithTheSwitchAndNoPassRuns(status: SyncStatus, expectedOn: Bool, expectedWords: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -105,6 +109,9 @@ struct SettingsViewSyncTests {
     @Test func beforeAnyPassHasEndedTheSectionChecksOnceAndShowsWhereSyncingStands() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -166,6 +173,9 @@ struct SettingsViewSyncTests {
     @Test func turningTheSwitchOffStopsSyncingAndSaysTheLogStaysOnThisIPhone() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -217,6 +227,9 @@ struct SettingsViewSyncTests {
     @Test func turningTheSwitchOnAgainSyncsAndSaysWhereSyncingStands() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -269,6 +282,9 @@ struct SettingsViewSyncTests {
     @Test func aPassThatEndsWhileTheSettingsShowUpdatesTheWords() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

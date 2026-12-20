@@ -1,0 +1,98 @@
+{
+  "readsgranted": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
+      "AnalyticsClientConsentTests/usageAnalyticsIsOffOnAFirstLaunchAndNothingReachesTheDestination()"
+    ]
+  },
+  "startsdenied": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  },
+  "choicenotkept": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)"
+    ]
+  },
+  "keyrenamed": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  },
+  "grantignored": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()"
+    ]
+  },
+  "denyignored": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()"
+    ]
+  },
+  "analyticsundecided": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientConsentTests/everyConsentCategoryIsDecidedAndOnlyAnalyticsIsEverGranted()"
+    ]
+  },
+  "advertisinggranted": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/everyConsentCategoryIsDecidedAndOnlyAnalyticsIsEverGranted()"
+    ]
+  },
+  "functionalundecided": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/everyConsentCategoryIsDecidedAndOnlyAnalyticsIsEverGranted()"
+    ]
+  },
+  "personalizationgranted": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/everyConsentCategoryIsDecidedAndOnlyAnalyticsIsEverGranted()"
+    ]
+  },
+  "nosessions": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  },
+  "nostore": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()"
+    ]
+  },
+  "finishdoesnotwait": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  },
+  "synchronizedoesnotflush": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientStoreTests/synchronizingWritesWhatWasTrackedToTheDiskBeforeItIsDelivered()"
+    ]
+  },
+  "nothinghandedon": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientConsentTests/concurrentChoicesLeaveTheChoiceKeptAndTheOneTrackedByAlike()",
+      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  }
+}

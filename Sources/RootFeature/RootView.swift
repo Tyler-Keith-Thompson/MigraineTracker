@@ -6,6 +6,8 @@ import Onboarding
 import OnboardingFeature
 import SettingsFeature
 import SwiftUI
+import SwiftUITracking
+import UsageAnalytics
 
 /// The app's first view: the onboarding until the person has finished or skipped it, then the
 /// home, history, insights and settings screens, under a bar of four large buttons that goes between
@@ -18,6 +20,10 @@ import SwiftUI
 /// The bar is one level deep: each button shows its screen in place of the one showing, which
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings.
+///
+/// Each screen, and the onboarding, is tracked as viewed through the environment's tracker each time
+/// it appears, by its ``UsageAnalytics/ScreenName``, which the tracker records only once the person
+/// opted in to usage analytics.
 public struct RootView: View {
     @ConstructorInjected(Container.onboardingRecord) private var onboardingRecord: OnboardingRecord
     // SwiftUI builds the screens below from `body`, outside any container, so they resolve their
@@ -52,6 +58,7 @@ public struct RootView: View {
         case .onboarding:
             withContainer(container) {
                 OnboardingView { state = .home }
+                    .trackScreen(ScreenName.onboarding.rawValue)
             }
         case .home:
             VStack(spacing: 0) {
@@ -67,18 +74,22 @@ public struct RootView: View {
         case .home:
             withContainer(container) {
                 HomeView()
+                    .trackScreen(ScreenName.home.rawValue)
             }
         case .history:
             withContainer(container) {
                 HistoryView()
+                    .trackScreen(ScreenName.history.rawValue)
             }
         case .insights:
             withContainer(container) {
                 InsightsView()
+                    .trackScreen(ScreenName.insights.rawValue)
             }
         case .settings:
             withContainer(container) {
                 SettingsView()
+                    .trackScreen(ScreenName.settings.rawValue)
             }
         }
     }

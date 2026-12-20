@@ -7,6 +7,7 @@ import Mockable
 import Onboarding
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import OnboardingFeature
 
@@ -23,6 +24,9 @@ struct OnboardingViewMotionTests {
     @Test func aPersonNotYetAskedIsOfferedAllowAndNotNowAndAskedNothingYet() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -64,6 +68,9 @@ struct OnboardingViewMotionTests {
     func allowAsksTheBarometerThenShowsTheLocationPageWhateverTheAnswer(answer: MotionAuthorizationStatus) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 given(barometerService).requestAuthorization().willProduce { DeferredTask { answer } }
@@ -105,6 +112,9 @@ struct OnboardingViewMotionTests {
     @Test func aDeviceWithNoBarometerStillGoesOnToTheLocationPage() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 given(barometerService).requestAuthorization().willProduce {
@@ -142,6 +152,9 @@ struct OnboardingViewMotionTests {
     @Test func notNowGoesOnToTheLocationPageWithoutAsking() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 Container.barometerService.register { barometerService }
@@ -186,6 +199,9 @@ struct OnboardingViewMotionTests {
     ) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(status)
                 Container.barometerService.register { barometerService }
@@ -226,6 +242,9 @@ struct OnboardingViewMotionTests {
     @Test func allowWaitsForTheAnswerWithAllowAndNotNowOffAndSkipOn() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<MotionAuthorizationStatus>()
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
@@ -280,6 +299,9 @@ struct OnboardingViewMotionTests {
     @Test func skipWhileThePersonIsAskedFinishesAndStopsAsking() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<MotionAuthorizationStatus>()
                 let cancelled = SingleValueSubject<Void>()
                 let finished = SingleValueSubject<Void>()
@@ -336,6 +358,9 @@ struct OnboardingViewMotionTests {
     @Test func leavingWhileThePersonIsAskedStopsAskingAndGoesNowhere() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let answer = SingleValueSubject<MotionAuthorizationStatus>()
                 let cancelled = SingleValueSubject<Void>()
                 let finished = SingleValueSubject<Void>()

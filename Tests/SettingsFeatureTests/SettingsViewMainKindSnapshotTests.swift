@@ -11,6 +11,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 @testable import SettingsFeature
 
 // Another kind of pain, named by the person, as the main kind: its row reads "Other: Sinus pain" and
@@ -22,6 +23,9 @@ struct SettingsViewMainKindSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithAnotherKindAsTheMainKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

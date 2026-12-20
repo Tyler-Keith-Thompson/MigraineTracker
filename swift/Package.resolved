@@ -1,5 +1,5 @@
 {
-  "originHash" : "3f952fb4ef4f3df06986d639ad5dd5e6d07ee3246d0dc54fe65cd6dd92dd0bea",
+  "originHash" : "e66be540ceed0371a3a6910f6d487026f89cca1ec2f8e0bda028aa1736efb38e",
   "pins" : [
     {
       "identity" : "afluent",
@@ -38,12 +38,30 @@
       }
     },
     {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
+    {
       "identity" : "httperrors",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
       "state" : {
         "revision" : "280c920d4f0187d014f749b1823dd969b5e1a66b",
         "version" : "0.0.18"
+      }
+    },
+    {
+      "identity" : "linkersets",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/LinkerSets",
+      "state" : {
+        "revision" : "c3250d5c96962c515f855c7a28b873e6192c6da2",
+        "version" : "0.0.53"
       }
     },
     {
@@ -125,6 +143,15 @@
       "state" : {
         "revision" : "62b28ae0c444549f8a9ea398fbe3d809937737e8",
         "version" : "1.11.1"
+      }
+    },
+    {
+      "identity" : "swift-cbor",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/brokenhandsio/swift-cbor",
+      "state" : {
+        "revision" : "bf0addcfeb59d5e49c519ca6c6bbabb8f47a1b92",
+        "version" : "1.0.0-rc.1"
       }
     },
     {
@@ -368,6 +395,15 @@
       "state" : {
         "revision" : "9981b947d0b0322f0c5d7d981b9eceb16447a6b2",
         "version" : "0.0.15"
+      }
+    },
+    {
+      "identity" : "traffluent",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/Traffluent",
+      "state" : {
+        "revision" : "9f2bd0251aa6e45ce216eb1fdaa6c8b565e291f4",
+        "version" : "0.0.130"
       }
     },
     {

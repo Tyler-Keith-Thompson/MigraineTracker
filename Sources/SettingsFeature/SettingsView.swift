@@ -7,6 +7,9 @@ import MigraineLog
 import OnboardingFeature
 import PressureUnits
 import SwiftUI
+import SwiftUITracking
+import Trackers
+import UsageAnalytics
 
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
@@ -35,6 +38,10 @@ import SwiftUI
 ///
 /// "Sync with your other devices" is a switch, on until the person turns it off, over where syncing
 /// stands in words, which follow each pass that ends while the screen shows.
+///
+/// "Share how you use Headfront" is a switch for usage analytics, off until the person turns it
+/// on. Each unit picked and each flip of the sync switch is tracked through the environment's
+/// tracker, which records it only while that switch is on.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
@@ -42,6 +49,8 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
+    @ConstructorInjected(Container.analyticsClient) private var analytics: AnalyticsClient
+    @Environment(\.tracker) private var tracker
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -61,6 +70,7 @@ public struct SettingsView: View {
     @State private var calendarStep: CalendarStep
     @State private var healthStep = HealthStep.checking // Health's, here for the same reason.
     @State private var syncStep: SyncStep // The sync's, here for the same reason.
+    @State private var analyticsGranted: Bool // Usage analytics', here for the same reason.
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -75,8 +85,8 @@ public struct SettingsView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference, the calendar service, the Health service and the device sync from the current
-    /// container.
+    /// preference, the calendar service, the Health service, the device sync and the usage
+    /// analytics from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -87,6 +97,7 @@ public struct SettingsView: View {
         _otherName = State(initialValue: kind.otherName ?? "")
         _calendarStep = State(initialValue: CalendarStep(_calendarService.wrappedValue.access))
         _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
+        _analyticsGranted = State(initialValue: _analytics.wrappedValue.isGranted)
     }
 
     public var body: some View {
@@ -103,7 +114,11 @@ public struct SettingsView: View {
             settings
         case .onboarding:
             withContainer(container) {
-                OnboardingView { state = .settings }
+                // The onboarding can turn usage analytics on, so the switch reads it again.
+                OnboardingView {
+                    analyticsGranted = analytics.isGranted
+                    state = .settings
+                }
             }
         case .sources:
             SourcesView { state = .settings }
@@ -127,6 +142,7 @@ public struct SettingsView: View {
                         row("\(option.name) (\(option.dimension.symbol))", label: option.name, isSelected: option == unit) {
                             unit = option
                             unitPreference.setUnit(option)
+                            tracker.track(PressureUnitPicked(unit: PressureUnitPicked.Unit(option)))
                         }
                     }
                 }
@@ -141,6 +157,7 @@ public struct SettingsView: View {
                         row("\(option.name) (\(option.dimension.symbol))", label: option.name, isSelected: option == temperatureUnit) {
                             temperatureUnit = option
                             temperaturePreference.setUnit(option)
+                            tracker.track(TemperatureUnitPicked(unit: TemperatureUnitPicked.Unit(option)))
                         }
                     }
                 }
@@ -153,6 +170,8 @@ public struct SettingsView: View {
                 HealthSection(step: $healthStep, healthService: healthService)
                 // After the calendar, as both say what the app reads and where it goes.
                 SyncSection(step: $syncStep, deviceSync: deviceSync)
+                // Last of the switches, as it is the one that serves Headfront rather than the person.
+                AnalyticsSection(granted: $analyticsGranted, analytics: analytics)
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     Text("About Headfront")

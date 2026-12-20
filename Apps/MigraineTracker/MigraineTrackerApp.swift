@@ -1,4 +1,5 @@
 import DebugDrawer
+import DebugDrawerAnalyticsPlugin
 import DebugDrawerAppInfoPlugin
 import DebugDrawerConsolePlugin
 import DebugDrawerPerformancePlugin
@@ -10,20 +11,28 @@ import Foundation
 import HistoryBackfill
 import MigraineLog
 import MigraineRiskService
+import os
+import Persistence
 import PressureHistory
 import RootFeature
 import SwiftUI
+import SwiftUITracking
+import Trackers
+import UsageAnalytics
 import WatchTransfer
 
-// Debug builds alone link it (BUILD.bazel), so a release binary holds none of the sample data.
+// Debug builds alone link them (BUILD.bazel), so a release binary holds none of the sample data
+// and none of the drawer's analytics destination.
 #if DEBUG
     import SampleDataDrawer
+    import UsageAnalyticsDrawer
 #endif
 
 /// The app: the composition root, where production registers what it swaps in for a module's
 /// default (`Container.x.register { … }` in `init()`, before the first view resolves it).
 @main
 struct MigraineTrackerApp: App {
+    private static let logger = Logger(subsystem: "MigraineTrackerApp", category: "MigraineTrackerApp")
     // In step with BGTaskSchedulerPermittedIdentifiers in Info.plist (info_plist_test pins it): the
     // bundle identifier and ".weatherfill".
     private static let weatherFillTask = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
@@ -34,6 +43,9 @@ struct MigraineTrackerApp: App {
     @LazyInjected(Container.weatherFillSchedule) private var weatherFillSchedule: WeatherFillSchedule
     private let keySharing: KeySharingTrigger
     private let deviceSync: DeviceSyncTrigger
+    // Made in init() after startAnalytics() registers the client's record store and destination,
+    // which the client resolves as it is made.
+    private let analytics: AppAnalytics
 
     init() {
         // No data key is made until key sharing has looked in the person's iCloud for another of
@@ -46,6 +58,11 @@ struct MigraineTrackerApp: App {
         Container.dataKeyCreationGate.register { creationGate }
         let keySharing = KeySharingTrigger()
         self.keySharing = keySharing
+
+        // Usage analytics, off until the person turns it on: no remote destination. Started here,
+        // as the lazily injected schedule read below can't be read until every stored property,
+        // this one included, has a value.
+        analytics = Self.startAnalytics()
 
         // The history and the migraine log outlive the app: kept in Application Support, which the
         // system never clears, unlike Caches. Each store leaves its own files out of backups.
@@ -138,6 +155,7 @@ struct MigraineTrackerApp: App {
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API
         // compiles to no-ops there.
         #if DEBUG
+            AnalyticsEvents.install()
             DebugDrawer.shared.installAppInfo()
             DebugDrawer.shared.installConsole()
             DebugDrawer.shared.installPerformance()
@@ -146,6 +164,41 @@ struct MigraineTrackerApp: App {
             // made, so it seeds and clears those.
             DebugDrawer.shared.registerGlobal(SampleDataPlugin())
         #endif
+    }
+
+    /// Registers usage analytics' record store and, in debug builds, its destination, then makes
+    /// the client over them and bootstraps its tracker.
+    ///
+    /// - Returns: The client's holder, made after the registrations.
+    private static func startAnalytics() -> AppAnalytics {
+        // Usage analytics, off until the person turns it on (UsageAnalytics). Each record waits on
+        // the disk until delivered, in Traffluent's own directory in Application Support, out of
+        // backups and protected until first unlock, so a tracked event isn't lost to the app being
+        // stopped; while the person is opted out nothing is written there. There is no server
+        // yet, so production delivers nowhere: the module's default destination keeps nothing.
+        Container.analyticsRecordStore.register {
+            do {
+                return try SegmentStore()
+            } catch {
+                // In memory alone then: a few usage events lost to the app being stopped beat no
+                // analytics.
+                Self.logger.error("The analytics store didn't open: \(String(describing: error), privacy: .public)")
+                return nil
+            }
+        }
+        // Debug builds show each record in the drawer's Analytics plugin.
+        #if DEBUG
+            Container.analyticsDestination.register { DebugDrawerDestination() }
+        #endif
+        let analytics = AppAnalytics()
+        // The tracker every view tracks through (body), and the one code outside a view reaches
+        // through Tracker.current. Set once per process, here.
+        do {
+            try Tracker.bootstrap(analytics.client.tracker)
+        } catch {
+            logger.error("A tracker was bootstrapped before the app's")
+        }
+        return analytics
     }
 
     /// Runs `keySharing`'s pass, when there is one to run, then a pass of the sync.
@@ -159,6 +212,9 @@ struct MigraineTrackerApp: App {
             RootView()
                 .debugDrawer()
                 .debugDrawerTrigger()
+                // Outermost of the views' modifiers, so every view under it tracks through the
+                // app's tracker.
+                .tracker(analytics.client.tracker)
                 // While the app is in front, the history fills from the weather source at once and
                 // every 15 minutes (the first time, 90 days back); leaving it cancels the fills and
                 // asks for a background refresh instead.
@@ -180,6 +236,9 @@ struct MigraineTrackerApp: App {
                         await shared
                     case .background:
                         weatherFillSchedule.scheduleBackgroundFill(identifier: Self.weatherFillTask)
+                        // The usage events tracked so far written and flushed to the disk, as the
+                        // system may stop the app from here on.
+                        await analytics.client.synchronize()
                     default:
                         return
                     }

@@ -11,6 +11,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 @testable import SettingsFeature
 
 // The calendar section once the person answered: the words for an allowed calendar, a refused
@@ -22,6 +23,9 @@ struct SettingsViewCalendarSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithTheCalendarAllowed(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -82,6 +86,9 @@ struct SettingsViewCalendarSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithTheCalendarRefused(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -142,6 +149,9 @@ struct SettingsViewCalendarSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithTheCalendarRestricted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

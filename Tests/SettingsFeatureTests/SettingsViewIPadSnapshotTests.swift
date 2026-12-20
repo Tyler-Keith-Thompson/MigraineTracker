@@ -11,6 +11,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 @testable import SettingsFeature
 
 // The settings screen on an iPad, in a regular width, light and dark, at the smallest text size and
@@ -23,6 +24,9 @@ struct SettingsViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

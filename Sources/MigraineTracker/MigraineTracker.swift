@@ -25,3 +25,4 @@
 @_exported import AirQualityHistory
 @_exported import HistoryBackfill
 @_exported import WatchTransfer
+@_exported import UsageAnalytics

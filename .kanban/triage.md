@@ -32,7 +32,9 @@ and use: big buttons, large text, dark mode.
   pattern; it never tells anyone how to treat a migraine.
 - N4. Android, web, or desktop apps. The owner asked for an iPhone app.
 - N5. Tracking other conditions or general health journaling beyond what predicts a migraine.
-- N6. Ads, analytics that leave the device, or anything that sells or shares the data.
+- N6. Ads, or anything that sells or shares the data. Usage analytics only with the person's
+  explicit opt-in, off until they turn it on, and never carrying health data (owner, 2026-12-20,
+  MT-80).
 - N7. Small, dense, or gesture-only controls. Every action has a big, labelled button.
 
 ## Rules a request must fit

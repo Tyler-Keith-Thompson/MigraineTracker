@@ -12,6 +12,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 import ViewInspector
 @testable import SettingsFeature
 
@@ -26,6 +27,9 @@ struct SettingsViewHealthSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewOfferingHealth(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -92,6 +96,9 @@ struct SettingsViewHealthSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithHealthInUse(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -160,6 +167,9 @@ struct SettingsViewHealthSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewAfterHealthCouldNotAsk(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

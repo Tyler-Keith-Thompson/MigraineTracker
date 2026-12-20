@@ -9,6 +9,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 import ViewInspector
 @testable import OnboardingFeature
 
@@ -22,6 +23,9 @@ struct OnboardingViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func onboardingFirstPageOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let barometerService = MockBarometerService()
             given(barometerService).authorizationStatus.willReturn(.notDetermined)
             Container.barometerService.register { barometerService }
@@ -66,6 +70,9 @@ struct OnboardingViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func sourcesOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let barometerService = MockBarometerService()
             given(barometerService).authorizationStatus.willReturn(.notDetermined)
             Container.barometerService.register { barometerService }

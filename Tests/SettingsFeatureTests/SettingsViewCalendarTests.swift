@@ -4,12 +4,13 @@ import CalendarService
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
-import HealthService
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import SwiftUI
 import Testing
+import UsageAnalytics
 import ViewInspector
 @testable import PressureUnits
 @testable import SettingsFeature
@@ -27,6 +28,9 @@ struct SettingsViewCalendarTests {
     @Test func aPersonNotYetAskedSeesWhyAndWhatIsReadAndTheButtonAndNothingIsAsked() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -70,6 +74,9 @@ struct SettingsViewCalendarTests {
     @Test func tappingUseYourCalendarAsksOnceAndTheAllowedAnswerShows() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -119,6 +126,9 @@ struct SettingsViewCalendarTests {
     @Test func refusingTheCalendarShowsWhereToTurnItOnAndTheScreenStillWorks() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference)
                     .unit.willReturn(.inchesOfMercury)
@@ -174,6 +184,9 @@ struct SettingsViewCalendarTests {
     @Test func whileTheQuestionIsUpTheButtonIsOff() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -230,6 +243,9 @@ struct SettingsViewCalendarTests {
     func aPersonWhoAnsweredBeforeSeesTheirAnswerAndIsNotAskedAgain(access: CalendarAccess, words: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let analytics = MockAnalyticsClient()
+                given(analytics).isGranted.willReturn(false)
+                Container.analyticsClient.register { analytics }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

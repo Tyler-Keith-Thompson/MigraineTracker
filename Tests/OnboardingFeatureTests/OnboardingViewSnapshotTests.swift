@@ -9,6 +9,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 import ViewInspector
 @testable import OnboardingFeature
 
@@ -28,6 +29,7 @@ struct OnboardingViewSnapshotTests {
         case motionAllowed
         case location
         case locationRefused
+        case analytics
         case sources
 
         var testDescription: String { rawValue }
@@ -38,7 +40,7 @@ struct OnboardingViewSnapshotTests {
             case .weather, .sources: 0
             case .pressure: 1
             case .headfront: 2
-            case .motion, .motionAllowed, .location, .locationRefused: 3
+            case .motion, .motionAllowed, .location, .locationRefused, .analytics: 3
             }
         }
 
@@ -52,6 +54,7 @@ struct OnboardingViewSnapshotTests {
             case .motionAllowed: "You've allowed this."
             case .location: "Allow location"
             case .locationRefused: "You've said no. To change that, open the Settings app, then Headfront."
+            case .analytics: "Share how I use Headfront"
             case .sources: "Open Kelman 2007"
             }
         }
@@ -84,6 +87,9 @@ struct OnboardingViewSnapshotTests {
     @Test(arguments: Page.allCases, Appearance.allCases)
     func onboardingPage(page: Page, appearance: Appearance) async throws {
         try await withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let barometerService = MockBarometerService()
             given(barometerService).authorizationStatus.willReturn(page == .motionAllowed ? .authorized : .notDetermined)
             Container.barometerService.register { barometerService }
@@ -114,8 +120,16 @@ struct OnboardingViewSnapshotTests {
                     try view.find(button: "Next").tap()
                 }
             }
-            if page == .location || page == .locationRefused {
+            if page == .location || page == .locationRefused || page == .analytics {
                 while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Not now") }) == nil {
+                    await Task.yield()
+                }
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Not now").tap()
+                }
+            }
+            if page == .analytics {
+                while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow location") }) == nil {
                     await Task.yield()
                 }
                 try await sut.inspection.inspect { view in

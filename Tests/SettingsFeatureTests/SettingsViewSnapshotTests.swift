@@ -11,6 +11,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+import UsageAnalytics
 @testable import SettingsFeature
 
 // Each unit picked, in light and dark, at the smallest text size and the largest accessibility
@@ -23,6 +24,9 @@ struct SettingsViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithInchesOfMercury(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }
@@ -83,6 +87,9 @@ struct SettingsViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithHectopascalsAndCelsius(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         try withTestContainer {
+            let analytics = MockAnalyticsClient()
+            given(analytics).isGranted.willReturn(false)
+            Container.analyticsClient.register { analytics }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.hectopascals)
             Container.pressureUnitPreference.register { unitPreference }

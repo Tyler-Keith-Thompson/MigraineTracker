@@ -49,6 +49,8 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/AirQualityHistory``
 - ``/HistoryBackfill``
 - ``/WatchTransfer``
+- ``/UsageAnalytics``
 - ``/WatchHomeFeature``
 - ``/PressureWidgetFeature``
 - ``/SampleData``
+- ``/UsageAnalyticsDrawer``

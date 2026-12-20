@@ -68,6 +68,8 @@ use_repo(
     "swiftpkg_xctest_dynamic_overlay",
     "swiftpkg_restservice",
     "swiftpkg_swift_log",
+    "swiftpkg_traffluent",
+    "swiftpkg_swift_system",
 )
 
 # ── Lint ─────────────────────────────────────────────────────────────
