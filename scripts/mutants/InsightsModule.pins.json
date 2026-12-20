@@ -205,9 +205,14 @@
       "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()"
     ]
   },
-  "fixedweek": {
+  "fixedweekbefore": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()"
+    ]
+  },
+  "fixedweekafter": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/controlsAfterAnEpisodeKeepTheClocksHourAcrossDaylightSavingTime()"
     ]
   },
   "hourroundedup": {
@@ -238,6 +243,247 @@
   "usablewithoutcase": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "CaseCrossoverTests/anEpisodeWithNoDataHasNoSet()"
+    ]
+  },
+  "withoutweatherasincomparable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeWithNoWeatherAtItsHourIsWithoutWeather()",
+      "InsightsTests/episodesWithNoDataDontCountTowardFive()",
+      "InsightsTests/fourEpisodesWithDataNeedOneMore()",
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+    ]
+  },
+  "waitsforlastpair": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()",
+      "EpisodeStatusTests/aRecentEpisodeWaitsForTheWeekAfterIt()",
+      "EpisodeStatusTests/anEpisodeWaitsForItsNextPairWhenAnotherEpisodeIsNearItsFirst()",
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()"
+    ]
+  },
+  "waitignoresnow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeWhoseWeeksAfterPassedWithoutWeatherDoesntWait()"
+    ]
+  },
+  "waitwithoutweekbefore": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeWithNoWeatherInTheWeeksBeforeIsIncomparable()"
+    ]
+  },
+  "afternotawaited": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeWaitsWhileTheHistoryHasntReachedItsWeekAfter()"
+    ]
+  },
+  "waitingasincomparable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()",
+      "EarlyLookTests/fromFiveOnlyTheEpisodesWaitingAreLookedAt()",
+      "EpisodeStatusTests/aRecentEpisodeWaitsForTheWeekAfterIt()",
+      "EpisodeStatusTests/anEpisodeCanBeUsedOnceAWeekHasPassed(offset:usable:)",
+      "EpisodeStatusTests/anEpisodeWaitsForItsNextPairWhenAnotherEpisodeIsNearItsFirst()",
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()"
+    ]
+  },
+  "waitfromthepast": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeWaitsWhileTheHistoryHasntReachedItsWeekAfter()"
+    ]
+  },
+  "nothingahead": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeLaterThanTheHistoryWaitsRatherThanLacksWeather()",
+      "EpisodeStatusTests/anEpisodeWaitsWhileTheHistoryHasntReachedItsWeekAfter()"
+    ]
+  },
+  "unreachedasmissing": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/anEpisodeLaterThanTheHistoryWaitsRatherThanLacksWeather()"
+    ]
+  },
+  "crowdedasincomparable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/dailyEpisodesAreAllTooCloseToCompare()"
+    ]
+  },
+  "alwayscrowded": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/aWeatherGapInEachControlWeekLeavesAnEpisodeIncomparable()",
+      "EpisodeStatusTests/anEpisodeWhoseWeeksAfterPassedWithoutWeatherDoesntWait()",
+      "EpisodeStatusTests/anEpisodeWithNoWeatherInTheWeeksBeforeIsIncomparable()"
+    ]
+  },
+  "moretolognegative": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()"
+    ]
+  },
+  "moretologignoreswaiting": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()",
+      "EpisodeStatusTests/theCountsSayHowManyMoreAndWhen()"
+    ]
+  },
+  "patternsstartonelate": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()",
+      "EpisodeStatusTests/theCountsSayHowManyMoreAndWhen()"
+    ]
+  },
+  "waitingunsorted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()",
+      "EpisodeStatusTests/theCountsSayHowManyMoreAndWhen()"
+    ]
+  },
+  "withoutweatheruncounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "InsightsTests/episodesWithNoDataDontCountTowardFive()",
+      "InsightsTests/fourEpisodesWithDataNeedOneMore()",
+      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+    ]
+  },
+  "crowdeduncounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/dailyEpisodesAreAllTooCloseToCompare()"
+    ]
+  },
+  "incomparableleavesoutcrowded": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeStatusTests/dailyEpisodesAreAllTooCloseToCompare()"
+    ]
+  },
+  "sixdays": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/aRateNeedsAWeekOfOrdinaryDays(days:looks:)",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "lookbackshort": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/ordinaryHoursReachNinetyDaysBack()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "fewdayscount": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/aRateNeedsAWeekOfOrdinaryDays(days:looks:)",
+      "EarlyLookTests/ordinaryDaysAreTheCalendarsDays()"
+    ]
+  },
+  "lasthourdecides": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeAQuarterOfOrdinaryDaysIsNotRare()",
+      "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()",
+      "EarlyLookTests/hoursWithinADayOfAnyEpisodeAreLeftOut()",
+      "EarlyLookTests/ordinaryDaysAreTheCalendarsDays()",
+      "EarlyLookTests/overlappingWindowsCountEachDayOnce()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "daysinutc": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/ordinaryDaysAreTheCalendarsDays()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "hourscounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeAQuarterOfOrdinaryDaysIsNotRare()",
+      "EarlyLookTests/anEventCommonOnThePooledDaysDoesntShow()",
+      "EarlyLookTests/hoursWithinADayOfAnyEpisodeAreLeftOut()",
+      "EarlyLookTests/ordinaryDaysAreTheCalendarsDays()",
+      "EarlyLookTests/ordinaryHoursReachNinetyDaysBack()",
+      "EarlyLookTests/overlappingWindowsCountEachDayOnce()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "quarterrare": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeAQuarterOfOrdinaryDaysIsNotRare()"
+    ]
+  },
+  "halfrare": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeAQuarterOfOrdinaryDaysIsNotRare()",
+      "EarlyLookTests/anEventCommonOnThePooledDaysDoesntShow()"
+    ]
+  },
+  "absentshown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNothingRareBeforeItHasALookWithNoSigns()",
+      "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()"
+    ]
+  },
+  "beforenoneshown": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNothingRareBeforeItHasALookWithNoSigns()",
+      "EarlyLookTests/anEventBeforeMoreEpisodesShowsFirstAndNamesThem()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()"
+    ]
+  },
+  "moresigns": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()"
+    ]
+  },
+  "commonestfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()"
+    ]
+  },
+  "fewerepisodesfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeMoreEpisodesShowsFirstAndNamesThem()"
+    ]
+  },
+  "episodesignored": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEventBeforeMoreEpisodesShowsFirstAndNamesThem()"
+    ]
+  },
+  "tieslaterfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/atMostThreeSignsShowRarestFirstTiesInTheEventsOrder()"
+    ]
+  },
+  "nearhourskept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/hoursWithinADayOfAnyEpisodeAreLeftOut()",
+      "EarlyLookTests/rareEventsBeforeTheEpisodeShowWithTheirRatesRarestFirst()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "nearwider": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/hoursWithinADayOfAnyEpisodeAreLeftOut()",
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
+    ]
+  },
+  "lookwithoutrates": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNoHistoryBeforeItHasNoLook()"
+    ]
+  },
+  "lookwithoutweather": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNoWeatherAtItsHourCantBeLookedAt()"
+    ]
+  },
+  "emptylook": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNoHistoryBeforeItHasNoLook()",
+      "EarlyLookTests/noEpisodesGiveNoLook()"
+    ]
+  },
+  "pooledlatestonly": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "OrdinaryHoursPropertyTests/anyHistoryMatchesTheReference()"
     ]
   },
   "caseuncounted": {
@@ -454,6 +700,11 @@
       "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()"
     ]
   },
+  "somefromfive": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CertaintyTests/nineEpisodesAreAnEarlySign()"
+    ]
+  },
   "strongfromten": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "CertaintyTests/nineteenEpisodesWithALowerEndOfTwoAreSomeEvidence()",
@@ -466,11 +717,6 @@
       "CertaintyTests/aLowerEndOfOneIsAnEarlySign()"
     ]
   },
-  "somefromfive": {
-    "//Tests/InsightsModuleTests:InsightsModuleTests": [
-      "CertaintyTests/nineEpisodesAreAnEarlySign()"
-    ]
-  },
   "somelowerany": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "CertaintyTests/aLowerEndOfOneIsAnEarlySign()"
@@ -478,20 +724,48 @@
   },
   "fourenough": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
-      "InsightsTests/noEpisodesNeedFiveMore()",
-      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
-    ]
-  },
-  "needsmorewrong": {
-    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()",
+      "EpisodeStatusTests/sixRecentEpisodesSayWhenPatternsCanStart()",
+      "EpisodeStatusTests/theCountsAtTheirEnds()",
+      "EpisodeStatusTests/theCountsSayHowManyMoreAndWhen()",
       "InsightsTests/fourEpisodesWithDataNeedOneMore()"
     ]
   },
   "gatecountslogged": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "InsightsTests/episodesWithNoDataDontCountTowardFive()",
-      "InsightsTests/fourEpisodesWithDataNeedOneMore()",
-      "InsightsTests/triggersAreCountedBeforeFiveEpisodes()"
+      "InsightsTests/fourEpisodesWithDataNeedOneMore()"
+    ]
+  },
+  "lookedonlywaiting": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/aCancelledTaskStopsTheEarlyLooks()",
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()"
+    ]
+  },
+  "lookedatall": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/fromFiveOnlyTheEpisodesWaitingAreLookedAt()"
+    ]
+  },
+  "oldestlookedfirst": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()"
+    ]
+  },
+  "morelooks": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/belowFiveEveryEpisodeIsLookedAtLatestThreeKept()"
+    ]
+  },
+  "lookedunchecked": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithNoHistoryBeforeItHasNoLook()"
+    ]
+  },
+  "nearpickkept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/anEpisodeWithinADayOfALaterOneLookedAtIsPassedOver()"
     ]
   },
   "nodatacounted": {
@@ -504,6 +778,11 @@
   "checksnotcancellable": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "InsightsTests/aCancelledTaskStopsTheSearch()"
+    ]
+  },
+  "lookscancellable": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EarlyLookTests/aCancelledTaskStopsTheEarlyLooks()"
     ]
   },
   "certaintyignored": {

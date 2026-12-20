@@ -6,14 +6,17 @@ import PressureUnits
 // States measures, and one who reads Celsius the metric units. A third preference for units the
 // screen writes only as thresholds would cost more than it gives.
 /// The units the insights screen writes a threshold in: the person's pressure and temperature
-/// units, the customary or metric units for the rest by the temperature's, and the locale's digits.
+/// units, the customary or metric units for the rest by the temperature's, and the locale's digits;
+/// and the person's calendar, which it writes a day in.
 struct InsightUnits: Hashable, Sendable {
     /// The unit pressures show in.
     let pressureUnit: PressureUnit
     /// The unit temperatures show in, which picks customary or metric units for the rest.
     let temperatureUnit: TemperatureUnit
-    /// The locale numbers are written in.
+    /// The locale numbers and days are written in.
     let locale: Locale
+    /// The calendar, and its time zone, days are written in.
+    let calendar: Calendar
 
     /// A pressure change of `hectopascals`, at the precision a change shows in: "6 hPa", "0.18 inHg".
     func pressure(_ hectopascals: Double) -> String {
@@ -56,6 +59,11 @@ struct InsightUnits: Hashable, Sendable {
         case .celsius: "\(number(height.value, fractionLength: 0)) m"
         case .fahrenheit: "\(number((height.converted(to: .feet).value / 10).rounded() * 10, fractionLength: 0)) ft"
         }
+    }
+
+    /// The day of `date`, its month short: "Dec 27".
+    func day(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).month(.abbreviated).day())
     }
 
     /// `value` in the locale's digits, with as many decimals as it has, up to `fractionLength`.

@@ -3,6 +3,7 @@ import InsightsModule
 import MigraineLog
 import PressureUnits
 import Testing
+import TrainingSetModule
 @testable import InsightsFeature
 
 // The screen's words: none claims a cause, the note says what the patterns aren't, and every
@@ -16,10 +17,16 @@ struct InsightsCopyTests {
     // the one place "cause" may appear, and isn't checked here.
     @Test(arguments: PressureUnit.allCases, TemperatureUnit.allCases)
     func noEventClaimsACause(pressureUnit: PressureUnit, temperatureUnit: TemperatureUnit) {
-        let units = InsightUnits(pressureUnit: pressureUnit, temperatureUnit: temperatureUnit, locale: Locale(identifier: "en_US"))
+        let units = InsightUnits(
+            pressureUnit: pressureUnit,
+            temperatureUnit: temperatureUnit,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
         let forbidden = ["cause", "trigger", "because"]
 
-        let actual = Exposure.allCases.map { InsightsCopy.event($0, units: units).lowercased() }
+        let actual = Exposure.allCases.flatMap { [InsightsCopy.event($0, units: units), InsightsCopy.occurrence($0, units: units)] }
+            .map { $0.lowercased() }
 
         for phrase in actual {
             #expect(!forbidden.contains { phrase.contains($0) }, "\(phrase)")
@@ -33,12 +40,34 @@ struct InsightsCopyTests {
             InsightsCopy.loading,
             InsightsCopy.failed,
             InsightsCopy.notedHeading,
-            InsightsCopy.needsMore(3, of: .migraine),
+            InsightsCopy.waiting(
+                EpisodeCounts(
+                    usable: 1, awaitingWeekAfter: [Date(timeIntervalSince1970: 1_797_349_920)], withoutWeather: 1, incomparable: 0, crowded: 0
+                ),
+                logged: 3,
+                kind: .migraine,
+                units: InsightUnits(
+                    pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"),
+                    calendar: Calendar(identifier: .gregorian)
+                )
+            ),
+            InsightsCopy.latestHeading(.migraine, episodes: 3),
+            InsightsCopy.nothingRare(
+                in: EarlyLook(starts: [Date(timeIntervalSince1970: 1_797_349_920)], signs: []),
+                kind: .migraine,
+                units: InsightUnits(
+                    pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"),
+                    calendar: Calendar(identifier: .gregorian)
+                )
+            ),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 100, exposedOrdinaryDays: 10), episodes: 1),
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 1, kind: .migraine),
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 3, kind: .migraine),
             InsightsCopy.checked(19, standingOut: 2, kind: .migraine),
             InsightsCopy.checked(0, standingOut: 0, kind: .migraine),
-            InsightsCopy.certainty(.earlySign),
-            InsightsCopy.certainty(.someEvidence),
-            InsightsCopy.certainty(.strongPattern),
+            InsightsCopy.certainty(.earlySign, episodes: 5, kind: .migraine),
+            InsightsCopy.certainty(.someEvidence, episodes: 10, kind: .migraine),
+            InsightsCopy.certainty(.strongPattern, episodes: 20, kind: .migraine),
             InsightsCopy.noted(TriggerCount(trigger: .listed(.stress), episodes: 2), of: 5, kind: .migraine),
             InsightsCopy.noted(TriggerCount(trigger: .named(try TriggerName("Hunger")), episodes: 1), of: 1, kind: .headache)
         ].map { $0.lowercased() }
@@ -94,8 +123,18 @@ struct InsightsCopyTests {
     // Customary units with Fahrenheit, as the United States measures; metric with Celsius. A
     // temperature's change converts as a change: 5 °C of it is 9 °F, not 41.
     @Test func thresholdsAreWrittenInThePersonsUnits() {
-        let customary = InsightUnits(pressureUnit: .inchesOfMercury, temperatureUnit: .fahrenheit, locale: Locale(identifier: "en_US"))
-        let metric = InsightUnits(pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"))
+        let customary = InsightUnits(
+            pressureUnit: .inchesOfMercury,
+            temperatureUnit: .fahrenheit,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
+        let metric = InsightUnits(
+            pressureUnit: .hectopascals,
+            temperatureUnit: .celsius,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
         let expected = ["0.18 inHg", "0.09 inHg", "9 °F", "12 mph", "0.4 in", "1,640 ft", "6 hPa", "3 hPa", "5 °C", "20 km/h", "10 mm", "500 m"]
 
         let actual = [
@@ -108,7 +147,12 @@ struct InsightsCopyTests {
     }
 
     @Test func everyEventIsWrittenWithItsThreshold() {
-        let units = InsightUnits(pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"))
+        let units = InsightUnits(
+            pressureUnit: .hectopascals,
+            temperatureUnit: .celsius,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
         let expected = [
             "after the pressure fell 6 hPa or more over a day",
             "after the pressure rose 6 hPa or more over a day",
@@ -119,7 +163,7 @@ struct InsightsCopyTests {
             "after the temperature fell 5 °C or more over a day",
             "after the humidity rose 20 points or more over a day",
             "after the wind's gusts picked up by 20 km/h or more over 12 hours",
-            "after 10 mm or more of rain or snow over a day",
+            "after 10 mm or more of rain or snow fell over a day",
             "when the air quality index was 101 or more",
             "when fine particles (PM2.5) were at 35.5 µg/m³ or more",
             "when ozone was at 140 µg/m³ or more",
@@ -132,6 +176,335 @@ struct InsightsCopyTests {
         ]
 
         let actual = Exposure.allCases.map { InsightsCopy.event($0, units: units) }
+
+        #expect(actual == expected)
+    }
+
+    // An early look's event in a clause of its own, in the past, as "Before your migraine on Dec 18,"
+    // leads into.
+    @Test func everyEventIsWrittenAsAClauseWithItsThreshold() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian)
+        )
+        let expected = [
+            "the pressure fell 6 hPa or more over a day",
+            "the pressure rose 6 hPa or more over a day",
+            "the pressure fell 3 hPa or more in 3 hours",
+            "your phone's barometer fell 3 hPa or more in 3 hours",
+            "your phone's barometer rose 3 hPa or more in 3 hours",
+            "the temperature rose 5 °C or more over a day",
+            "the temperature fell 5 °C or more over a day",
+            "the humidity rose 20 points or more over a day",
+            "the wind's gusts picked up by 20 km/h or more over 12 hours",
+            "10 mm or more of rain or snow fell over a day",
+            "the air quality index was 101 or more",
+            "fine particles (PM2.5) were at 35.5 µg/m³ or more",
+            "ozone was at 140 µg/m³ or more",
+            "pollen was at 50 grains per cubic meter or more",
+            "travel moved your time zone by 2 hours or more over 3 days",
+            "you went up or down 500 m or more in a day",
+            "the day had 6 hours or more booked in your calendar",
+            "the next day had 6 hours or more booked in your calendar",
+            "it was a public holiday"
+        ]
+
+        let actual = Exposure.allCases.map { InsightsCopy.occurrence($0, units: units) }
+
+        #expect(actual == expected)
+    }
+
+    // "1 in N" to the nearest whole number from a quarter down to 1 in 50; "rarely" below; and
+    // never before, said so, before "it" or "them" by how many episodes the look holds. 1 in 50
+    // exactly is still a number.
+    @Test func aBaseRateIsWrittenAsOneInN() {
+        let expected = [
+            "That happens on about 1 in 4 of your ordinary days.",
+            "That happens on about 1 in 8 of your ordinary days.",
+            "That happens on about 1 in 16 of your ordinary days.",
+            "That happens on about 1 in 50 of your ordinary days.",
+            "That rarely happens on your ordinary days.",
+            "That hadn't happened on any of your ordinary days before it.",
+            "That hadn't happened on any of your ordinary days before them.",
+            "That happens on about 1 in 8 of your ordinary days."
+        ]
+
+        let actual = [
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 100, exposedOrdinaryDays: 24), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 708, exposedOrdinaryDays: 90), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 729, exposedOrdinaryDays: 45), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 500, exposedOrdinaryDays: 10), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 501, exposedOrdinaryDays: 10), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 500, exposedOrdinaryDays: 0), episodes: 1),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 500, exposedOrdinaryDays: 0), episodes: 3),
+            InsightsCopy.baseRate(BaseRate(ordinaryDays: 708, exposedOrdinaryDays: 90), episodes: 3)
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // The sign's whole sentence: the episode's day in the person's calendar, the event in their
+    // units, its rate.
+    @Test func anEarlySignNamesTheDayTheEventAndItsRate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury,
+            temperatureUnit: .fahrenheit,
+            locale: Locale(identifier: "en_US"),
+            calendar: calendar
+        )
+        // 03:00 UTC on 19 December 2026: still the 18th in New York.
+        let start = Date(timeIntervalSince1970: 1_797_649_200)
+        let sign = EarlySign(
+            exposure: .weatherPressureFellOverDay, episodeStarts: [start], baseRate: BaseRate(ordinaryDays: 708, exposedOrdinaryDays: 90)
+        )
+        let look = EarlyLook(starts: [start], signs: [sign])
+        let expected = "Before your migraine on Dec 18, the pressure fell 0.18 inHg or more over a day. "
+            + "That happens on about 1 in 8 of your ordinary days."
+
+        let actual = InsightsCopy.earlySign(sign, in: look, kind: .migraine, units: units)
+
+        #expect(actual == expected)
+    }
+
+    // Over several episodes, a sign says how many of the latest it came before: all of them without
+    // their days, some of them with the days of those it came before, in the person's calendar.
+    @Test func anEarlySignOverSeveralEpisodesCountsThem() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury,
+            temperatureUnit: .fahrenheit,
+            locale: Locale(identifier: "en_US"),
+            calendar: calendar
+        )
+        // 03:00 UTC on 19, 17 and 15 December 2026: the 18th, 16th and 14th in New York.
+        let starts = [0.0, 2, 4].map { Date(timeIntervalSince1970: 1_797_649_200 - $0 * 86_400) }
+        let rate = BaseRate(ordinaryDays: 708, exposedOrdinaryDays: 90)
+        let all = EarlySign(exposure: .weatherPressureFellOverDay, episodeStarts: starts, baseRate: rate)
+        let some = EarlySign(exposure: .weatherPressureFellFast, episodeStarts: [starts[0], starts[2]], baseRate: rate)
+        let one = EarlySign(exposure: .weatherPressureFellFast, episodeStarts: [starts[1]], baseRate: rate)
+        let look = EarlyLook(starts: starts, signs: [all, some])
+        let expected = [
+            "Before 3 of your 3 latest migraines, the pressure fell 0.18 inHg or more over a day. "
+                + "That happens on about 1 in 8 of your ordinary days.",
+            "Before 2 of your 3 latest migraines (Dec 18 and Dec 14), the pressure fell 0.09 inHg or more in 3 hours. "
+                + "That happens on about 1 in 8 of your ordinary days.",
+            "Before 1 of your 3 latest episodes of joint pain (Dec 16), the pressure fell 0.09 inHg or more in 3 hours. "
+                + "That happens on about 1 in 8 of your ordinary days.",
+            "Before 2 of your 2 latest headaches, the pressure fell 0.18 inHg or more over a day. "
+                + "That happens on about 1 in 8 of your ordinary days."
+        ]
+
+        let actual = [
+            InsightsCopy.earlySign(all, in: look, kind: .migraine, units: units),
+            InsightsCopy.earlySign(some, in: look, kind: .migraine, units: units),
+            InsightsCopy.earlySign(one, in: look, kind: .jointPain(nil), units: units),
+            InsightsCopy.earlySign(
+                EarlySign(exposure: .weatherPressureFellOverDay, episodeStarts: Array(starts.prefix(2)), baseRate: rate),
+                in: EarlyLook(starts: Array(starts.prefix(2)), signs: []),
+                kind: .headache,
+                units: units
+            )
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // Nothing rare: one sentence for the look, naming the one episode's day or counting several.
+    @Test func nothingRareIsSaidOnceForTheLook() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        // 27 December 2026, 10:00 UTC, and the two days before it.
+        let starts = [0.0, 1, 2].map { Date(timeIntervalSince1970: 1_798_365_600 - $0 * 86_400) }
+        let expected = [
+            "Nothing Headfront checks stood out before your migraine on Dec 27.",
+            "Nothing Headfront checks stood out before your 3 latest migraines.",
+            "Nothing Headfront checks stood out before your 2 latest episodes of back pain."
+        ]
+
+        let actual = [
+            InsightsCopy.nothingRare(in: EarlyLook(starts: [starts[0]], signs: []), kind: .migraine, units: units),
+            InsightsCopy.nothingRare(in: EarlyLook(starts: starts, signs: []), kind: .migraine, units: units),
+            InsightsCopy.nothingRare(in: EarlyLook(starts: Array(starts.prefix(2)), signs: []), kind: .backPain, units: units)
+        ]
+
+        #expect(actual == expected)
+    }
+
+    @Test func anEarlyLookIsTooEarlyToTellAndCountsItsEpisodes() {
+        let expected = [
+            "How sure: too early to tell; 1 migraine is not a pattern.",
+            "How sure: too early to tell; 1 episode of joint pain is not a pattern.",
+            "How sure: too early to tell; 3 migraines are not a pattern yet.",
+            "How sure: too early to tell; 2 episodes of joint pain are not a pattern yet."
+        ]
+
+        let actual = [
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 1, kind: .migraine),
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 1, kind: .jointPain(nil)),
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 3, kind: .migraine),
+            InsightsCopy.certainty(.tooEarlyToTell, episodes: 2, kind: .jointPain(nil))
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // Until five can be compared: how many are logged, why some wait, and when patterns can start or
+    // how many more to log; with none logged, how many to log; with one, "your migraine", not "each".
+    @Test func theWaitSaysWhyEpisodesDontCountYet() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        // 27 December 2026, 10:00 UTC, and the four days before it.
+        let last = Date(timeIntervalSince1970: 1_798_365_600)
+        let waiting = (0 ..< 4).map { last.addingTimeInterval(-Double($0) * 86_400) }
+        let expected = [
+            "Log 5 migraines and Headfront will start looking for patterns.",
+            "You've logged 6 migraines. Headfront can compare 1 of them with ordinary days so far. Headfront compares each with the same "
+                + "hour in the weeks before and after it, so it can use one once the weeks after it are in. Headfront has no weather from "
+                + "when 1 of them started. Patterns can start on Dec 27.",
+            "You've logged 2 headaches. Headfront compares each with the same hour in the weeks before and after it, so it can use one "
+                + "once the weeks after it are in. Log 3 more headaches and Headfront will start looking for patterns.",
+            "You've logged 1 migraine. Headfront compares your migraine with the same hour in the weeks before and after it, so it can "
+                + "use it once the weeks after it are in. Log 4 more migraines and Headfront will start looking for patterns.",
+            "You've logged 1 episode of back pain. Headfront has no weather from when it started. Log 5 more episodes of back pain and "
+                + "Headfront will start looking for patterns.",
+            "You've logged 3 migraines. Headfront has no weather from when they started. Log 5 more migraines and Headfront will start "
+                + "looking for patterns."
+        ]
+
+        let actual = [
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 0, crowded: 0),
+                logged: 0,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 1, awaitingWeekAfter: waiting, withoutWeather: 1, incomparable: 0, crowded: 0),
+                logged: 6,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: Array(waiting.prefix(2)), withoutWeather: 0, incomparable: 0, crowded: 0),
+                logged: 2,
+                kind: .headache,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [last], withoutWeather: 0, incomparable: 0, crowded: 0),
+                logged: 1,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 1, incomparable: 0, crowded: 0),
+                logged: 1,
+                kind: .backPain,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 3, incomparable: 0, crowded: 0),
+                logged: 3,
+                kind: .migraine,
+                units: units
+            )
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // Episodes that can never be compared are counted and explained: those too close to another
+    // one, and those with no weather in the weeks around them. While crowding holds patterns back,
+    // the words say what Headfront needs rather than promising that logging more will start them;
+    // with only gaps in the weather, logging more still can.
+    @Test func episodesThatCantBeComparedAreCountedAndExplained() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        // 27 December 2026, 10:00 UTC.
+        let last = Date(timeIntervalSince1970: 1_798_365_600)
+        let expected = [
+            "You've logged 30 headaches. Headfront can compare 2 of them with ordinary days so far. 28 of them came too close to another "
+                + "one to compare with ordinary days. Patterns need 3 more headaches with no other headache around the same time 1 to 4 "
+                + "weeks before and after.",
+            "You've logged 4 migraines. Each came too close to another one to compare with ordinary days. Patterns need 5 more "
+                + "migraines with no other migraine around the same time 1 to 4 weeks before and after.",
+            "You've logged 3 migraines. Headfront can compare 2 of them with ordinary days so far. Headfront has no weather from the "
+                + "weeks around 1 of them. Log 3 more migraines and Headfront will start looking for patterns.",
+            "You've logged 1 episode of back pain. Headfront has no weather from the weeks around it. Log 5 more episodes of back pain "
+                + "and Headfront will start looking for patterns.",
+            "You've logged 8 migraines. Headfront can compare 4 of them with ordinary days so far. Headfront compares each with the same "
+                + "hour in the weeks before and after it, so it can use one once the weeks after it are in. 2 of them came too close to "
+                + "another one to compare with ordinary days. Headfront has no weather from the weeks around 1 of them. Patterns can start "
+                + "on Dec 27."
+        ]
+
+        let actual = [
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 2, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 28, crowded: 28),
+                logged: 30,
+                kind: .headache,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 4, crowded: 4),
+                logged: 4,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 2, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 1, crowded: 0),
+                logged: 3,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 1, crowded: 0),
+                logged: 1,
+                kind: .backPain,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 4, awaitingWeekAfter: [last], withoutWeather: 0, incomparable: 3, crowded: 2),
+                logged: 8,
+                kind: .migraine,
+                units: units
+            )
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // The day patterns can start is the person's day: 23:30 on 18 December in New York is 04:30 on
+    // the 19th in UTC, and the words say the 18th.
+    @Test func theDayPatternsStartIsThePersonsLocalDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let units = InsightUnits(pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: calendar)
+        let start = Date(timeIntervalSince1970: 1_797_654_600)
+        let counts = EpisodeCounts(usable: 4, awaitingWeekAfter: [start], withoutWeather: 0, incomparable: 0, crowded: 0)
+        let expected = "You've logged 5 migraines. Headfront can compare 4 of them with ordinary days so far. Headfront compares each with "
+            + "the same hour in the weeks before and after it, so it can use one once the weeks after it are in. Patterns can start on Dec 18."
+
+        let actual = InsightsCopy.waiting(counts, logged: 5, kind: .migraine, units: units)
+
+        #expect(actual == expected)
+    }
+
+    // The heading over the early look: singular over one episode, plural over more.
+    @Test func theLatestHeadingCountsTheEpisodesLookedAt() {
+        let expected = ["Your latest migraine", "Your latest migraines", "Your latest joint pain", "Your latest episodes of joint pain"]
+
+        let actual = [
+            InsightsCopy.latestHeading(.migraine, episodes: 1),
+            InsightsCopy.latestHeading(.migraine, episodes: 3),
+            InsightsCopy.latestHeading(.jointPain(nil), episodes: 1),
+            InsightsCopy.latestHeading(.jointPain(nil), episodes: 2)
+        ]
 
         #expect(actual == expected)
     }

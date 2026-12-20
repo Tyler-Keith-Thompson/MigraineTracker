@@ -49,6 +49,45 @@ struct CaseCrossoverTests {
         #expect(actual == expected)
     }
 
+    // The same change seen from before it: an episode at 9:30 on 3 March (14:30 UTC) is matched with
+    // 9:30 a week on, 13:30 UTC after the change, not 168 hours on. The control a week after is the
+    // one exposed, at 13:00 UTC on 10 March; the hour 168 hours on, 14:00 UTC, isn't.
+    @Test func controlsAfterAnEpisodeKeepTheClocksHourAcrossDaylightSavingTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let formatter = ISO8601DateFormatter()
+        let start = try #require(formatter.date(from: "2026-03-03T14:30:00Z"))
+        let hours = [
+            ("2026-03-03T14:00:00Z", -8.0),
+            ("2026-02-03T14:00:00Z", -1.0),
+            ("2026-02-10T14:00:00Z", -1.0),
+            ("2026-02-17T14:00:00Z", -1.0),
+            ("2026-02-24T14:00:00Z", -1.0),
+            ("2026-03-10T13:00:00Z", -7.0),
+            ("2026-03-10T14:00:00Z", -1.0),
+            ("2026-03-17T13:00:00Z", -1.0),
+            ("2026-03-24T13:00:00Z", -1.0),
+            ("2026-03-31T13:00:00Z", -1.0)
+        ]
+        let examples = try hours.map { hour, change in
+            TrainingExample(
+                hour: try #require(formatter.date(from: hour)),
+                features: TrainingExample.Features(
+                    weather: TrainingExample.SeriesFeatures(
+                        level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: change
+                    ),
+                    barometer: nil
+                ),
+                label: false
+            )
+        }
+        let expected = [MatchedSet(caseExposed: true, controls: 8, exposedControls: 1)]
+
+        let actual = CaseCrossover(examples: examples, starts: [start], calendar: calendar).sets(for: .weatherPressureFellOverDay)
+
+        #expect(actual == expected)
+    }
+
     // An episode with no example at its hour has no set, whatever its controls hold, and the design
     // can't use it.
     @Test func anEpisodeWithNoDataHasNoSet() throws {

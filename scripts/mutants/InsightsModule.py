@@ -21,6 +21,17 @@
 # enough give the same root to the tests' precision, and any spacing of checks stops a task
 # cancelled before it starts at the first; the tolerance, which decides the precision, is planted.
 #
+# Not planted: the early look's window reaching the episode's own hour (`..<` to `...`). That hour is
+# within a day of the episode, so it is never ordinary, and the mutant can't be told from the
+# original.
+#
+# Not planted: an hour in two windows counted twice (`Set(windows.joined())` without the set). The
+# rates count days, each a key in a dictionary, so an hour read twice changes no day, and the mutant
+# can't be told from the original; the set only spares the calendar a second look at the hour.
+#
+# Not planted: the history reaching an hour at or past the latest example rather than past it. The
+# latest hour holds an example, so the two read every hour without one alike.
+#
 # InsightsModule.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed.
 
@@ -36,6 +47,8 @@ H = "BenjaminiHochberg.swift"
 T = "Certainty.swift"
 I = "Insights.swift"
 N = "Pattern.swift"
+E = "EpisodeCounts.swift"
+R = "OrdinaryHours.swift"
 
 MUTANTS = [
     # Which way each event reads, and from which value.
@@ -76,15 +89,63 @@ MUTANTS = [
     Mutant("fewerweeks", C, "[1, 2, 3, 4]", "[1, 2, 3]"),
     Mutant("unpairedkept", C, "guard let before = features[pair.before].flatMap(exposure.isPresent),\n                      let after = features[pair.after].flatMap(exposure.isPresent) else {\n                    return []\n                }\n                return [before, after]", "return [features[pair.before].flatMap(exposure.isPresent), features[pair.after].flatMap(exposure.isPresent)].compactMap { $0 }", mode="stmt"),
     Mutant("afterleftout", C, "return [before, after]", "return [before]", mode="stmt"),
-    Mutant("noexclusion", C, "!starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion })", "true"),
+    Mutant("noexclusion", C, "starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion })", "false"),
     Mutant("shortexclusion", C, "24 * 60 * 60", "60 * 60"),
-    Mutant("fixedweek", C, "calendar.date(byAdding: .day, value: 7 * weeks, to: start)", "Optional(start.addingTimeInterval(Double(7 * weeks) * 86_400))"),
+    Mutant("fixedweekbefore", C, "calendar.date(byAdding: .day, value: 7 * -weeks, to: start)", "Optional(start.addingTimeInterval(Double(7 * -weeks) * 86_400))"),
+    Mutant("fixedweekafter", C, "calendar.date(byAdding: .day, value: 7 * weeks, to: start)", "Optional(start.addingTimeInterval(Double(7 * weeks) * 86_400))"),
     Mutant("hourroundedup", C, "(date.timeIntervalSince1970 / 3_600).rounded(.down)", "(date.timeIntervalSince1970 / 3_600).rounded(.up)"),
     Mutant("emptysetkept", C, "guard !controls.isEmpty else { return nil }", "", mode="stmt"),
     # After unpairedkept, whose new text holds this one's old first.
     Mutant("missingcontrolunexposed", C, "features[pair.after].flatMap(exposure.isPresent)", "Optional(features[pair.after].flatMap(exposure.isPresent) ?? false)", nth=1),
     Mutant("usableoneside", C, "features[$0.before] != nil && features[$0.after] != nil", "features[$0.before] != nil || features[$0.after] != nil"),
-    Mutant("usablewithoutcase", C, "guard let hour = episode.episode, features[hour] != nil else { return false }", "guard episode.episode != nil else { return false }", mode="stmt"),
+    Mutant("usablewithoutcase", C, "guard let hour = episode.hour, features[hour] != nil else { return false }", "guard episode.hour != nil else { return false }", mode="stmt"),
+    # Where each episode stands.
+    Mutant("withoutweatherasincomparable", C, "guard let hour = episode.hour, isHeldOrAhead(hour) else { return .withoutWeather }", "guard let hour = episode.hour, isHeldOrAhead(hour) else { return .incomparable }", mode="stmt"),
+    Mutant("waitsforlastpair", C, "episode.pairs.first(where: { isHeldOrAhead($0.before) && ($0.afterStart > now || isAhead($0.after)) })", "episode.pairs.last(where: { isHeldOrAhead($0.before) && ($0.afterStart > now || isAhead($0.after)) })"),
+    # After waitsforlastpair, whose new text holds each of these three's old first.
+    Mutant("waitignoresnow", C, "$0.afterStart > now", "true", nth=1),
+    Mutant("waitwithoutweekbefore", C, "isHeldOrAhead($0.before)", "true", nth=1),
+    Mutant("afternotawaited", C, "isAhead($0.after)", "false", nth=1),
+    Mutant("waitingasincomparable", C, "return .awaitingWeekAfter(usableFrom: max(next.afterStart, now))", "return .incomparable", mode="stmt"),
+    Mutant("waitfromthepast", C, "max(next.afterStart, now)", "next.afterStart"),
+    # The history not yet reaching an hour.
+    Mutant("nothingahead", C, "latestHour.map { hour > $0 } ?? false", "false"),
+    Mutant("unreachedasmissing", C, "features[hour] != nil || isAhead(hour)", "features[hour] != nil"),
+    # Crowding.
+    Mutant("crowdedasincomparable", C, "episode.isCrowded ? .crowded : .incomparable", ".incomparable"),
+    Mutant("alwayscrowded", C, "free.count < weeks.count", "true"),
+    # The counts while waiting.
+    Mutant("moretolognegative", E, "max(0, Insights.episodesNeeded - usable - awaitingWeekAfter.count)", "Insights.episodesNeeded - usable - awaitingWeekAfter.count"),
+    # After moretolognegative, whose new text holds this one's old first.
+    Mutant("moretologignoreswaiting", E, "Insights.episodesNeeded - usable - awaitingWeekAfter.count", "Insights.episodesNeeded - usable", nth=1),
+    Mutant("patternsstartonelate", E, "Insights.episodesNeeded - usable - 1", "Insights.episodesNeeded - usable"),
+    Mutant("waitingunsorted", E, "awaitingWeekAfter.sorted()", "awaitingWeekAfter"),
+    Mutant("withoutweatheruncounted", E, "statuses.filter { $0 == .withoutWeather }.count", "0"),
+    Mutant("crowdeduncounted", E, "statuses.filter { $0 == .crowded }.count", "0"),
+    Mutant("incomparableleavesoutcrowded", E, "statuses.filter { $0 == .incomparable }.count + crowded", "statuses.filter { $0 == .incomparable }.count"),
+    # The ordinary days and the early look.
+    # First of this file's, so no mutant before it has added a 7 to count.
+    Mutant("sixdays", R, "7", "6", nth=1),
+    Mutant("lookbackshort", R, "90 * 24", "89 * 24"),
+    Mutant("fewdayscount", R, "answers.count >= Self.fewestDays", "answers.count > Self.fewestDays"),
+    Mutant("lasthourdecides", R, "answers[hour.day, default: false] || present", "present"),
+    Mutant("daysinutc", R, "calendar.startOfDay(for: Date(timeIntervalSince1970: Double(candidate) * 3_600))", "Date(timeIntervalSince1970: (Double(candidate) / 24).rounded(.down) * 86_400)"),
+    Mutant("hourscounted", R, "BaseRate(ordinaryDays: answers.count, exposedOrdinaryDays: answers.values.filter { $0 }.count)", "BaseRate(ordinaryDays: ordinary.count, exposedOrdinaryDays: answers.values.filter { $0 }.count)"),
+    Mutant("quarterrare", R, "rate.proportion < Self.rareRate", "rate.proportion <= Self.rareRate"),
+    Mutant("halfrare", R, "0.25", "0.5"),
+    Mutant("absentshown", R, "$0.1.flatMap(exposure.isPresent) == true", "true"),
+    Mutant("beforenoneshown", R, "guard !before.isEmpty else { return nil }", "", mode="stmt"),
+    Mutant("moresigns", R, "Self.signsShown", "Self.signsShown + 1"),
+    Mutant("commonestfirst", R, "first.baseRate.proportion < second.baseRate.proportion", "first.baseRate.proportion > second.baseRate.proportion"),
+    Mutant("fewerepisodesfirst", R, "first.episodeStarts.count > second.episodeStarts.count", "first.episodeStarts.count < second.episodeStarts.count"),
+    Mutant("episodesignored", R, "first.episodeStarts.count != second.episodeStarts.count", "false"),
+    Mutant("tieslaterfirst", R, "first.exposure.order < second.exposure.order", "first.exposure.order > second.exposure.order"),
+    Mutant("nearhourskept", R, "!nearEpisodes.contains(candidate)", "true"),
+    Mutant("nearwider", R, "abs(Double(candidate) * 3_600 - start.timeIntervalSince1970) < CaseCrossover.exclusion", "abs(Double(candidate) * 3_600 - start.timeIntervalSince1970) < CaseCrossover.exclusion + 3_600"),
+    Mutant("lookwithoutrates", R, "!baseRates(before: [start]).isEmpty", "true"),
+    Mutant("lookwithoutweather", R, "features[hour] != nil", "true"),
+    Mutant("emptylook", R, "guard !starts.isEmpty else { return nil }", "", mode="stmt"),
+    Mutant("pooledlatestonly", R, "starts.compactMap(CaseCrossover.hour(of:))", "starts.prefix(1).compactMap(CaseCrossover.hour(of:))"),
     # The statistic.
     Mutant("caseuncounted", M, "exposedControls + (caseExposed ? 1 : 0)", "exposedControls"),
     Mutant("allexposedinformative", M, "exposed > 0 && exposed < size", "exposed > 0 && exposed <= size"),
@@ -112,17 +173,25 @@ MUTANTS = [
     Mutant("rankfromzero", H, "Double(rank + 1) / count * rate", "Double(rank) / count * rate", nth=1),
     Mutant("fivepercent", I, "0.10", "0.05"),
     # How sure.
+    # First of this file's, so the nth counts the file as it stands: a mutant's number written before
+    # it (such as __mutant(107)) could hold a 10 of its own.
+    Mutant("somefromfive", T, "10", "5", nth=2),
     Mutant("strongfromten", T, "20", "10", nth=2),
     Mutant("stronglowerone", T, "2.0", "1.0"),
-    # After strongfromten, whose new text adds a 10 before this one.
-    Mutant("somefromfive", T, "10", "5", nth=3),
     Mutant("somelowerany", T, "oddsRatio.lowerBound > 1", "oddsRatio.lowerBound > 0"),
     # The search, and what the person noted.
     Mutant("fourenough", I, "5", "4", nth=1),
-    Mutant("needsmorewrong", I, "search = .needsMoreEpisodes(Self.episodesNeeded - usable)", "search = .needsMoreEpisodes(Self.episodesNeeded)", mode="stmt"),
-    Mutant("gatecountslogged", I, "design.usableEpisodes", "episodes.count"),
+    Mutant("gatecountslogged", I, "counts.usable >= Self.episodesNeeded", "episodes.count >= Self.episodesNeeded"),
+    Mutant("lookedonlywaiting", I, "!enough || $0.1.isAwaiting", "$0.1.isAwaiting"),
+    Mutant("lookedatall", I, "!enough || $0.1.isAwaiting", "true"),
+    Mutant("oldestlookedfirst", I, "starts.sorted(by: >)", "starts.sorted(by: <)"),
+    Mutant("morelooks", I, "looked.count < earlyLookEpisodes", "looked.count <= earlyLookEpisodes"),
+    Mutant("lookedunchecked", I, "ordinary.canLook(at: start)", "true"),
+    Mutant("nearpickkept", I, "!looked.contains(where: { $0.timeIntervalSince(start) < CaseCrossover.exclusion })", "true"),
     Mutant("nodatacounted", I, "guard !sets.isEmpty else { continue }", "", mode="stmt"),
-    Mutant("checksnotcancellable", I, "if Task.isCancelled {\n                throw CancellationError()\n            }", "", mode="stmt"),
+    Mutant("checksnotcancellable", I, "if Task.isCancelled {\n                throw CancellationError()\n            }", "", mode="stmt", nth=0),
+    # After checksnotcancellable, whose else block repeats this one's old text first.
+    Mutant("lookscancellable", I, "if Task.isCancelled {\n                throw CancellationError()\n            }", "", mode="stmt", nth=1),
     Mutant("certaintyignored", I, "first.certainty != second.certainty", "false"),
     Mutant("leastsurefirst", I, "return first.certainty > second.certainty", "return first.certainty < second.certainty", mode="stmt"),
     Mutant("everypatternshown", I, "zip(checked, discoveries).filter(\\.1).map(\\.0)", "checked"),

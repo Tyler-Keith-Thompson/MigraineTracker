@@ -20,18 +20,29 @@ import TrainingSetModule
 /// **Too few episodes.** Only the episodes the design can use count: those with a training example
 /// at their hour and at both hours of a pair of controls, which leaves out an episode older than the
 /// examples, one with no data around it, and one too recent for a week after it to have passed.
-/// Below ``episodesNeeded`` of those no event is checked, and the search says how many more are
-/// needed.
+/// Below ``episodesNeeded`` of those no event is checked, and the search says where the episodes
+/// stand (``EpisodeCounts``): how many can be used, when each waiting for the week after it can be,
+/// how many have no weather at their hour, how many can never be compared (most because other
+/// episodes came within a day of their controls), and how many more to log. An episode or a week
+/// after it later than the latest example waits for the history to reach it rather than counting
+/// as without weather or never comparable.
+///
+/// **The early look** comes from the first episode: what came before the latest episodes that is
+/// rare on the person's ordinary days, one sign an event with how many of them it came before
+/// (``EarlyLook``). While too few can be used, every episode can be looked at; from then, only those
+/// still waiting for the week after them. The latest ``earlyLookEpisodes`` with the weather at their
+/// hour and before it are looked at together, an episode within a day of a later one looked at
+/// passed over, as its hours before it are mostly the later one's too.
 ///
 /// **The triggers noted** are counted plainly, with no statistic: how many episodes the person noted
 /// each before, most first, then in the order of `Trigger.allCases`, the ones they
 /// named last, a name counted once whatever its case.
 ///
-/// Nothing here reads a clock, a store or the network: the same examples, episodes and calendar give
-/// the same insights.
+/// Nothing here reads a clock, a store or the network: the same examples, episodes, calendar and
+/// moment give the same insights.
 ///
 /// ```swift
-/// let insights = try Insights(examples: trainingSet.examples, episodes: migraines, calendar: .current)
+/// let insights = try Insights(examples: trainingSet.examples, episodes: migraines, calendar: .current, now: .now)
 /// // insights.search == .checked(count: 19, patterns: [...])
 /// ```
 public struct Insights: Hashable, Sendable {
@@ -39,11 +50,16 @@ public struct Insights: Hashable, Sendable {
     public static let episodesNeeded = 5
     /// The share of the patterns shown that may be chance, on average: 10%.
     public static let falseDiscoveryRate = 0.10
+    /// The most episodes an early look looks at: 3.
+    public static let earlyLookEpisodes = 3
 
     /// How many episodes of the kind are logged, whether the design can use them or not.
     public let episodes: Int
-    /// The patterns found, or how many more episodes are needed to look.
+    /// The patterns found, or where the episodes stand while too few can be used to look.
     public let search: PatternSearch
+    /// What came before the latest episodes the patterns don't yet cover, or `nil` when none can be
+    /// looked at.
+    public let earlyLook: EarlyLook?
     /// How many episodes the person noted each trigger before, most first; none noted, none listed.
     public let triggers: [TriggerCount]
 
@@ -54,16 +70,29 @@ public struct Insights: Hashable, Sendable {
     ///     any order; their labels are ignored.
     ///   - episodes: Every logged episode of one kind of pain.
     ///   - calendar: The person's calendar, whose weeks the controls are matched by.
-    /// - Throws: `CancellationError` when the task is cancelled before every event is checked.
-    /// - Complexity: O(*e* + *n*² + *x*·*n*²) for *e* examples, *n* episodes and the *x* events
-    ///   checked.
-    public init(examples: some Sequence<TrainingExample>, episodes: [MigraineEntry], calendar: Calendar) throws(CancellationError) {
+    ///   - now: The moment the insights are worked out at, which says which episodes still wait for
+    ///     the week after them.
+    /// - Throws: `CancellationError` when the task is cancelled before every event is checked or
+    ///   the early look taken.
+    /// - Complexity: O(*e* + *n*² + *x*·*n*² + *x*·*h*·*k*) for *e* examples, *n* episodes, the *x*
+    ///   events checked, the *h* hours an early look reads back and the *k* episodes tried for it.
+    public init(
+        examples: some Sequence<TrainingExample>,
+        episodes: [MigraineEntry],
+        calendar: Calendar,
+        now: Date
+    ) throws(CancellationError) {
         self.episodes = episodes.count
         triggers = Self.counts(of: episodes)
-        let design = CaseCrossover(examples: examples, starts: episodes.map(\.start), calendar: calendar)
-        let usable = design.usableEpisodes
-        guard usable >= Self.episodesNeeded else {
-            search = .needsMoreEpisodes(Self.episodesNeeded - usable)
+        let starts = episodes.map(\.start)
+        let design = CaseCrossover(examples: examples, starts: starts, calendar: calendar)
+        let statuses = design.statuses(at: now)
+        let counts = EpisodeCounts(statuses: statuses)
+        let enough = counts.usable >= Self.episodesNeeded
+        let looked = zip(starts, statuses).filter { !enough || $0.1.isAwaiting }.map(\.0)
+        earlyLook = try Self.earlyLook(at: looked, in: OrdinaryHours(features: design.features, starts: starts, calendar: calendar))
+        guard enough else {
+            search = .needsMoreEpisodes(counts)
             return
         }
         var checked: [Pattern] = []
@@ -78,6 +107,27 @@ public struct Insights: Hashable, Sendable {
         let discoveries = BenjaminiHochberg.discoveries(in: checked.map(\.oddsRatio.pValue), rate: Self.falseDiscoveryRate)
         let patterns = zip(checked, discoveries).filter(\.1).map(\.0)
         search = .checked(count: checked.count, patterns: patterns.sorted(by: Pattern.isStronger))
+    }
+
+    // An early look is cheap beside the search, but an episode without weather can't be looked at,
+    // so the latest are tried in turn until enough can. One within a day of an episode already
+    // picked is passed over rather than counted: the same front came before both, and the look
+    // would name one event twice ("Before 2 of your 3 latest migraines (Dec 15 and Dec 15)").
+    /// The early look at the latest of `starts` that can be looked at, at most
+    /// ``earlyLookEpisodes``, none within a day of a later one picked, or `nil` when none can.
+    ///
+    /// - Throws: `CancellationError` when the task is cancelled before it is taken.
+    private static func earlyLook(at starts: [Date], in ordinary: OrdinaryHours) throws(CancellationError) -> EarlyLook? {
+        var looked: [Date] = []
+        for start in starts.sorted(by: >) where looked.count < earlyLookEpisodes {
+            if Task.isCancelled {
+                throw CancellationError()
+            }
+            if !looked.contains(where: { $0.timeIntervalSince(start) < CaseCrossover.exclusion }), ordinary.canLook(at: start) {
+                looked.append(start)
+            }
+        }
+        return ordinary.earlyLook(at: looked)
     }
 
     /// How many of `episodes` the person noted each trigger before.
@@ -124,9 +174,10 @@ extension Pattern {
     }
 }
 
-extension Exposure {
-    /// Where the event stands in `allCases`.
-    fileprivate var order: Int {
-        Self.allCases.firstIndex(of: self) ?? 0
+extension EpisodeStatus {
+    /// Whether the episode waits for the week after it.
+    fileprivate var isAwaiting: Bool {
+        guard case .awaitingWeekAfter = self else { return false }
+        return true
     }
 }

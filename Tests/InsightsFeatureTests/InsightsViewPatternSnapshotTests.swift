@@ -217,8 +217,8 @@ struct InsightsViewPatternSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let words = "Log 3 more headaches and Headfront will start looking for patterns."
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7_200 : 2_000
+            let words = "You've logged 2 headaches. Log 3 more headaches and Headfront will start looking for patterns."
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_600 : 2_000
 
             let sut = InsightsView()
             let inspection = sut.inspection

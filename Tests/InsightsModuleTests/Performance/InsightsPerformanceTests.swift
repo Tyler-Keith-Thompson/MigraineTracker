@@ -93,7 +93,7 @@ struct InsightsPerformanceTests {
 
         let clock = ContinuousClock()
         let began = clock.now
-        let actual = try Insights(examples: examples, episodes: episodes, calendar: calendar)
+        let actual = try Insights(examples: examples, episodes: episodes, calendar: calendar, now: first.addingTimeInterval(800 * day))
         let took = clock.now - began
 
         guard case .checked(let checked, _) = actual.search else {

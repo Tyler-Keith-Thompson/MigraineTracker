@@ -28,10 +28,60 @@ enum InsightsCopy {
         "Shows what came before your \(kind.plural) alone"
     }
 
-    /// What the screen says until `kind` has enough episodes: "Log 3 more migraines and Headfront
-    /// will start looking for patterns."
-    static func needsMore(_ count: Int, of kind: PainKind) -> String {
-        "Log \(kind.counted(more: count)) and Headfront will start looking for patterns."
+    // Says why logged episodes don't count yet rather than asking for ones already logged: an
+    // episode waits for the weeks after it for its controls, one without weather can't be compared,
+    // and one too close to others never can. When crowding holds patterns back, logging more of the
+    // same won't start them, so the words say what Headfront needs instead of promising they will.
+    /// What the screen says until enough of `kind`'s episodes can be compared: how many are logged,
+    /// why some wait or can't be compared, and when patterns can start, how many more to log, or
+    /// what Headfront needs. "You've logged 6 migraines. Headfront compares each with the same hour
+    /// in the weeks before and after it, so it can use one once the weeks after it are in. Patterns
+    /// can start on Dec 27."
+    ///
+    /// - Parameters:
+    ///   - counts: Where the kind's episodes stand.
+    ///   - logged: How many episodes of the kind are logged.
+    ///   - kind: The kind of pain.
+    ///   - units: The units, whose calendar writes the day.
+    static func waiting(_ counts: EpisodeCounts, logged: Int, kind: PainKind, units: InsightUnits) -> String {
+        guard logged > 0 else {
+            return "Log \(kind.counted(Insights.episodesNeeded)) and Headfront will start looking for patterns."
+        }
+        var sentences = ["You've logged \(kind.counted(logged))."]
+        if counts.usable > 0, counts.usable < logged {
+            sentences.append("Headfront can compare \(counts.usable) of them with ordinary days so far.")
+        }
+        if !counts.awaitingWeekAfter.isEmpty {
+            let which = logged == 1 ? "your \(kind.name)" : "each"
+            let usable = logged == 1 ? "it" : "one"
+            sentences.append(
+                "Headfront compares \(which) with the same hour in the weeks before and after it, "
+                    + "so it can use \(usable) once the weeks after it are in."
+            )
+        }
+        if counts.withoutWeather > 0 {
+            let which = counts.withoutWeather < logged ? "\(counts.withoutWeather) of them" : logged == 1 ? "it" : "they"
+            sentences.append("Headfront has no weather from when \(which) started.")
+        }
+        if counts.crowded > 0 {
+            let which = counts.crowded < logged ? "\(counts.crowded) of them" : "Each"
+            sentences.append("\(which) came too close to another one to compare with ordinary days.")
+        }
+        let withoutWeatherAround = counts.incomparable - counts.crowded
+        if withoutWeatherAround > 0 {
+            let which = withoutWeatherAround < logged ? "\(withoutWeatherAround) of them" : logged == 1 ? "it" : "them"
+            sentences.append("Headfront has no weather from the weeks around \(which).")
+        }
+        if let start = counts.patternsStart {
+            sentences.append("Patterns can start on \(units.day(start)).")
+        } else if counts.crowded > 0 {
+            sentences.append(
+                "Patterns need \(kind.counted(more: counts.moreToLog)) with no other \(kind.name) around the same time 1 to 4 weeks before and after."
+            )
+        } else {
+            sentences.append("Log \(kind.counted(more: counts.moreToLog)) and Headfront will start looking for patterns.")
+        }
+        return sentences.joined(separator: " ")
     }
 
     /// How many events were checked and how many stood out: "Checked 19 things; 2 stood out."
@@ -44,9 +94,18 @@ enum InsightsCopy {
         return "Checked \(things); \(outcome)."
     }
 
-    /// How sure a pattern is: "How sure: early sign".
-    static func certainty(_ certainty: Certainty) -> String {
+    /// How sure a pattern or an early look on `episodes` of `kind` is: "How sure: early sign", "How
+    /// sure: too early to tell; 1 migraine is not a pattern.", "How sure: too early to tell; 3
+    /// migraines are not a pattern yet."
+    ///
+    /// - Parameters:
+    ///   - certainty: How sure it is.
+    ///   - episodes: How many episodes it rests on, which only an early look's words count.
+    ///   - kind: The kind of pain.
+    static func certainty(_ certainty: Certainty, episodes: Int, kind: PainKind) -> String {
         switch certainty {
+        case .tooEarlyToTell where episodes == 1: "How sure: too early to tell; \(kind.counted(1)) is not a pattern."
+        case .tooEarlyToTell: "How sure: too early to tell; \(kind.counted(episodes)) are not a pattern yet."
         case .earlySign: "How sure: early sign"
         case .someEvidence: "How sure: some evidence"
         case .strongPattern: "How sure: strong pattern"
@@ -81,61 +140,138 @@ enum InsightsCopy {
     /// The event, as the rest of the pattern's sentence reads it: "after the pressure fell 6 hPa or
     /// more over a day".
     static func event(_ exposure: Exposure, units: InsightUnits) -> String {
+        let threshold = units.number(exposure.threshold ?? 0)
+        return switch exposure {
+        case .busyDay: "on days with \(threshold) hours or more booked in your calendar"
+        case .dayBeforeBusyDay: "the day before \(threshold) hours or more booked in your calendar"
+        case .publicHoliday: "on public holidays"
+        case .unhealthyAir, .fineParticles, .ozone, .pollen: "when \(occurrence(exposure, units: units))"
+        default: "after \(occurrence(exposure, units: units))"
+        }
+    }
+
+    // The days of the episodes a sign came before only when it came before some and not all: at
+    // most three are looked at, so that names one or two days, while "3 of your 3" needs none.
+    /// One early look's sign in two sentences: which of the episodes looked at it came before, the
+    /// event, and its base rate. "Before your migraine on Dec 18, the pressure fell 0.18 inHg or more
+    /// over a day. That happens on about 1 in 8 of your ordinary days.", "Before 3 of your 3 latest
+    /// migraines, …", "Before 2 of your 3 latest migraines (Dec 15 and Dec 11), …".
+    ///
+    /// - Parameters:
+    ///   - sign: The event, the episodes it came before and its base rate.
+    ///   - look: The look it belongs to, which says the episodes looked at.
+    ///   - kind: The kind of pain.
+    ///   - units: The units the threshold and the days are written in.
+    static func earlySign(_ sign: EarlySign, in look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
+        "\(episodesBefore(sign, in: look, kind: kind, units: units)), \(occurrence(sign.exposure, units: units)). "
+            + baseRate(sign.baseRate, episodes: look.starts.count)
+    }
+
+    /// What the screen says of a look with nothing rare before its episodes: "Nothing Headfront
+    /// checks stood out before your migraine on Dec 18.", "Nothing Headfront checks stood out before
+    /// your 3 latest migraines."
+    static func nothingRare(in look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
+        "Nothing Headfront checks stood out before \(episodesLooked(look, kind: kind, units: units))."
+    }
+
+    /// The episodes a look looks at, after "before": "your migraine on Dec 18", "your 3 latest
+    /// migraines".
+    private static func episodesLooked(_ look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
+        if look.starts.count == 1, let only = look.starts.first {
+            return "your \(kind.name) on \(units.day(only))"
+        }
+        return "your \(look.starts.count) latest \(kind.plural)"
+    }
+
+    /// Which of a look's episodes a sign came before, opening its sentence: "Before your migraine on
+    /// Dec 18", "Before 3 of your 3 latest migraines", "Before 2 of your 3 latest migraines (Dec 15
+    /// and Dec 11)".
+    private static func episodesBefore(_ sign: EarlySign, in look: EarlyLook, kind: PainKind, units: InsightUnits) -> String {
+        guard look.starts.count > 1 else {
+            return "Before \(episodesLooked(look, kind: kind, units: units))"
+        }
+        let opening = "Before \(sign.episodeStarts.count) of \(episodesLooked(look, kind: kind, units: units))"
+        guard sign.episodeStarts.count < look.starts.count else { return opening }
+        return "\(opening) (\(sign.episodeStarts.map(units.day).formatted(.list(type: .and).locale(units.locale))))"
+    }
+
+    /// The heading over an early look at `episodes` episodes of `kind`: "Your latest migraine",
+    /// "Your latest migraines".
+    static func latestHeading(_ kind: PainKind, episodes: Int) -> String {
+        episodes == 1 ? "Your latest \(kind.name)" : "Your latest \(kind.plural)"
+    }
+
+    // "1 in N" to the nearest whole number, as a person pictures it; "rarely" below 1 in 50, where a
+    // number like "1 in 63" reads as more exact than a few months of days make it.
+    /// How often the event came before the ordinary days before a look's `episodes`: "That happens
+    /// on about 1 in 8 of your ordinary days.", "That rarely happens on your ordinary days.", or,
+    /// never before them, "That hadn't happened on any of your ordinary days before it." ("before
+    /// them" for more than one episode).
+    static func baseRate(_ rate: BaseRate, episodes: Int) -> String {
+        guard rate.exposedOrdinaryDays > 0 else {
+            return "That hadn't happened on any of your ordinary days before \(episodes == 1 ? "it" : "them")."
+        }
+        guard rate.proportion >= 1.0 / 50 else { return "That rarely happens on your ordinary days." }
+        return "That happens on about 1 in \(Int((1 / rate.proportion).rounded())) of your ordinary days."
+    }
+
+    /// The event as a clause of its own, in the past: "the pressure fell 6 hPa or more over a day".
+    static func occurrence(_ exposure: Exposure, units: InsightUnits) -> String {
         // One switch for each source, so no one switch grows past what a reader takes in at once.
         let threshold = exposure.threshold ?? 0
         return switch exposure.source {
-        case .weather, .barometer: pressureEvent(exposure, threshold: threshold, units: units)
-            ?? weatherEvent(exposure, threshold: threshold, units: units)
-        case .airQuality: airEvent(exposure, threshold: threshold, units: units)
-        case .location, .calendar, .holidays: contextEvent(exposure, threshold: threshold, units: units)
+        case .weather, .barometer: pressureOccurrence(exposure, threshold: threshold, units: units)
+            ?? weatherOccurrence(exposure, threshold: threshold, units: units)
+        case .airQuality: airOccurrence(exposure, threshold: threshold, units: units)
+        case .location, .calendar, .holidays: contextOccurrence(exposure, threshold: threshold, units: units)
         }
     }
 
     // Each switch below meets only the events of its own source, so a default that writes nothing
     // runs only where the switch before it has words.
     /// A change in pressure, or `nil` for any other event.
-    private static func pressureEvent(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String? {
+    private static func pressureOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String? {
         switch exposure {
-        case .weatherPressureFellOverDay: "after the pressure fell \(units.pressure(threshold)) or more over a day"
-        case .weatherPressureRoseOverDay: "after the pressure rose \(units.pressure(threshold)) or more over a day"
-        case .weatherPressureFellFast: "after the pressure fell \(units.pressure(threshold)) or more in 3 hours"
-        case .barometerPressureFellFast: "after your phone's barometer fell \(units.pressure(threshold)) or more in 3 hours"
-        case .barometerPressureRoseFast: "after your phone's barometer rose \(units.pressure(threshold)) or more in 3 hours"
+        case .weatherPressureFellOverDay: "the pressure fell \(units.pressure(threshold)) or more over a day"
+        case .weatherPressureRoseOverDay: "the pressure rose \(units.pressure(threshold)) or more over a day"
+        case .weatherPressureFellFast: "the pressure fell \(units.pressure(threshold)) or more in 3 hours"
+        case .barometerPressureFellFast: "your phone's barometer fell \(units.pressure(threshold)) or more in 3 hours"
+        case .barometerPressureRoseFast: "your phone's barometer rose \(units.pressure(threshold)) or more in 3 hours"
         default: nil
         }
     }
 
     /// A change in the weather's other conditions.
-    private static func weatherEvent(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+    private static func weatherOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
         switch exposure {
-        case .temperatureRoseOverDay: "after the temperature rose \(units.temperatureChange(threshold)) or more over a day"
-        case .temperatureFellOverDay: "after the temperature fell \(units.temperatureChange(threshold)) or more over a day"
-        case .humidityRoseOverDay: "after the humidity rose \(units.number(threshold)) points or more over a day"
-        case .gustsPickedUp: "after the wind's gusts picked up by \(units.speed(threshold)) or more over 12 hours"
-        case .wetDay: "after \(units.rain(threshold)) or more of rain or snow over a day"
+        case .temperatureRoseOverDay: "the temperature rose \(units.temperatureChange(threshold)) or more over a day"
+        case .temperatureFellOverDay: "the temperature fell \(units.temperatureChange(threshold)) or more over a day"
+        case .humidityRoseOverDay: "the humidity rose \(units.number(threshold)) points or more over a day"
+        case .gustsPickedUp: "the wind's gusts picked up by \(units.speed(threshold)) or more over 12 hours"
+        case .wetDay: "\(units.rain(threshold)) or more of rain or snow fell over a day"
         default: ""
         }
     }
 
     /// The air.
-    private static func airEvent(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+    private static func airOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
         switch exposure {
-        case .unhealthyAir: "when the air quality index was \(units.number(threshold)) or more"
-        case .fineParticles: "when fine particles (PM2.5) were at \(units.number(threshold)) µg/m³ or more"
-        case .ozone: "when ozone was at \(units.number(threshold)) µg/m³ or more"
-        case .pollen: "when pollen was at \(units.number(threshold)) grains per cubic meter or more"
+        case .unhealthyAir: "the air quality index was \(units.number(threshold)) or more"
+        case .fineParticles: "fine particles (PM2.5) were at \(units.number(threshold)) µg/m³ or more"
+        case .ozone: "ozone was at \(units.number(threshold)) µg/m³ or more"
+        case .pollen: "pollen was at \(units.number(threshold)) grains per cubic meter or more"
         default: ""
         }
     }
 
     /// Travel, the calendar and the holidays.
-    private static func contextEvent(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+    private static func contextOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
         switch exposure {
-        case .timeZoneShift: "after travel moved your time zone by \(units.number(threshold)) hours or more over 3 days"
-        case .elevationChange: "after you went up or down \(units.height(threshold)) or more in a day"
-        case .busyDay: "on days with \(units.number(threshold)) hours or more booked in your calendar"
-        case .dayBeforeBusyDay: "the day before \(units.number(threshold)) hours or more booked in your calendar"
-        case .publicHoliday: "on public holidays"
+        case .timeZoneShift: "travel moved your time zone by \(units.number(threshold)) hours or more over 3 days"
+        case .elevationChange: "you went up or down \(units.height(threshold)) or more in a day"
+        case .busyDay: "the day had \(units.number(threshold)) hours or more booked in your calendar"
+        case .dayBeforeBusyDay: "the next day had \(units.number(threshold)) hours or more booked in your calendar"
+        case .publicHoliday: "it was a public holiday"
         default: ""
         }
     }

@@ -115,3 +115,10 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
         }
     }
 }
+
+extension Exposure {
+    /// Where the event stands in `allCases`, which orders events that tie.
+    var order: Int {
+        Self.allCases.firstIndex(of: self) ?? 0
+    }
+}

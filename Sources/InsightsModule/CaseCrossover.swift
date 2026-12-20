@@ -26,10 +26,13 @@ struct CaseCrossover {
     /// How close to an episode's start a control may not be: a day.
     static let exclusion: TimeInterval = 24 * 60 * 60
 
-    /// Each episode's hour and its pairs of control hours, as whole hours of UTC since 1970.
-    private let episodes: [(episode: Int?, pairs: [ControlPair])]
-    /// The features of each hour with a training example.
-    private let features: [Int: TrainingExample.Features]
+    /// Each episode: its start, its hour, and its pairs of control hours.
+    private let episodes: [Episode]
+    /// The features of each hour with a training example, by whole hours of UTC since 1970.
+    let features: [Int: TrainingExample.Features]
+    /// The latest hour with a training example, or `nil` with none: the history reaches no further
+    /// yet.
+    private let latestHour: Int?
 
     /// The design for episodes that started at `starts`, read from `examples` in `calendar`.
     ///
@@ -39,36 +42,78 @@ struct CaseCrossover {
             examples.compactMap { example in Self.hour(of: example.hour).map { ($0, example.features) } },
             uniquingKeysWith: { first, _ in first }
         )
+        latestHour = features.keys.max()
         episodes = starts.map { start in
-            func control(_ weeks: Int) -> Int? {
-                guard let control = calendar.date(byAdding: .day, value: 7 * weeks, to: start),
-                      !starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion }) else {
+            func isNearEpisode(_ control: Date) -> Bool {
+                starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion })
+            }
+            let weeks = Self.controlWeeks.compactMap { weeks -> (before: Date, after: Date)? in
+                guard let before = calendar.date(byAdding: .day, value: 7 * -weeks, to: start),
+                      let after = calendar.date(byAdding: .day, value: 7 * weeks, to: start) else {
                     return nil
                 }
-                return Self.hour(of: control)
+                return (before, after)
             }
-            let pairs = Self.controlWeeks.compactMap { weeks -> ControlPair? in
-                guard let before = control(-weeks), let after = control(weeks) else { return nil }
-                return ControlPair(before: before, after: after)
+            let free = weeks.filter { !isNearEpisode($0.before) && !isNearEpisode($0.after) }
+            let pairs = free.compactMap { week -> ControlPair? in
+                guard let before = Self.hour(of: week.before), let after = Self.hour(of: week.after) else { return nil }
+                return ControlPair(before: before, after: after, afterStart: week.after)
             }
-            return (Self.hour(of: start), pairs)
+            return Episode(hour: Self.hour(of: start), pairs: pairs, isCrowded: free.count < weeks.count)
         }
     }
 
     /// How many episodes the design can use: those with a training example at their hour and at
     /// both hours of a pair of controls.
     var usableEpisodes: Int {
-        episodes.filter { episode in
-            guard let hour = episode.episode, features[hour] != nil else { return false }
-            return episode.pairs.contains { features[$0.before] != nil && features[$0.after] != nil }
-        }.count
+        episodes.filter(isUsable).count
+    }
+
+    // Read from the data alone, not from `now`: a pair whose hours both hold an example counts
+    // whenever it falls, so only the wait for a week after needs the moment. An hour past the latest
+    // example waits rather than lacks the weather: the history is filled some time after the hour
+    // passes, and an episode shouldn't read as never comparable until the fill reaches it.
+    /// Where each episode stands at `now`, in the order of the starts the design was given.
+    ///
+    /// - Complexity: O(*n*) for *n* episodes.
+    func statuses(at now: Date) -> [EpisodeStatus] {
+        episodes.map { episode in
+            guard let hour = episode.hour, isHeldOrAhead(hour) else { return .withoutWeather }
+            if isUsable(episode) {
+                return .usable
+            }
+            if let next = episode.pairs.first(where: { isHeldOrAhead($0.before) && ($0.afterStart > now || isAhead($0.after)) }) {
+                return .awaitingWeekAfter(usableFrom: max(next.afterStart, now))
+            }
+            return episode.isCrowded ? .crowded : .incomparable
+        }
+    }
+
+    // Past the latest hour rather than at or past it: the latest hour holds an example, so either
+    // reads every hour without one alike.
+    /// Whether `hour` is past the latest hour with a training example, so the history hasn't reached
+    /// it yet; never with no examples at all.
+    private func isAhead(_ hour: Int) -> Bool {
+        latestHour.map { hour > $0 } ?? false
+    }
+
+    /// Whether `hour` has a training example or the history hasn't reached it yet.
+    private func isHeldOrAhead(_ hour: Int) -> Bool {
+        features[hour] != nil || isAhead(hour)
+    }
+
+    /// Whether the design can use `episode`: a training example at its hour and at both hours of a
+    /// pair of its controls.
+    private func isUsable(_ episode: Episode) -> Bool {
+        guard let hour = episode.hour, features[hour] != nil else { return false }
+        return episode.pairs.contains { features[$0.before] != nil && features[$0.after] != nil }
     }
 
     /// The matched set of each episode with an answer for `exposure`, and a pair of controls with
     /// one at both hours.
     func sets(for exposure: Exposure) -> [MatchedSet] {
         episodes.compactMap { episode -> MatchedSet? in
-            guard let hour = episode.episode, let caseExposed = features[hour].flatMap(exposure.isPresent) else {
+            guard let hour = episode.hour, let caseExposed = features[hour].flatMap(exposure.isPresent) else {
                 return nil
             }
             let controls = episode.pairs.flatMap { pair -> [Bool] in
@@ -85,9 +130,19 @@ struct CaseCrossover {
 
     /// The whole hour of UTC at or before `date`, counted from 1970, or `nil` for a date no hour
     /// holds.
-    private static func hour(of date: Date) -> Int? {
+    static func hour(of date: Date) -> Int? {
         Int(exactly: (date.timeIntervalSince1970 / 3_600).rounded(.down))
     }
+}
+
+/// One episode as the design reads it.
+private struct Episode {
+    /// The whole hour of UTC at or before its start, or `nil` for a start no hour holds.
+    let hour: Int?
+    /// Its pairs of control hours, nearest weeks first, neither within a day of an episode.
+    let pairs: [ControlPair]
+    /// Whether a pair of its control hours was left out for falling within a day of an episode.
+    let isCrowded: Bool
 }
 
 /// The two control hours of one week's distance from an episode, as whole hours of UTC since 1970.
@@ -96,4 +151,26 @@ private struct ControlPair {
     let before: Int
     /// The hour that many weeks after it.
     let after: Int
+    /// The moment the episode's start is moved to that many weeks after it, from which its hour has
+    /// begun.
+    let afterStart: Date
+}
+
+/// Where one episode stands in the design.
+enum EpisodeStatus: Hashable, Sendable {
+    /// A training example at its hour and at both hours of a pair of its controls.
+    case usable
+    /// A training example at its hour, or an hour the history hasn't reached yet, and a pair whose
+    /// week before holds one or isn't reached yet either and whose week after is still to come or
+    /// not yet in the history: usable from the moment given (`now` at the earliest), once the
+    /// weather of those hours is in.
+    case awaitingWeekAfter(usableFrom: Date)
+    /// No training example at its hour, though the history reaches past it.
+    case withoutWeather
+    /// A training example at its hour, but no pair it could ever be compared with, and another
+    /// episode within a day of the hours of one pair or more.
+    case crowded
+    /// A training example at its hour, but no pair it could ever be compared with, and no other
+    /// episode near its controls: the weeks around it hold no weather.
+    case incomparable
 }

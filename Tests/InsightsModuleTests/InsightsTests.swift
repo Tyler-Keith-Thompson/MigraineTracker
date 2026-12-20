@@ -12,9 +12,11 @@ import TrainingSetModule
 @Suite("InsightsModule: insights", .timeLimit(.minutes(1)))
 struct InsightsTests {
     @Test func noEpisodesNeedFiveMore() throws {
-        let expected = PatternSearch.needsMoreEpisodes(5)
+        let expected = PatternSearch.needsMoreEpisodes(
+            EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 0, crowded: 0)
+        )
 
-        let actual = try Insights(examples: [], episodes: [], calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(examples: [], episodes: [], calendar: TrainingSet.gregorianInGMT, now: Date(timeIntervalSince1970: 1_800_000_000))
 
         #expect(actual.search == expected)
         #expect(actual.episodes == 0)
@@ -22,7 +24,7 @@ struct InsightsTests {
     }
 
     // Four episodes with the weather at their hour and a week either side count; two more, one
-    // with no weather around it and one older than the examples, don't.
+    // between them with no weather around it and one older than the examples, don't.
     @Test func fourEpisodesWithDataNeedOneMore() throws {
         let start = Date(timeIntervalSince1970: 1_767_607_200)
         let week: TimeInterval = 7 * 86_400
@@ -41,11 +43,18 @@ struct InsightsTests {
                 )
             }
         }
-        let withoutData = [start.addingTimeInterval(200 * 86_400), start.addingTimeInterval(-400 * 86_400)]
+        let withoutData = [start.addingTimeInterval(45 * 86_400), start.addingTimeInterval(-400 * 86_400)]
         let episodes = (starts + withoutData).map { MigraineEntry(start: $0) }
-        let expected = PatternSearch.needsMoreEpisodes(1)
+        let expected = PatternSearch.needsMoreEpisodes(
+            EpisodeCounts(usable: 4, awaitingWeekAfter: [], withoutWeather: 2, incomparable: 0, crowded: 0)
+        )
 
-        let actual = try Insights(examples: examples, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: examples,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.search == expected)
         #expect(actual.episodes == 6)
@@ -79,7 +88,12 @@ struct InsightsTests {
         let expectedPValue = 2.0 / 9 * ninths
         let expectedLower = 6.377_888_28
 
-        let actual = try Insights(examples: cases + controls, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         guard case .checked(let count, let patterns) = actual.search else {
             Issue.record("Expected a search done, got \(actual.search)")
@@ -126,7 +140,12 @@ struct InsightsTests {
         let episodes = starts.map { MigraineEntry(start: $0) }
         let expectedPValue: Double = 1.0 / 27
 
-        let actual = try Insights(examples: cases + controls, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         guard case .checked(let count, let patterns) = actual.search else {
             Issue.record("Expected a search done, got \(actual.search)")
@@ -171,7 +190,12 @@ struct InsightsTests {
         let expectedPValue = 2.0 / 7 * 1.0 / 7 * ninth
         let expectedLower = 5.755_180_61
 
-        let actual = try Insights(examples: cases + controls, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         guard case .checked(_, let patterns) = actual.search else {
             Issue.record("Expected a search done, got \(actual.search)")
@@ -206,7 +230,12 @@ struct InsightsTests {
         }
         let expected = PatternSearch.checked(count: 2, patterns: [])
 
-        let actual = try Insights(examples: examples, episodes: starts.map { MigraineEntry(start: $0) }, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: examples,
+            episodes: starts.map { MigraineEntry(start: $0) },
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.search == expected)
     }
@@ -216,9 +245,16 @@ struct InsightsTests {
     @Test func episodesWithNoDataDontCountTowardFive() throws {
         let first = Date(timeIntervalSince1970: 1_767_607_200)
         let episodes = (0 ..< 6).map { MigraineEntry(start: first.addingTimeInterval(Double($0) * 30 * 86_400)) }
-        let expected = PatternSearch.needsMoreEpisodes(5)
+        let expected = PatternSearch.needsMoreEpisodes(
+            EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 6, incomparable: 0, crowded: 0)
+        )
 
-        let actual = try Insights(examples: [], episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: [],
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.search == expected)
         #expect(actual.episodes == 6)
@@ -244,7 +280,12 @@ struct InsightsTests {
         }
         let expected: [Exposure] = [.weatherPressureFellFast, .weatherPressureFellOverDay]
 
-        let actual = try Insights(examples: cases + controls, episodes: starts.map { MigraineEntry(start: $0) }, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: starts.map { MigraineEntry(start: $0) },
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         guard case .checked(let count, let patterns) = actual.search else {
             Issue.record("Expected a search done, got \(actual.search)")
@@ -276,7 +317,8 @@ struct InsightsTests {
         let actual = try Insights(
             examples: before + after + controls,
             episodes: starts.map { MigraineEntry(start: $0) },
-            calendar: TrainingSet.gregorianInGMT
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
         )
 
         guard case .checked(_, let patterns) = actual.search else {
@@ -315,7 +357,12 @@ struct InsightsTests {
         let expectedExposures: [Exposure] = [.weatherPressureFellOverDay, .barometerPressureFellFast]
         let expectedCertainties: [Certainty] = [.someEvidence, .earlySign]
 
-        let actual = try Insights(examples: cases + controls, episodes: starts.map { MigraineEntry(start: $0) }, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: starts.map { MigraineEntry(start: $0) },
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         guard case .checked(_, let patterns) = actual.search else {
             Issue.record("Expected a search done, got \(actual.search)")
@@ -357,7 +404,12 @@ struct InsightsTests {
         let episodes = (older + recent).map { MigraineEntry(start: $0) }
         let expected = PatternSearch.checked(count: 2, patterns: [])
 
-        let actual = try Insights(examples: olderExamples + recentExamples, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: olderExamples + recentExamples,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.search == expected)
         #expect(actual.episodes == 12)
@@ -390,7 +442,12 @@ struct InsightsTests {
 
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return try Insights(examples: examples, episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+            return try Insights(
+                examples: examples,
+                episodes: episodes,
+                calendar: TrainingSet.gregorianInGMT,
+                now: Date(timeIntervalSince1970: 1_800_000_000)
+            )
         }
 
         await #expect(throws: CancellationError.self) {
@@ -422,7 +479,12 @@ struct InsightsTests {
             TriggerCount(trigger: .listed(.alcohol), episodes: 1)
         ]
 
-        let actual = try Insights(examples: [], episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: [],
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.triggers == expected)
     }
@@ -433,10 +495,18 @@ struct InsightsTests {
         let start = Date(timeIntervalSince1970: 1_767_607_200)
         let episodes = [MigraineEntry(start: start).replacingTriggers(with: Triggers([.caffeine]))]
         let expected = [TriggerCount(trigger: .listed(.caffeine), episodes: 1)]
+        let expectedSearch = PatternSearch.needsMoreEpisodes(
+            EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 1, incomparable: 0, crowded: 0)
+        )
 
-        let actual = try Insights(examples: [], episodes: episodes, calendar: TrainingSet.gregorianInGMT)
+        let actual = try Insights(
+            examples: [],
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
 
         #expect(actual.triggers == expected)
-        #expect(actual.search == .needsMoreEpisodes(5))
+        #expect(actual.search == expectedSearch)
     }
 }

@@ -81,11 +81,12 @@ struct CertaintyTests {
         #expect(actual == expected)
     }
 
-    // The patterns are sorted by this order, the surest first.
+    // The patterns are sorted by this order, the surest first; an early look's, too early to tell,
+    // is below every pattern's.
     @Test func certaintiesAreOrderedFromTheLeastSureToTheMost() {
-        let expected: [Certainty] = [.earlySign, .someEvidence, .strongPattern]
+        let expected: [Certainty] = [.tooEarlyToTell, .earlySign, .someEvidence, .strongPattern]
 
-        let actual = [Certainty.strongPattern, .earlySign, .someEvidence].sorted()
+        let actual = [Certainty.strongPattern, .earlySign, .tooEarlyToTell, .someEvidence].sorted()
 
         #expect(actual == expected)
     }

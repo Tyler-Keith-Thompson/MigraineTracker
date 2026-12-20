@@ -19,10 +19,16 @@ import SwiftUI
 ///
 /// For each kind shown (named above its part when more than one shows): until five can be compared
 /// with ordinary days (an episode with the history at its hour and a week before and after it, so
-/// not one from the last week), how many more to log before Headfront looks for patterns; from then, how many things were checked and
-/// how many stood out ("Checked 19 things; 2 stood out."), and a card for each that did, strongest
-/// first, in one sentence of large text with its counts against ordinary days, in the person's
-/// units, and how sure it is (`Insights`). Under them, what the person noted before the kind's
+/// not one from the last week), how many are logged, why some wait or can't be compared (the weeks
+/// after them, the weather at their hour or around it, other episodes too close), and the day
+/// patterns can start, how many more to log, or, when episodes too close together hold them back,
+/// what Headfront needs; from then, how many things were checked and how many stood out ("Checked
+/// 19 things; 2 stood out."), and a card for each that did, strongest first, in one sentence of
+/// large text with its counts against ordinary days, in the person's units, and how sure it is
+/// (`Insights`). Then, under "Your latest migraines", an early look at the latest three episodes
+/// the patterns don't cover yet (every one while fewer than five can be compared), none within a
+/// day of another: a card for each rare event that came before them, with how often it comes before
+/// ordinary days and "too early to tell". Under them, what the person noted before the kind's
 /// episodes, each with how many it came before. VoiceOver reads each card as one.
 ///
 /// The screen reads the log, the pressure history of the year before now (with the four weeks
@@ -112,7 +118,12 @@ public struct InsightsView: View {
     /// Reads the log, the history and the calendar's load, and works out each kind's insights.
     private func load() async {
         let now = clock.now
-        let units = InsightUnits(pressureUnit: unitPreference.unit, temperatureUnit: temperaturePreference.unit, locale: locale)
+        let units = InsightUnits(
+            pressureUnit: unitPreference.unit,
+            temperatureUnit: temperaturePreference.unit,
+            locale: locale,
+            calendar: calendar
+        )
         let hours = now.addingTimeInterval(-Self.analysisSpan) ..< now
         let read = DateInterval(start: hours.lowerBound.addingTimeInterval(-Self.featureSpan), end: now)
         // Copied out of the view, so the reads that start beside it hold the services, not the view.
@@ -131,7 +142,7 @@ public struct InsightsView: View {
                 calendarLoad: try await load
             )
             // With nothing logged, the kind the one-tap button logs says how many to log.
-            newState = .insights(kinds.isEmpty ? [try .unlogged(mainKind.kind, calendar: calendar)] : kinds, units)
+            newState = .insights(kinds.isEmpty ? [try .unlogged(mainKind.kind, calendar: calendar, now: now)] : kinds, units)
         } catch is CancellationError {
             return
         } catch let error as MigraineLogError {

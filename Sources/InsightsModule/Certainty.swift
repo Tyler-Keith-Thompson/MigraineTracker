@@ -1,8 +1,9 @@
-// Three words rather than a percentage: a person reads "Early sign" as it is meant, where a
-// probability invites being read as the chance the event sets off the pain.
+// Words rather than a percentage: a person reads "Early sign" as it is meant, where a probability
+// invites being read as the chance the event sets off the pain.
 /// How sure a pattern is, in words, from how many episodes it rests on and where its interval's
 /// lower end lies.
 ///
+/// - ``tooEarlyToTell``: an early look at the latest few episodes (``EarlyLook``), never a pattern.
 /// - ``strongPattern``: 20 episodes or more with data, and the interval's lower end at 2 or more.
 /// - ``someEvidence``: otherwise, 10 episodes or more with data, and the interval's lower end above 1.
 /// - ``earlySign``: any other pattern shown: few episodes, or an interval reaching down to 1 or
@@ -10,6 +11,8 @@
 ///
 /// Ordered from the least sure to the most.
 public enum Certainty: Hashable, Sendable, Comparable {
+    /// What came before the latest few episodes: a few say nothing of what tends to come before them.
+    case tooEarlyToTell
     /// A pattern on few episodes, or with an interval reaching down to 1: it may not hold.
     case earlySign
     /// A pattern on enough episodes to take seriously, with an interval clear of 1.

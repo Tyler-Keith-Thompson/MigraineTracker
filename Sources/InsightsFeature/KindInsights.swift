@@ -15,12 +15,12 @@ struct KindInsights: Hashable, Sendable {
     // Concurrent, off the main actor: a year of hours made into examples and checked against every
     // event is the heaviest work the screen does, and the screen must keep scrolling meanwhile.
     /// The insights of each kind of pain in `entries`, in the categories' order, read from the hours
-    /// of `history` in `hours`; none with no entries.
+    /// of `history` in `hours`, as they stand at the end of `hours`; none with no entries.
     ///
     /// - Parameters:
     ///   - entries: Every entry logged.
     ///   - history: The pressure history from the feature span before `hours` to their end.
-    ///   - hours: The hours the episodes and their controls are read in.
+    ///   - hours: The hours the episodes and their controls are read in, up to now.
     ///   - calendar: The person's calendar, whose days and weeks count.
     ///   - calendarLoad: How busy each day of the person's calendar is, or `nil` unless they let the
     ///     app read it.
@@ -53,7 +53,7 @@ struct KindInsights: Hashable, Sendable {
             }
             insights.append(KindInsights(
                 category: category,
-                insights: try Insights(examples: examples, episodes: kinds[category] ?? [], calendar: calendar)
+                insights: try Insights(examples: examples, episodes: kinds[category] ?? [], calendar: calendar, now: hours.upperBound)
             ))
         }
         return insights
@@ -64,10 +64,11 @@ struct KindInsights: Hashable, Sendable {
     /// - Parameters:
     ///   - kind: The kind, the one the one-tap button logs.
     ///   - calendar: The person's calendar.
+    ///   - now: The moment the insights stand at.
     /// - Returns: The kind with no episodes.
     /// - Throws: `CancellationError`, as `Insights` can; with no episodes nothing is checked, so in
     ///   practice it doesn't.
-    static func unlogged(_ kind: PainKind, calendar: Calendar) throws(CancellationError) -> KindInsights {
-        KindInsights(category: kind.category, insights: try Insights(examples: [], episodes: [], calendar: calendar))
+    static func unlogged(_ kind: PainKind, calendar: Calendar, now: Date) throws(CancellationError) -> KindInsights {
+        KindInsights(category: kind.category, insights: try Insights(examples: [], episodes: [], calendar: calendar, now: now))
     }
 }
