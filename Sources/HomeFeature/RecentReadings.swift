@@ -35,10 +35,13 @@ struct RecentReadings: Sendable {
 
     /// What the screen shows: the weather source's newest reading, with the barometer's when there
     /// is one, or, until the weather source has given one, the barometer's.
+    ///
+    /// Of the weather readings of the newest hour, the one no other supersedes: the estimate of the
+    /// hour in progress until the hour's settled reading arrives, the latest estimate of several.
     var shown: ShownPressure {
         // `newest` is never dropped from the span, so with no weather reading in it, it is the
         // barometer's.
-        guard let latest = weather.max(by: { $0.timestamp < $1.timestamp }) else { return .barometer(newest) }
+        guard let latest = weather.removingSuperseded().max(by: { $0.timestamp < $1.timestamp }) else { return .barometer(newest) }
         return .weather(latest, barometer: barometer)
     }
 

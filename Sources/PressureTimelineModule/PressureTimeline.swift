@@ -6,7 +6,9 @@ import PressureUnits
 /// One source's pressure over time, as a line chart draws it: the mean pressure in each stretch of
 /// time that held a reading, oldest first, broken where a stretch between two held none.
 ///
-/// Only the entries of ``source`` count. The history's entries are split into buckets of
+/// Only the entries of ``source`` count, and of those no reading another supersedes
+/// (``/BarometerService/PressureReading/supersedes(_:)``), such as the weather source's estimate of
+/// an hour still in progress once the hour's settled reading is there. The history's entries are split into buckets of
 /// ``bucketWidth`` seconds, aligned to the reference date (the first instant of 2001, UTC), and each
 /// bucket that holds one becomes a ``Point`` at the bucket's start, at the mean of its pressures in
 /// ``unit``. A reading counts once; an hour the history summed up counts as many times as the
@@ -55,7 +57,7 @@ public struct PressureTimeline: Hashable, Sendable {
     /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
     ///   ``maximumPointCount``.
     public init(entries: some Sequence<PressureHistoryEntry>, source: PressureSource, unit: PressureUnit) {
-        let samples = entries.compactMap { $0.sample(of: source, in: unit) }
+        let samples = entries.removingSuperseded().compactMap { $0.sample(of: source, in: unit) }
         self.source = source
         self.unit = unit
         guard let earliest = samples.map(\.time).min(), let latest = samples.map(\.time).max() else {

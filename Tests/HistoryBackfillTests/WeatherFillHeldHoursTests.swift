@@ -60,7 +60,14 @@ struct WeatherFillHeldHoursTests {
             Container.weatherFill.useProduction()
             // The air quality source answers with no hour, so each new hour carries an empty air quality.
             let expectedNew = [answer[1], answer[2]].map {
-                PressureReading(pressure: $0.pressure, timestamp: $0.timestamp, source: .weather, conditions: $0.conditions, airQuality: AirQuality())
+                PressureReading(
+                    pressure: $0.pressure,
+                    timestamp: $0.timestamp,
+                    source: .weather,
+                    conditions: $0.conditions,
+                    airQuality: AirQuality(),
+                    retrievedAt: now
+                )
             }
             let expectedResult = WeatherFillResult.filled(hours: 2)
             let sut = Container.weatherFill()

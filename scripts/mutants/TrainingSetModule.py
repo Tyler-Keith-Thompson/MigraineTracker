@@ -362,4 +362,6 @@ MUTANTS = [
     Mutant("levelearliest", HF, "series.window(after: time - day, through: time)", "series.window(after: time - day, through: time - day / 2)"),
     # The examples read the Health data given (TrainingSet.swift).
     Mutant("healthignored", T, "HealthLevels(health)", "HealthLevels(HealthSamples())"),
+    # An hour's estimate passed over once a reading supersedes it (MT-68).
+    Mutant("supersedednotremoved", T, "entries.removingSuperseded()", "Array(entries)"),
 ]

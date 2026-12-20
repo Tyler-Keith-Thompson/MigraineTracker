@@ -7,8 +7,9 @@ import PressureUnits
 /// Only the readings of ``source`` count, at most one in each stretch of the source's sample
 /// spacing: an hour for the weather source, which reports hourly, and a minute for the barometer,
 /// which reads many times a minute while the app is open. In each stretch, aligned to whole hours or
-/// minutes, the earliest reading counts; between readings taken at the same moment, the one with
-/// the lower pressure. So a bucket's ``Bucket/count`` is the hours (weather) or minutes (barometer)
+/// minutes, the earliest reading counts; a reading another supersedes
+/// (``/BarometerService/PressureReading/supersedes(_:)``) doesn't; between readings taken at the same
+/// moment, the one with the lower pressure. So a bucket's ``Bucket/count`` is the hours (weather) or minutes (barometer)
 /// the pressure spent in it.
 ///
 /// Each kept reading's pressure is converted to ``unit`` and rounded as every screen writes it
@@ -45,7 +46,10 @@ public struct PressureHistogram: Hashable, Sendable {
     ///   - unit: The unit to bin and write the pressures in.
     /// - Complexity: O(*n*) for *n* readings, and O(*b*) for the *b* buckets, at most 2000.
     public init(readings: some Sequence<PressureReading>, source: PressureSource, unit: PressureUnit) {
+        // Superseded readings go first, as in every reader of the weather series: an hour whose
+        // settled reading is damaged counts no reading, rather than the estimate it replaced.
         let steps = readings
+            .removingSuperseded()
             .filter { $0.source == source && Self.countedPressures.contains($0.pressure) }
             .earliestInEachStretch(of: source.sampleSpacing)
             .compactMap { unit.steps(of: $0.pressure) }

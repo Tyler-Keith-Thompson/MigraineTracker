@@ -47,7 +47,8 @@ extension Sample {
 }
 
 /// One series' value at each whole hour it has one for: the latest taken at the hour or in the
-/// tolerance before it, by hours since 1970. Of values taken at the same moment, the lowest counts.
+/// tolerance before it, by hours since 1970. Of values taken at the same moment, the lowest counts;
+/// the training set has left out the readings others supersede before.
 struct HourlyLevels {
     /// The seconds in an hour.
     static let secondsPerHour: TimeInterval = 3_600

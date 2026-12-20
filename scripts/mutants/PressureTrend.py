@@ -57,4 +57,6 @@ MUTANTS = [
     Mutant("risingissteady", T, ".rising", ".steady"),
     Mutant("steadyisrising", T, "self = .steady", "self = .rising", mode="stmt"),
     Mutant("unknownissteady", T, "self = .unknown", "self = .steady", mode="stmt"),
+    # An hour's estimate passed over once a reading supersedes it (MT-68).
+    Mutant("supersedednotremoved", M, "readings.removingSuperseded()", "Array(readings)"),
 ]

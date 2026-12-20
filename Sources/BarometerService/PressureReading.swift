@@ -23,6 +23,13 @@ public struct PressureReading: Sendable, Hashable, Codable {
     /// which gives the height of the place it was asked about; `nil` for the barometer's readings and
     /// for the weather source's kept before the app read the height.
     public let elevation: Measurement<UnitLength>?
+    /// When the app retrieved the reading from the weather source, for a reading from the weather
+    /// source; `nil` for the barometer's readings and for the weather source's kept before the app
+    /// noted it.
+    ///
+    /// A reading retrieved before its hour was over holds the source's estimate of an hour still in
+    /// progress (``isProvisional``), which a later answer replaces (``supersedes(_:)``).
+    public let retrievedAt: Date?
 
     /// A reading of `pressure`, measured at `timestamp` by `source`, at `location` if it is known.
     ///
@@ -35,6 +42,8 @@ public struct PressureReading: Sendable, Hashable, Codable {
     ///   - airQuality: The air at the hour, or `nil` when the air quality source wasn't asked.
     ///   - elevation: The ground's height above sea level at `location`, or `nil` when it isn't
     ///     known.
+    ///   - retrievedAt: When the app retrieved the reading from the weather source, or `nil` when
+    ///     it isn't known or the reading isn't the weather source's.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
@@ -42,7 +51,8 @@ public struct PressureReading: Sendable, Hashable, Codable {
         location: Coordinate? = nil,
         conditions: WeatherConditions? = nil,
         airQuality: AirQuality? = nil,
-        elevation: Measurement<UnitLength>? = nil
+        elevation: Measurement<UnitLength>? = nil,
+        retrievedAt: Date? = nil
     ) {
         self.pressure = pressure
         self.timestamp = timestamp
@@ -51,5 +61,6 @@ public struct PressureReading: Sendable, Hashable, Codable {
         self.conditions = conditions
         self.airQuality = airQuality
         self.elevation = elevation
+        self.retrievedAt = retrievedAt
     }
 }

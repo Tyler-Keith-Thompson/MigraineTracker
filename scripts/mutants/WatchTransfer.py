@@ -181,7 +181,7 @@ MUTANTS = [
     Mutant("isbatchalways", P, "userInfo[key] != nil", "true"),
 
     # The report the iPhone sends the watch.
-    Mutant("reportanysource", T, "readings.filter { $0.source == .weather }", "Array(readings)"),
+    Mutant("reportanysource", T, "$0.source == .weather", "true"),
     Mutant("reportoldest", T, "($1.timestamp, $0.pressure) < ($0.timestamp, $1.pressure)", "($0.timestamp, $0.pressure) < ($1.timestamp, $1.pressure)"),
     Mutant("reporttiehighest", T, "($1.timestamp, $0.pressure) < ($0.timestamp, $1.pressure)", "($1.timestamp, $1.pressure) < ($0.timestamp, $0.pressure)"),
     Mutant("reportnochange", T, "PressureTendency(readings: weather, at: newest.timestamp).threeHourChange", "nil"),
@@ -310,5 +310,6 @@ MUTANTS = [
     Mutant("mainkindnotkept", T, "self.mainKind = mainKind", "self.mainKind = .migraine", mode="stmt"),
     Mutant("reportmainkindignored", O, "kindPreference.kind", ".migraine", nth=1),
     Mutant("mainkindpicksignored", O, "kindPreference.kindUpdates()", "AsyncStream<PainKind> { $0.finish() }"),
+    # The newest hour's estimate passed over once a reading supersedes it (MT-68).
+    Mutant("supersedednotremoved", T, "readings.removingSuperseded()", "Array(readings)"),
 ]
-

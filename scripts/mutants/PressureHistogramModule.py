@@ -54,4 +54,6 @@ MUTANTS = [
     # The most common bucket.
     Mutant("highesttie", H, MOST, "buckets.max { $0.count <= $1.count }"),
     Mutant("leastcommon", H, MOST, "buckets.min { $0.count < $1.count }"),
+    # An hour's estimate passed over once a reading supersedes it (MT-68).
+    Mutant("supersedednotremoved", H, "readings\n            .removingSuperseded()", "Array(readings)"),
 ]

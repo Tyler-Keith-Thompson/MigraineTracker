@@ -1079,5 +1079,10 @@
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSenderTests/pickingAMainKindSendsTheReportWithItAtOnce()"
     ]
+  },
+  "supersedednotremoved": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportSupersededTests/theReportTakesTheNewestHoursSettledReadingOverItsEstimate(settledHectopascals:)"
+    ]
   }
 }

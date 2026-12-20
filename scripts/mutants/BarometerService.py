@@ -7,6 +7,15 @@
 #
 # Known equivalent mutants (they survive by design): none.
 #
+# Not planted: an element holding no reading dropped (`guard let held else { return nil }`): a
+# guard's binding can't sit inside a schema's branch, and `element.0` there is no expression a
+# schema can wrap alone. anElementHoldingNoReadingStays pins it.
+#
+# Not planted: removingSupersededReadings keying a reading whose timestamp isn't a number by its
+# source and time instead of `.alone`. Such a key equals no other, itself included, so every lookup
+# misses and each such reading stays, as with a key of its own: the mutant is equivalent. The case
+# is kept so the rule doesn't hang on how Dictionary treats NaN.
+#
 # Not planted: PressureReadings.Iterator's `finished` flag. It only matters when another thread
 # yields between Continuation.finish's two steps, which no test can order deterministically.
 #
@@ -29,6 +38,7 @@ S = "BarometerService.swift"
 R = "PressureReadings.swift"
 A = "_Altimeter.swift"
 Z = "_BarometerService+Authorization.swift"
+W = "PressureReading+Superseded.swift"
 
 MUTANTS = [
     # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
@@ -75,4 +85,25 @@ MUTANTS = [
     Mutant("barometerneverstarted", Z, "for try await _ in readings {\n                    break\n                }", "", mode="stmt"),
     Mutant("readingsforever", Z, "break", "", mode="stmt"),
     Mutant("silentrefusalundecided", Z, "refused && answer == .notDetermined", "false"),
+    # The rule every reader of the weather series shares, in PressureReading+Superseded.swift.
+    Mutant("retrievalnotkept", "PressureReading.swift", "self.retrievedAt = retrievedAt", "self.retrievedAt = nil", mode="stmt"),
+    # `false` occurs once there: isProvisional's answer for a reading with no time of retrieval.
+    Mutant("undatedprovisional", W, "false", "true"),
+    Mutant("hourendincluded", W, "retrievedAt < endOfHour", "retrievedAt <= endOfHour"),
+    Mutant("hourendlate", W, "(timestamp.timeIntervalSince1970 / 3_600).rounded(.down) + 1", "(timestamp.timeIntervalSince1970 / 3_600).rounded(.down) + 2"),
+    # The mutant before this one writes the expression twice; the original is the second.
+    Mutant("hourendrounded", W, "(timestamp.timeIntervalSince1970 / 3_600).rounded(.down)", "(timestamp.timeIntervalSince1970 / 3_600).rounded()", nth=1),
+    Mutant("othersource", W, "source == other.source", "true"),
+    Mutant("othermoment", W, "timestamp == other.timestamp", "true"),
+    Mutant("supersedesbackwards", W, "other.standing.precedes(standing)", "standing.precedes(other.standing)"),
+    Mutant("settlednotfirst", W, "guard isSettled == other.isSettled else { return !isSettled }", "", mode="stmt"),
+    Mutant("provisionalfirst", W, "!isSettled", "isSettled"),
+    Mutant("undatedlatest", W, "retrievedAt?.timeIntervalSinceReferenceDate ?? -.infinity", "retrievedAt?.timeIntervalSinceReferenceDate ?? .infinity"),
+    Mutant("plainless", W, "retrievedAt.isTotallyOrdered(belowOrEqualTo: other.retrievedAt) && !other.retrievedAt.isTotallyOrdered(belowOrEqualTo: retrievedAt)",
+           "retrievedAt < other.retrievedAt"),
+    Mutant("ordertiesprecede", W, "!other.retrievedAt.isTotallyOrdered(belowOrEqualTo: retrievedAt)", "true"),
+    Mutant("momentwithoutsource", W, "reading.source", "PressureSource.weather"),
+    Mutant("firstkept", W, "if let kept = highest[moment], !kept.precedes(held.standing) { continue }", "if highest[moment] != nil { continue }", mode="stmt"),
+    Mutant("lastkept", W, "if let kept = highest[moment], !kept.precedes(held.standing) { continue }", "", mode="stmt"),
+    Mutant("nonesuperseded", W, "held.standing.precedes(top)", "false"),
 ]

@@ -172,4 +172,7 @@ MUTANTS = [
     Mutant("implausibleindexcounted", C, "ConditionTimeline.countedAirQualityIndices.contains($0) ? $0 : nil", "$0"),
     Mutant("indexceiling", C, "0 ... 1_000", "0 ... 1_001"),
     Mutant("indexfloor", C, "0 ... 1_000", "-1 ... 1_000"),
+    # An hour's estimate passed over once a reading supersedes it (MT-68).
+    Mutant("supersedednotremoved", T, "entries.removingSuperseded()", "Array(entries)"),
+    Mutant("conditionsupersedednotremoved", C, "entries.removingSuperseded()", "Array(entries)"),
 ]

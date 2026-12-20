@@ -56,7 +56,6 @@
   "hoursunsorted": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aOneHourHorizonLabelsOnlyTheHourBeforeAStart()",
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
       "TrainingSetTests/damagedMigraineStartsDoNotHideSoundOnes()",
       "TrainingSetTests/everyHourKeepsItsExampleThoseJustAfterAMigraineIncluded()"
@@ -1564,6 +1563,13 @@
       "TrainingSetHealthTests/theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment()",
       "TrainingSetHealthTests/theStepsAreTheHoursThatEndedInTheDayUpToTheHourAndNoneAfterIt()",
       "TrainingSetHealthTests/todayIsTheHoursDayInTheCalendarGiven()"
+    ]
+  },
+  "supersedednotremoved": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetSupersededTests/anHoursSettledReadingGivesItsFeaturesOverTheEstimateWhateverTheirPressures(settledHectopascals:)",
+      "TrainingSetSupersededTests/ofTwoEstimatesTheLaterGivesTheHoursPressure()",
+      "TrainingSetSupersededTests/supersededEstimatesChangeNoExample()"
     ]
   }
 }

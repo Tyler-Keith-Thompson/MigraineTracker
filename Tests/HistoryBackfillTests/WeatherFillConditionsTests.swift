@@ -218,7 +218,8 @@ struct WeatherFillConditionsTests {
                     source: $0.source,
                     location: $0.location,
                     conditions: $0.conditions,
-                    airQuality: air
+                    airQuality: air,
+                    retrievedAt: now
                 )
             }
             let expectedNextResult = WeatherFillResult.filled(hours: 0)

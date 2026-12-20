@@ -12,13 +12,14 @@ struct Moment: Hashable, Sendable {
     // copies of one reading give back that reading's pressure exactly, where a sum divided back down
     // can land a rounding away from it. Rejected: the first reading of a moment, which would make
     // the answer depend on the order of the input.
-    /// The moments `readings` were taken at, each with the median pressure of the readings taken then.
+    /// The moments `readings` were taken at, each with the median pressure of the readings taken then
+    /// that no other supersedes.
     ///
     /// - Parameter readings: Readings in any order.
     /// - Returns: One moment per distinct timestamp, in no set order.
     /// - Complexity: O(*n* log *n*) for *n* readings.
     static func moments(of readings: some Sequence<PressureReading>) -> [Moment] {
-        Dictionary(grouping: readings, by: \.timestamp).map { timestamp, readings in
+        Dictionary(grouping: readings.removingSuperseded(), by: \.timestamp).map { timestamp, readings in
             Moment(timestamp: timestamp, hectopascals: readings.map(\.hectopascals).sorted().median)
         }
     }

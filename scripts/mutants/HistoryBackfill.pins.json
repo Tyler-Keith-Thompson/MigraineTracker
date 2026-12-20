@@ -325,5 +325,98 @@
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillAirQualityTests/eachWeatherReadingStoredWithItsAirKeepsTheGroundsHeightTheWeatherGave()"
     ]
+  },
+  "retrievalnotstamped": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillAirQualityGapsTests/theWeatherAndTheAirQualityAreAskedForAtOnce()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredCarriesItsHoursAirAndAnHourWithNoValueCarriesAnEmptyOne()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredWithItsAirKeepsTheGroundsHeightTheWeatherGave()",
+      "WeatherFillAirQualityTests/whileTheAirQualitySourceFailsEachFillAsksItOnceForTheHoursWithoutItAndTheWeatherIsNotAskedForAgain(error:)",
+      "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",
+      "WeatherFillHeldHoursTests/hoursTheHistoryAlreadyHoldsAreNotKeptAgainNorCounted()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)",
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/aFillCancelledWhileItStoresFinishesStoringAndTellsTheFeed()",
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
+      "WeatherFillTests/theFirstFillAsksForNinetyDaysOfWeatherAndAirAtTheLastKnownLocationAndKeepsEveryValueOfEachHour()",
+      "WeatherFillTests/theReadingsKeptGoToTheFeedOfStoredWeatherReadings()"
+    ]
+  },
+  "retrievalnotcarried": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillAirQualityGapsTests/theWeatherAndTheAirQualityAreAskedForAtOnce()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredCarriesItsHoursAirAndAnHourWithNoValueCarriesAnEmptyOne()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredWithItsAirKeepsTheGroundsHeightTheWeatherGave()",
+      "WeatherFillAirQualityTests/whileTheAirQualitySourceFailsEachFillAsksItOnceForTheHoursWithoutItAndTheWeatherIsNotAskedForAgain(error:)",
+      "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",
+      "WeatherFillHeldHoursTests/hoursTheHistoryAlreadyHoldsAreNotKeptAgainNorCounted()",
+      "WeatherFillProvisionalTests/anHoursAirIsAskedForWhenItsLatestEstimateLacksItThoughAnEarlierOneHadIt()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)",
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/aFillCancelledWhileItStoresFinishesStoringAndTellsTheFeed()",
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
+      "WeatherFillTests/theFirstFillAsksForNinetyDaysOfWeatherAndAirAtTheLastKnownLocationAndKeepsEveryValueOfEachHour()",
+      "WeatherFillTests/theReadingsKeptGoToTheFeedOfStoredWeatherReadings()"
+    ]
+  },
+  "retrievaldatewrong": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillAirQualityGapsTests/theWeatherAndTheAirQualityAreAskedForAtOnce()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredCarriesItsHoursAirAndAnHourWithNoValueCarriesAnEmptyOne()",
+      "WeatherFillAirQualityTests/eachWeatherReadingStoredWithItsAirKeepsTheGroundsHeightTheWeatherGave()",
+      "WeatherFillAirQualityTests/whileTheAirQualitySourceFailsEachFillAsksItOnceForTheHoursWithoutItAndTheWeatherIsNotAskedForAgain(error:)",
+      "WeatherFillConditionsTests/anHourAskedForAgainKeepsItsConditionsAndIsNotAskedForAThirdTime()",
+      "WeatherFillHeldHoursTests/hoursTheHistoryAlreadyHoldsAreNotKeptAgainNorCounted()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)",
+      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
+      "WeatherFillTests/aFillCancelledWhileItStoresFinishesStoringAndTellsTheFeed()",
+      "WeatherFillTests/onlyTheHoursTheHistoryLacksAreAskedForAndKept()",
+      "WeatherFillTests/theFirstFillAsksForNinetyDaysOfWeatherAndAirAtTheLastKnownLocationAndKeepsEveryValueOfEachHour()",
+      "WeatherFillTests/theReadingsKeptGoToTheFeedOfStoredWeatherReadings()"
+    ]
+  },
+  "estimateholdsforever": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/afterATimeAwayAnEstimateWhoseHourHasEndedIsAskedForAgain()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)"
+    ]
+  },
+  "estimateneverholds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anHoursAirIsAskedForWhenItsLatestEstimateLacksItThoughAnEarlierOneHadIt()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)"
+    ]
+  },
+  "estimateholdsatitsend": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anEstimateHoldsItsHourNoLongerOnceTheHourHasEnded()"
+    ]
+  },
+  "supersedednotremoved": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anHoursAirIsAskedForWhenItsLatestEstimateLacksItThoughAnEarlierOneHadIt()"
+    ]
+  },
+  "recentestimateholds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anHoursAirIsAskedForWhenItsLatestEstimateLacksItThoughAnEarlierOneHadIt()",
+      "WeatherFillProvisionalTests/anHoursEstimateIsKeptAndThenReplacedByTheAnswerAfterTheHourEndsWhichIsNeverAskedForAgain(laterHectopascals:)"
+    ]
+  },
+  "earlierestimateholds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/afterATimeAwayAnEstimateWhoseHourHasEndedIsAskedForAgain()"
+    ]
+  },
+  "unreadestimateholds": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anEndedEstimateInTheEarlierDaysGetsNoCopyCarryingItsAir()",
+      "WeatherFillProvisionalTests/onlyTheReadingThatHoldsAnEarlierHourGetsACopyCarryingItsAir()"
+    ]
+  },
+  "endedestimaterefills": {
+    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillProvisionalTests/anEndedEstimateAloneInTheLastTwoDaysIsNoReasonToAskForNinetyDays()"
+    ]
   }
 }

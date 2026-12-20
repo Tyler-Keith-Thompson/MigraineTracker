@@ -254,5 +254,115 @@
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
       "BarometerAuthorizationTests/aRefusalThatLeavesTheStatusUndecidedIsDenied()"
     ]
+  },
+  "retrievalnotkept": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aReadingRetrievedBeforeItsHourEndedIsProvisional(retrievedAt:expected:)",
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()",
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)",
+      "PressureReadingSupersededTests/anElementHoldingNoReadingStays()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()"
+    ]
+  },
+  "undatedprovisional": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aReadingRetrievedBeforeItsHourEndedIsProvisional(retrievedAt:expected:)",
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)"
+    ]
+  },
+  "hourendincluded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aReadingRetrievedBeforeItsHourEndedIsProvisional(retrievedAt:expected:)"
+    ]
+  },
+  "hourendlate": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aReadingRetrievedBeforeItsHourEndedIsProvisional(retrievedAt:expected:)",
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)",
+      "PressureReadingSupersededTests/theEndOfAReadingsHourIsTheNextWholeGMTHour(timestamp:)"
+    ]
+  },
+  "hourendrounded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/theEndOfAReadingsHourIsTheNextWholeGMTHour(timestamp:)"
+    ]
+  },
+  "othersource": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "othermoment": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "supersedesbackwards": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "settlednotfirst": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)"
+    ]
+  },
+  "provisionalfirst": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)",
+      "PressureReadingSupersededTests/anElementHoldingNoReadingStays()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()"
+    ]
+  },
+  "undatedlatest": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)"
+    ]
+  },
+  "plainless": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()"
+    ]
+  },
+  "ordertiesprecede": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()",
+      "PressureReadingSupersededTests/aSettledReadingThenTheLaterRetrievalSupersedes(newer:older:expected:)",
+      "PressureReadingSupersededTests/anElementHoldingNoReadingStays()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
+      "PressureReadingSupersededTests/oneProvisionalReadingStays()",
+      "PressureReadingSupersededTests/readingsAtATimeThatIsNotANumberEachStay()"
+    ]
+  },
+  "momentwithoutsource": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "firstkept": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()",
+      "PressureReadingSupersededTests/anElementHoldingNoReadingStays()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "lastkept": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
+  },
+  "nonesuperseded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder()",
+      "PressureReadingSupersededTests/anElementHoldingNoReadingStays()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
+      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+    ]
   }
 }

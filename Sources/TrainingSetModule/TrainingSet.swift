@@ -14,8 +14,11 @@ import PressureHistory
 ///
 /// **A series' pressure at an hour** is its latest reading taken at the hour or in the tolerance
 /// before it, in hectopascals: half an hour for the weather source, which reports on the hour, and
-/// five minutes for the barometer, which records at most once a minute while the app is open. Of
-/// readings taken at the same moment, the lowest pressure counts. No reading after the hour counts,
+/// five minutes for the barometer, which records at most once a minute while the app is open. A
+/// reading another supersedes (``/BarometerService/PressureReading/supersedes(_:)``), such as the
+/// weather source's estimate of an hour still in progress once the hour's settled reading is there,
+/// counts for nothing, its conditions, air and location included. Of the other readings taken at the
+/// same moment, the lowest pressure counts. No reading after the hour counts,
 /// so an example holds only what was known at its hour, as a prediction made then would. An hour
 /// the history summed up (``/PressureHistory/HourlyPressure``) counts as one reading of its mean
 /// taken at the end of its hour, the moment all of it was known, so it gives the pressure at the
@@ -145,7 +148,7 @@ public struct TrainingSet: Hashable, Sendable {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
         }
-        let entries = Array(entries)
+        let entries = entries.removingSuperseded()
         let samples = entries.compactMap(\.sample)
         let weather = HourlyLevels(samples: samples.filter { $0.source == .weather }.map(\.timedValue), tolerance: Self.weatherTolerance)
         let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)

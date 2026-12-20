@@ -69,8 +69,8 @@ public struct PressureReport: Sendable, Hashable {
         self.mainKind = mainKind
     }
 
-    // Of several readings at the newest moment, the lowest, as the history keeps when it thins them
-    // (PressureHistoryStore.compact(now:)).
+    // Of several readings at the newest moment, the one no other supersedes, then the lowest, as
+    // the history keeps when it thins them (PressureHistoryStore.compact(now:)).
     /// The report `readings` make: the weather source's newest, with the change PressureTendency
     /// finds over the three hours before it, or `nil` when none of them is the weather source's.
     ///
@@ -81,7 +81,8 @@ public struct PressureReport: Sendable, Hashable {
     ///   - mainKind: The kind of pain the watch's button logs; a migraine unless given.
     /// - Complexity: O(*n* log *n*) for *n* readings.
     public init?(readings: some Sequence<PressureReading>, unit: PressureUnit, risk: RiskLevel? = nil, mainKind: PainKind = .migraine) {
-        let weather = readings.filter { $0.source == .weather }
+        // An hour's estimate gives way to its settled reading, as on the iPhone's screens.
+        let weather = readings.removingSuperseded().filter { $0.source == .weather }
         guard let newest = weather.min(by: { ($1.timestamp, $0.pressure) < ($0.timestamp, $1.pressure) }) else {
             return nil
         }

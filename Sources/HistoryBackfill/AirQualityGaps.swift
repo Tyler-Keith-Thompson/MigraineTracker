@@ -68,7 +68,7 @@ extension [PressureReading] {
 }
 
 extension PressureReading {
-    /// The same reading carrying `airQuality`.
+    /// The same reading carrying `airQuality`, retrieved when it was.
     func carrying(_ airQuality: AirQuality?) -> PressureReading {
         PressureReading(
             pressure: pressure,
@@ -77,7 +77,22 @@ extension PressureReading {
             location: location,
             conditions: conditions,
             airQuality: airQuality,
-            elevation: elevation
+            elevation: elevation,
+            retrievedAt: self.retrievedAt
+        )
+    }
+
+    /// The same reading, retrieved at `retrievalTime`.
+    func retrieved(at retrievalTime: Date) -> PressureReading {
+        PressureReading(
+            pressure: pressure,
+            timestamp: timestamp,
+            source: source,
+            location: location,
+            conditions: conditions,
+            airQuality: airQuality,
+            elevation: elevation,
+            retrievedAt: retrievalTime
         )
     }
 }

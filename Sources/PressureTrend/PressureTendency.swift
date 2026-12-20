@@ -17,8 +17,11 @@ import Foundation
 /// changes by about a hectopascal for every 8 meters climbed, so stairs, lifts and driving would
 /// drown the weather in it.
 ///
-/// Readings may come in any order. Readings taken at the same moment count as one, whose pressure
-/// is their median. Between two readings equally close to the time asked for, the earlier counts.
+/// Readings may come in any order. A reading another supersedes
+/// (``/BarometerService/PressureReading/supersedes(_:)``), such as the weather source's estimate of
+/// an hour still in progress once the hour's settled reading is there, doesn't count. Readings taken
+/// at the same moment count as one, whose pressure is their median. Between two readings equally
+/// close to the time asked for, the earlier counts.
 ///
 /// ```swift
 /// let tendency = PressureTendency(readings: history, at: .now)

@@ -181,14 +181,16 @@ struct WeatherFillAirQualityTests {
                     timestamp: thirteen,
                     source: .weather,
                     conditions: WeatherConditions(cloudCover: 90),
-                    airQuality: AirQuality(pm25: 8.4, usAirQualityIndex: 42)
+                    airQuality: AirQuality(pm25: 8.4, usAirQualityIndex: 42),
+                    retrievedAt: now
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_009, unit: .hectopascals),
                     timestamp: thirteen.addingTimeInterval(3_600),
                     source: .weather,
                     conditions: WeatherConditions(cloudCover: 90),
-                    airQuality: AirQuality()
+                    airQuality: AirQuality(),
+                    retrievedAt: now
                 )
             ]
             let sut = Container.weatherFill()
@@ -261,7 +263,8 @@ struct WeatherFillAirQualityTests {
                     source: .weather,
                     conditions: WeatherConditions(cloudCover: 90),
                     airQuality: AirQuality(pm25: 8.4, usAirQualityIndex: 42),
-                    elevation: Measurement(value: 1_597, unit: .meters)
+                    elevation: Measurement(value: 1_597, unit: .meters),
+                    retrievedAt: now
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_009, unit: .hectopascals),
@@ -269,7 +272,8 @@ struct WeatherFillAirQualityTests {
                     source: .weather,
                     conditions: WeatherConditions(cloudCover: 90),
                     airQuality: AirQuality(),
-                    elevation: Measurement(value: 1_597, unit: .meters)
+                    elevation: Measurement(value: 1_597, unit: .meters),
+                    retrievedAt: now
                 )
             ]
             let sut = Container.weatherFill()
@@ -336,7 +340,9 @@ struct WeatherFillAirQualityTests {
             Container.storedWeatherReadings.useProduction()
             Container.weatherFill.useProduction()
             let expectedResults = [WeatherFillResult.filled(hours: 2), .filled(hours: 0), .filled(hours: 0)]
-            let expected = weather
+            let expected = weather.map {
+                PressureReading(pressure: $0.pressure, timestamp: $0.timestamp, source: .weather, conditions: $0.conditions, retrievedAt: now)
+            }
             let expectedHours = DateInterval(start: thirteen, end: thirteen.addingTimeInterval(2 * 3_600))
             let sut = Container.weatherFill()
 

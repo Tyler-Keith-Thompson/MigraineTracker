@@ -158,8 +158,7 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
       "PressureTimelineTests/aWeekOfHourlyWeatherIs168PointsAndAMonthIsOneEveryTwoHours()",
-      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()",
-      "PressureTimelineTests/pointsRunOldestFirstWhateverOrderTheEntriesCameIn()"
+      "PressureTimelineTests/anEmptyBucketBetweenTwoPointsBreaksTheLine()"
     ]
   },
   "nogaps": {
@@ -577,10 +576,7 @@
   "conditionunsorted": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
-      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
-      "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
-      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
-      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()"
+      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()"
     ]
   },
   "conditionmeanfirst": {
@@ -613,8 +609,7 @@
   },
   "conditiontimesignored": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
-      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
-      "PressureMomentsConditionsTests/aConditionsValueIsTheMeanOfItsPointsInTheMoment()"
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()"
     ]
   },
   "conditionedgesignored": {
@@ -774,6 +769,16 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
       "ConditionTimelineTests/anAirQualityIndexOutsideZeroToAThousandIsDamaged(index:counts:)"
+    ]
+  },
+  "supersedednotremoved": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "TimelineSupersededTests/thePressureLineDrawsAnHoursSettledReadingAndNotItsEstimate(settledHectopascals:)"
+    ]
+  },
+  "conditionsupersedednotremoved": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "TimelineSupersededTests/aConditionLineDrawsAnHoursSettledReadingAndNotItsEstimate(settledCelsius:)"
     ]
   }
 }

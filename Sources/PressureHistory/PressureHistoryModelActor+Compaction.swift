@@ -11,7 +11,11 @@ import SwiftData
 // the histogram counts. An hour is summed up once all of it is older than 90 days, so the hour the
 // 90 days end in stays as taken until the next run after it ends; its readings are thinned to one a
 // minute first, so a summary's count is the minutes that held a reading, whatever the recorder did
-// before it kept one a minute. The weather source's readings are hourly already and stay as taken.
+// before it kept one a minute. The weather source's readings are hourly already and stay as taken,
+// but for those a later answer superseded: of the readings of an hour, the one the weather source
+// settled on stays over its estimate of the hour in progress, and the one retrieved last over those
+// retrieved before it (PressureReading.supersedes(_:)), so the provisional readings a fill kept go
+// once their replacement is stored, never before.
 // A summary already kept for an hour that gains barometer readings (a clock set back, or a later
 // sync) is merged with them, weighted by its count, rather than replaced.
 // Each page is saved on its own, so a run cut short keeps what its finished pages did and the next
@@ -126,14 +130,16 @@ private struct Thinning {
 }
 
 extension [OpenedRecord<SealedPressureReading, PressureReading>] {
-    // Of readings taken at the same moment, one with weather conditions is kept over one without,
-    // so a weather hour asked for again for its conditions keeps them, then one with air quality
-    // over one without, so an hour asked for again for its air keeps it; then the lower pressure, as
-    // the histogram counts it; of those with the same pressure too, one with a location, then the
-    // lower latitude, then the lower longitude, then each condition in turn, then each air quality
-    // value, then the ground's height, one that is there before one that isn't and the lower before
-    // the higher. So which one
-    // stays never hangs on the order the store returned them in.
+    // Of readings taken at the same moment, one that is settled is kept over one that is
+    // provisional, then the one retrieved later, one with no time of retrieval last, as
+    // PressureReading.supersedes(_:) says every reader takes it; then one with weather conditions
+    // over one without, so a weather hour asked for again for its conditions keeps them, then one
+    // with air quality over one without, so an hour asked for again for its air keeps it; then the
+    // lower pressure, as the histogram counts it; of those with the same pressure too, one with a
+    // location, then the lower latitude, then the lower longitude, then each condition in turn,
+    // then each air quality value, then the ground's height, one that is there before one that
+    // isn't and the lower before the higher. So which one stays never hangs on the order the store
+    // returned them in.
     /// These readings split into the earliest of each source's minute, kept, and the rest.
     fileprivate var thinnedToEachSourcesMinute: Thinning {
         let ordered = sorted { $0.thinningOrder.precedes($1.thinningOrder) }
@@ -152,12 +158,15 @@ extension [OpenedRecord<SealedPressureReading, PressureReading>] {
 }
 
 extension OpenedRecord<SealedPressureReading, PressureReading> {
-    /// Where the reading falls among its minute's: by time, then whether it has conditions, then
+    /// Where the reading falls among its minute's: by time, then whether it is settled, then when it
+    /// was retrieved, then whether it has conditions, then
     /// whether it has air quality, then pressure, then location, then the conditions, then the air
     /// quality, then the height.
     fileprivate var thinningOrder: ThinningOrder {
         ThinningOrder(
             timestamp: value.timestamp.timeIntervalSinceReferenceDate,
+            isProvisional: value.isProvisional,
+            retrievedAt: value.retrievedAt?.timeIntervalSinceReferenceDate,
             kilopascals: value.pressure.converted(to: .kilopascals).value,
             location: value.location,
             conditions: value.conditions?.sealedValues,
@@ -169,12 +178,17 @@ extension OpenedRecord<SealedPressureReading, PressureReading> {
 
 // Not Comparable: its order is total over every bit pattern of the doubles, as IEEE's `<` isn't,
 // so `==` would have to differ from the doubles' own.
-/// A reading's time, then whether it has weather conditions, then whether it has air quality, then
-/// its pressure, then whether it has a location and where, then its conditions, then its air
-/// quality, then its height: the order thinning keeps the first of.
+/// A reading's time, then whether it is settled, then when it was retrieved, then whether it has
+/// weather conditions, then whether it has air quality, then its pressure, then whether it has a
+/// location and where, then its conditions, then its air quality, then its height: the order
+/// thinning keeps the first of.
 private struct ThinningOrder {
     /// Seconds since 2001, as `Date` keeps them.
     let timestamp: Double
+    /// Whether the weather source gave it before its hour was over.
+    let isProvisional: Bool
+    /// When it was retrieved, in seconds since 2001, or nil when it has no time of retrieval.
+    let retrievedAt: Double?
     let kilopascals: Double
     let location: Coordinate?
     /// Each condition in a fixed unit and order, or nil when the reading has none.
@@ -184,7 +198,8 @@ private struct ThinningOrder {
     /// The ground's height in meters, or nil when the reading has none.
     let elevation: Double?
 
-    /// Whether this reading comes before `other`: the earlier time, then one with conditions, then
+    /// Whether this reading comes before `other`: the earlier time, then a settled one, then the
+    /// later retrieval, one with none last, then one with conditions, then
     /// one with air quality, then the lower pressure, then one with a location, then the lower
     /// latitude, then the lower longitude, then each condition, then each air quality value, then
     /// the height, one that is there first, then the lower.
@@ -195,8 +210,9 @@ private struct ThinningOrder {
     /// The fields in the order they decide, an absence after any value.
     private var keys: [Double] {
         // In parts, each typed, so the compiler checks each alone.
-        let reading: [Double] = [
-            timestamp, conditions == nil ? 1 : 0, airQuality == nil ? 1 : 0, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0,
+        let standing: [Double] = [timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]
+        let reading: [Double] = standing + [
+            conditions == nil ? 1 : 0, airQuality == nil ? 1 : 0, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0,
             location?.longitude ?? 0
         ]
         let conditionKeys: [Double] = (conditions ?? []).flatMap { [$0 == nil ? 1 : 0, $0 ?? 0] }

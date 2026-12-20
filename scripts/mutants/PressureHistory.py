@@ -91,6 +91,7 @@ T = "PressureHistoryStorage.swift"
 A = "PressureHistoryModelActor.swift"
 H = "PressureHistoryModelActorHandle.swift"
 R = "SealedPressureReading.swift"
+RF = "SealedPressureReading+Fields.swift"
 SC = "PressureSource+SealedCode.swift"
 J = "PressureHistoryModelActor+Sync.swift"
 K = "PressureHistoryDataKeySource.swift"
@@ -237,15 +238,15 @@ MUTANTS = [
     Mutant("layouttwolengthunchecked", R, "bytes.count == Self.byteCount", "true", nth=0),
     Mutant("conditionsnotopened", R, "isWithoutConditions ? nil : Self.conditions(bytes[35 ..< 101])", "nil"),
     # The air quality's checks come first in the file, then the conditions'.
-    Mutant("conditionsflagunchecked", R, "flag <= 1", "true", nth=2),
-    Mutant("absentconditionspresent", R, "flag == 1 || presence == 0", "true", nth=1),
+    Mutant("conditionsflagunchecked", RF, "flag <= 1", "true", nth=1),
+    Mutant("absentconditionspresent", RF, "flag == 1 || presence == 0", "true", nth=1),
     Mutant("conditionsnotsealed", R, "conditions = reading.conditions?.sealedValues", "conditions = nil", mode="stmt"),
-    Mutant("conditionsflagalwaysset", R, "conditions == nil ? 0 : 1", "1"),
-    Mutant("presencereversed", R, "$0 | UInt8(0x80) >> $1.offset", "$0 | UInt8(0x01) << $1.offset"),
-    Mutant("presenceignored", R, "presence & (UInt8(0x80) >> index) == 0", "false"),
+    Mutant("conditionsflagalwaysset", RF, "conditions == nil ? 0 : 1", "1"),
+    Mutant("presencereversed", RF, "$0 | UInt8(0x80) >> $1.offset", "$0 | UInt8(0x01) << $1.offset"),
+    Mutant("presenceignored", RF, "presence & (UInt8(0x80) >> index) == 0", "false"),
     # The conditions' bytes are written before the air quality's, and read after them.
-    Mutant("conditionvalueslost", R, "$0 + ($1 ?? 0).bigEndianBytes", "$0 + Double(0).bigEndianBytes", nth=0),
-    Mutant("conditionvalueoffset", R, "values + index * 8 ..< values + index * 8 + 8", "values + index * 8 + 1 ..< values + index * 8 + 9"),
+    Mutant("conditionvalueslost", RF, "$0 + ($1 ?? 0).bigEndianBytes", "$0 + Double(0).bigEndianBytes", nth=0),
+    Mutant("conditionvalueoffset", RF, "values + index * 8 ..< values + index * 8 + 8", "values + index * 8 + 1 ..< values + index * 8 + 9"),
     Mutant("temperaturesealedasapparent", R, "temperature?.converted(to: .celsius).value", "apparentTemperature?.converted(to: .celsius).value"),
     # The mutant before this one leaves the temperature's text once, in its original branch.
     Mutant("temperaturesealedinfahrenheit", R, "temperature?.converted(to: .celsius).value", "temperature?.converted(to: .fahrenheit).value"),
@@ -257,18 +258,18 @@ MUTANTS = [
     Mutant("cloudopenedashumidity", R, "values[7]", "values[1]", nth=0),
     Mutant("conditionsnotread", R, "plaintext.conditions.map(WeatherConditions.init(sealedValues:))", "nil"),
     Mutant("airqualitynotopened", R, "Self.airQuality(bytes[101 ..< 192])", "nil"),
-    Mutant("airflagunchecked", R, "flag <= 1", "true", nth=1),
-    Mutant("absentairqualitypresent", R, "flag == 1 || presence == 0", "true", nth=0),
-    Mutant("unusedairbitsaccepted", R, "presence & unused == 0", "true"),
+    Mutant("airflagunchecked", RF, "flag <= 1", "true", nth=0),
+    Mutant("absentairqualitypresent", RF, "flag == 1 || presence == 0", "true", nth=0),
+    Mutant("unusedairbitsaccepted", RF, "presence & unused == 0", "true"),
     Mutant("airqualitynotsealed", R, "airQuality = reading.airQuality?.sealedValues", "airQuality = nil", mode="stmt"),
-    Mutant("airflagalwaysset", R, "airQuality == nil ? 0 : 1", "1"),
-    Mutant("widepresencereversed", R, "$0 | UInt16(0x8000) >> $1.offset", "$0 | UInt16(0x0001) << $1.offset"),
-    Mutant("widepresenceignored", R, "presence & (UInt16(0x8000) >> index) != 0", "true"),
+    Mutant("airflagalwaysset", RF, "airQuality == nil ? 0 : 1", "1"),
+    Mutant("widepresencereversed", RF, "$0 | UInt16(0x8000) >> $1.offset", "$0 | UInt16(0x0001) << $1.offset"),
+    Mutant("widepresenceignored", RF, "presence & (UInt16(0x8000) >> index) != 0", "true"),
     # conditionvalueslost leaves the conditions' copy once, before the air quality's.
-    Mutant("airvalueslost", R, "$0 + ($1 ?? 0).bigEndianBytes", "$0 + Double(0).bigEndianBytes", nth=1),
+    Mutant("airvalueslost", RF, "$0 + ($1 ?? 0).bigEndianBytes", "$0 + Double(0).bigEndianBytes", nth=1),
     # The air quality's start comes before the conditions' range, which holds the same text twice.
-    Mutant("airvalueoffset", R, "values + index * 8", "values + index * 8 + 1", nth=0),
-    Mutant("airvaluesstart", R, "bytes.startIndex + 3", "bytes.startIndex + 4"),
+    Mutant("airvalueoffset", RF, "values + index * 8", "values + index * 8 + 1", nth=0),
+    Mutant("airvaluesstart", RF, "bytes.startIndex + 3", "bytes.startIndex + 4"),
     # dewpointopenedastemperature leaves the conditions' copy once, before the air quality's.
     Mutant("ozoneopenedasnitrogendioxide", R, "values[2]", "values[3]", nth=1),
     Mutant("ragweedopenedasolive", R, "values[10]", "values[9]"),
@@ -453,12 +454,42 @@ MUTANTS = [
     # The ground's height (layout 4).
     Mutant("elevationnotsealed", R, "elevation = reading.elevation?.converted(to: .meters).value", "elevation = nil", mode="stmt"),
     Mutant("elevationinfeetsealed", R, "reading.elevation?.converted(to: .meters).value", "reading.elevation?.converted(to: .feet).value"),
-    Mutant("elevationflagalwaysset", R, "elevation == nil ? 0 : 1", "1"),
-    # The elevation's flag is the first `flag <= 1` in the file, above the air's and the conditions'.
+    # `value == nil ? 0 : 1` is the flag of the elevation and of the retrieval time alike.
+    Mutant("flagalwaysset", R, "value == nil ? 0 : 1", "1"),
+    # The flag the elevation and the retrieval time share is the one `flag <= 1` left in the
+    # file; the air's and the conditions' are in SealedPressureReading+Fields.swift.
     Mutant("elevationflagunchecked", R, "flag <= 1", "true", nth=0),
-    Mutant("layoutthreereadselevation", R, "elevation = try isCurrent ? Self.elevation(bytes[192...]) : nil", "elevation = try Self.elevation(bytes[192...])", mode="stmt"),
-    Mutant("layoutthreerefused", R, "isCurrent || isWithoutElevation", "isCurrent", nth=0),
+    Mutant("layoutthreereadselevation", R, "elevation = try isCurrent || isWithoutRetrieval ? Self.flaggedValue(bytes[192 ..< 201]) : nil",
+           "elevation = try Self.flaggedValue(bytes[192 ..< 201])", mode="stmt"),
+    # `isWithoutElevation` is declared first, then read in the layouts known, then for the air.
+    Mutant("layoutthreerefused", R, "isWithoutElevation", "false", nth=1),
     Mutant("layoutthreelengthunchecked", R, "bytes.count == Self.byteCountWithoutElevation && bytes.first == Self.layoutWithoutElevation", "bytes.first == Self.layoutWithoutElevation"),
+    # The time of retrieval (layout 5).
+    Mutant("retrievalnotsealed", R, "retrievedAt = reading.retrievedAt?.timeIntervalSinceReferenceDate", "retrievedAt = nil", mode="stmt"),
+    Mutant("retrievalnotopened", R, "plaintext.retrievedAt.map(Date.init(timeIntervalSinceReferenceDate:))", "nil"),
+    Mutant("retrievalaselevation", R, "Self.flagged(elevation) + Self.flagged(retrievedAt)", "Self.flagged(retrievedAt) + Self.flagged(elevation)"),
+    # The mutant before this one writes `Self.flagged(retrievedAt)` first; the original is the second.
+    Mutant("retrievalnotwritten", R, "Self.flagged(retrievedAt)", "Data(count: 9)", nth=1),
+    # `isWithoutRetrieval` is declared first, then read in the layouts known, for the air and for
+    # the elevation.
+    Mutant("layoutfourrefused", R, "isWithoutRetrieval", "false", nth=1),
+    Mutant("layoutfourwithoutair", R, "isWithoutRetrieval", "false", nth=2),
+    Mutant("layoutfourwithoutelevation", R, "isWithoutRetrieval", "false", nth=3),
+    Mutant("layoutfourlengthunchecked", R, "bytes.count == Self.byteCountWithoutRetrieval", "true"),
+    Mutant("layoutfourbyteunchecked", R, "bytes.first == Self.layoutWithoutRetrieval", "true"),
+    Mutant("layoutfourreadsretrieval", R, "retrievedAt = try isCurrent ? Self.flaggedValue(bytes[201...]) : nil",
+           "retrievedAt = try Self.flaggedValue(bytes[201...])", mode="stmt"),
+    Mutant("readinglayoutfour", "PressureHistoryRecord.swift", "5", "4"),
+    # Compaction keeps a settled reading over an estimate, then the later retrieval. Each mutant
+    # after the first writes its `old` into the text again, so the later ones pick the original.
+    Mutant("compactionstandingignored", C, "[timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]", "[timestamp]"),
+    Mutant("compactionestimatefirst", C, "isProvisional ? 1 : 0", "isProvisional ? 0 : 1"),
+    Mutant("compactionprovisionalignored", C, "isProvisional ? 1 : 0", "0"),
+    Mutant("compactionundatedfirst", C, "retrievedAt.map { -$0 } ?? .infinity", "retrievedAt.map { -$0 } ?? -.infinity"),
+    Mutant("compactionearlierretrieval", C, "retrievedAt.map { -$0 }", "retrievedAt.map { $0 }", nth=1),
+    Mutant("provisionalnotread", C, "value.isProvisional", "false"),
+    # Entries without superseded readings (PressureHistoryEntry.swift).
+    Mutant("entrysupersedednotremoved", E, "removingSupersededReadings(\\.takenReading)", "Array(self)"),
     Mutant("elevationcompactionignored", C, "[elevation == nil ? 1 : 0, elevation ?? 0]", "[]"),
     Mutant("elevationcompactionhighest", C, "elevation ?? 0", "-(elevation ?? 0)"),
     # The forecast refused. appendeager writes the append's work into its new text, so each of

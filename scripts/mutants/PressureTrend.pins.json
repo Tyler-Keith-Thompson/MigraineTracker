@@ -158,7 +158,6 @@
   },
   "unsortedmedian": {
     "//Tests/PressureTrendTests:PressureTrendTests": [
-      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
       "PressureTendencyTests/readingsTakenAtTheSameMomentCountAsTheirMedian()"
     ]
   },
@@ -231,6 +230,11 @@
       "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
       "PressureTendencyTests/noReadingsTellNothing()",
       "PressureTendencyTests/oneReadingTellsNothing()"
+    ]
+  },
+  "supersedednotremoved": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureTendencySupersededTests/anHoursSettledReadingCountsAndItsEstimateDoesNot(settledHectopascals:)"
     ]
   }
 }

@@ -84,7 +84,8 @@ struct WeatherFillTests {
                         precipitation: Measurement(value: 0, unit: .millimeters),
                         cloudCover: 100
                     ),
-                    airQuality: AirQuality(pm25: 8.4, pm10: 9.1, ozone: 74, nitrogenDioxide: 13.7, usAirQualityIndex: 42)
+                    airQuality: AirQuality(pm25: 8.4, pm10: 9.1, ozone: 74, nitrogenDioxide: 13.7, usAirQualityIndex: 42),
+                    retrievedAt: now
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
@@ -101,7 +102,8 @@ struct WeatherFillTests {
                         precipitation: Measurement(value: 0.2, unit: .millimeters),
                         cloudCover: 95
                     ),
-                    airQuality: AirQuality(pm25: 6.6, pm10: 7.2, ozone: 83, nitrogenDioxide: 7.1, usAirQualityIndex: 40)
+                    airQuality: AirQuality(pm25: 6.6, pm10: 7.2, ozone: 83, nitrogenDioxide: 7.1, usAirQualityIndex: 40),
+                    retrievedAt: now
                 )
             ]
             // 90 days before now is 2026-09-17T15:20Z; its first hour starts at 16:00.
@@ -226,7 +228,8 @@ struct WeatherFillTests {
                     source: .weather,
                     location: location,
                     conditions: WeatherConditions(),
-                    airQuality: AirQuality()
+                    airQuality: AirQuality(),
+                    retrievedAt: now
                 ),
                 PressureReading(
                     pressure: Measurement(value: 1_008.8, unit: .hectopascals),
@@ -234,7 +237,8 @@ struct WeatherFillTests {
                     source: .weather,
                     location: location,
                     conditions: WeatherConditions(),
-                    airQuality: AirQuality()
+                    airQuality: AirQuality(),
+                    retrievedAt: now
                 )
             ]
             let expectedPath = "/v1/forecast?latitude=39.74&longitude=-104.99"
@@ -421,7 +425,8 @@ struct WeatherFillTests {
                 pressure: Measurement(value: 1_009.5, unit: .hectopascals),
                 timestamp: thirteen,
                 source: .weather,
-                airQuality: AirQuality()
+                airQuality: AirQuality(),
+                retrievedAt: now
             )]
             let sut = Container.weatherFill()
 
@@ -631,7 +636,8 @@ struct WeatherFillTests {
                     source: .weather,
                     location: BarometerService::Coordinate(latitude: 39.74, longitude: -104.99),
                     conditions: WeatherConditions(),
-                    airQuality: AirQuality()
+                    airQuality: AirQuality(),
+                    retrievedAt: now.addingTimeInterval(60)
                 )
             ]
             let sut = Container.weatherFill()
@@ -899,7 +905,8 @@ struct WeatherFillTests {
                 pressure: Measurement(value: 1_009.5, unit: .hectopascals),
                 timestamp: thirteen,
                 source: .weather,
-                airQuality: AirQuality()
+                airQuality: AirQuality(),
+                retrievedAt: now
             )]
             let sut = Container.weatherFill()
             let fill = Task { try await sut.fill(until: now).execute() }

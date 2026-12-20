@@ -24,3 +24,22 @@ public enum PressureHistoryEntry: Sendable, Hashable {
         }
     }
 }
+
+extension Sequence<PressureHistoryEntry> {
+    /// These entries without the readings another reading among them supersedes
+    /// (``/BarometerService/PressureReading/supersedes(_:)``), in the order they came; every hourly
+    /// summary stays.
+    ///
+    /// - Complexity: O(*n*) for *n* entries.
+    public func removingSuperseded() -> [PressureHistoryEntry] {
+        removingSupersededReadings(\.takenReading)
+    }
+}
+
+extension PressureHistoryEntry {
+    /// The reading as it was taken, or nil for an hourly summary.
+    fileprivate var takenReading: PressureReading? {
+        guard case .reading(let reading) = self else { return nil }
+        return reading
+    }
+}

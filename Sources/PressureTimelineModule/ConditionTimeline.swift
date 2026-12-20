@@ -7,7 +7,8 @@ import PressureUnits
 /// time that held one, oldest first, broken where a stretch between two held none.
 ///
 /// Only the weather source's readings that carry the condition, or the air quality, count; an hour the history summed
-/// up holds the barometer's pressure alone. The buckets are a ``PressureTimeline``'s: aligned to
+/// up holds the barometer's pressure alone, and a reading another supersedes
+/// (``/BarometerService/PressureReading/supersedes(_:)``) doesn't count. The buckets are a ``PressureTimeline``'s: aligned to
 /// the reference date, as wide as the shortest of its widths that keeps the line to at most
 /// ``PressureTimeline/maximumPointCount`` points and never under an hour, the weather's spacing. So
 /// the condition's line and the weather's pressure line over the same readings share their buckets.
@@ -42,7 +43,7 @@ public struct ConditionTimeline: Hashable, Sendable {
     /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
     ///   ``PressureTimeline/maximumPointCount``.
     public init(entries: some Sequence<PressureHistoryEntry>, condition: Condition) {
-        let samples = entries.compactMap { $0.sample(of: condition) }
+        let samples = entries.removingSuperseded().compactMap { $0.sample(of: condition) }
         self.condition = condition
         guard let earliest = samples.map(\.time).min(), let latest = samples.map(\.time).max() else {
             bucketWidth = Self.spacing

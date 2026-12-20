@@ -199,7 +199,8 @@ struct WeatherFillAirQualityGapsTests {
                     timestamp: thirteen,
                     source: .weather,
                     conditions: WeatherConditions(),
-                    airQuality: AirQuality(usAirQualityIndex: 42)
+                    airQuality: AirQuality(usAirQualityIndex: 42),
+                    retrievedAt: now
                 )
             ]
             let sut = Container.weatherFill()

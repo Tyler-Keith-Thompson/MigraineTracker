@@ -85,9 +85,9 @@ MUTANTS = [
     Mutant("recentwindowskipped", F, "recentWeather.isEmpty", "true"),
     Mutant("newestignored", F, "newest ?? earlier.start", "earlier.start"),
     Mutant("newestnotheld", F, "newest.map { [$0] } ?? []", "[]"),
-    # `$0.source == .weather` in order: the weather timestamps' filter, then holdsWeather's.
+    # `$0.source == .weather` in order: the weather readings' filter, then holdsWeatherWithoutConditionsAlone's.
     Mutant("barometercounted", F, "$0.source == .weather", "true", nth=0),
-    Mutant("pressureonlyreadsearlier", F, "!recentReadings.holdsWeather", "true"),
+    Mutant("pressureonlyreadsearlier", F, "!recentReadings.holdsWeatherWithoutConditionsAlone", "true"),
     Mutant("pressureonlyfillsrecent", F, "interval = DateInterval(start: earlier.start, end: now)", "interval = recent", mode="stmt"),
     Mutant("barometerholdsweather", F, "contains { $0.source == .weather }", "!isEmpty"),
     Mutant("pressureonlycounted", F, "$0.conditions != nil", "true"),
@@ -157,4 +157,20 @@ MUTANTS = [
     Mutant("airqualityaddedtoheld", G, "lacking.contains(hour)", "true", nth=1),
     # The ground's height carried to the reading with its air quality.
     Mutant("elevationnotcarried", G, "elevation", "nil", nth=1),
+    # Readings retrieved before their hour ended (MT-68).
+    Mutant("retrievalnotstamped", F, "reading.retrieved(at: now)", "reading"),
+    Mutant("retrievalnotcarried", G, "self.retrievedAt", "nil"),
+    # `retrievalTime` is named in the doc comment, then as the parameter, then as the reading's time
+    # of retrieval.
+    Mutant("retrievaldatewrong", G, "retrievalTime", "nil", nth=2),
+    Mutant("estimateholdsforever", F, "!$0.isProvisional || $0.endOfHour > now", "true"),
+    Mutant("estimateneverholds", F, "!$0.isProvisional || $0.endOfHour > now", "!$0.isProvisional"),
+    Mutant("estimateholdsatitsend", F, "$0.endOfHour > now", "$0.endOfHour >= now"),
+    Mutant("supersedednotremoved", F, "removingSuperseded()", "self"),
+    Mutant("recentestimateholds", F, "recentReadings.weatherWithConditions.holdingTheirHour(at: now)", "recentReadings.weatherWithConditions"),
+    Mutant("earlierestimateholds", F, "historyStore.readings(in: earlier).execute().weatherWithConditions.holdingTheirHour(at: now)",
+           "historyStore.readings(in: earlier).execute().weatherWithConditions"),
+    Mutant("unreadestimateholds", F, "historyStore.readings(in: unread).execute().weatherWithConditions.holdingTheirHour(at: now)",
+           "historyStore.readings(in: unread).execute().weatherWithConditions"),
+    Mutant("endedestimaterefills", F, "weatherWithConditions.isEmpty", "true"),
 ]
