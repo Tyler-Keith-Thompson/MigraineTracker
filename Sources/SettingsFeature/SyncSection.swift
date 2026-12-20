@@ -26,6 +26,7 @@ struct SyncSection: View {
     let deviceSync: DeviceSync
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
     @Environment(\.tracker) private var tracker
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
@@ -41,7 +42,7 @@ struct SyncSection: View {
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             switchRow
-            Text(step.words)
+            Text(step.words(deviceName: deviceName))
                 .font(.title2Regular)
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -130,29 +131,30 @@ enum SyncStep: Hashable {
         if case .changing = self { false } else { true }
     }
 
-    /// What the section says.
-    var words: String {
+    /// What the section says, calling this device `deviceName` ("iPhone" or "iPad").
+    func words(deviceName: String) -> String {
         switch self {
         case .checking, .changing: "Checking…"
-        case .settled(let status): status.words
+        case .settled(let status): status.words(deviceName: deviceName)
         }
     }
 }
 
 extension SyncStatus {
-    /// What the section says of the sync's state.
-    fileprivate var words: String {
-        let stillWorks = "Everything still works on this iPhone."
+    /// What the section says of the sync's state, calling this device `deviceName`.
+    fileprivate func words(deviceName: String) -> String {
+        let stillWorks = "Everything still works on this \(deviceName)."
         return switch self {
-        case .off: "Off. Your log and history stay on this iPhone."
+        case .off: "Off. Your log and history stay on this \(deviceName)."
         case .waitingForKey: "Starts once your devices share their key."
         case .syncing: "Syncing with your other devices."
-        case .noAccount: "Not syncing: this iPhone isn't signed in to iCloud. \(stillWorks)"
+        case .noAccount: "Not syncing: this \(deviceName) isn't signed in to iCloud. \(stillWorks)"
         case .notSyncing(.iCloudFull): "Not syncing: iCloud is full. \(stillWorks)"
         case .notSyncing(.offline): "Not syncing: iCloud can't be reached right now. \(stillWorks) Headfront tries again later."
         case .notSyncing(.otherAccount):
-            "Not syncing: this iPhone is signed in to another iCloud account. Turn sync off and on to sync with it. \(stillWorks)"
-        case .notSyncing(.restricted): "Not syncing: a restriction on this iPhone, such as Screen Time, keeps Headfront from iCloud. \(stillWorks)"
+            "Not syncing: this \(deviceName) is signed in to another iCloud account. Turn sync off and on to sync with it. \(stillWorks)"
+        case .notSyncing(.restricted):
+            "Not syncing: a restriction on this \(deviceName), such as Screen Time, keeps Headfront from iCloud. \(stillWorks)"
         case .notSyncing(.unavailable): "Not syncing: iCloud isn't available right now. \(stillWorks) Headfront tries again later."
         }
     }

@@ -26,7 +26,8 @@ struct PressureReadingLabelTests {
             in: .inchesOfMercury,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.pressure == expectedPressure)
@@ -47,7 +48,8 @@ struct PressureReadingLabelTests {
             in: .hectopascals,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.pressure == expectedPressure)
@@ -68,7 +70,8 @@ struct PressureReadingLabelTests {
             in: .inchesOfMercury,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "America/Denver"))
+            timeZone: try #require(TimeZone(identifier: "America/Denver")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.updated == expected)
@@ -88,7 +91,8 @@ struct PressureReadingLabelTests {
             in: .inchesOfMercury,
             locale: Locale(identifier: "de_DE"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.pressure == expectedPressure)
@@ -111,7 +115,8 @@ struct PressureReadingLabelTests {
             in: unit,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.accessibilityLabel == expected)
@@ -133,7 +138,8 @@ struct PressureReadingLabelTests {
             in: unit,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.accessibilityLabel == expected)
@@ -152,10 +158,33 @@ struct PressureReadingLabelTests {
             in: .inchesOfMercury,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.source == expected)
+    }
+
+    @Test func onAnIPadABarometerReadingSaysItIsFromTheIPadsBarometer() throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.325, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 1_797_349_320),
+            source: .barometer
+        )
+        let expectedSource = "From your iPad's barometer"
+        let expectedLabel = "Air pressure 29.92 inches of mercury, from your iPad's barometer, updated 3:42\u{202F}PM"
+
+        let actual = PressureReadingLabel(
+            reading,
+            in: .inchesOfMercury,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPad"
+        )
+
+        #expect(actual.source == expectedSource)
+        #expect(actual.accessibilityLabel == expectedLabel)
     }
 
     @Test func aWeatherReadingNamesNoSource() throws {
@@ -170,7 +199,8 @@ struct PressureReadingLabelTests {
             in: .inchesOfMercury,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.source == nil)
@@ -190,7 +220,8 @@ struct PressureReadingLabelTests {
             in: unit,
             locale: Locale(identifier: "en_US"),
             calendar: Calendar(identifier: .gregorian),
-            timeZone: try #require(TimeZone(identifier: "UTC"))
+            timeZone: try #require(TimeZone(identifier: "UTC")),
+            deviceName: "iPhone"
         )
 
         #expect(actual.pressure == expectedPressure)
@@ -220,7 +251,8 @@ struct PressureReadingLabelTests {
                 in: unit,
                 locale: Locale(identifier: "en_US"),
                 calendar: Calendar(identifier: .gregorian),
-                timeZone: timeZone
+                timeZone: timeZone,
+                deviceName: "iPhone"
             )
 
             #expect(actual.pressure == expected.digits, "seed \(seed)")

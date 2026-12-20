@@ -14,6 +14,11 @@ import UsageAnalytics
 /// the location, each explained and asked for, and last whether the person will share how they use
 /// the app, off unless they turn it on.
 ///
+/// On a device with no barometer, such as an iPad, there is no motion page and nothing asks for
+/// motion access: the location page follows what Headfront does, and says the pressure comes from
+/// the weather where the person is and the readings synced from their iPhone. The words name the
+/// device by the environment's `deviceName` ("Shows the iPad's question…").
+///
 /// The pages that show figures offer the sources they come from, and every page offers Skip, even
 /// while the system's question shows, which stops waiting for its answer. A permission page offers
 /// to ask while the person hasn't been asked, and says what they chose once they have, so the
@@ -30,6 +35,7 @@ public struct OnboardingView: View {
     @ConstructorInjected(Container.onboardingRecord) private var record: OnboardingRecord
     @ConstructorInjected(Container.analyticsClient) private var analytics: AnalyticsClient
     @Environment(\.tracker) private var tracker
+    @Environment(\.deviceName) private var deviceName
     @State private var state = ViewState.weather
     private let onFinish: () -> Void
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
@@ -73,13 +79,15 @@ public struct OnboardingView: View {
         case .headfront:
             InformationPageView(
                 page: .headfront,
-                onNext: { show(.motion(.checking)) },
+                // A device without a barometer has nothing to ask motion access for, so it never
+                // shows the motion prompt, and the page goes straight to the location.
+                onNext: { show(barometerService.isAvailable ? .motion(.checking) : .location(.checking)) },
                 onSources: nil,
                 onSkip: skip
             )
         case .motion(let step):
             PermissionPageView(
-                page: .motion,
+                page: .motion(deviceName: deviceName),
                 step: step,
                 onAllow: { show(.motion(.asking)) },
                 onContinue: { show(.location(.checking)) },
@@ -87,7 +95,7 @@ public struct OnboardingView: View {
             )
         case .location(let step):
             PermissionPageView(
-                page: .location,
+                page: .location(deviceName: deviceName, hasBarometer: barometerService.isAvailable),
                 step: step,
                 onAllow: { show(.location(.asking)) },
                 onContinue: { show(.analytics(granted: analytics.isGranted)) },
@@ -176,7 +184,7 @@ extension OnboardingView {
         case pressure
         /// What Headfront does, and that it isn't medical advice.
         case headfront
-        /// Motion access for the barometer, at `step`.
+        /// Motion access for the barometer, at `step`, on a device that has one.
         case motion(PermissionStep)
         /// The location, at `step`.
         case location(PermissionStep)

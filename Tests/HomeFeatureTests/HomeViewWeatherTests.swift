@@ -4,6 +4,7 @@ import BarometerService
 import Clocks
 import ConcurrencyExtras
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import HistoryBackfill
@@ -29,8 +30,13 @@ import ViewInspector
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HomeViewWeatherTests {
     // 2026-12-15T15:00Z: Denver's sea-level pressure, 1018 hPa (30.06 inHg), and its barometer's
-    // 843.6 hPa (24.91 inHg) a minute later.
-    @Test func withTheHistorysWeatherReadingTheFigureIsItsAndTheBarometersIsTheLineUnderIt() async throws {
+    // 843.6 hPa (24.91 inHg) a minute later. The device's name is the environment's, which the app's
+    // root sets: an iPad with a barometer names its own.
+    @Test(arguments: [("iPhone", "phone"), ("iPad", "iPad")])
+    func withTheHistorysWeatherReadingTheFigureIsItsAndTheBarometersIsTheLineUnderItNamingTheDevice(
+        deviceName: String,
+        expectedDevice: String
+    ) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let hour = Date(timeIntervalSince1970: 1_797_346_800)
@@ -76,8 +82,8 @@ struct HomeViewWeatherTests {
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
-                let expectedLocal = "Here, by your phone's barometer: 24.91 inHg"
-                let expectedLocalLabel = "Here, by your phone's barometer, 24.91 inches of mercury"
+                let expectedLocal = "Here, by your \(expectedDevice)'s barometer: 24.91 inHg"
+                let expectedLocalLabel = "Here, by your \(expectedDevice)'s barometer, 24.91 inches of mercury"
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var actualLabel: String?
@@ -87,6 +93,7 @@ struct HomeViewWeatherTests {
                     sut
                         .environment(\.locale, Locale(identifier: "en_US"))
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                        .environment(\.deviceName, deviceName)
                 ) {
                     let continuation = try await started.execute()
                     continuation.yield(barometer)

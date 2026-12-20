@@ -47,6 +47,7 @@ struct PressureChartsSection<Adding: View>: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
+    @Environment(\.deviceName) private var deviceName
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // The history screen's own gap between its parts, which the columns beside each other keep.
@@ -73,7 +74,8 @@ struct PressureChartsSection<Adding: View>: View {
                 locale: locale,
                 calendar: calendar,
                 timeZone: timeZone,
-                barometerIsOnThisDevice: barometerIsOnThisDevice
+                barometerIsOnThisDevice: barometerIsOnThisDevice,
+                deviceName: deviceName
             )
             // The lines first: where the pressure went around each migraine is what people read the
             // screen for, and the bars, which drop the time, are harder to read.

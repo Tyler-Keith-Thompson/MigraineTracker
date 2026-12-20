@@ -12,9 +12,10 @@ struct AnalyticsPageView: View {
     let onAllow: () -> Void
     let onContinue: () -> Void
     let onSkip: () -> Void
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
-        let page = PermissionPage.analytics
+        let page = PermissionPage.analytics(deviceName: deviceName)
         PageLayout(symbol: page.symbol, title: page.title, paragraphs: page.paragraphs) {
             if granted {
                 Text(OnboardingCopy.analyticsGranted)

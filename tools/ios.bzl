@@ -17,6 +17,7 @@ IOS_PACKAGES = [
 # which Xcode runs too.
 SIMULATOR_TEST_PACKAGES = [
     "Tests/PressureWidgetFeatureSnapshotTests",
+    "Tests/DesignSystemTests",
     "Tests/HomeFeatureTests",
     "Tests/OnboardingFeatureTests",
     "Tests/HistoryFeatureTests",

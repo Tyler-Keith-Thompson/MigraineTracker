@@ -8,7 +8,7 @@ import SwiftUI
 /// why and what is read, and a large button that asks, or the answer once given.
 ///
 /// The system asks only when the person taps "Use your calendar". Once they allow it, the section
-/// says the app uses it; once they refuse, where to turn it on; when a restriction on the iPhone
+/// says the app uses it; once they refuse, where to turn it on; when a restriction on the device
 /// forbids it, that a restriction turned it off. The app works the same either way.
 struct CalendarSection: View {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "CalendarSection")
@@ -20,6 +20,7 @@ struct CalendarSection: View {
     let calendarService: CalendarService
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
@@ -29,7 +30,7 @@ struct CalendarSection: View {
                 .accessibilityAddTraits(.isHeader)
             Text("""
                 Headfront can learn whether busy days come before your pain. \
-                It reads only how busy each day is, on this iPhone, and never what's on it.
+                It reads only how busy each day is, on this \(deviceName), and never what's on it.
                 """)
                 .font(.bodyRegular)
                 .foregroundStyle(Color.textSecondary)
@@ -87,7 +88,7 @@ struct CalendarSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("calendarAnswer")
         case .restricted:
-            Text("Calendar access is turned off by a restriction on this iPhone, such as Screen Time.")
+            Text("Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time.")
                 .font(.title2Regular)
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)

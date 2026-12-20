@@ -1,4 +1,5 @@
 import DependencyInjection
+import DesignSystem
 import HistoryFeature
 import HomeFeature
 import InsightsFeature
@@ -20,6 +21,9 @@ import UsageAnalytics
 /// The bar is one level deep: each button shows its screen in place of the one showing, which
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings.
+///
+/// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
+/// environment's `deviceName`.
 ///
 /// Each screen, and the onboarding, is tracked as viewed through the environment's tracker each time
 /// it appears, by its ``UsageAnalytics/ScreenName``, which the tracker records only once the person
@@ -50,6 +54,8 @@ public struct RootView: View {
         ZStack {
             content
         }
+        // Set once here, for every screen's words under it: "this iPad" on an iPad.
+        .environment(\.deviceName, UIDevice.current.userInterfaceIdiom.deviceName)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 

@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Colors and fonts every screen draws with, for light and dark mode and Dynamic Type.
+# Colors and fonts every screen draws with, for light and dark mode and Dynamic Type, and the name every screen's words give the device, iPhone or iPad.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(

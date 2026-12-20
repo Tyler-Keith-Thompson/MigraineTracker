@@ -4,6 +4,7 @@ import BarometerService
 import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import HistoryBackfill
@@ -27,7 +28,8 @@ import ViewInspector
 // barometer, or, before the weather fill stores a reading, that it waits for the weather, with the
 // risk beside it rather than under it, in light and dark, at the smallest text size and the largest
 // accessibility one. See HomeViewSnapshotTests.swift for the traits each sets
-// and why these need no serial executor; this sets the horizontal size class too.
+// and why these need no serial executor; this sets the horizontal size class too, and the device
+// name the app's root sets on an iPad.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HomeViewIPadSnapshotTests {
@@ -95,6 +97,7 @@ struct HomeViewIPadSnapshotTests {
                 rootView: sut
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.deviceName, "iPad")
                     .transaction { $0.disablesAnimations = true }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
@@ -187,6 +190,7 @@ struct HomeViewIPadSnapshotTests {
                 rootView: sut
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.deviceName, "iPad")
                     .transaction { $0.disablesAnimations = true }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.

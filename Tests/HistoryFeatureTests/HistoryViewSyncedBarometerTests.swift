@@ -4,6 +4,7 @@ import BarometerService
 import Clocks
 import ConcurrencyExtras
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import MigraineLog
@@ -21,20 +22,23 @@ import ViewInspector
 // QueueExecutor, so it stays.
 //
 // The pressure history is the real one, in memory, holding two hours of the weather's pressure and
-// half an hour of the barometer's, as an iPad holds the readings synced from the person's iPhone.
+// half an hour of the barometer's, as an iPad holds the readings synced from the person's iPhone or
+// its own barometer records. The device's name is the environment's, which the app's root sets.
 // The wall clock is a mock at Tuesday, December 15, 2026, 3:52 PM UTC. The screen reads the history
 // after it appears, so the test inspects until the barometer's line shows.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewSyncedBarometerTests {
     @Test(arguments: [
-        (true, "Your phone's barometer", "Phone barometer pressure over time, past week"),
-        (false, "Barometer, from your iPhone", "Barometer pressure from your iPhone over time, past week")
+        (true, "iPhone", "Your phone's barometer", "Phone barometer pressure"),
+        (true, "iPad", "Your iPad's barometer", "iPad barometer pressure"),
+        (false, "iPad", "Barometer, from your iPhone", "Barometer pressure from your iPhone")
     ])
-    func theBarometersLineReadoutAndHistogramAreNamedAsFromTheIPhoneOnADeviceWithNoBarometer(
+    func theBarometersLineReadoutAndHistogramNameTheDeviceItIsOnOrTheIPhoneOnADeviceWithNoBarometer(
         isAvailable: Bool,
+        deviceName: String,
         expectedTitle: String,
-        expectedChartLabel: String
+        expectedSpokenName: String
     ) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -72,15 +76,25 @@ struct HistoryViewSyncedBarometerTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let expectedTimelineTitle = "\(expectedTitle), over time"
+                let expectedChartLabel = "\(expectedSpokenName) over time, past week"
+                let expectedHistogramLabel = "\(expectedSpokenName), past week"
+                // What VoiceOver says of the barometer in a moment selected among its readings.
+                let expectedSpokenReading = "\(expectedSpokenName) 840 hectopascals"
                 var actualTimelineTitle: String?
                 var actualHistogramTitle: String?
                 var actualReadoutTitle: String?
                 var actualChartLabel: String?
+                var actualHistogramLabel: String?
+                var actualSpokenMoment: String?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
-                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.deviceName, deviceName)
+                ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
@@ -93,6 +107,13 @@ struct HistoryViewSyncedBarometerTests {
                         actualHistogramTitle = try histogram.find(text: expectedTitle).string()
                         actualReadoutTitle = try view.find(MomentReadout.self).find(text: expectedTitle).string()
                         actualChartLabel = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityLabel().string()
+                        actualHistogramLabel = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram").accessibilityLabel().string()
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
+                        try panel.actualView().scrub(.drag(now.addingTimeInterval(-600)))
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualSpokenMoment = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
 
@@ -100,6 +121,8 @@ struct HistoryViewSyncedBarometerTests {
                 #expect(actualHistogramTitle == expectedTitle)
                 #expect(actualReadoutTitle == expectedTitle)
                 #expect(actualChartLabel == expectedChartLabel)
+                #expect(actualHistogramLabel == expectedHistogramLabel)
+                #expect(actualSpokenMoment?.contains(expectedSpokenReading) == true)
             }
         }
     }

@@ -3,8 +3,8 @@ import SwiftUI
 
 // At the top of the home screen, above the pressure: while it shows, nothing the screen records is
 // kept, so it comes before everything else. The words name what the person loses and what stays, and
-// the question asks once before anything is removed, as nothing removed comes back on this iPhone.
-/// The home screen's panel for an earlier history this iPhone can't open: what happened in plain
+// the question asks once before anything is removed, as nothing removed comes back on this device.
+/// The home screen's panel for an earlier history this device can't open: what happened in plain
 /// words and the large button that starts a new history, then the question that confirms it, and how
 /// it went.
 struct StartOverPanel: View {
@@ -15,6 +15,7 @@ struct StartOverPanel: View {
     @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 72
     @ScaledMetric(relativeTo: .title) private var cornerRadius: CGFloat = 16
     @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         if state.isShown {
@@ -29,12 +30,13 @@ struct StartOverPanel: View {
     private var state: StartOverState { model.state }
 
     private var words: some View {
-        VStack(spacing: messageSpacing) {
-            Text(copy.title)
+        let shown = copy(deviceName: deviceName)
+        return VStack(spacing: messageSpacing) {
+            Text(shown.title)
                 .font(.titleBold)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(copy.details, id: \.self) { detail in
+            ForEach(shown.details, id: \.self) { detail in
                 Text(detail)
                     .font(.bodyRegular)
                     .foregroundStyle(Color.textSecondary)
@@ -50,7 +52,12 @@ struct StartOverPanel: View {
         case .offered:
             prominentButton("Start a new history", hint: "Asks before anything is removed.", action: model.startNewHistory)
         case .confirming:
-            outlinedButton("Start over", color: .actionDestructive, hint: "Removes the earlier history from this iPhone.", action: model.confirm)
+            outlinedButton(
+                "Start over",
+                color: .actionDestructive,
+                hint: "Removes the earlier history from this \(deviceName).",
+                action: model.confirm
+            )
             outlinedButton("Not now", color: .actionSecondary, hint: nil, action: model.notNow)
         case .startingOver:
             ProgressView()
@@ -106,22 +113,25 @@ extension StartOverPanel {
     }
 
     /// The words for ``state``.
-    var copy: Copy {
+    ///
+    /// - Parameter deviceName: What the words call this device, "iPhone" or "iPad".
+    /// - Returns: The panel's title and the lines under it.
+    func copy(deviceName: String) -> Copy {
         switch state {
         case .offered:
             Copy(
-                title: "Your earlier history can't be opened on this iPhone",
+                title: "Your earlier history can't be opened on this \(deviceName)",
                 details: [
-                    "This iPhone no longer has the key to your pressure readings and pain log.",
+                    "This \(deviceName) no longer has the key to your pressure readings and pain log.",
                     "New readings and pain you log can't be saved until you start a new history.",
-                    "Your earlier history will be removed from this iPhone and can't be brought back here."
+                    "Your earlier history will be removed from this \(deviceName) and can't be brought back here."
                 ]
             )
         case .confirming:
             Copy(
                 title: "Start a new history?",
                 details: [
-                    "Your earlier readings and pain log will be removed from this iPhone. You can't undo this.",
+                    "Your earlier readings and pain log will be removed from this \(deviceName). You can't undo this.",
                     "Nothing changes on your other devices."
                 ]
             )
@@ -130,7 +140,7 @@ extension StartOverPanel {
         case .failed:
             Copy(
                 title: "The new history didn't start",
-                details: ["Unlock your iPhone and try again."]
+                details: ["Unlock your \(deviceName) and try again."]
             )
         case .started:
             Copy(

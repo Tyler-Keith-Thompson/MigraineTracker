@@ -21,6 +21,7 @@ struct HealthSection: View {
     let healthService: HealthService
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
@@ -30,7 +31,7 @@ struct HealthSection: View {
                 .accessibilityAddTraits(.isHeader)
             Text("""
                 Headfront can learn whether your sleep, heart, activity, cycle and mood come before your \
-                pain. It reads them from the Health app on this iPhone and keeps nothing.
+                pain. It reads them from the Health app on this \(deviceName) and keeps nothing.
                 """)
                 .font(.bodyRegular)
                 .foregroundStyle(Color.textSecondary)

@@ -4,6 +4,7 @@ import BarometerService
 import Clocks
 import BazelSnapshotTesting
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import MigraineLog
@@ -21,7 +22,8 @@ import ViewInspector
 // The history screen on an iPad, in a regular width, light and dark, at the smallest text size and
 // the largest accessibility one: an iPad has no barometer, so its barometer readings are the
 // iPhone's, synced. See HistoryViewSnapshotTests.swift for the traits each sets and the gates; this
-// sets the horizontal size class too, and the window is an iPad's width and as tall as what scrolls.
+// sets the horizontal size class too, the device name the app's root sets on an iPad, and the window
+// is an iPad's width and as tall as what scrolls.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewIPadSnapshotTests {
@@ -107,6 +109,7 @@ struct HistoryViewIPadSnapshotTests {
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
+                    .environment(\.deviceName, "iPad")
                     .transaction { $0.disablesAnimations = true }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.

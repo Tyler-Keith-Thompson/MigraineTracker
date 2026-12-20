@@ -16,6 +16,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/OnboardingFeature",
+        "//Sources/DesignSystem",
         "//Sources/Onboarding",
         "//Sources/BarometerService",
         "//Sources/LocationService",

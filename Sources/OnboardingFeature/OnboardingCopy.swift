@@ -70,64 +70,95 @@ struct PermissionPage: Hashable {
     let continueTitle: String
 }
 
+// Each page takes the device's name ("iPhone" or "iPad") rather than naming one, as the app runs on
+// both; the onboarding reads it from the environment.
 extension PermissionPage {
-    static let motion = PermissionPage(
-        symbol: "gauge.with.dots.needle.33percent",
-        title: "Motion access, for the barometer",
-        paragraphs: [
-            """
-            Your iPhone has a barometer that measures the air pressure. iOS counts it as motion \
-            data, so Headfront has to ask before reading it.
-            """,
-            """
-            You can say no. Headfront can still use weather data for your area, and you can turn \
-            motion access on later in the Settings app.
-            """
-        ],
-        allowTitle: "Allow motion access",
-        allowHint: "Shows the iPhone's question about motion data.",
-        continueTitle: "Next"
-    )
+    /// Motion access for the barometer, which only a device with one shows.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func motion(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "gauge.with.dots.needle.33percent",
+            title: "Motion access, for the barometer",
+            paragraphs: [
+                """
+                Your \(deviceName) has a barometer that measures the air pressure. iOS counts it as \
+                motion data, so Headfront has to ask before reading it.
+                """,
+                """
+                You can say no. Headfront can still use weather data for your area, and you can turn \
+                motion access on later in the Settings app.
+                """
+            ],
+            allowTitle: "Allow motion access",
+            allowHint: "Shows the \(deviceName)'s question about motion data.",
+            continueTitle: "Next"
+        )
+    }
 
-    static let location = PermissionPage(
-        symbol: "location.circle.fill",
-        title: "Your location, roughly",
-        paragraphs: [
-            """
-            Headfront notes roughly where you are when it reads the air pressure, and gets the \
-            weather for that area. It keeps only a rough area, never your exact spot.
-            """,
-            """
-            You can say no. Headfront still reads the pressure from your iPhone, and you can turn \
-            location on later in the Settings app.
-            """
-        ],
-        allowTitle: "Allow location",
-        allowHint: "Shows the iPhone's question about sharing your location.",
-        continueTitle: "Next"
-    )
+    /// The location, which says where the pressure comes from on this device.
+    ///
+    /// - Parameters:
+    ///   - deviceName: What the words call this device.
+    ///   - hasBarometer: Whether this device has a barometer of its own; without one the pressure
+    ///     comes from the weather where the person is and the readings synced from their iPhone.
+    static func location(deviceName: String, hasBarometer: Bool) -> PermissionPage {
+        PermissionPage(
+            symbol: "location.circle.fill",
+            title: "Your location, roughly",
+            paragraphs: hasBarometer
+                ? [
+                    """
+                    Headfront notes roughly where you are when it reads the air pressure, and gets the \
+                    weather for that area. It keeps only a rough area, never your exact spot.
+                    """,
+                    """
+                    You can say no. Headfront still reads the pressure from your \(deviceName), and you \
+                    can turn location on later in the Settings app.
+                    """
+                ]
+                : [
+                    """
+                    This \(deviceName) has no barometer, so Headfront gets the air pressure from the \
+                    weather for roughly where you are. It keeps only a rough area, never your exact spot.
+                    """,
+                    """
+                    You can say no. Headfront still shows the pressure readings synced from your iPhone, \
+                    if you use Headfront there, and you can turn location on later in the Settings app.
+                    """
+                ],
+            allowTitle: "Allow location",
+            allowHint: "Shows the \(deviceName)'s question about sharing your location.",
+            continueTitle: "Next"
+        )
+    }
 
     // Not a system permission, but the same shape: what's asked, a button to allow, and the one
     // on once it is on. What it lists must match UsageAnalytics' events.
-    static let analytics = PermissionPage(
-        symbol: "chart.bar.fill",
-        title: "Help improve Headfront",
-        paragraphs: [
-            """
-            If you turn this on, Headfront notes how you use it: which screens you open, whether \
-            you finish this introduction, the units you pick, and whether you turn on sync.
-            """,
-            """
-            It never notes your migraines or other pain, what came before them, the air pressure, \
-            your location, your Health data or your risk.
-            """,
-            "For now the notes stay on this iPhone. They're never sold or shared.",
-            "It's off unless you turn it on, and you can turn it off in Settings."
-        ],
-        allowTitle: "Share how I use Headfront",
-        allowHint: "Turns on notes of how you use Headfront.",
-        continueTitle: "Done"
-    )
+    /// Whether the person will share how they use the app.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func analytics(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "chart.bar.fill",
+            title: "Help improve Headfront",
+            paragraphs: [
+                """
+                If you turn this on, Headfront notes how you use it: which screens you open, whether \
+                you finish this introduction, the units you pick, and whether you turn on sync.
+                """,
+                """
+                It never notes your migraines or other pain, what came before them, the air pressure, \
+                your location, your Health data or your risk.
+                """,
+                "For now the notes stay on this \(deviceName). They're never sold or shared.",
+                "It's off unless you turn it on, and you can turn it off in Settings."
+            ],
+            allowTitle: "Share how I use Headfront",
+            allowHint: "Turns on notes of how you use Headfront.",
+            continueTitle: "Done"
+        )
+    }
 }
 
 /// The words every page's buttons and answers use.

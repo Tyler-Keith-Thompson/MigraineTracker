@@ -8,7 +8,11 @@ import Testing
 struct CitationTests {
     @Test func everyParagraphWithAFigureCitesAStudyInTheSources() {
         let paragraphs = [InformationPage.weather, .pressure, .headfront].flatMap(\.paragraphs)
-            + [PermissionPage.motion, .location].flatMap(\.paragraphs)
+            + [
+                PermissionPage.motion(deviceName: "iPhone"),
+                .location(deviceName: "iPhone", hasBarometer: true),
+                .location(deviceName: "iPad", hasBarometer: false)
+            ].flatMap(\.paragraphs)
         let shortNames = Citation.all.map(\.shortName)
 
         let actual = paragraphs.filter { paragraph in

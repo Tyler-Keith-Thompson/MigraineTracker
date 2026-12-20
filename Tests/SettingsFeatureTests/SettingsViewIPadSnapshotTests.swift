@@ -3,6 +3,7 @@ import BazelSnapshotTesting
 import CalendarService
 import CloudSync
 import DependencyInjection
+import DesignSystem
 import HealthService
 import MigraineLog
 import Mockable
@@ -17,7 +18,8 @@ import UsageAnalytics
 // The settings screen on an iPad, in a regular width, light and dark, at the smallest text size and
 // the largest accessibility one: one column held to the width a line reads well at, which at the
 // largest size is the screen's. Set up as SettingsViewSnapshotTests.swift; this sets the horizontal
-// size class too, and at the accessibility size the window is as tall as the screen's content.
+// size class too, and the device name the app's root sets on an iPad, so the words say "this iPad",
+// and at the accessibility size the window is as tall as the screen's content.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SettingsViewIPadSnapshotTests {
@@ -60,7 +62,7 @@ struct SettingsViewIPadSnapshotTests {
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6_800 : 834
 
             let sut = SettingsView()
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            let controller = UIHostingController(rootView: sut.environment(\.deviceName, "iPad").transaction { $0.disablesAnimations = true })
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)

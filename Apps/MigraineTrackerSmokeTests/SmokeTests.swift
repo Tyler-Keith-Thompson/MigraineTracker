@@ -7,8 +7,8 @@ final class SmokeTests: XCTestCase {
     }
 
     // A fresh install hasn't been through the onboarding, so its first page comes first: Next
-    // through the three that explain, then "Not now" for motion access (or Next, should the
-    // simulator report it answered already) and for the location, so nothing is asked and the app
+    // through the three that explain, then "Not now" for the location (the simulator has no
+    // barometer, so there is no motion page; "Not now" on it too where there is), so nothing is asked and the app
     // goes on without either, then "Not now" on the last page, leaving usage analytics off. The simulator has no barometer, so the home screen then waits for the
     // weather; the pressure element is there in every state the screen can be in. "I have a migraine" logs one,
     // sealed under the data key the Keychain keeps (the simulator build's entitlements let it), and
@@ -24,13 +24,13 @@ final class SmokeTests: XCTestCase {
         for _ in 0 ..< 3 {
             app.buttons["Next"].tap()
         }
-        let motionNotNow = app.buttons["Not now"]
-        if motionNotNow.waitForExistence(timeout: 10) {
-            motionNotNow.tap()
-        } else {
-            app.buttons["Next"].tap()
+        // The simulator has no barometer, so the location page follows at once; a device with one
+        // shows the motion page first.
+        let allowLocation = app.buttons["Allow location"]
+        if !allowLocation.waitForExistence(timeout: 10), app.buttons["Allow motion access"].exists {
+            app.buttons["Not now"].tap()
         }
-        XCTAssertTrue(app.buttons["Allow location"].waitForExistence(timeout: 10))
+        XCTAssertTrue(allowLocation.waitForExistence(timeout: 10))
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.buttons["Share how I use Headfront"].waitForExistence(timeout: 10))
         app.buttons["Not now"].tap()

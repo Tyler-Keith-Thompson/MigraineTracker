@@ -75,7 +75,7 @@ struct MomentReadout: View {
 
     private func row(_ source: PressureSource, reading: PressureMoment.Reading?) -> some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            Text(source.readoutTitle(barometerIsOnThisDevice: formatter.barometerIsOnThisDevice))
+            Text(source.readoutTitle(barometerIsOnThisDevice: formatter.barometerIsOnThisDevice, deviceName: formatter.deviceName))
                 .font(.bodyRegular)
                 .foregroundStyle(Color.textSecondary)
             Text(reading.map(formatter.pressure(of:)) ?? "—")

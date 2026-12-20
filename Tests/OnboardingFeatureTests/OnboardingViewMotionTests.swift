@@ -29,6 +29,7 @@ struct OnboardingViewMotionTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
@@ -73,6 +74,7 @@ struct OnboardingViewMotionTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce { DeferredTask { answer } }
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
@@ -117,6 +119,7 @@ struct OnboardingViewMotionTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce {
                     DeferredTask<MotionAuthorizationStatus> { throw BarometerError.unavailable }
                 }
@@ -157,6 +160,7 @@ struct OnboardingViewMotionTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -204,6 +208,7 @@ struct OnboardingViewMotionTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(status)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -249,6 +254,7 @@ struct OnboardingViewMotionTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce {
                     ask.yield()
                     return DeferredTask { try await answer.execute() }
@@ -308,6 +314,7 @@ struct OnboardingViewMotionTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce {
                     ask.yield()
                     return DeferredTask {
@@ -367,6 +374,7 @@ struct OnboardingViewMotionTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce {
                     ask.yield()
                     return DeferredTask {

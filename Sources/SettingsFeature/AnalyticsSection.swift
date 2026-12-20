@@ -15,6 +15,7 @@ struct AnalyticsSection: View {
     /// The analytics the switch turns on and off.
     let analytics: AnalyticsClient
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
@@ -37,7 +38,7 @@ struct AnalyticsSection: View {
                 granted.toggle()
                 analytics.setGranted(granted)
             }
-            Text(granted ? Self.onWords : Self.offWords)
+            Text(granted ? Self.onWords(deviceName: deviceName) : Self.offWords)
                 .font(.title2Regular)
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -46,5 +47,7 @@ struct AnalyticsSection: View {
     }
 
     private static let offWords = "Off. Nothing is noted."
-    private static let onWords = "On. For now the notes stay on this iPhone. They're never sold or shared."
+    private static func onWords(deviceName: String) -> String {
+        "On. For now the notes stay on this \(deviceName). They're never sold or shared."
+    }
 }

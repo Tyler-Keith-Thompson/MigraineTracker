@@ -41,11 +41,12 @@ struct PressureTimelinePanel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
+    @Environment(\.deviceName) private var deviceName
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            Text("\(timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice)), over time")
+            Text("\(timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)), over time")
                 .font(.title2Bold)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -76,7 +77,7 @@ struct PressureTimelinePanel: View {
             valueTitle: "Pressure",
             axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
             spokenValue: { Measurement(value: $0, unit: unit).formatted(style).spoken },
-            name: timeline.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice),
+            name: timeline.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName),
             summary: summary,
             span: span,
             period: period,
@@ -138,22 +139,27 @@ extension PressureSource {
     // The histogram panel's titles, written again here rather than shared, since each panel's words
     // are its own to change. Only this panel says when a source has nothing to chart. The history
     // keeps no forecast, so no panel shows the forecast's words yet.
-    /// The chart's title: "Weather, sea level", "Your phone's barometer", or on a device with no
-    /// barometer of its own, "Barometer, from your iPhone".
-    fileprivate func chartTitle(barometerIsOnThisDevice: Bool) -> String {
+    // An iPhone's barometer keeps "phone", as people say it; any other device is named.
+    /// The chart's title: "Weather, sea level", "Your phone's barometer" (on an iPad, "Your iPad's
+    /// barometer"), or on a device with no barometer of its own, "Barometer, from your iPhone".
+    fileprivate func chartTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather, sea level"
-        case .barometer: barometerIsOnThisDevice ? "Your phone's barometer" : "Barometer, from your iPhone"
+        case .barometer where !barometerIsOnThisDevice: "Barometer, from your iPhone"
+        case .barometer where deviceName == "iPhone": "Your phone's barometer"
+        case .barometer: "Your \(deviceName)'s barometer"
         case .forecast: "Forecast, sea level"
         }
     }
 
     /// The chart's name as VoiceOver says it: "Weather sea-level pressure", "Phone barometer
-    /// pressure", or "Barometer pressure from your iPhone".
-    fileprivate func spokenName(barometerIsOnThisDevice: Bool) -> String {
+    /// pressure" (on an iPad, "iPad barometer pressure"), or "Barometer pressure from your iPhone".
+    fileprivate func spokenName(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
-        case .barometer: barometerIsOnThisDevice ? "Phone barometer pressure" : "Barometer pressure from your iPhone"
+        case .barometer where !barometerIsOnThisDevice: "Barometer pressure from your iPhone"
+        case .barometer where deviceName == "iPhone": "Phone barometer pressure"
+        case .barometer: "\(deviceName) barometer pressure"
         case .forecast: "Forecast sea-level pressure"
         }
     }

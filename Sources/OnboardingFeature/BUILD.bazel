@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The onboarding: how often weather and falling air pressure set off migraines, from the studies cited, what the app does, then motion and location access, each explained and asked for, and the list of sources with a link to each; skipped at any page.
+# The onboarding: how often weather and falling air pressure set off migraines, from the studies cited, what the app does, then motion and location access, each explained and asked for (no motion access on a device without a barometer, such as an iPad, where the pressure comes from the weather and the person's iPhone), and the list of sources with a link to each; skipped at any page.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(

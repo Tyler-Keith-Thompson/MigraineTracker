@@ -21,6 +21,9 @@ struct MomentFormatter {
     /// Whether the barometer readings were taken on this device, rather than synced from the
     /// person's iPhone to one with no barometer, which the words then say.
     let barometerIsOnThisDevice: Bool
+    /// What the words call this device, "iPhone" or "iPad", whose barometer they name when it has
+    /// one.
+    let deviceName: String
 
     // A span rather than its start alone: a point stands for all of its bucket, which may be a
     // minute or several days, and its length says how precise the readout is.
@@ -91,7 +94,7 @@ struct MomentFormatter {
     /// Quality Index 42, good. No migraine started."
     func spoken(_ moment: PressureMoment) -> String {
         let readings = moment.readings.map { reading in
-            let name = reading.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice)
+            let name = reading.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)
             guard let pressure = reading.pressure?.formatted(pressureStyle) else {
                 return "\(name), no reading."
             }
@@ -127,22 +130,28 @@ struct MomentFormatter {
 extension PressureSource {
     // The panels' names, written again here rather than shared, since each view's words are its own
     // to change. The history keeps no forecast, so the readout never shows the forecast's words yet.
-    /// The source as the readout titles it: "Weather, sea level", "Your phone's barometer", or on a
-    /// device with no barometer of its own, "Barometer, from your iPhone".
-    func readoutTitle(barometerIsOnThisDevice: Bool) -> String {
+    // An iPhone's barometer keeps "phone", as people say it; any other device is named.
+    /// The source as the readout titles it: "Weather, sea level", "Your phone's barometer" (on an
+    /// iPad, "Your iPad's barometer"), or on a device with no barometer of its own, "Barometer, from
+    /// your iPhone".
+    func readoutTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather, sea level"
-        case .barometer: barometerIsOnThisDevice ? "Your phone's barometer" : "Barometer, from your iPhone"
+        case .barometer where !barometerIsOnThisDevice: "Barometer, from your iPhone"
+        case .barometer where deviceName == "iPhone": "Your phone's barometer"
+        case .barometer: "Your \(deviceName)'s barometer"
         case .forecast: "Forecast, sea level"
         }
     }
 
-    /// The source as VoiceOver names it: "Weather sea-level pressure", "Phone barometer pressure",
-    /// or "Barometer pressure from your iPhone".
-    fileprivate func spokenName(barometerIsOnThisDevice: Bool) -> String {
+    /// The source as VoiceOver names it: "Weather sea-level pressure", "Phone barometer pressure"
+    /// (on an iPad, "iPad barometer pressure"), or "Barometer pressure from your iPhone".
+    fileprivate func spokenName(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
-        case .barometer: barometerIsOnThisDevice ? "Phone barometer pressure" : "Barometer pressure from your iPhone"
+        case .barometer where !barometerIsOnThisDevice: "Barometer pressure from your iPhone"
+        case .barometer where deviceName == "iPhone": "Phone barometer pressure"
+        case .barometer: "\(deviceName) barometer pressure"
         case .forecast: "Forecast sea-level pressure"
         }
     }

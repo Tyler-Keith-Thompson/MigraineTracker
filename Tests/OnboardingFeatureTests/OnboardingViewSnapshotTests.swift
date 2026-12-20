@@ -92,6 +92,7 @@ struct OnboardingViewSnapshotTests {
             Container.analyticsClient.register { analytics }
             let barometerService = MockBarometerService()
             given(barometerService).authorizationStatus.willReturn(page == .motionAllowed ? .authorized : .notDetermined)
+            given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
             let locationService = MockLocationService()
             given(locationService).authorizationStatus.willReturn(page == .locationRefused ? .denied : .notDetermined)

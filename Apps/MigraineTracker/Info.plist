@@ -9,13 +9,13 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Headfront reads the air pressure from your iPhone's barometer to track the changes that can trigger migraines.</string>
+	<string>Headfront reads the air pressure from the device's barometer to track the changes that can trigger migraines.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Headfront saves each migraine you log to the Health app as a headache, with when it started, so it shows beside the rest of your health data. It goes only to Health on your iPhone. The app works the same if you say no.</string>
+	<string>Headfront saves each migraine you log to the Health app as a headache, with when it started, so it shows beside the rest of your health data. It goes only to the Health app. The app works the same if you say no.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Headfront reads the headaches you or other apps have logged in the Health app, to add them to your migraine history, and, if you allow them, your sleep, heart, breathing, activity, noise, daylight, cycle, drinks, mood and symptoms, to learn what comes before your pain and predict it. You choose each kind. What it reads stays on your iPhone and none of it is kept. The app works the same if you say no.</string>
+	<string>Headfront reads the headaches you or other apps have logged in the Health app, to add them to your migraine history, and, if you allow them, your sleep, heart, breathing, activity, noise, daylight, cycle, drinks, mood and symptoms, to learn what comes before your pain and predict it. You choose each kind. What it reads stays on the device and none of it is kept. The app works the same if you say no.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Headfront reads how busy each day of your calendar is, to learn whether busy days come before your pain. It reads only the hours booked and how many events there are, on your iPhone, never what they are, and keeps none of it. The app works the same if you say no.</string>
+	<string>Headfront reads how busy each day of your calendar is, to learn whether busy days come before your pain. It reads only the hours booked and how many events there are, on the device, never what they are, and keeps none of it. The app works the same if you say no.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Headfront notes roughly where you are each time it reads the air pressure, so your pressure history matches the places you've been. The app still works if you say no.</string>
 	<key>NSAppTransportSecurity</key>

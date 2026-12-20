@@ -30,6 +30,7 @@ struct OnboardingViewLocationTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -84,6 +85,7 @@ struct OnboardingViewLocationTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -133,6 +135,7 @@ struct OnboardingViewLocationTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -191,6 +194,7 @@ struct OnboardingViewLocationTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(status)
@@ -244,6 +248,7 @@ struct OnboardingViewLocationTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -310,6 +315,7 @@ struct OnboardingViewLocationTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -376,6 +382,7 @@ struct OnboardingViewLocationTests {
                 let (asked, ask) = AsyncStream.makeStream(of: Void.self)
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)

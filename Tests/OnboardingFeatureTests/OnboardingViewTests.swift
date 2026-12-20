@@ -69,6 +69,7 @@ struct OnboardingViewTests {
                 Container.analyticsClient.register { analytics }
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
@@ -186,6 +187,7 @@ struct OnboardingViewTests {
                     Container.analyticsClient.register { analytics }
                     let barometerService = MockBarometerService()
                     given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                    given(barometerService).isAvailable.willReturn(true)
                     Container.barometerService.register { barometerService }
                     let locationService = MockLocationService()
                     given(locationService).authorizationStatus.willReturn(.notDetermined)

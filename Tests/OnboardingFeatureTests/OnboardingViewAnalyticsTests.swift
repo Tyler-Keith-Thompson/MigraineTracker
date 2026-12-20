@@ -43,6 +43,7 @@ struct OnboardingViewAnalyticsTests {
                 let analytics = Container.analyticsClient()
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -121,6 +122,7 @@ struct OnboardingViewAnalyticsTests {
                     let analytics = Container.analyticsClient()
                     let barometerService = MockBarometerService()
                     given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                    given(barometerService).isAvailable.willReturn(true)
                     Container.barometerService.register { barometerService }
                     let locationService = MockLocationService()
                     given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -189,6 +191,7 @@ struct OnboardingViewAnalyticsTests {
                     let analytics = Container.analyticsClient()
                     let barometerService = MockBarometerService()
                     given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                    given(barometerService).isAvailable.willReturn(true)
                     Container.barometerService.register { barometerService }
                     let locationService = MockLocationService()
                     given(locationService).authorizationStatus.willReturn(.notDetermined)
@@ -259,6 +262,7 @@ struct OnboardingViewAnalyticsTests {
                 let analytics = Container.analyticsClient()
                 let barometerService = MockBarometerService()
                 given(barometerService).authorizationStatus.willReturn(.authorized)
+                given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)

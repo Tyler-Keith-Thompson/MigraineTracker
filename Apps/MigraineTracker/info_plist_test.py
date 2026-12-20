@@ -88,6 +88,20 @@ class InfoPlistTest(unittest.TestCase):
 
         self.assertEqual(actual, [])
 
+    # The app runs on the iPhone and the iPad, and one Info.plist serves both, so no reason names
+    # the device. The motion one may still speak of "the device's barometer": Core Motion shows that
+    # prompt only once the barometer starts, which BarometerService does only on a device that has
+    # one (readings() ends unavailable first where isRelativeAltitudeAvailable is false), and the
+    # onboarding skips the motion page there while Home never starts the barometer. It can't name
+    # the iPhone, though: many iPads have a barometer, and ask too.
+    def test_no_permission_reason_names_the_iphone_or_the_ipad(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = sorted(key for key, value in info.items() if key.endswith("UsageDescription") and ("iPhone" in value or "iPad" in value))
+
+        self.assertEqual(actual, [])
+
     def test_the_when_in_use_location_reason_is_there_and_not_blank(self):
         with open(INFO_PLIST, "rb") as file:
             info = plistlib.load(file)

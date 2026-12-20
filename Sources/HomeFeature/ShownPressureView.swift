@@ -1,3 +1,5 @@
+import BarometerService
+import DesignSystem
 import PressureUnits
 import SwiftUI
 
@@ -11,23 +13,28 @@ struct ShownPressureView: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         switch shown {
         case .weather(let weather, barometer: nil):
-            PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+            PressureReadingView(label: label(for: weather))
         case .weather(let weather, barometer: let barometer?):
             VStack(spacing: messageSpacing) {
-                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-                LocalPressureView(label: LocalPressureLabel(barometer, in: unit, locale: locale))
+                PressureReadingView(label: label(for: weather))
+                LocalPressureView(label: LocalPressureLabel(barometer, in: unit, locale: locale, deviceName: deviceName))
             }
         case .weatherWithMotionAccessOff(let weather):
             VStack(spacing: messageSpacing) {
-                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-                LocalPressureView(label: .motionAccessOff)
+                PressureReadingView(label: label(for: weather))
+                LocalPressureView(label: .motionAccessOff(deviceName: deviceName))
             }
         case .barometer(let barometer):
-            PressureReadingView(label: PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
+            PressureReadingView(label: label(for: barometer))
         }
+    }
+
+    private func label(for reading: PressureReading) -> PressureReadingLabel {
+        PressureReadingLabel(reading, in: unit, locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName)
     }
 }
