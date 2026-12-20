@@ -413,6 +413,55 @@ struct PressureReportSenderTests {
         }
     }
 
+    // Picks reach the run in order, so a report sent for the repeated pick would come before the
+    // hectopascals one.
+    @Test func pickingTheUnitAlreadyPickedSendsNoReport() async throws {
+        let suiteName = "PressureReportSenderTests.samePick.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            Container.pressureUnitPreference.useProduction()
+            Container.pressureUnitDefaults.register { defaults }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any).willProduce { context in
+                DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let expected = [
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            ]
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
+            var reports = sent.makeAsyncIterator()
+            let actualFirst = await reports.next()
+            Container.pressureUnitPreference().setUnit(.inchesOfMercury)
+            Container.pressureUnitPreference().setUnit(.hectopascals)
+            let actualSecond = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect([actualFirst, actualSecond] == expected)
+        }
+    }
+
     // The pick's read shows the run is in the loop that waits for the next fill or pick.
     @Test func aRunWaitingForTheNextFillEndsWhenCancelled() async {
         await withTestContainer {
