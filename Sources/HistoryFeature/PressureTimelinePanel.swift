@@ -28,6 +28,9 @@ struct PressureTimelinePanel: View {
     /// The entries of the period the chart marks; while they aren't known none is marked and
     /// VoiceOver says they can't be shown.
     let marks: PainMarks
+    /// When the earliest entry in the period started, of any kind, whatever the filter shows, which
+    /// the whole history's span reaches back to.
+    let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
     /// How VoiceOver says the moment selected.
@@ -107,7 +110,7 @@ struct PressureTimelinePanel: View {
             firstPoint: timeline.segments.first?.points.first?.time,
             period: period,
             interval: interval,
-            migraines: marks.entries?.map(\.start),
+            firstEntry: firstEntry,
             locale: locale,
             calendar: calendar,
             timeZone: timeZone
@@ -121,7 +124,9 @@ struct PressureTimelinePanel: View {
 
     /// What VoiceOver says the chart shows: "From 29.80 to 30.12 inches of mercury. 3 migraines
     /// marked.", "All at 29.92 inches of mercury. No migraines in this period.", "... Migraines
-    /// hidden.", or "... Migraines can't be shown right now."
+    /// hidden.", or "... Migraines can't be shown right now." (with another kind logged, "...
+    /// Headaches can't be shown right now." for the kind picked, or "... Your pain log can't be
+    /// shown right now.")
     private var summary: String {
         guard let range = timeline.pressureRange else {
             return ""

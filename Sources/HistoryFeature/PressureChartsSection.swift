@@ -30,7 +30,11 @@ struct PressureChartsSection<Adding: View>: View {
     /// known (the log is being read, or couldn't be); those in the charts' period are marked, each
     /// by its kind, and the readout names the kind of each in the moment selected.
     let entries: [MigraineEntry]?
-    /// Which kinds the filter shows, which the marks' words follow.
+    /// When every entry in the log started, whatever the filter shows, or nil while they aren't
+    /// known; the whole history's lines reach back to the earliest, so they span the same time
+    /// whichever kind is picked.
+    let loggedStarts: [Date]?
+    /// Which kinds the filter shows, which the marks' and the readout's words follow.
     let filter: PainKindFilter
     /// Whether the log holds a kind other than a migraine, in or out of the period.
     let logHoldsOtherKinds: Bool
@@ -75,7 +79,9 @@ struct PressureChartsSection<Adding: View>: View {
                 calendar: calendar,
                 timeZone: timeZone,
                 barometerIsOnThisDevice: barometerIsOnThisDevice,
-                deviceName: deviceName
+                deviceName: deviceName,
+                filter: filter,
+                logHoldsOtherKinds: logHoldsOtherKinds
             )
             // The lines first: where the pressure went around each migraine is what people read the
             // screen for, and the bars, which drop the time, are harder to read.
@@ -85,7 +91,14 @@ struct PressureChartsSection<Adding: View>: View {
                 filter: filter,
                 logHoldsOtherKinds: logHoldsOtherKinds
             )
-            let lines = Lines(charts: charts, moments: moments, moment: moment, marks: marks, formatter: formatter)
+            let lines = Lines(
+                charts: charts,
+                moments: moments,
+                moment: moment,
+                marks: marks,
+                firstEntry: loggedStarts?.filter { charts.interval.contains($0) }.min(),
+                formatter: formatter
+            )
             if migraineStarts != nil, charts.hasLines {
                 MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
             }
@@ -136,6 +149,9 @@ struct PressureChartsSection<Adding: View>: View {
         let moments: PressureMoments
         let moment: PressureMoment?
         let marks: PainMarks
+        /// When the earliest entry in the charts' period started, of any kind, whatever the filter
+        /// shows.
+        let firstEntry: Date?
         let formatter: MomentFormatter
     }
 
@@ -145,6 +161,7 @@ struct PressureChartsSection<Adding: View>: View {
             period: lines.charts.period,
             interval: lines.charts.interval,
             marks: lines.marks,
+            firstEntry: lines.firstEntry,
             selected: lines.moment,
             formatter: lines.formatter,
             scrub: scrub,
@@ -159,6 +176,7 @@ struct PressureChartsSection<Adding: View>: View {
                 period: lines.charts.period,
                 interval: lines.charts.interval,
                 marks: lines.marks,
+                firstEntry: lines.firstEntry,
                 selected: lines.moment,
                 formatter: lines.formatter,
                 scrub: scrub,

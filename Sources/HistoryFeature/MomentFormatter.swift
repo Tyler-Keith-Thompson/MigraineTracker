@@ -24,6 +24,12 @@ struct MomentFormatter {
     /// What the words call this device, "iPhone" or "iPad", whose barometer they name when it has
     /// one.
     let deviceName: String
+    /// Which kinds the filter shows, which the words name when none of them started in a moment or
+    /// they can't be shown.
+    let filter: PainKindFilter
+    /// Whether the log holds a kind other than a migraine, when the readout tells kinds apart and
+    /// the words, with every kind shown, name pain in general.
+    let logHoldsOtherKinds: Bool
 
     // A span rather than its start alone: a point stands for all of its bucket, which may be a
     // minute or several days, and its length says how precise the readout is.
@@ -65,27 +71,42 @@ struct MomentFormatter {
     }
 
     /// The entries that started in the moment, by kind: "Migraine started at 3:12 PM", "Joint pain
-    /// started at 3:12 PM", "2 migraines started", "2 migraines and 1 headache started", "No migraine
-    /// started", or that they can't be shown.
+    /// started at 3:12 PM", "2 migraines started", "2 migraines and 1 headache started"; when none
+    /// did, "No migraine started", "No headache started" for the kind picked, or "No pain started"
+    /// with every kind shown and another than migraine logged; or that they can't be shown
+    /// ("Migraines can't be shown right now.", "Your pain log can't be shown right now.").
     func migraines(of moment: PressureMoment) -> String {
         guard let entries else {
-            return "Migraines can't be shown right now."
+            return filter.unknown(logHoldsOtherKinds: logHoldsOtherKinds)
         }
         let kinds = moment.migraines.kinds(among: entries)
         if kinds.count == 1, let kind = kinds.first {
             return "\(kind.title) started at \(moment.migraines[0].formatted(timeOfDay))"
         }
-        // Each kind counted, in the order each first started.
-        let counted = kinds.reduce(into: [(kind: PainKind, count: Int)]()) { counts, kind in
-            if let index = counts.firstIndex(where: { $0.kind == kind }) {
-                counts[index].count += 1
-            } else {
-                counts.append((kind, 1))
-            }
-        }
-        guard !counted.isEmpty else { return "No migraine started" }
+        let counted = kinds.counted
+        guard !counted.isEmpty else { return filter.noneStarted(logHoldsOtherKinds: logHoldsOtherKinds) }
         let phrases = counted.map { $0.kind.counted($0.count) }
         return "\(phrases.formatted(.list(type: .and).locale(locale))) started"
+    }
+
+    // A line a kind rather than one sentence, so each kind's words stand beside its symbol.
+    /// The entries that started in the moment as a line for each kind, in the order each first
+    /// started: one entry alone as "Headache started at 3:12 PM", several as "2 migraines started",
+    /// "1 headache started"; none when nothing started or the entries aren't known.
+    func startedLines(of moment: PressureMoment) -> [StartedLine] {
+        guard let entries else { return [] }
+        let kinds = moment.migraines.kinds(among: entries)
+        if kinds.count == 1, let kind = kinds.first {
+            return [StartedLine(kind: kind, words: "\(kind.title) started at \(moment.migraines[0].formatted(timeOfDay))")]
+        }
+        return kinds.counted.map { StartedLine(kind: $0.kind, words: "\($0.kind.counted($0.count)) started") }
+    }
+
+    /// The readout's line for the entries while no moment is selected: "Migraines: —", "Headaches:
+    /// —" for the kind picked, or "Pain logged: —" with every kind shown and another than migraine
+    /// logged.
+    var noMomentStarted: String {
+        "\(filter.title(logHoldsOtherKinds: logHoldsOtherKinds)): —"
     }
 
     /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
@@ -153,6 +174,29 @@ extension PressureSource {
         case .barometer where deviceName == "iPhone": "Phone barometer pressure"
         case .barometer: "\(deviceName) barometer pressure"
         case .forecast: "Forecast sea-level pressure"
+        }
+    }
+}
+
+extension MomentFormatter {
+    /// The entries of one kind that started in a moment, in words.
+    struct StartedLine: Hashable {
+        /// The kind that started.
+        let kind: PainKind
+        /// "2 migraines started", or "Headache started at 3:12 PM" for an entry alone.
+        let words: String
+    }
+}
+
+extension [PainKind] {
+    /// Each kind with how many times it appears, in the order each first appears.
+    fileprivate var counted: [(kind: PainKind, count: Int)] {
+        reduce(into: []) { counts, kind in
+            if let index = counts.firstIndex(where: { $0.kind == kind }) {
+                counts[index].count += 1
+            } else {
+                counts.append((kind, 1))
+            }
         }
     }
 }

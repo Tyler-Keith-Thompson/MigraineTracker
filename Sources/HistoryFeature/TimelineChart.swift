@@ -227,21 +227,22 @@ extension TimelineChart: @MainActor AXChartDescriptorRepresentable {
 /// and time zone.
 struct TimelineSpan {
     // The period's own start, so the charts of every line and period line up with the time they
-    // name; for the whole history, which has no start of its own, the earliest point or migraine. A
-    // point stands at its bucket's start, which can come before the period's.
+    // name; for the whole history, which has no start of its own, the earliest point or entry, of
+    // any kind whatever the filter shows, so picking a kind doesn't move the axis. A point stands at
+    // its bucket's start, which can come before the period's.
     /// The times the chart spans, up to the end of the period.
     let domain: ClosedRange<Date>
     /// How the chart writes a time, by how long it spans.
     let timeStyle: Date.FormatStyle
 
     /// The span of a line whose first point stands at `firstPoint`, over `period` as read over
-    /// `interval`, marking `migraines`.
+    /// `interval`, in which the earliest entry logged started at `firstEntry`.
     init(
-        firstPoint: Date?, period: HistoryPeriod, interval: DateInterval, migraines: [Date]?, locale: Locale, calendar: Calendar,
+        firstPoint: Date?, period: HistoryPeriod, interval: DateInterval, firstEntry: Date?, locale: Locale, calendar: Calendar,
         timeZone: TimeZone
     ) {
         let first = firstPoint ?? interval.start
-        let others = period == .all ? migraines ?? [] : [interval.start]
+        let others = period == .all ? [firstEntry].compactMap(\.self) : [interval.start]
         let start = (others + [first]).min() ?? first
         domain = min(start, interval.end) ... interval.end
         // Hours across a day or two, days across a few months, and months beyond.

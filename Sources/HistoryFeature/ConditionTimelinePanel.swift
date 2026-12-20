@@ -21,6 +21,9 @@ struct ConditionTimelinePanel: View {
     /// The entries of the period the chart marks; while they aren't known none is marked and
     /// VoiceOver says they can't be shown.
     let marks: PainMarks
+    /// When the earliest entry in the period started, of any kind, whatever the filter shows, which
+    /// the whole history's span reaches back to.
+    let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
     /// How VoiceOver says the moment selected.
@@ -98,7 +101,7 @@ struct ConditionTimelinePanel: View {
             firstPoint: timeline.segments.first?.points.first?.time,
             period: period,
             interval: interval,
-            migraines: marks.entries?.map(\.start),
+            firstEntry: firstEntry,
             locale: locale,
             calendar: calendar,
             timeZone: timeZone

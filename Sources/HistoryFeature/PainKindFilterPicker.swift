@@ -11,8 +11,8 @@ import SwiftUI
 /// VoiceOver's "selected". The buttons sit two to a row at the standard text sizes and in one
 /// column at the accessibility sizes, so a kind's name wraps between words rather than inside one.
 struct PainKindFilterPicker: View {
-    /// The categories the log holds, in the order to offer them; with fewer than two there are no
-    /// buttons.
+    /// The categories the log held when it was last read, in the order to offer them; with fewer
+    /// than two there are no buttons.
     let categories: [PainKind.Category]
     /// The person's pick, which the screen shows by while the log still holds its kind and another
     /// (``PainKindFilter/resolved(among:)``).

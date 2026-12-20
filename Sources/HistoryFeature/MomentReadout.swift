@@ -1,15 +1,16 @@
 import BarometerService
 import DesignSystem
+import MigraineLog
 import PressureTimelineModule
 import SwiftUI
 
 /// What the history screen's line charts show at the moment selected on them, in large type: when
 /// it was, each source's pressure there and its change over the three hours before, the weather's
 /// temperature and humidity there, the US Air Quality Index there with its EPA category, the
-/// migraines that started in it, a button that adds a migraine there and one that clears the
-/// selection; or,
-/// with none selected, how to pick one, over the same rows with dashes and both buttons off, so the
-/// charts don't move when a finger touches down.
+/// entries the filter shows that started in it (once the log holds a kind other than a migraine, a
+/// line a kind after its symbol in its color), a button that adds a migraine there and one that
+/// clears the selection; or, with none selected, how to pick one, over the same rows with dashes
+/// and both buttons off, so the charts don't move when a finger touches down.
 ///
 /// It plays a haptic each time the scrub's pulse changes: a light tick for a move into another
 /// moment, a stronger tap for one holding a migraine or a break in a line. The pulse changes only
@@ -35,6 +36,7 @@ struct MomentReadout: View {
     @ScaledMetric(relativeTo: .title2) private var lineSpacing: CGFloat = 4
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    @ScaledMetric(relativeTo: .title2) private var symbolSpacing: CGFloat = 8
     // Over the 44-point minimum target at every text size, and growing with the text.
     @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
     private let padding: CGFloat = 16
@@ -52,10 +54,7 @@ struct MomentReadout: View {
             ForEach(conditions, id: \.self) { condition in
                 row(condition, reading: moment?.conditions.first { $0.condition == condition })
             }
-            Text(moment.map(formatter.migraines(of:)) ?? "Migraines: —")
-                .font(.title2Regular)
-                .foregroundStyle(moment?.migraines.isEmpty == false ? Color.chartMarker : Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            started
             addButton
             clearButton
         }
@@ -70,6 +69,36 @@ struct MomentReadout: View {
         .accessibilityIdentifier("momentReadout")
         .sensoryFeedback(trigger: pulse) { _, new in
             new.feedback.map(\.sensoryFeedback)
+        }
+    }
+
+    // Once the log holds another kind, a line a kind, each after its symbol in its kind's color, as
+    // the list and the key show it, the words in the text's own shade, which every marker color
+    // can't match for contrast; VoiceOver reads them as the one sentence the charts say. A log of
+    // migraines alone keeps its one line in the migraines' red.
+    /// The entries that started in the moment, or what the filter shows while none is selected.
+    @ViewBuilder private var started: some View {
+        let lines = formatter.logHoldsOtherKinds ? moment.map(formatter.startedLines(of:)) ?? [] : []
+        if let moment, !lines.isEmpty {
+            VStack(alignment: .leading, spacing: lineSpacing) {
+                ForEach(lines, id: \.self) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: symbolSpacing) {
+                        PainMarkSymbol(style: PainMarkStyle(line.kind.category))
+                        Text(line.words)
+                            .font(.title2Regular)
+                            .foregroundStyle(Color.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(formatter.migraines(of: moment))
+            .accessibilityIdentifier("momentStarted")
+        } else {
+            Text(moment.map(formatter.migraines(of:)) ?? formatter.noMomentStarted)
+                .font(.title2Regular)
+                .foregroundStyle(moment?.migraines.isEmpty == false ? Color.chartMarker : Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

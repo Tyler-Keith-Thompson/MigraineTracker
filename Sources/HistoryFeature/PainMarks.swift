@@ -15,7 +15,8 @@ struct PainMarks: Equatable {
     let isShown: Bool
     /// Which kinds the filter shows.
     let filter: PainKindFilter
-    /// Whether the log holds any kind other than a migraine, in or out of the period.
+    /// Whether the log holds any kind other than a migraine, in or out of the period, or held one
+    /// when it was last read while it can't be now.
     let logHoldsOtherKinds: Bool
 
     /// The entries the charts mark: all of them while the marks show, none while they're hidden or
@@ -38,12 +39,13 @@ struct PainMarks: Equatable {
     }
 
     /// What VoiceOver says a line marks: "3 migraines marked.", "2 migraines and 1 headache
-    /// marked.", "No migraines in this period.", that they're hidden, or that they can't be shown;
-    /// the kinds listed as `locale` joins a list, as the readout does.
+    /// marked.", "No migraines in this period.", that they're hidden, or that what the filter shows
+    /// can't be shown ("Migraines can't be shown right now.", "Your pain log can't be shown right
+    /// now."); the kinds listed as `locale` joins a list, as the readout does.
     func spoken(in locale: Locale) -> String {
         // Unknown before hidden: the button that hides them isn't there while they're unknown.
         guard let entries else {
-            return "Migraines can't be shown right now."
+            return filter.unknown(logHoldsOtherKinds: logHoldsOtherKinds)
         }
         guard isShown else {
             return logHoldsOtherKinds ? "Marks hidden." : "Migraines hidden."

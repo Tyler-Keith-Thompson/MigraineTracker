@@ -88,17 +88,22 @@ struct HistoryViewPainKindTests {
         }
     }
 
-    // The entries that start in the hour from 3:00 PM, the moment the drag selects, and what the
-    // readout says of them.
-    @Test(arguments: [
-        ([(1_797_348_600, PainKind.jointPain(nil))], "Joint pain started at 3:30\u{202F}PM"),
-        ([(1_797_348_600, .backPain), (1_797_349_200, .backPain)], "2 episodes of back pain started"),
-        (
-            [(1_797_347_400, .migraine), (1_797_348_600, .headache), (1_797_349_200, .migraine)],
-            "2 migraines and 1 headache started"
-        )
-    ] as [([(TimeInterval, PainKind)], String)])
-    func theReadoutNamesTheKindsThatStartedInTheMoment(starts: [(TimeInterval, PainKind)], expectedLine: String) async throws {
+    // The entries that start in the hour from 3:00 PM, the moment the drag selects, the readout's
+    // line for each kind, each after its kind's symbol, and the one sentence VoiceOver reads them as.
+    @Test(arguments: zip(
+        [
+            [(1_797_348_600, PainKind.jointPain(nil))],
+            [(1_797_348_600, .backPain), (1_797_349_200, .backPain)],
+            [(1_797_347_400, .migraine), (1_797_348_600, .headache), (1_797_349_200, .migraine)]
+        ] as [[(TimeInterval, PainKind)]],
+        [
+            (["Joint pain started at 3:30\u{202F}PM"], "Joint pain started at 3:30\u{202F}PM"),
+            (["2 episodes of back pain started"], "2 episodes of back pain started"),
+            (["2 migraines started", "1 headache started"], "2 migraines and 1 headache started")
+        ] as [([String], String)]
+    ))
+    func theReadoutNamesTheKindsThatStartedInTheMoment(starts: [(TimeInterval, PainKind)], expected: ([String], String)) async throws {
+        let (expectedLines, expectedLabel) = expected
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -146,6 +151,8 @@ struct HistoryViewPainKindTests {
                 }
                 let threePM = Date(timeIntervalSince1970: 1_797_346_800)
                 var actual: [String] = []
+                var actualLabel: String?
+                var actualSymbols: Int?
 
                 let sut = HistoryView()
                 let inspection = sut.inspection
@@ -167,11 +174,16 @@ struct HistoryViewPainKindTests {
                         try panel.actualView().scrub(.drag(threePM.addingTimeInterval(2_000)))
                     }
                     try await sut.inspection.inspect { view in
-                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        let started = try view.find(viewWithAccessibilityIdentifier: "momentStarted")
+                        actual = try started.findAll(ViewType.Text.self).map { try $0.string() }
+                        actualLabel = try started.accessibilityLabel().string()
+                        actualSymbols = started.findAll(PainMarkSymbol.self).count
                     }
                 }
 
-                #expect(actual.contains(expectedLine))
+                #expect(actual == expectedLines)
+                #expect(actualLabel == expectedLabel)
+                #expect(actualSymbols == expectedLines.count)
             }
         }
     }

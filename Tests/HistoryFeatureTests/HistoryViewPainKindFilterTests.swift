@@ -210,7 +210,7 @@ struct HistoryViewPainKindFilterTests {
                 let expectedEveryKind: Set<PainKind> = [.migraine, .headache, .jointPain(.knees)]
                 let expectedHeadacheMarks: [[PainKind]] = [[.headache], [.headache]]
                 let expectedHeadacheRows = ["Delete the headache of Tuesday, December 15, 2026 at 3:30\u{202F}PM"]
-                let expectedReadoutOfEvery = "1 migraine and 1 headache started"
+                let expectedReadoutOfEvery = ["1 migraine started", "1 headache started"]
                 let expectedReadoutOfHeadache = "Headache started at 3:30\u{202F}PM"
                 let expectedKey = ["Key to the marks", "Migraine", "Headache", "Joint pain"]
                 var actualButtons: [String]?
@@ -251,7 +251,8 @@ struct HistoryViewPainKindFilterTests {
                         try panel.actualView().scrub(.drag(threePM.addingTimeInterval(2_000)))
                     }
                     try await sut.inspection.inspect { view in
-                        actualReadoutOfEvery = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        let started = try view.find(viewWithAccessibilityIdentifier: "momentStarted")
+                        actualReadoutOfEvery = try started.findAll(ViewType.Text.self).map { try $0.string() }
                         try view.find(button: "Headache").tap()
                     }
                     try await sut.inspection.inspect { view in
@@ -273,7 +274,7 @@ struct HistoryViewPainKindFilterTests {
                 #expect(actualButtons == expectedButtons)
                 #expect(actualSelectedAtFirst == expectedSelectedAtFirst)
                 #expect(actualKey == expectedKey)
-                #expect(actualReadoutOfEvery?.contains(expectedReadoutOfEvery) == true)
+                #expect(actualReadoutOfEvery == expectedReadoutOfEvery)
                 #expect(actualHeadacheMarks == expectedHeadacheMarks)
                 #expect(actualHeadacheRows == expectedHeadacheRows)
                 #expect(actualReadoutOfHeadache?.contains(expectedReadoutOfHeadache) == true)

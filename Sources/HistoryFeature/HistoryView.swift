@@ -32,7 +32,8 @@ import TriggerFeature
 /// Once the log holds two kinds or more, large buttons under the period's pick which to show: "All
 /// kinds", the first pick, or one kind alone, whose marks, entries in the readout and rows in the
 /// list are then all the screen shows. The pick holds across periods while the screen shows, and
-/// goes back to every kind when the last entry of its kind is deleted.
+/// goes back to every kind when the last entry of its kind is deleted. While the log can't be read,
+/// the buttons stay as it was last read, so the pick stays in view and can be changed.
 ///
 /// A finger dragged along either line selects the moment under it on both, a solid upright line on
 /// each, with a light haptic each time it moves into another moment and a stronger one for a moment
@@ -146,10 +147,13 @@ public struct HistoryView: View {
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 HistoryPeriodPicker(selection: $period)
-                PainKindFilterPicker(categories: state.categories, filter: $filter)
+                // As last read rather than as read now, so while the log can't be read the pick the words name
+                // still shows, and can be changed.
+                PainKindFilterPicker(categories: state.lastReadCategories, filter: $filter)
                 PressureChartsSection(
                     pressure: pressure,
                     entries: state.knownEntries?.filter(shownFilter.includes),
+                    loggedStarts: state.migraineStarts,
                     filter: shownFilter,
                     logHoldsOtherKinds: state.holdsOtherKinds,
                     showsMigraines: $showsMigraines,
@@ -243,7 +247,7 @@ public struct HistoryView: View {
                 }
             }
         case .failed:
-            sentence("Your migraines can't be shown right now. Try again later.")
+            sentence(shownFilter.listUnknown(logHoldsOtherKinds: state.holdsOtherKinds))
         }
     }
 
@@ -299,26 +303,10 @@ public struct HistoryView: View {
         EntryDateStyles(locale: locale, calendar: calendar, timeZone: timeZone)
     }
 
-    // Up to now by the log's clock, which is never before the year 1, so the interval's end is never
-    // before its start.
-    private func load() async {
-        let interval = DateInterval(start: .distantPast, end: clock.now)
-        let newState: ViewState
-        do {
-            let entries = try await migraineLog.entries(in: interval).execute()
-            newState = entries.isEmpty ? .empty : .entries(entries.reversed())
-        } catch is CancellationError {
-            return
-        } catch let error as MigraineLogError {
-            // Payload-free, so it names the failure and carries nothing the person recorded.
-            Self.logger.error("Reading the migraines failed: \(String(describing: error), privacy: .public)")
-            newState = .failed
-        } catch {
-            // The store throws nothing else, but an error of unknown shape could carry a value.
-            Self.logger.error("Reading the migraines failed: \(String(describing: error), privacy: .private)")
-            newState = .failed
-        }
-        guard !Task.isCancelled else { return }
+    /// Reads the log again and shows what it holds, or that it failed, unless the screen has gone meanwhile.
+    private func load(removing removed: MigraineEntry? = nil) async {
+        let newState = await ViewState.reading(migraineLog, upTo: clock.now, after: state, removing: removed)
+        guard let newState, !Task.isCancelled else { return }
         state = newState
     }
 
@@ -357,10 +345,9 @@ public struct HistoryView: View {
         pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: starts)))
     }
 
-    /// The filter the screen shows by: the person's pick while the log still holds its kind and
-    /// another, every kind otherwise.
+    /// The filter the screen shows by: the person's pick while the log as last read holds its kind and another, else all.
     private var shownFilter: PainKindFilter {
-        filter.resolved(among: state.categories)
+        filter.resolved(among: state.lastReadCategories)
     }
 
     // Now by the log's clock, which the migraines are dated by, and the period's start as the charts
@@ -377,13 +364,15 @@ public struct HistoryView: View {
         MigraineAddition(
             addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dates.dayAndTime,
-            reload: load, triggers: triggers, calendar: calendar
+            reload: { await load() }, triggers: triggers, calendar: calendar
         )
     }
 
     /// What came before each entry, with the screen's log.
     private var triggers: TriggerEditor {
-        TriggerEditor(editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: load, reloadLater: { listReadRequests += 1 })
+        TriggerEditor(
+            editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, reloadLater: { listReadRequests += 1 }
+        )
     }
 
     // The list is read again before the deletion's state changes, which would cancel this task.
@@ -393,7 +382,7 @@ public struct HistoryView: View {
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
         let result = await Deletion.removing(entry, from: migraineLog, health: healthService, unkept: unkept, queue: healthQueue).value
-        await load()
+        await load(removing: result == .idle ? entry : nil)
         guard !Task.isCancelled else { return }
         self.deletion = result
     }
