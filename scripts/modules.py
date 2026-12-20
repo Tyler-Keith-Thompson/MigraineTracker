@@ -48,7 +48,7 @@ PACKAGES = [
     # Seams: protocols resolved through `Container`, with `withTestContainer` for tests.
     ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.16"),
     # Async work as composable units (`DeferredTask`) and Combine-style operators.
-    ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.26"),
+    ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.70"),
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
     # `merge`: the fills and the unit picks the watch's report is sent again after, as one sequence.
     ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),

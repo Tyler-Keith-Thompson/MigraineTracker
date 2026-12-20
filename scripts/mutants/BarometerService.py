@@ -10,6 +10,10 @@
 # Not planted: PressureReadings.Iterator's `finished` flag. It only matters when another thread
 # yields between Continuation.finish's two steps, which no test can order deterministically.
 #
+# Not planted: the termination handler's `stop.cancel()` left out, the handler only holding `stop`.
+# AsyncStream releases the handler as it runs it, and AnyCancellable stops the updates on its
+# release too, so the updates stop at the same moment either way.
+#
 # Not planted: the Core Motion translations in _Altimeter.swift's iOS branch (a sample's pressure
 # and its timestamp moved from seconds since boot to a date, and which CMError means notAuthorized).
 # Only a device with a barometer reaches them, and no test runs on one. The one iOS mutant below,
@@ -23,7 +27,6 @@ TESTS = ["BarometerServiceTests"]
 
 S = "BarometerService.swift"
 R = "PressureReadings.swift"
-C = "SingleAssignmentCancellable.swift"
 A = "_Altimeter.swift"
 Z = "_BarometerService+Authorization.swift"
 
@@ -46,7 +49,10 @@ MUTANTS = [
     Mutant("notauthorizedasunavailable", S, "continuation.finish(throwing: .notAuthorized)", "continuation.finish(throwing: .unavailable)", mode="stmt", nth=1),
     Mutant("failurefinishesquietly", S, "continuation.finish(throwing: error)", "continuation.finish()", mode="stmt"),
     Mutant("sampledropped", S, "continuation.yield(PressureReading(sample))", "", mode="stmt"),
-    Mutant("terminationkeepsupdates", S, "continuation.onTermination { updates.cancel() }", "", mode="stmt"),
+    # `stop` kept alive for good in the handler's place, so neither the handler nor its release
+    # stops the updates (leaving the statement out would release it, and stop them, at once).
+    Mutant("terminationkeepsupdates", S, "continuation.onTermination { stop.cancel() }", "_ = Unmanaged.passRetained(stop)", mode="stmt"),
+    Mutant("stopnotcalled", S, "AnyCancellable { updates.stop() }", "AnyCancellable { _ = updates }"),
     Mutant("wrongunit", S, "UnitPressure.kilopascals", "UnitPressure.hectopascals"),
     Mutant("timestampdropped", S, "sample.timestamp", "Date(timeIntervalSince1970: 0)"),
     Mutant("pressuredropped", S, "sample.pressure", "0"),
@@ -55,11 +61,6 @@ MUTANTS = [
     Mutant("readingnotyielded", R, "base.yield(.success(reading))", "", mode="stmt"),
     Mutant("terminationignored", R, "base.onTermination = { _ in action() }", "", mode="stmt"),
     Mutant("buildskipped", R, "build(Continuation(base: continuation))", "", mode="stmt"),
-    Mutant("cancelledfirstnotstopped", C, "updates.stop()", "", mode="stmt"),
-    Mutant("cancelnotstopping", C, "updates?.stop()", "", mode="stmt"),
-    Mutant("cancelnotrecorded", C, "state = .cancelled", "state = .waiting", mode="stmt"),
-    Mutant("cancelledfirstignored", C, "return true", "return false", mode="stmt"),
-    Mutant("assignnotrecorded", C, "state = .assigned(updates)", "", mode="stmt"),
     Mutant("standinavailable", A, "false", "true"),
     Mutant("standinsilent", A, "handler(.failure(.unavailable))", "", mode="stmt"),
     Mutant("locationdropped", "PressureReading.swift", "self.location = location", "self.location = nil", mode="stmt"),

@@ -47,6 +47,11 @@
 # unawaited form would tell the system at a moment no gate can pin, so a mutant would survive by
 # timing alone. Skipping the work, which that test catches, is planted (afterfillskipped).
 #
+# Not planted: the shared fill leaving the cache when it ends, fails or is cancelled, before it
+# starts too. Afluent's shareFromCache does that (1.1.70, AFLU-105), not this module; the tests that a
+# fill executed by a task already cancelled leaves the next to run, and that a fill executed after
+# its run ended leaves the newer run in flight, pin it here.
+#
 # HistoryBackfill.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed.
 
@@ -57,7 +62,6 @@ G = "AirQualityGaps.swift"
 W = "WeatherFillSchedule.swift"
 B = "_BackgroundTaskScheduler.swift"
 R = "StoredWeatherReadings.swift"
-S = "InFlightFill.swift"
 
 MUTANTS = [
     Mutant("nolocationasfilled", F, "WeatherFillResult.noLocation", "WeatherFillResult.filled(hours: 0)"),
@@ -74,9 +78,8 @@ MUTANTS = [
     Mutant("notappended", F, "try await historyStore.append(readings).execute()", "", mode="stmt", nth=1),
     Mutant("feednotsent", F, "storedReadings.send(readings)", "", mode="stmt"),
     Mutant("countsweather", F, "readings.count", "weather.count"),
-    Mutant("notshared", S, "if let current { return current }", "", mode="stmt"),
-    Mutant("runnotended", F, "inFlight.end(run)", "", mode="stmt"),
-    Mutant("newerrunended", S, "current?.id == run.id", "true"),
+    Mutant("notshared", F, "work(until: now).shareFromCache(inFlight, strategy: .cacheUntilCompletionOrCancellation)", "work(until: now)"),
+    Mutant("restartsshared", F, ".cacheUntilCompletionOrCancellation", ".cancelAndRestart"),
     Mutant("recentspanlong", F, "2 * 24 * 3_600", "3 * 24 * 3_600"),
     Mutant("firstspanshort", F, "90 * 24 * 3_600", "89 * 24 * 3_600"),
     Mutant("recentwindowskipped", F, "recentWeather.isEmpty", "true"),

@@ -67,9 +67,12 @@ struct _WeatherFill: WeatherFill {
     @ConstructorInjected(Container.airQualityHistoryService) private var airQualityHistory: AirQualityHistoryService
     @ConstructorInjected(Container.storedWeatherReadings) private var storedReadings: StoredWeatherReadings
     // Fills from the foreground and from background refresh can start together; sharing one run
-    // keeps them from storing the same hours twice. A fill asked for with another `now` while one
-    // runs gets that one's result, which is at most moments older.
-    private let inFlight = InFlightFill()
+    // keeps them from storing the same hours twice. The cache is keyed by the call site alone, not by
+    // `now`, on purpose: a fill asked for with another `now` while one runs gets that one's result,
+    // which is at most moments older. The entry is taken when a fill is asked for, so a fill asked
+    // for while another runs is known to share it; it leaves when the run ends, fails or is
+    // cancelled, even before it starts (Afluent 1.1.70, AFLU-105).
+    private let inFlight = AUOWCache()
 
     /// How far back a fill looks for the hours it lacks once the history holds weather readings.
     static let recentSpan: TimeInterval = 2 * 24 * 3_600
@@ -77,12 +80,7 @@ struct _WeatherFill: WeatherFill {
     static let firstSpan: TimeInterval = 90 * 24 * 3_600
 
     func fill(until now: Date) -> any AsynchronousUnitOfWork<WeatherFillResult> {
-        let inFlight = inFlight
-        let run = inFlight.join { work(until: now) }
-        return DeferredTask {
-            defer { inFlight.end(run) }
-            return try await run.work.execute()
-        }
+        work(until: now).shareFromCache(inFlight, strategy: .cacheUntilCompletionOrCancellation)
     }
 
     /// The work of one run of the fill up to `now`.

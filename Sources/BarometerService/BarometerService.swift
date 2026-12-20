@@ -64,14 +64,20 @@ struct _BarometerService: BarometerService {
                 continuation.finish(throwing: .notAuthorized)
                 return
             }
-            let updates = SingleAssignmentCancellable()
-            continuation.onTermination { updates.cancel() }
-            updates.assign(altimeter.startRelativeAltitudeUpdates { update in
+            let updates = altimeter.startRelativeAltitudeUpdates { update in
                 switch update {
                 case .success(let sample): continuation.yield(PressureReading(sample))
                 case .failure(let error): continuation.finish(throwing: error)
                 }
-            })
+            }
+            // The handler runs on the altimeter's queue and can finish the readings before the
+            // updates are handed over, so before this handler is set. AsyncStream then runs it when
+            // the iteration releases its iterator, the stream's last reference (makeAsyncIterator
+            // drops the stream, and this closure runs inside it, so the iterator outlives it); a
+            // `for try await` loop releases it as it ends. AnyCancellable stops them once, whichever
+            // runs it: the handler, or its release.
+            let stop = AnyCancellable { updates.stop() }
+            continuation.onTermination { stop.cancel() }
         }
     }
 }

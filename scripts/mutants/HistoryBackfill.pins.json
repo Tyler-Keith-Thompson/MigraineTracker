@@ -39,15 +39,10 @@
       "WeatherFillTests/aFillAskedForWhileAnotherRunsSharesItsWorkAndItsResult()"
     ]
   },
-  "runnotended": {
+  "restartsshared": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
       "WeatherFillScheduleSharedFillTests/aBackgroundRefreshWhoseTimeRunsOutWhileTheOpenAppSharesItsFillLeavesTheAppFilling()",
-      "WeatherFillTests/aFailedFillIsMadeGoodByTheNextOne()",
-      "WeatherFillTests/aFillExecutedAfterItsRunEndedLeavesTheRunInFlightToBeShared()"
-    ]
-  },
-  "newerrunended": {
-    "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
+      "WeatherFillTests/aFillAskedForWhileAnotherRunsSharesItsWorkAndItsResult()",
       "WeatherFillTests/aFillExecutedAfterItsRunEndedLeavesTheRunInFlightToBeShared()"
     ]
   },

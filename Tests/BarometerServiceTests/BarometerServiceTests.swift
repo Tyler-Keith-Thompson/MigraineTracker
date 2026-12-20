@@ -2,6 +2,7 @@ import BarometerService
 import DependencyInjection
 import Foundation
 import Mockable
+import Synchronization
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -334,6 +335,62 @@ struct BarometerServiceTests {
 
             #expect(actual == expected)
             verify(updates).stop().called(.once)
+        }
+    }
+
+    // Core Motion holds the handler until the updates stop, and with it the stream the handler
+    // finishes; the stub holds it the same way, so the updates can't be stopped by the stream being
+    // released. The handler finishes the readings before the start returns the updates.
+    @Test func readingsEndedBeforeTheUpdatesAreHandedOverStopThemOnceTheLoopEndsWhileTheAltimeterHoldsItsHandler() async {
+        await withTestContainer {
+            final class HeldHandler: Sendable {
+                let handler = Mutex<(@Sendable (Result<AltimeterSample, BarometerError>) -> Void)?>(nil)
+            }
+            Container.barometerService.useProduction()
+            let held = HeldHandler()
+            let altimeter = MockAltimeter()
+            let updates = MockAltimeterUpdates()
+            given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
+            given(altimeter).authorizationStatus.willReturn(.authorized)
+            given(altimeter).startRelativeAltitudeUpdates(.any).willProduce { handler in
+                held.handler.withLock { $0 = handler }
+                handler(.failure(.unavailable))
+                return updates
+            }
+            given(updates).stop().willReturn()
+            Container.barometerAltimeter.register { altimeter }
+
+            let sut = Container.barometerService()
+            do throws(BarometerError) {
+                for try await _ in sut.readings() {}
+            } catch {}
+
+            verify(updates).stop().called(.once)
+            held.handler.withLock { $0 = nil }
+        }
+    }
+
+    @Test func theUpdatesKeepRunningWhileTheReadingsAreRead() async {
+        await withTestContainer {
+            Container.barometerService.useProduction()
+            let sample = AltimeterSample(pressure: 101.0, timestamp: Date(timeIntervalSince1970: 1))
+            let altimeter = MockAltimeter()
+            let updates = MockAltimeterUpdates()
+            given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
+            given(altimeter).authorizationStatus.willReturn(.authorized)
+            given(altimeter).startRelativeAltitudeUpdates(.any).willProduce { handler in
+                handler(.success(sample))
+                return updates
+            }
+            given(updates).stop().willReturn()
+            Container.barometerAltimeter.register { altimeter }
+
+            let sut = Container.barometerService()
+            var iterator = sut.readings().makeAsyncIterator()
+            _ = try? await iterator.next()
+
+            verify(updates).stop().called(.never)
+            withExtendedLifetime(iterator) {}
         }
     }
 
