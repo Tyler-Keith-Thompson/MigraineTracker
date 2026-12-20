@@ -70,11 +70,17 @@ struct LiveReadings {
     // screen's main figure. Ending before the first reading, they leave the history unread, so it
     // is read then for the span before now, and the error shows only when it holds no weather
     // reading.
+    //
+    // The group's body names `isolation`, so the loop, and with it `show` and
+    // `sealedUnderMissingKey`, runs on the caller's actor: a closure is isolated to an isolated
+    // parameter only when it captures it (SE-0420), and one that doesn't is nonisolated and runs on
+    // the global executor. There, the home screen's models changed off the main actor, and SwiftUI,
+    // reading one on the main thread at that moment, now and then missed the change for good.
     /// Reads the readings until the task is cancelled, calling `show` with each, and again when the
     /// history's answer changes the trend; the weather's go on after the barometer's end.
     ///
     /// - Parameters:
-    ///   - isolation: The actor `show` is called on.
+    ///   - isolation: The actor `show` and `sealedUnderMissingKey` are called on.
     ///   - show: Called with each update, in order.
     ///   - sealedUnderMissingKey: Called each time a read of the history fails because it holds
     ///     records sealed under a key this device doesn't hold.
@@ -89,6 +95,7 @@ struct LiveReadings {
         }
         defer { stored.cancel() }
         await withDiscardingTaskGroup { group in
+            isolation?.assertIsolated()
             group.addTask {
                 do throws(BarometerError) {
                     for try await reading in readings {

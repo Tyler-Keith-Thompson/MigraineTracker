@@ -90,10 +90,7 @@ struct HomeViewProvisionalTests {
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
                 let expectedFigure = "30.06"
-                // The unit's spelling in the label is the simulator's to pick ("inHg" or "inches of
-                // mercury"), so the figure and the time are pinned around it.
-                let expectedLabelStart = "Air pressure 30.06 "
-                let expectedLabelEnd = ", updated 3:00\u{202F}PM"
+                let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var actualLabel: String?
@@ -122,8 +119,7 @@ struct HomeViewProvisionalTests {
                     }
                 }
 
-                #expect(actualLabel?.hasPrefix(expectedLabelStart) == true)
-                #expect(actualLabel?.hasSuffix(expectedLabelEnd) == true)
+                #expect(actualLabel == expectedLabel)
             }
         }
     }
@@ -188,10 +184,7 @@ struct HomeViewProvisionalTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                // The unit's spelling in the label is the simulator's to pick ("inHg" or "inches of
-                // mercury"), so the figure and the time are pinned around it.
-                let expectedLabelStart = "Air pressure 29.94 "
-                let expectedLabelEnd = ", updated 3:00\u{202F}PM"
+                let expectedLabel = "Air pressure 29.94 inches of mercury, updated 3:00\u{202F}PM"
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var actualLabel: String?
@@ -214,8 +207,7 @@ struct HomeViewProvisionalTests {
                     }
                 }
 
-                #expect(actualLabel?.hasPrefix(expectedLabelStart) == true)
-                #expect(actualLabel?.hasSuffix(expectedLabelEnd) == true)
+                #expect(actualLabel == expectedLabel)
             }
         }
     }

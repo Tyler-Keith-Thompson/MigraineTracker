@@ -11,11 +11,12 @@ struct StartOverPanel: View {
     /// Where starting over stands, which each button moves on; the panel shows only while
     /// ``StartOverState/isShown``.
     let model: StartOverModel
+    /// What the words call this device, "iPhone" or "iPad".
+    let deviceName: String
     // Well over the 44-point minimum target at every text size, and growing with the text.
     @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 72
     @ScaledMetric(relativeTo: .title) private var cornerRadius: CGFloat = 16
     @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
-    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         if state.isShown {

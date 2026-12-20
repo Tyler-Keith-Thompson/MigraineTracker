@@ -120,9 +120,12 @@ public struct HomeView: View {
     @ScaledMetric(relativeTo: .title) private var sectionSpacing: CGFloat = 32
     @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+    // The words' environment is read here and handed to the views that write it, rather than read
+    // again in a child view: see ShownPressureView.
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.deviceName) private var deviceName
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -148,7 +151,7 @@ public struct HomeView: View {
                 ScrollView {
                     VStack(spacing: sectionSpacing) {
                         Group {
-                            StartOverPanel(model: startOver)
+                            StartOverPanel(model: startOver, deviceName: deviceName)
                             painKindPicker
                             migraineLogAnswer
                             LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
@@ -249,7 +252,7 @@ public struct HomeView: View {
             PressureMessage(title: "Reading the air pressure", detail: "It shows here in a moment.")
         case .reading(let shown, let tendency):
             VStack(spacing: sectionSpacing) {
-                ShownPressureView(shown: shown, unit: unit)
+                ShownPressureView(shown: shown, unit: unit, locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
             }
         case .waitingForWeather:

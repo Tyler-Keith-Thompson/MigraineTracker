@@ -9,11 +9,19 @@ import SwiftUI
 struct ShownPressureView: View {
     let shown: ShownPressure
     let unit: PressureUnit
+    // Given by HomeView rather than read from the environment here: ViewInspector builds a child
+    // view outside SwiftUI, where an @Environment property is never installed and holds the host's
+    // values only when the library's byte-pattern injection happens to find exactly one match in
+    // the struct's bytes; when it doesn't, the property reads the simulator's locale and time zone.
+    /// The language and region the numbers and the time are written for.
+    let locale: Locale
+    /// The calendar the time is written in.
+    let calendar: Calendar
+    /// The time zone the time is shown in.
+    let timeZone: TimeZone
+    /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
+    let deviceName: String
     @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
-    @Environment(\.locale) private var locale
-    @Environment(\.calendar) private var calendar
-    @Environment(\.timeZone) private var timeZone
-    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         switch shown {
