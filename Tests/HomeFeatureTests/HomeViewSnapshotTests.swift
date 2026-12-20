@@ -256,7 +256,7 @@ struct HomeViewSnapshotTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func homeViewWithNoBarometer(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+    func homeViewWithNoBarometerWaitingForTheWeather(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
@@ -310,11 +310,11 @@ struct HomeViewSnapshotTests {
             // The error reaches the screen a step after the readings end, so the test inspects until it shows.
             let inspection = sut.inspection
             try await wait(
-                until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Waiting for the weather") }) != nil,
                 timeout: .seconds(5)
             )
             try await sut.inspection.inspect { view in
-                _ = try view.find(text: "No barometer")
+                _ = try view.find(text: "Waiting for the weather")
             }
 
             assertBazelSnapshot(

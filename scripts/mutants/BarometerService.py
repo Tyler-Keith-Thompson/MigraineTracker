@@ -36,7 +36,10 @@ MUTANTS = [
     Mutant("restrictedallowed", S, "false", "true", nth=2),
     Mutant("deniedallowed", S, "false", "true", nth=3),
     Mutant("cancelledstarts", S, "!Task.isCancelled", "true"),
-    Mutant("availabilityignored", S, "altimeter.isRelativeAltitudeAvailable", "true"),
+    # `altimeter.isRelativeAltitudeAvailable` occurs twice: isAvailable's, then the readings' guard.
+    Mutant("deviceavailableignored", S, "altimeter.isRelativeAltitudeAvailable", "true", nth=0),
+    Mutant("devicenotavailable", S, "altimeter.isRelativeAltitudeAvailable", "false", nth=0),
+    Mutant("availabilityignored", S, "altimeter.isRelativeAltitudeAvailable", "true", nth=1),
     Mutant("authorizationignored", S, "altimeter.authorizationStatus.allowsUpdates", "true"),
     Mutant("unavailableasnotauthorized", S, "continuation.finish(throwing: .unavailable)", "continuation.finish(throwing: .notAuthorized)", mode="stmt"),
     # The mutant before this one writes a second `finish(throwing: .notAuthorized)`; the authorization guard's comes after it.

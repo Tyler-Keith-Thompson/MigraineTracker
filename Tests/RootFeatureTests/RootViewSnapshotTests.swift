@@ -38,6 +38,7 @@ struct RootViewSnapshotTests {
         try await withTestContainer {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).isFinished.willReturn(true)
@@ -120,6 +121,7 @@ struct RootViewSnapshotTests {
         try await withTestContainer {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).isFinished.willReturn(true)
@@ -228,6 +230,7 @@ struct RootViewSnapshotTests {
         try await withTestContainer {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).isFinished.willReturn(true)
@@ -318,6 +321,7 @@ struct RootViewSnapshotTests {
         try await withTestContainer {
             let started = SingleValueSubject<PressureReadings.Continuation>()
             let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).isFinished.willReturn(true)

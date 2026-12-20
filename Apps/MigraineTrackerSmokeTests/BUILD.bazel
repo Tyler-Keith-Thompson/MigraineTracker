@@ -23,3 +23,17 @@ ios_ui_test(
     test_host = "//Apps/MigraineTracker",
     deps = [":MigraineTrackerSmokeTestsLibrary"],
 )
+
+# The same test on an iPad, which `just smoke` runs after the iPhone's.
+ios_ui_test(
+    name = "MigraineTrackerSmokeTestsIPad",
+    minimum_os_version = "26.0",
+    # Uninstalls the app first, as the iPhone's runner does (tools/ui_test).
+    runner = "//tools/ui_test:ipad_runner",
+    tags = [
+        "external",
+        "manual",
+    ],
+    test_host = "//Apps/MigraineTracker",
+    deps = [":MigraineTrackerSmokeTestsLibrary"],
+)

@@ -41,6 +41,7 @@ struct RootViewTests {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
                 given(onboardingRecord).isFinished.willReturn(false)
@@ -108,6 +109,7 @@ struct RootViewTests {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
                 given(onboardingRecord).isFinished.willReturn(true)
@@ -176,6 +178,7 @@ struct RootViewTests {
             try await withTestContainer {
                 let started = SingleValueSubject<Void>()
                 let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).authorizationStatus.willReturn(.denied)
                 given(barometerService).readings().willReturn(PressureReadings { continuation in
                     try? started.send()
@@ -255,6 +258,7 @@ struct RootViewTests {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
                 given(onboardingRecord).isFinished.willReturn(true)

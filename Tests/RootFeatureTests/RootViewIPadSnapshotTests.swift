@@ -1,0 +1,118 @@
+import Afluent
+import BarometerService
+import BazelSnapshotTesting
+import CalendarService
+import CloudSync
+import Clocks
+import DependencyInjection
+import HealthService
+import HistoryBackfill
+import InsightsFeature
+import KeySharing
+import LocationService
+import MigraineLog
+import MigraineLogging
+import MigraineRiskService
+import Mockable
+import Onboarding
+import PressureHistory
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import UIKit
+import ViewInspector
+@testable import RootFeature
+
+// The bar under the home screen on an iPad, in a regular width, light and dark, at the smallest text
+// size and the largest accessibility one: the four buttons stay along the bottom, as on an iPhone.
+// Set up as RootViewSnapshotTests.swift; this sets the horizontal size class too.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct RootViewIPadSnapshotTests {
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func rootViewOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let started = SingleValueSubject<PressureReadings.Continuation>()
+            let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
+            given(barometerService).readings().willProduce {
+                PressureReadings { continuation in _ = try? started.send(continuation) }
+            }
+            let onboardingRecord = MockOnboardingRecord()
+            given(onboardingRecord).isFinished.willReturn(true)
+            Container.onboardingRecord.register { onboardingRecord }
+            let locationService = MockLocationService()
+            Container.barometerService.register { barometerService }
+            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.locationService.register { locationService }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
+            // Not asked yet, so loading the screen writes nothing to Health.
+            let healthService = MockHealthService()
+            given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            // Health's check never answers, so its section shows the same, checking, whenever the image
+            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            given(healthService).featureAccess().willProduce {
+                DeferredTask { () async throws -> HealthFeatureAccess in
+                    // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
+            Container.healthWriteQueue.useProduction()
+            Container.unkeptMigraines.useProduction()
+            Container.migraineLogClock.register { MockWallClock() }
+            Container.historyClock.register { AnyClock(TestClock()) }
+            Container.homeClock.register { AnyClock(TestClock()) }
+            // The risk is worked out apart from what this test pins, so it never arrives.
+            let riskService = MockMigraineRiskService()
+            given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+            Container.migraineRiskService.register { riskService }
+            Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.storedWeatherReadings.useProduction()
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+
+            let sut = RootView()
+            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 1_194, height: 834)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            _ = try await started.execute()
+            try await sut.inspection.inspect { view in
+                try view.find(button: "Home").tap()
+            }
+            try await sut.inspection.inspect { view in
+                _ = try view.find(text: "Reading the air pressure")
+            }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: .iPadPro11(.landscape),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.horizontalSizeClass = .regular
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

@@ -37,9 +37,9 @@ run:
 app-icon:
     xcrun swift tools/app_icon/draw-app-icon.swift Apps/MigraineTracker/AppIcon.icon/Assets
 
-[doc('The XCUITest smoke test: the built app, driven in the simulator (never cached)')]
+[doc('The XCUITest smoke test: the built app, driven in the iPhone and iPad simulators (never cached)')]
 smoke:
-    {{BAZEL}} test //Apps/MigraineTrackerSmokeTests
+    {{BAZEL}} test //Apps/MigraineTrackerSmokeTests //Apps/MigraineTrackerSmokeTests:MigraineTrackerSmokeTestsIPad
 
 [doc('Launch the Apple Watch app in the watch simulator, without the iPhone app')]
 run-watch:

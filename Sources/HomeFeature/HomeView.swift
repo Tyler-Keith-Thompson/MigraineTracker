@@ -40,10 +40,14 @@ import UIKit
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person has let the app use their
 /// location.
-/// When the device has no barometer, or the person has turned motion access off, the weather
-/// source's pressure still shows, with a line under it saying why the barometer's doesn't. With no
-/// weather reading either, the screen says so instead, and when motion access is off it offers a
-/// button that opens the app's page in Settings.
+/// On a device with no barometer, such as an iPad, the weather source's pressure shows alone, and
+/// nothing is recorded; until the history holds a weather reading, the screen says it is waiting for
+/// the weather. When the person has turned motion access off, the weather's pressure shows with a
+/// line under it saying why the barometer's doesn't; with no weather reading either, the screen says
+/// motion access is off and offers a button that opens the app's page in Settings.
+///
+/// In a regular width, a full-screen iPad's, the risk stands beside the pressure rather than under
+/// it, and the words, the panels and the buttons keep to the width a line reads well at.
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
@@ -143,14 +147,23 @@ public struct HomeView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: sectionSpacing) {
-                        StartOverPanel(model: startOver)
-                        painKindPicker
-                        migraineLogAnswer
-                        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
-                        content
-                        riskModel.view(mainKind: mainKind)
+                        Group {
+                            StartOverPanel(model: startOver)
+                            painKindPicker
+                            migraineLogAnswer
+                            LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
+                        }
+                        // On an iPad, the words and the panels over the figures keep to the width
+                        // a line reads well at.
+                        .readableContentWidth()
+                        PressureAndRisk(spacing: sectionSpacing) {
+                            content
+                        } risk: {
+                            riskModel.view(mainKind: mainKind)
+                        }
                         if dynamicTypeSize.isAccessibilitySize {
                             otherKindButton
+                                .readableContentWidth()
                         }
                     }
                     .padding(margin)
@@ -195,6 +208,8 @@ public struct HomeView: View {
                     otherKindButton
                 }
             }
+            // As wide as the words over the figures on an iPad, rather than the whole screen.
+            .readableContentWidth()
             .padding(.horizontal, margin)
             .padding(.vertical, lineSpacing)
             .background(.background)
@@ -231,14 +246,14 @@ public struct HomeView: View {
     @ViewBuilder private var content: some View {
         switch state {
         case .waiting:
-            PressureMessage(title: "Reading the air pressure", detail: "The barometer's first reading is on its way.")
+            PressureMessage(title: "Reading the air pressure", detail: "It shows here in a moment.")
         case .reading(let shown, let tendency):
             VStack(spacing: sectionSpacing) {
-                pressure(shown)
+                ShownPressureView(shown: shown, unit: unit)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
             }
-        case .unavailable:
-            PressureMessage(title: "No barometer", detail: "This device can't measure the air pressure.")
+        case .waitingForWeather:
+            PressureMessage(title: "Waiting for the weather", detail: "The pressure from the weather service shows here shortly.")
         case .notAuthorized:
             VStack(spacing: sectionSpacing) {
                 PressureMessage(
@@ -253,25 +268,6 @@ public struct HomeView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
             }
-        }
-    }
-
-    @ViewBuilder private func pressure(_ shown: ShownPressure) -> some View {
-        switch shown {
-        case .weather(let weather, barometer: nil):
-            PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-        case .weather(let weather, barometer: let barometer?):
-            VStack(spacing: messageSpacing) {
-                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-                LocalPressureView(label: LocalPressureLabel(barometer, in: unit, locale: locale))
-            }
-        case .weatherWithoutBarometer(let weather, let error):
-            VStack(spacing: messageSpacing) {
-                PressureReadingView(label: PressureReadingLabel(weather, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
-                LocalPressureView(label: LocalPressureLabel(error))
-            }
-        case .barometer(let barometer):
-            PressureReadingView(label: PressureReadingLabel(barometer, in: unit, locale: locale, calendar: calendar, timeZone: timeZone))
         }
     }
 

@@ -20,8 +20,8 @@ import Testing
 import ViewInspector
 @testable import HomeFeature
 
-// The barometer's readings end before their first, as they do on a device with no barometer or
-// with motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
+// The barometer's readings end before their first, as they do on a device with no barometer (an
+// iPad) or with motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
 // the screen's answer has no gate of its own, the test polls the inspection with
 // `wait(until:timeout:)`.
 @MainActor
@@ -29,11 +29,7 @@ import ViewInspector
 struct HomeViewBarometerOffTests {
     // 2026-12-15T15:00Z: Denver's sea-level pressure, 1018 hPa (30.06 inHg); the wall clock reads
     // 15:20.
-    @Test(arguments: [
-        (BarometerError.notAuthorized, "Your phone's barometer reading isn't available: Motion access is off."),
-        (.unavailable, "Your phone's barometer reading isn't available: this device has no barometer.")
-    ])
-    func withTheBarometerOffTheHistorysWeatherReadingIsTheFigureWithALineSayingWhy(error: BarometerError, expectedLine: String) async throws {
+    @Test func withMotionAccessOffTheHistorysWeatherReadingIsTheFigureWithALineSayingWhy() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let hour = Date(timeIntervalSince1970: 1_797_346_800)
@@ -70,6 +66,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let expectedLine = "Your phone's barometer reading isn't available: Motion access is off."
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
                 let sut = HomeView()
@@ -84,7 +81,7 @@ struct HomeViewBarometerOffTests {
                 ) {
                     let continuation = try await started.execute()
 
-                    continuation.finish(throwing: error)
+                    continuation.finish(throwing: .notAuthorized)
 
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedLine) }) != nil,
@@ -99,6 +96,168 @@ struct HomeViewBarometerOffTests {
                 #expect(actualLabel == expectedLabel)
                 #expect(actualLine == expectedLine)
                 verify(historyStore).readings(in: .value(expectedSpan)).called(.once)
+            }
+        }
+    }
+
+    // An iPad: the real barometer service over an altimeter with none, as CMAltimeter reports there.
+    // The weather's figure shows alone, with no line about the barometer, and nothing is recorded.
+    @Test func onADeviceWithNoBarometerTheHistorysWeatherReadingIsTheFigureAloneAndNothingIsRecorded() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let now = hour.addingTimeInterval(20 * 60)
+                let weather = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+                let altimeter = MockAltimeter()
+                given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
+                Container.barometerAltimeter.register { altimeter }
+                Container.barometerService.useProduction()
+                // With no barometer reading, the history is read only once the barometer's end is
+                // handled, so this gate opening means the screen knows the barometer has ended.
+                let historyRead = SingleValueSubject<Void>()
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in
+                    try? historyRead.send()
+                    return DeferredTask { [weather] }.eraseToAnyUnitOfWork()
+                }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                let wallClock = MockWallClock()
+                given(wallClock).now.willReturn(now)
+                Container.migraineLogClock.register { wallClock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
+                let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
+                let sut = HomeView()
+                let inspection = sut.inspection
+                var actualLabel: String?
+                var actualShowsALine = true
+
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await historyRead.execute()
+                    // The read's answer shows with the end already known, so the figure shows as it
+                    // stands after the barometer's end, never before it.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
+                        actualShowsALine = (try? view.find(viewWithAccessibilityIdentifier: "localPressure")) != nil
+                    }
+                }
+
+                #expect(actualLabel == expectedLabel)
+                #expect(!actualShowsALine)
+                verify(historyStore).readings(in: .value(expectedSpan)).called(.once)
+                verify(historyStore).append(.any).called(.never)
+                verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+            }
+        }
+    }
+
+    // An iPad with an empty history: the screen waits for the weather, saying nothing of a barometer,
+    // until the fill stores 15:00's, which then shows alone.
+    @Test func onADeviceWithNoBarometerAndAnEmptyHistoryTheScreenWaitsForTheWeatherThenShowsItAlone() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let weather = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+                let altimeter = MockAltimeter()
+                given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
+                Container.barometerAltimeter.register { altimeter }
+                Container.barometerService.useProduction()
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                let wallClock = MockWallClock()
+                given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
+                Container.migraineLogClock.register { wallClock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let expectedDetail = "The pressure from the weather service shows here shortly."
+                let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
+                let sut = HomeView()
+                let inspection = sut.inspection
+                var actualDetail: String?
+                var actualWaitingWords: [String] = []
+                var actualLabel: String?
+                var actualShowsALine = true
+
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "Waiting for the weather") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualDetail = try view.find(text: expectedDetail).string()
+                        actualWaitingWords = try view.findAll(ViewType.Text.self).map { try $0.string() }
+                    }
+
+                    Container.storedWeatherReadings().send([weather])
+
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
+                        actualShowsALine = (try? view.find(viewWithAccessibilityIdentifier: "localPressure")) != nil
+                    }
+                }
+
+                #expect(actualDetail == expectedDetail)
+                let actualMentionsABarometer = actualWaitingWords.contains { $0.localizedCaseInsensitiveContains("barometer") }
+                #expect(!actualMentionsABarometer)
+                #expect(actualLabel == expectedLabel)
+                #expect(!actualShowsALine)
+                verify(historyStore).append(.any).called(.never)
             }
         }
     }

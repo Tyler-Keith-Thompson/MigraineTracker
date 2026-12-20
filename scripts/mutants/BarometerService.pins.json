@@ -31,6 +31,16 @@
       "BarometerServiceTests/anIterationCancelledBeforeItStartsNeverStartsTheAltimeter()"
     ]
   },
+  "deviceavailableignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/theServiceIsAvailableExactlyWhenTheAltimeterIsAndAskingStartsNothing(expected:)"
+    ]
+  },
+  "devicenotavailable": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/theServiceIsAvailableExactlyWhenTheAltimeterIsAndAskingStartsNothing(expected:)"
+    ]
+  },
   "availabilityignored": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
       "BarometerServiceTests/aDeviceWithNoBarometerEndsTheReadingsWithUnavailable()",

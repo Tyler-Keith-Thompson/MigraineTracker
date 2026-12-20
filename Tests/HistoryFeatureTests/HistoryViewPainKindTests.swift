@@ -36,6 +36,9 @@ struct HistoryViewPainKindTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -134,6 +137,9 @@ struct HistoryViewPainKindTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 for (start, kind) in starts {
                     try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: start), kind: kind)).execute()

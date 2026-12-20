@@ -40,16 +40,17 @@ struct PressureTimelinePanel: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            Text("\(timeline.source.chartTitle), over time")
+            Text("\(timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice)), over time")
                 .font(.title2Bold)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if timeline.segments.isEmpty {
-                Text(timeline.source.nothingToChart)
+                Text(timeline.source.nothingToChart(barometerIsOnThisDevice: barometerIsOnThisDevice))
                     .font(.title2Regular)
                     .foregroundStyle(Color.textPrimary)
             } else {
@@ -75,7 +76,7 @@ struct PressureTimelinePanel: View {
             valueTitle: "Pressure",
             axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
             spokenValue: { Measurement(value: $0, unit: unit).formatted(style).spoken },
-            name: timeline.source.spokenName,
+            name: timeline.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice),
             summary: summary,
             span: span,
             period: period,
@@ -137,30 +138,34 @@ extension PressureSource {
     // The histogram panel's titles, written again here rather than shared, since each panel's words
     // are its own to change. Only this panel says when a source has nothing to chart. The history
     // keeps no forecast, so no panel shows the forecast's words yet.
-    /// The chart's title: "Weather, sea level" or "Your phone's barometer".
-    fileprivate var chartTitle: String {
+    /// The chart's title: "Weather, sea level", "Your phone's barometer", or on a device with no
+    /// barometer of its own, "Barometer, from your iPhone".
+    fileprivate func chartTitle(barometerIsOnThisDevice: Bool) -> String {
         switch self {
         case .weather: "Weather, sea level"
-        case .barometer: "Your phone's barometer"
+        case .barometer: barometerIsOnThisDevice ? "Your phone's barometer" : "Barometer, from your iPhone"
         case .forecast: "Forecast, sea level"
         }
     }
 
-    /// The chart's name as VoiceOver says it: "Weather sea-level pressure" or "Phone barometer
-    /// pressure".
-    fileprivate var spokenName: String {
+    /// The chart's name as VoiceOver says it: "Weather sea-level pressure", "Phone barometer
+    /// pressure", or "Barometer pressure from your iPhone".
+    fileprivate func spokenName(barometerIsOnThisDevice: Bool) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
-        case .barometer: "Phone barometer pressure"
+        case .barometer: barometerIsOnThisDevice ? "Phone barometer pressure" : "Barometer pressure from your iPhone"
         case .forecast: "Forecast sea-level pressure"
         }
     }
 
     /// What the panel says in place of a chart when the period holds no reading of the source.
-    fileprivate var nothingToChart: String {
+    fileprivate func nothingToChart(barometerIsOnThisDevice: Bool) -> String {
         switch self {
         case .weather: "No weather data for this period yet."
-        case .barometer: "No barometer readings in this period. The app reads the barometer while it's open."
+        case .barometer:
+            barometerIsOnThisDevice
+                ? "No barometer readings in this period. The app reads the barometer while it's open."
+                : "No barometer readings from your iPhone in this period. Your iPhone reads its barometer while the app is open on it."
         case .forecast: "No forecast for this period."
         }
     }

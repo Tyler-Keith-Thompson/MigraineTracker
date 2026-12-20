@@ -2,7 +2,9 @@
 
 MigraineTracker is an iPhone app for people whose migraines follow changes in barometric
 pressure. It records the pressure where they are and keeps a long history of it, from the
-iPhone's own barometer and from national weather sources (the US for now). With one tap they can
+iPhone's own barometer and from national weather sources (the US for now). It runs on the iPad too,
+which has no barometer: there the pressure comes from the weather and the iPhone's synced readings,
+and the screens lay out for its wider display. With one tap they can
 log when a migraine starts. Once they have logged five migraines, an on-device model learns from
 that history and warns them when a migraine looks likely. The app is built to be easy to read, with big buttons and dark mode, and it
 shows the history as a histogram and the pressure around them on a map.

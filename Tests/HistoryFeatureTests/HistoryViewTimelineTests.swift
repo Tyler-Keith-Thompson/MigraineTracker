@@ -66,6 +66,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 for start in inWeek + [beforeWeek] {
                     try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
@@ -137,6 +140,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let shownValue = "From 1010 to 1012 hectopascals. 1 migraine marked."
@@ -206,6 +212,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let nothing = "No weather data for this period yet."
                 var actualLines: Int?
@@ -265,6 +274,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let failedLog = "Your migraines can't be shown right now. Try again later."
                 let expectedWeatherValue = "From 1010 to 1012 hectopascals. Migraines can't be shown right now."
@@ -339,6 +351,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
                 let heading = "How often the pressure stood in each range"
@@ -413,6 +428,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 var actualLineHeights: [CGFloat]?
                 var actualHistogramHeights: [CGFloat]?
@@ -478,6 +496,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let nothing = empty == .weather
                     ? "No weather data for this period yet."
@@ -546,6 +567,9 @@ struct HistoryViewTimelineTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 let weather = "No weather data for this period yet."
                 let barometer = "No barometer readings in this period. The app reads the barometer while it's open."
                 let heading = "How often the pressure stood in each range"

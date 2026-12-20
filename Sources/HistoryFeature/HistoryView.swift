@@ -17,16 +17,17 @@ import TriggerFeature
 /// how often it stood at each level, and every migraine the person has logged, newest first.
 ///
 /// Four large buttons at the top pick the period: the past day, week or month, or all of the
-/// history, a week to start with. Under them, two line charts, each with its own title and axes: the
-/// weather source's sea-level pressure, then the phone barometer's pressure where the phone was,
-/// from the readings it took while the app was open. Each line breaks where the history has a gap,
-/// with a dashed upright line at the start of each entry logged in the period, which a
-/// full-width button above the lines hides or shows again; they show to start with. Each kind of
-/// pain has its own color, and once an entry marked isn't a migraine, its own symbol over each mark
-/// and a line of the key under the lines; a log of migraines alone shows neither. VoiceOver reads
-/// each line as one element: its name, its period, its range of pressures and how many of each kind
-/// it marks. While the log can't be read, they mark nothing, the button is gone, and VoiceOver says
-/// so.
+/// history, a week to start with. Under them, two line charts, each with its own title and axes:
+/// the weather source's sea-level pressure, then the phone barometer's pressure where the phone
+/// was, from the readings it took while the app was open. On a device with no barometer, such as an
+/// iPad, it holds the readings synced from the person's iPhone, named "Barometer, from your iPhone"
+/// there, in the readout and on its histogram. Each line breaks where the history has a gap, with a
+/// dashed upright line at the start of each entry logged in the period, which a full-width button
+/// above the lines hides or shows again; they show to start with. Each kind of pain has its own
+/// color, and once an entry marked isn't a migraine, its own symbol over each mark and a line of
+/// the key under the lines; a log of migraines alone shows neither. VoiceOver reads each line as
+/// one element: its name, its period, its range of pressures and how many of each kind it marks.
+/// While the log can't be read, they mark nothing, the button is gone, and VoiceOver says so.
 ///
 /// Once the log holds two kinds or more, large buttons under the period's pick which to show: "All
 /// kinds", the first pick, or one kind alone, whose marks, entries in the readout and rows in the
@@ -88,6 +89,7 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
+    @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
@@ -133,9 +135,7 @@ public struct HistoryView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the migraine log and its clock, the Health service and queue, the record
-    /// of migraines not kept yet, the pressure history, the pressure and temperature unit preferences
-    /// and the history clock from the current container.
+    /// The screen, resolving its stores, services, preferences and clocks from the current container.
     public init() { }
 
     public var body: some View {
@@ -225,6 +225,7 @@ public struct HistoryView: View {
             addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue)
             triggers.closeAll()
         }
+        .environment(\.barometerIsOnThisDevice, barometerService.isAvailable)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 

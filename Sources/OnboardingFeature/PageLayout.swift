@@ -40,6 +40,8 @@ struct PageLayout<Buttons: View>: View {
                 .padding(.top, 8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // On an iPad, held to the width a line reads well at.
+            .readableContentWidth()
             .padding(margin)
             // The header above names the page where it stands alone; this names it wherever a
             // navigation container hosts it.

@@ -81,7 +81,12 @@ ios_application(
         "@build_bazel_apple_support//constraints:device": "MigraineTracker.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
-    families = ["iphone"],
+    # The iPad runs the iPhone app's screens, each laid out for a regular width where it has one; an
+    # iPad has no barometer, so its pressure comes from the weather and the iPhone's synced readings.
+    families = [
+        "iphone",
+        "ipad",
+    ],
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned.

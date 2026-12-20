@@ -64,6 +64,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let expectedTemperatureValue = "From 10 to 14 degrees Celsius. 1 migraine marked."
@@ -147,6 +150,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedValue = "All at 68 degrees Fahrenheit. No migraines in this period."
                 var actualCaption: Bool?
@@ -215,6 +221,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 86_400 * 2)).execute()
                 let expectedRows = ["Temperature", "12°C", "Humidity", "55%", "Air quality", "42, Good"]
@@ -286,6 +295,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedSentences = [
                     "No temperature data for this period yet.", "No humidity data for this period yet.", "No air quality data for this period yet."
@@ -352,6 +364,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let hiddenValue = "All at 80 percent. Migraines hidden."
@@ -424,6 +439,9 @@ struct HistoryViewConditionsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedPressureStarts: [Date?] = [twoPM, twoPM]
                 let expectedConditionStarts: [Date?] = [twoPM, twoPM, twoPM]

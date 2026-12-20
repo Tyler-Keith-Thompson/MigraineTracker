@@ -9,8 +9,8 @@ final class SmokeTests: XCTestCase {
     // A fresh install hasn't been through the onboarding, so its first page comes first: Next
     // through the three that explain, then "Not now" for motion access (or Next, should the
     // simulator report it answered already) and for the location, so nothing is asked and the app
-    // goes on without either. The simulator has no barometer, so the home screen then says so; the
-    // pressure element is there in every state the screen can be in. "I have a migraine" logs one,
+    // goes on without either. The simulator has no barometer, so the home screen then waits for the
+    // weather; the pressure element is there in every state the screen can be in. "I have a migraine" logs one,
     // sealed under the data key the Keychain keeps (the simulator build's entitlements let it), and
     // Undo takes it back. The bar along the bottom then goes to History, whose log the undone
     // migraine leaves empty, Settings and back Home, each found by its VoiceOver label.

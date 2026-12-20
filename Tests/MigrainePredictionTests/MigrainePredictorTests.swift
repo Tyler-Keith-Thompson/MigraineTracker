@@ -55,6 +55,57 @@ struct MigrainePredictorTests {
         #expect(actual == expected)
     }
 
+    // Each of the person's devices fits its own model from the same synced history rather than
+    // receive one: the fit's seed and fdlibm's exponential make the two the same bits. Ten days of
+    // hours, one in six before a migraine after a fall, the barometer's missing in one hour of three
+    // (an iPad has none of its own, but holds the iPhone's synced readings).
+    @Test func twoFitsOverTheSameExamplesGiveBitIdenticalModelsAndTheSameRisk() throws {
+        func features(at hour: Int) -> TrainingExample.Features {
+            let change = -Double(hour % 6) * 0.75
+            return TrainingExample.Features(
+                weather: .init(
+                    level: 1_000 + Double(hour % 11) * 1.25,
+                    rateOfChange: change / 3,
+                    threeHourChange: change,
+                    sixHourChange: hour % 5 == 0 ? nil : change * 1.5,
+                    twelveHourChange: change * 2,
+                    twentyFourHourChange: change * 2.5
+                ),
+                barometer: hour % 3 == 0 ? nil : .init(
+                    level: 840 + Double(hour % 13) * 0.5,
+                    rateOfChange: change / 4,
+                    threeHourChange: change * 0.75,
+                    sixHourChange: nil,
+                    twelveHourChange: change * 1.75,
+                    twentyFourHourChange: nil
+                )
+            )
+        }
+        let examples = (0 ..< 240).map { hour in
+            TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(at: hour), label: hour % 6 == 5)
+        }
+        func model(_ predictor: MigrainePredictor) -> LogisticRegression? {
+            guard case .logisticRegression(let model) = predictor else { return nil }
+            return model
+        }
+        let now = features(at: 245)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let expected = MigrainePredictor(examples: examples, migrainesLogged: 12)
+        let expectedModel = try #require(model(expected))
+        let expectedRisk = MigraineRisk(probability: expectedModel.probability(of: now), migrainesLogged: 12)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 12)
+
+        let actualModel = try #require(model(actual))
+        let actualRisk = MigraineRisk(probability: actualModel.probability(of: now), migrainesLogged: 12)
+        #expect(try encoder.encode(actual) == encoder.encode(expected))
+        #expect(actualModel.weights.map(\.bitPattern) == expectedModel.weights.map(\.bitPattern))
+        #expect(actualModel.bias.bitPattern == expectedModel.bias.bitPattern)
+        #expect(actualRisk.probability.bitPattern == expectedRisk.probability.bitPattern)
+        #expect(actualRisk.level == expectedRisk.level)
+    }
+
     @Test func theModelIsFittedWithTheSeedGiven() throws {
         let examples = (0 ..< 240).map { hour in
             TrainingExample(

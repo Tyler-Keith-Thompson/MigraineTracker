@@ -1,0 +1,139 @@
+import Afluent
+import AfluentTesting
+import BarometerService
+import BazelSnapshotTesting
+import CalendarService
+import DependencyInjection
+import Foundation
+import MigraineLog
+import Mockable
+import PressureHistory
+import PressureUnits
+import SnapshotTesting
+import SwiftUI
+import Testing
+import TrainingSetModule
+import UIKit
+import ViewInspector
+@testable import InsightsFeature
+
+// The insights screen on an iPad, in a regular width, light and dark, at the smallest text size and
+// the largest accessibility one: the patterns' cards two to a row, and one to a row at the largest
+// size. Set up as InsightsViewPatternSnapshotTests.swift, whose history and log these share; this
+// sets the horizontal size class too, and the window is an iPad's width and as tall as what scrolls.
+@MainActor
+@Suite(.serialized, .timeLimit(.minutes(1)))
+struct InsightsViewIPadSnapshotTests {
+    // The migraines alone: two cards, strongest first, and what was noted before them.
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func insightsViewOnAnIPadWithPatterns(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_349_920)
+            let today = (now.timeIntervalSince1970 / 86_400).rounded(.down) * 86_400
+            let starts: [Date] = (0 ..< 16).map { (index: Int) -> Date in
+                let daysBack = Double(30 + 20 * index)
+                let hourOfDay = Double(8 + index % 12)
+                return Date(timeIntervalSince1970: today - daysBack * 86_400 + hourOfDay * 3_600 + 1_200)
+            }
+            let week: TimeInterval = 7 * 86_400
+            func readings(at moment: Date, change: Double) -> [PressureHistoryEntry] {
+                let hour = (moment.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600
+                return [
+                    PressureReading(
+                        pressure: Measurement(value: 1_013, unit: .hectopascals),
+                        timestamp: Date(timeIntervalSince1970: hour - 86_400),
+                        source: .weather
+                    ),
+                    PressureReading(
+                        pressure: Measurement(value: 1_013 + change, unit: .hectopascals),
+                        timestamp: Date(timeIntervalSince1970: hour),
+                        source: .weather
+                    )
+                ].map(PressureHistoryEntry.reading)
+            }
+            let weeks: [Double] = [-4, -3, -2, -1, 1, 2, 3, 4]
+            let history: [PressureHistoryEntry] = starts.enumerated().flatMap { index, start in
+                readings(at: start, change: index < 8 ? -8 : 8) + weeks.flatMap { weeks in
+                    readings(at: start.addingTimeInterval(weeks * week), change: weeks == 1 ? -8 : 0)
+                }
+            }
+            let hunger = try TriggerName("Hunger")
+            let entries = starts.enumerated().map { index, start in
+                MigraineEntry(start: start).replacingTriggers(with: Triggers(
+                    Set([index < 6 ? Trigger.poorSleep : nil, index % 5 == 0 ? Trigger.stress : nil].compactMap { $0 }),
+                    other: index == 3 || index == 9 ? hunger : nil
+                ))
+            }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let migraineLog = MockMigraineLogStore()
+            // Opened once the screen's task reads the log: by then the screen has appeared and listens
+            // for the inspection, which a notice sent earlier would miss for good.
+            let asked = SingleValueSubject<Void>()
+            given(migraineLog).entries(in: .any).willProduce { _ in
+                DeferredTask {
+                    try? asked.send()
+                    return entries
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.migraineLogStore.register { migraineLog }
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
+            let historyStore = MockPressureHistoryStore()
+            given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
+            Container.pressureHistoryStore.register { historyStore }
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
+            let unitPreference = MockPressureUnitPreference()
+            given(unitPreference).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { unitPreference }
+            let temperaturePreference = MockTemperatureUnitPreference()
+            given(temperaturePreference).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperaturePreference }
+            let words = "Checked 3 things; 2 stood out."
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_200 : 900
+
+            let sut = InsightsView()
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                rootView: sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 1_194, height: height)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            try await asked.execute()
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
+                timeout: .seconds(5)
+            )
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: ViewImageConfig(
+                        safeArea: ViewImageConfig.iPadPro11(.landscape).safeArea,
+                        size: CGSize(width: 1_194, height: height),
+                        traits: ViewImageConfig.iPadPro11(.landscape).traits
+                    ),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.horizontalSizeClass = .regular
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+}

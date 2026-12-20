@@ -31,6 +31,10 @@ server picks the group, though, and ATS can't require one: checked on
 a handshake that offers only X25519MLKEM768, so its traffic is classical until it adds the hybrid.
 A new host gets an entry here before the app reaches it.
 
+The app runs on the iPad too, which offers Split View and Slide Over only to an app that turns to every
+orientation there and has a launch screen; App Store validation refuses an iPad app that lists fewer
+without asking for the full screen.
+
 The simulator's build takes Simulator.entitlements instead: the same entitlements, and the
 application identifier and Keychain group the simulator's Keychain refuses an app without, named
 with `SIMULATOR.` and the bundle identifier, as no provisioning profile gives the simulator a team.
@@ -233,6 +237,24 @@ class InfoPlistTest(unittest.TestCase):
         actual = re.findall(r'static let weatherFillTask = "([^"]*)"', source)
 
         self.assertEqual(actual, info.get("BGTaskSchedulerPermittedIdentifiers"))
+
+    def test_on_the_ipad_the_app_turns_to_every_orientation_and_has_a_launch_screen(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = (
+            sorted(info.get("UISupportedInterfaceOrientations~ipad", [])),
+            "UILaunchScreen" in info,
+            info.get("UIRequiresFullScreen", False),
+        )
+
+        self.assertEqual(actual, (sorted([
+            "UIInterfaceOrientationLandscapeLeft",
+            "UIInterfaceOrientationLandscapeRight",
+            "UIInterfaceOrientationPortrait",
+            "UIInterfaceOrientationPortraitUpsideDown",
+        ]), True, False))
+
 
 if __name__ == "__main__":
     unittest.main()

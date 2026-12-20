@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import BarometerService
 import BazelSnapshotTesting
 import Clocks
 import DependencyInjection
@@ -58,6 +59,9 @@ struct HistoryViewTriggerSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            let barometerService = MockBarometerService()
+            given(barometerService).isAvailable.willReturn(true)
+            Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()

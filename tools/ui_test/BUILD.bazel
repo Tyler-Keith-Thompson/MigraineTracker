@@ -21,3 +21,14 @@ ios_xctestrun_runner(
     tags = ["manual"],
     visibility = ["//visibility:public"],
 )
+
+# The same, on an iPad (`MigraineTrackerSmokeTestsIPad`), so the app is proved to install and launch
+# there too, at the runtime .bazelrc names for the iPhone.
+ios_xctestrun_runner(
+    name = "ipad_runner",
+    device_type = "iPad Pro 13-inch (M4)",
+    os_version = "26.2",
+    pre_action = ":uninstall_apps",
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)

@@ -74,6 +74,9 @@ struct HistoryViewAddMigraineTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
@@ -201,6 +204,9 @@ struct HistoryViewAddMigraineTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"

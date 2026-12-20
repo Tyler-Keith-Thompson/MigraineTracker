@@ -68,6 +68,23 @@ struct BarometerServiceTests {
         }
     }
 
+    @Test(arguments: [true, false])
+    func theServiceIsAvailableExactlyWhenTheAltimeterIsAndAskingStartsNothing(expected: Bool) {
+        withTestContainer {
+            Container.barometerService.useProduction()
+            let altimeter = MockAltimeter()
+            given(altimeter).isRelativeAltitudeAvailable.willReturn(expected)
+            Container.barometerAltimeter.register { altimeter }
+
+            let sut = Container.barometerService()
+            let actual = sut.isAvailable
+
+            #expect(actual == expected)
+            verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+            verify(altimeter).authorizationStatus.called(.never)
+        }
+    }
+
     @Test func askingForTheReadingsStartsNothingUntilTheyAreIterated() {
         withTestContainer {
             Container.barometerService.useProduction()

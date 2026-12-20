@@ -89,6 +89,9 @@ struct HistoryViewCatchUpTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
@@ -228,6 +231,9 @@ struct HistoryViewCatchUpTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
@@ -368,6 +374,9 @@ struct HistoryViewCatchUpTests {
                 Container.migraineLogClock.register { clock }
                 // Never advanced, so Undo's time never runs out.
                 Container.historyClock.register { AnyClock(undoClock) }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
                 let presence = Presence()

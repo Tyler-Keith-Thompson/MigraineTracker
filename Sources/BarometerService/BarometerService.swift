@@ -16,6 +16,12 @@ public protocol BarometerService: Sendable {
     ///   access, or a restriction forbids it, before or during the readings.
     func readings() -> PressureReadings
 
+    /// Whether the device has a barometer. An iPad, a Mac and the simulator have none, and their
+    /// ``readings()`` end with ``BarometerError/unavailable`` before their first.
+    ///
+    /// Asking starts nothing and asks the person nothing.
+    var isAvailable: Bool { get }
+
     /// Whether the person has let the app read motion data, which the barometer needs.
     var authorizationStatus: MotionAuthorizationStatus { get }
 
@@ -37,6 +43,10 @@ public protocol BarometerService: Sendable {
 
 struct _BarometerService: BarometerService {
     @ConstructorInjected(Container.barometerAltimeter) var altimeter: Altimeter
+
+    var isAvailable: Bool {
+        altimeter.isRelativeAltitudeAvailable
+    }
 
     func readings() -> PressureReadings {
         let altimeter = altimeter

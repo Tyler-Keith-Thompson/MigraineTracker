@@ -57,7 +57,8 @@ struct HomeViewTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
-                let expected = "Reading the air pressure"
+                let expectedTitle = "Reading the air pressure"
+                let expectedDetail = "It shows here in a moment."
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -70,7 +71,8 @@ struct HomeViewTests {
                     _ = try await started.execute()
 
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: expected)
+                        _ = try view.find(text: expectedTitle)
+                        _ = try view.find(text: expectedDetail)
                     }
                 }
 
@@ -599,7 +601,7 @@ struct HomeViewTests {
         }
     }
 
-    @Test func theScreenSaysSoWhenTheDeviceHasNoBarometer() async throws {
+    @Test func onADeviceWithNoBarometerAndNoWeatherReadingTheScreenWaitsForTheWeatherAndSaysNothingOfABarometer() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -628,7 +630,8 @@ struct HomeViewTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.storedWeatherReadings.useProduction()
-                let expected = "No barometer"
+                let expectedTitle = "Waiting for the weather"
+                let expectedDetail = "The pressure from the weather service shows here shortly."
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -637,22 +640,27 @@ struct HomeViewTests {
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
                 let sut = HomeView()
+                var actualWords: [String] = []
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
                     continuation.finish(throwing: .unavailable)
                     // The error reaches the screen a step after the readings end, so the test inspects until it shows.
                     let inspection = sut.inspection
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedTitle) }) != nil,
                         timeout: .seconds(5)
                     )
 
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: expected)
+                        _ = try view.find(text: expectedTitle)
+                        _ = try view.find(text: expectedDetail)
                         _ = try view.find(viewWithAccessibilityIdentifier: "pressure")
+                        actualWords = try view.findAll(ViewType.Text.self).map { try $0.string() }
                     }
                 }
 
+                let actualMentionsABarometer = actualWords.contains { $0.localizedCaseInsensitiveContains("barometer") }
+                #expect(!actualMentionsABarometer)
                 verify(historyStore).append(.any).called(.never)
             }
         }

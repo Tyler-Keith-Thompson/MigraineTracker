@@ -18,6 +18,7 @@ struct PressureHistogramPanel: View {
     let period: HistoryPeriod
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
     // Tall enough to read the bars at every size, and growing with the axis labels' text.
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 220
@@ -27,7 +28,7 @@ struct PressureHistogramPanel: View {
         // over a repeat of it reads, and VoiceOver says, the same thing twice.
         if !histogram.buckets.isEmpty {
             VStack(alignment: .leading, spacing: lineSpacing) {
-                Text(histogram.source.chartTitle)
+                Text(histogram.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice))
                     .font(.titleBold)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
@@ -85,7 +86,7 @@ struct PressureHistogramPanel: View {
         }
         .frame(height: chartHeight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(histogram.source.spokenName), \(period.span)")
+        .accessibilityLabel("\(histogram.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice)), \(period.span)")
         .accessibilityValue(summary)
         .accessibilityIdentifier(histogram.source.chartIdentifier)
     }
@@ -147,21 +148,22 @@ struct PressureHistogramPanel: View {
 
 // The history keeps no forecast, so no panel shows the forecast's words yet.
 extension PressureSource {
-    /// The chart's title: "Weather, sea level" or "Your phone's barometer".
-    fileprivate var chartTitle: String {
+    /// The chart's title: "Weather, sea level", "Your phone's barometer", or on a device with no
+    /// barometer of its own, "Barometer, from your iPhone".
+    fileprivate func chartTitle(barometerIsOnThisDevice: Bool) -> String {
         switch self {
         case .weather: "Weather, sea level"
-        case .barometer: "Your phone's barometer"
+        case .barometer: barometerIsOnThisDevice ? "Your phone's barometer" : "Barometer, from your iPhone"
         case .forecast: "Forecast, sea level"
         }
     }
 
-    /// The chart's name as VoiceOver says it: "Weather sea-level pressure" or "Phone barometer
-    /// pressure".
-    fileprivate var spokenName: String {
+    /// The chart's name as VoiceOver says it: "Weather sea-level pressure", "Phone barometer
+    /// pressure", or "Barometer pressure from your iPhone".
+    fileprivate func spokenName(barometerIsOnThisDevice: Bool) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
-        case .barometer: "Phone barometer pressure"
+        case .barometer: barometerIsOnThisDevice ? "Phone barometer pressure" : "Barometer pressure from your iPhone"
         case .forecast: "Forecast sea-level pressure"
         }
     }

@@ -592,12 +592,12 @@ struct HomeViewMigraineLogTests {
                     // The error reaches the screen a step after the readings end, so the test inspects until it shows.
                     let inspection = sut.inspection
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: "No barometer") }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "Waiting for the weather") }) != nil,
                         timeout: .seconds(5)
                     )
 
                     try await sut.inspection.inspect { view in
-                        _ = try view.find(text: "No barometer")
+                        _ = try view.find(text: "Waiting for the weather")
                         _ = try view.find(button: "I have a migraine")
                     }
                 }
