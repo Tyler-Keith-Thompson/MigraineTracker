@@ -540,10 +540,14 @@ MUTANTS = [
     Mutant("summariesnotmarked", J, "summaries.forEach { $0.synced = true }", "", mode="stmt"),
     # What arrives.
     Mutant("unheldkeykept", J, "records.map(\\.keyIdentifier)", "[Data]()"),
+    Mutant("heldreadingnotmarked", J, "heldReadings.filter { !$0.synced }.forEach { $0.synced = true }", "", mode="stmt"),
+    Mutant("heldsummarynotmarked", J, "heldSummaries.filter { !$0.synced }.forEach { $0.synced = true }", "", mode="stmt"),
     Mutant("heldreadingkeptagain", J, "!held.contains(record.name)", "true"),
     Mutant("batchduplicatekept", J, "held.insert(record.name)", "", mode="stmt"),
     Mutant("receivedreadingdropped", J, "modelContext.insert(SealedPressureReading(record))", "", mode="stmt"),
     Mutant("receivedsummarydropped", J, "modelContext.insert(SealedHourlyPressure(record))", "", mode="stmt"),
+    # `modelContext.rollback()` occurs where a receive fails part way, then where a save fails.
+    Mutant("failedreceivenotrolledback", J, "modelContext.rollback()", "", mode="stmt", nth=0),
     Mutant("summaryoverbarometer", J, "try !holdsTheBarometer(in: record.hour)", "true"),
     Mutant("heldsummaryignored", J, "guard filed.summaries.isEmpty else { return true }", "", mode="stmt"),
     Mutant("weatherasbarometer", J, "$0.value.source == .barometer", "true"),

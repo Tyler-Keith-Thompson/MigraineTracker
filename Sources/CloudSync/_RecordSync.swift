@@ -38,9 +38,9 @@ struct _RecordSync: RecordSync {
         return DeferredTask { try await engine.fetchChanges(from: state) }
     }
 
-    func send(_ records: [CloudRecord], from state: Data?) -> any AsynchronousUnitOfWork<SentChanges> {
+    func send(_ records: [CloudRecord], systemFields: [String: Data], from state: Data?) -> any AsynchronousUnitOfWork<SentChanges> {
         let engine = engine
-        return DeferredTask { try await engine.send(records, from: state) }
+        return DeferredTask { try await engine.send(records, systemFields: systemFields, from: state) }
     }
 
     func stop() -> any AsynchronousUnitOfWork<Void> {

@@ -60,6 +60,7 @@ struct SyncPass: Sendable {
             try await recordSync.stop().execute()
             state.engineState = nil
             state.inbox = []
+            state.systemFields = [:]
             try? write(state)
             return afterAccountChange ? .notSyncing(.unavailable) : try await run(afterAccountChange: true)
         } catch let error as RecordSyncError {
@@ -97,12 +98,13 @@ struct SyncPass: Sendable {
             state.account = identifier
             state.engineState = nil
             state.inbox = []
+            state.systemFields = [:]
             try write(state)
         }
 
         let fetched = try await recordSync.fetchChanges(from: state.engineState).execute()
-        try await takeIn(fetched.records, zoneDeleted: fetched.zoneDeleted, engineState: fetched.state, into: &state)
-        state.inbox = try await keep(state.inbox)
+        let inbox = try await takeIn(Arrival(fetched), into: &state)
+        state.inbox = try await keep(inbox)
         try write(state)
 
         try await send(&state)
@@ -113,29 +115,42 @@ struct SyncPass: Sendable {
     // records join the inbox in the same write, before any store is asked to keep them, and a
     // deleted zone has every record marked unsynced first. A pass cut short then finds the records
     // in the inbox, or fetches them again from the state before, and the engine fetches nothing
-    // twice.
-    /// Takes in what the engine fetched, with the state that covers it.
-    private func takeIn(_ records: [CloudRecord], zoneDeleted: Bool, engineState: Data?, into state: inout SyncState) async throws {
-        if zoneDeleted {
+    // twice. The system fields iCloud gave go in that write too, as the engine hands them back
+    // once: an entry's, with its record in the inbox, which the next pass keeps before it sends
+    // anything, so no send goes in place of a version this device hasn't merged.
+    /// Takes in what the engine fetched, with the state that covers it and the system fields it
+    /// learned, and gives back the inbox sorted for keeping.
+    private func takeIn(_ arrival: Arrival, into state: inout SyncState) async throws -> Arrivals {
+        if arrival.zoneDeleted {
+            // What waits in the inbox came from the zone that went: kept now, before every record
+            // is marked unsynced, a record this device holds goes to the zone made again rather
+            // than being marked as one iCloud holds. What still waits for a key stays.
+            state.inbox = try await keep(arrivals(in: state.inbox))
             try await history.markAllUnsynced().execute()
             try await log.markAllUnsynced().execute()
+            state.systemFields = [:]
         }
-        state.inbox = Self.merged(state.inbox, records)
-        state.engineState = engineState ?? state.engineState
+        state.inbox = Self.merged(state.inbox, arrival.records)
+        state.engineState = arrival.engineState ?? state.engineState
+        let inbox = arrivals(in: state.inbox)
+        state.keepSystemFields(
+            arrival.systemFields,
+            ofEntries: arrival.sentEntryNames.union(inbox.entries.map(\.name)),
+            deletions: arrival.deletions
+        )
         try write(state)
+        return inbox
     }
 
-    /// Keeps each of `records` this version reads and whose key the device holds in its store,
-    /// and gives back the rest: in an envelope, or of a kind or layout, a later version writes, or
-    /// under a key the device doesn't hold yet. A record whose payload doesn't open under a key the device holds is
-    /// dropped: no later pass would open it either.
-    private func keep(_ records: [CloudRecord]) async throws -> [CloudRecord] {
-        var waiting: [CloudRecord] = []
-        var readings: [PressureHistoryRecord] = []
-        var entries: [MigraineLogRecord] = []
+    /// Each of `records` this version reads and whose key the device holds, opened for its store,
+    /// and the rest, waiting: in an envelope, or of a kind or layout, a later version writes, or
+    /// under a key the device doesn't hold yet. A record whose payload doesn't open under a key the
+    /// device holds is dropped: no later pass would open it either.
+    private func arrivals(in records: [CloudRecord]) -> Arrivals {
+        var arrivals = Arrivals()
         for record in records {
             guard record.layout <= SyncEnvelope.layout, let dataKey = try? dataKeyStore.dataKey(identifiedBy: record.keyIdentifier) else {
-                waiting.append(record)
+                arrivals.waiting.append(record)
                 continue
             }
             guard let opened = try? SyncEnvelope.open(record, with: dataKey) else {
@@ -143,12 +158,12 @@ struct SyncPass: Sendable {
                 continue
             }
             guard let kind = RecordKind.reads(opened) else {
-                waiting.append(record)
+                arrivals.waiting.append(record)
                 continue
             }
             switch kind {
             case .reading, .hourly:
-                readings.append(PressureHistoryRecord(
+                arrivals.readings.append(PressureHistoryRecord(
                     name: record.name,
                     kind: kind == .reading ? .reading : .hourly,
                     hour: opened.hour,
@@ -156,16 +171,26 @@ struct SyncPass: Sendable {
                     sealed: opened.sealed
                 ))
             case .entry:
-                entries.append(MigraineLogRecord(name: record.name, hour: opened.hour, keyIdentifier: record.keyIdentifier, sealed: opened.sealed))
+                arrivals.entries.append(MigraineLogRecord(
+                    name: record.name,
+                    hour: opened.hour,
+                    keyIdentifier: record.keyIdentifier,
+                    sealed: opened.sealed
+                ))
             }
         }
-        if !readings.isEmpty {
-            try await history.receive(readings).execute()
+        return arrivals
+    }
+
+    /// Keeps each record `arrivals` opened in its store, and gives back those waiting.
+    private func keep(_ arrivals: Arrivals) async throws -> [CloudRecord] {
+        if !arrivals.readings.isEmpty {
+            try await history.receive(arrivals.readings).execute()
         }
-        if !entries.isEmpty {
-            try await log.receive(entries).execute()
+        if !arrivals.entries.isEmpty {
+            try await log.receive(arrivals.entries).execute()
         }
-        return waiting
+        return arrivals.waiting
     }
 
     /// Sends what the stores hold that iCloud doesn't, in rounds, until nothing is left or a
@@ -180,27 +205,27 @@ struct SyncPass: Sendable {
             guard !entries.isEmpty || !readings.isEmpty else { return }
             let outgoing = try entries.map(cloudRecord) + readings.map(cloudRecord)
 
-            let sent = try await recordSync.send(outgoing, from: state.engineState).execute()
-            try await takeIn(sent.fetched, zoneDeleted: sent.zoneDeleted, engineState: sent.state, into: &state)
-            if !sent.fetched.isEmpty {
-                state.inbox = try await keep(state.inbox)
+            let entryNames = Set(entries.map(\.name))
+            let sent = try await recordSync.send(
+                outgoing,
+                systemFields: state.systemFields.filter { entryNames.contains($0.key) },
+                from: state.engineState
+            ).execute()
+            // Another device's version of an entry joins the inbox with what was fetched, and the
+            // one changed last is kept here; when it is this device's, it goes again in the next
+            // round, in place of iCloud's.
+            let entryConflicts = sent.conflicts.filter { entryNames.contains($0.name) }
+            let inbox = try await takeIn(Arrival(sent, entryConflicts: entryConflicts, sentEntryNames: entryNames), into: &state)
+            if !sent.fetched.isEmpty || !entryConflicts.isEmpty {
+                state.inbox = try await keep(inbox)
                 try write(state)
             }
             // A reading or summary never changes once kept, so iCloud holding one by its name
             // holds this one. With the zone found deleted meanwhile, nothing is marked: what was
             // saved may have gone with it, and everything goes again.
-            let entryNames = Set(entries.map(\.name))
             let held = sent.zoneDeleted ? [] : Set(sent.saved).union(sent.conflicts.map(\.name).filter { !entryNames.contains($0) })
             try await log.markSynced(entries.filter { held.contains($0.name) }).execute()
             try await history.markSynced(readings.filter { held.contains($0.name) }).execute()
-            // Another device's version of an entry: the one changed last is kept here, and when
-            // it is this device's, it goes again in the next round, in place of iCloud's.
-            let entryConflicts = sent.conflicts.filter { entryNames.contains($0.name) }
-            let waiting = try await keep(entryConflicts)
-            if !waiting.isEmpty {
-                state.inbox = Self.merged(state.inbox, waiting)
-                try write(state)
-            }
             if let failure = sent.failures.first {
                 throw failure
             }
@@ -268,5 +293,67 @@ struct SyncPass: Sendable {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         try stateStore.write(try encoder.encode(state))
+    }
+}
+
+/// What a fetch or a send brought to take in, with the state that covers it.
+private struct Arrival {
+    /// The records iCloud holds that came: fetched, or iCloud's version of an entry sent.
+    let records: [CloudRecord]
+    /// Whether the zone was found deleted.
+    let zoneDeleted: Bool
+    /// Where the engine stands after it, or nil when that didn't change.
+    let engineState: Data?
+    /// The system fields iCloud gave, by record name.
+    let systemFields: [String: Data]
+    /// The names of the records iCloud said it doesn't hold.
+    let deletions: [String]
+    /// The names of the pain log's entries the send gave.
+    let sentEntryNames: Set<String>
+
+    /// What `fetched` brought.
+    init(_ fetched: FetchedChanges) {
+        records = fetched.records
+        zoneDeleted = fetched.zoneDeleted
+        engineState = fetched.state
+        systemFields = fetched.systemFields
+        deletions = fetched.deletions
+        sentEntryNames = []
+    }
+
+    /// What `sent` brought: what was fetched meanwhile, and `entryConflicts`, iCloud's version of
+    /// each of the entries named in `sentEntryNames` it held another version of.
+    init(_ sent: SentChanges, entryConflicts: [CloudRecord], sentEntryNames: Set<String>) {
+        records = sent.fetched + entryConflicts
+        zoneDeleted = sent.zoneDeleted
+        engineState = sent.state
+        systemFields = sent.systemFields
+        deletions = sent.deletions
+        self.sentEntryNames = sentEntryNames
+    }
+}
+
+/// Records from iCloud sorted by where each goes: opened for the history or the log, or waiting
+/// in the inbox.
+private struct Arrivals {
+    /// The records that wait in the inbox: in an envelope, or of a kind or layout, a later version
+    /// writes, or under a key the device doesn't hold yet.
+    var waiting: [CloudRecord] = []
+    /// The history's readings and summaries.
+    var readings: [PressureHistoryRecord] = []
+    /// The pain log's entries.
+    var entries: [MigraineLogRecord] = []
+}
+
+extension SyncState {
+    /// Keeps each of `fields` that is an entry's: named in `entryNames`, or kept already, as only
+    /// entries' are; and forgets those of the records named in `deletions`.
+    fileprivate mutating func keepSystemFields(_ fields: [String: Data], ofEntries entryNames: Set<String>, deletions: [String]) {
+        for name in deletions {
+            systemFields[name] = nil
+        }
+        for (name, recordFields) in fields where entryNames.contains(name) || systemFields[name] != nil {
+            systemFields[name] = recordFields
+        }
     }
 }

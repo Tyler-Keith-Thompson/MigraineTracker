@@ -138,10 +138,12 @@ public protocol PressureHistoryStore: Sendable {
     /// Keeps `records`, sent by another of the person's devices, as work that runs when it is
     /// executed.
     ///
-    /// Merged by name: a record the store holds already is kept once. A summary of an hour that
-    /// holds barometer readings or a summary here already is passed over, so no reading is counted
-    /// twice; compaction thins and sums up what is kept as it does any reading. Each record's key
-    /// must be held.
+    /// Merged by name: a record the store holds already is kept once, and marked as held by the
+    /// other devices, so ``unsyncedRecords(limit:)`` no longer gives it. A summary of an hour that
+    /// holds barometer readings or a summary here already, and a barometer reading of an hour that
+    /// holds a summary here already, are passed over, so no reading is counted twice; the records
+    /// here that held the hour stay as they were. Compaction thins and sums up what is kept as it
+    /// does any reading. Each record's key must be held.
     ///
     /// - Parameter records: The records, in any order.
     /// - Returns: Work that keeps all of them or none, and throws what ``unsyncedRecords(limit:)``

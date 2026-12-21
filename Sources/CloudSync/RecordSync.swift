@@ -33,10 +33,13 @@ package protocol RecordSync: Sendable {
     ///
     /// - Parameters:
     ///   - records: The records to save.
+    ///   - systemFields: The system fields of the version iCloud holds of some of them, by record
+    ///     name, kept from an earlier launch: a record goes with those learned since launch, else
+    ///     with these, else with none.
     ///   - state: Where the last fetch or send left the sync, or nil for none yet.
     /// - Returns: Work that yields what came of each record, and throws ``RecordSyncError`` when
     ///   none could be sent.
-    func send(_ records: [CloudRecord], from state: Data?) -> any AsynchronousUnitOfWork<SentChanges>
+    func send(_ records: [CloudRecord], systemFields: [String: Data], from state: Data?) -> any AsynchronousUnitOfWork<SentChanges>
 
     /// Stops syncing and forgets whatever came from iCloud since the last call.
     ///

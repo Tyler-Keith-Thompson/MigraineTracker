@@ -25,7 +25,7 @@ struct DeviceSyncConflictTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> { SentChanges(saved: [], conflicts: records, failures: [], state: nil) }.eraseToAnyUnitOfWork()
             }
         let dataKey = DataKey()
@@ -60,7 +60,7 @@ struct DeviceSyncConflictTests {
         }
 
         #expect(actual == expected)
-        verify(sync).send(.any, from: .any).called(.once)
+        verify(sync).send(.any, systemFields: .any, from: .any).called(.once)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
@@ -75,7 +75,7 @@ struct DeviceSyncConflictTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     guard let held = iCloudVersion.value else {
                         return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -156,7 +156,7 @@ struct DeviceSyncConflictTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     sends.withValue { $0.append(records) }
                     // The first send of the edit conflicts with the earlier version; the next,
@@ -225,7 +225,7 @@ struct DeviceSyncConflictTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: zoneDeleted.value, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     sent.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -271,6 +271,77 @@ struct DeviceSyncConflictTests {
         }
 
         #expect(actual == expected)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    // A pass cut short after its fetch leaves what it fetched in the inbox, here iCloud's copies
+    // of the device's own reading and entry. The zone then goes: those copies were the old zone's,
+    // so taking them in marks nothing as held by the zone made again, and both go to it.
+    @Test func aDeletedZoneSendsAgainTheRecordsHeldHereThatWaitedInTheInbox() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "CloudSyncTests-\(UUID().uuidString)")
+        let zoneDeleted = LockIsolated(false)
+        let sends = LockIsolated<[[CloudRecord]]>([])
+        let sync = MockRecordSync()
+        given(sync)
+            .account().willProduce { DeferredTask<SyncAccount> { .available(identifier: "person") }.eraseToAnyUnitOfWork() }
+            .fetchChanges(from: .any).willProduce { _ in
+                DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: zoneDeleted.value, state: nil) }.eraseToAnyUnitOfWork()
+            }
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
+                DeferredTask<SentChanges> {
+                    sends.withValue { $0.append(records) }
+                    return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
+                }.eraseToAnyUnitOfWork()
+            }
+        let written = LockIsolated<Data?>(nil)
+        let state = MockSyncStateStore()
+        given(state)
+            .read().willProduce { written.value }
+            .write(.any).willProduce { data in written.setValue(data) }
+        let dataKey = DataKey()
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys)
+            .dataKey().willReturn(dataKey)
+            .dataKeys().willReturn([dataKey])
+            .dataKey(identifiedBy: .value(dataKey.identifier)).willReturn(dataKey)
+        let reading = PressureReading(
+            pressure: Measurement(value: 101.0, unit: .kilopascals),
+            timestamp: Date(timeIntervalSince1970: 60),
+            source: .barometer
+        )
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        var expected: Set<String> = []
+        var actual: Set<String> = []
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            try await withTestContainer {
+                Container.pressureHistoryFileStore.useProduction()
+                Container.migraineLogFileStore.useProduction()
+                Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
+                Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.dataKeyStore.register { dataKeys }
+                Container.recordSync.register { sync }
+                Container.syncStateStore.register { state }
+                Container.deviceSync.useProduction()
+                let sut = Container.deviceSync()
+                try await Container.pressureHistoryStore().append([reading]).execute()
+                try await Container.migraineLogStore().append(entry).execute()
+                _ = try await sut.run().execute()
+                let first = try #require(sends.value.first)
+                expected = Set(first.map(\.name))
+                var cutShort = try PropertyListDecoder().decode(SyncState.self, from: try #require(written.value))
+                cutShort.inbox = first
+                let cutShortState = try PropertyListEncoder().encode(cutShort)
+                written.setValue(cutShortState)
+                zoneDeleted.setValue(true)
+
+                _ = try await sut.run().execute()
+                actual = Set(sends.value.dropFirst().flatMap { $0 }.map(\.name))
+            }
+        }
+
+        #expect(actual == expected)
+        #expect(expected.count == 2)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 }

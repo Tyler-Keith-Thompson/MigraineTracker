@@ -141,7 +141,7 @@ struct DeviceSyncStateTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: Data("fetched".utf8)) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 sends.withValue { $0 += 1 }
                 let round = sends.value
                 return DeferredTask<SentChanges> {
@@ -188,9 +188,9 @@ struct DeviceSyncStateTests {
         #expect(actual == .syncing)
         #expect(after.engineState == expectedState)
         verify(history).unsyncedRecords(limit: .value(399)).called(.once)
-        verify(sync).send(.any, from: .value(Data("fetched".utf8))).called(.once)
-        verify(sync).send(.any, from: .value(Data("round 1".utf8))).called(.once)
-        verify(sync).send(.any, from: .any).called(2)
+        verify(sync).send(.any, systemFields: .any, from: .value(Data("fetched".utf8))).called(.once)
+        verify(sync).send(.any, systemFields: .any, from: .value(Data("round 1".utf8))).called(.once)
+        verify(sync).send(.any, systemFields: .any, from: .any).called(2)
     }
 
     // iCloud's version of an entry under a key this device doesn't hold yet waits with the records
@@ -210,7 +210,7 @@ struct DeviceSyncStateTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { _, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask<SentChanges> { SentChanges(saved: [], conflicts: [iCloudVersion], failures: [], state: nil) }.eraseToAnyUnitOfWork()
             }
         let dataKeys = MockDataKeyStore()
@@ -243,7 +243,7 @@ struct DeviceSyncStateTests {
 
         #expect(actual == .syncing)
         #expect(after.inbox == expectedInbox)
-        verify(sync).send(.any, from: .any).called(2)
+        verify(sync).send(.any, systemFields: .any, from: .any).called(2)
         verify(log).receive(.any).called(.never)
     }
 
@@ -264,7 +264,7 @@ struct DeviceSyncStateTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { _, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask<SentChanges> {
                     SentChanges(saved: [], conflicts: [iCloudVersion], failures: [.networkFailure], state: nil)
                 }.eraseToAnyUnitOfWork()
@@ -445,7 +445,7 @@ struct DeviceSyncStateTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     SentChanges(saved: records.map(\.name), conflicts: [], failures: [], fetched: [fetched, readable], state: Data("2".utf8))
                 }.eraseToAnyUnitOfWork()
@@ -502,7 +502,7 @@ struct DeviceSyncStateTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     SentChanges(saved: records.map(\.name), conflicts: [], failures: [], zoneDeleted: true, state: Data("2".utf8))
                 }.eraseToAnyUnitOfWork()

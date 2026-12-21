@@ -9,10 +9,6 @@
 # summary iCloud answers with is this device's own, by its name (each name a UUID it gave), so the
 # history's receive, which merges by name, keeps nothing of it.
 #
-# Known equivalent mutants (they survive by design): entryconflictsheld. An entry iCloud answered
-# with its own version is marked held, then kept through the log's receive, which marks it held or
-# not by which version wins (the last writer), so the mark before it is overwritten either way.
-#
 # Not planted: RecordSyncEngine.swift and _RecordSync.swift, the adapter over CKSyncEngine and
 # CKContainer. CloudKit refuses a process without the app's iCloud entitlement, which no test
 # bundle has, so no test can call them; what they decide themselves (how a CKError reads, how a
@@ -104,33 +100,41 @@ MUTANTS = [
     Mutant("zonedeletedhistorynotresent", P, "try await history.markAllUnsynced().execute()", "", mode="stmt", nth=1),
     Mutant("zonedeletedlognotresent", P, "try await log.markAllUnsynced().execute()", "", mode="stmt", nth=1),
     Mutant("zonedeletedignored", P, "fetched.zoneDeleted", "false"),
-    # `sent.zoneDeleted` occurs where a send's findings are taken in, then where what it saved is
-    # marked.
-    Mutant("sendzonedeletedignored", P, "sent.zoneDeleted", "false", nth=0),
-    Mutant("sendzonedeletedmarkssent", P, "sent.zoneDeleted", "false", nth=1),
+    # `sent.zoneDeleted` occurs where what a send saved is marked, then where its findings are taken
+    # in (Arrival).
+    Mutant("sendzonedeletedmarkssent", P, "sent.zoneDeleted", "false", nth=0),
+    Mutant("sendzonedeletedignored", P, "sent.zoneDeleted", "false", nth=1),
+    # What waited in the inbox came from the zone that went, and is kept before the marking.
+    Mutant("zonedeletedinboxkeptafter", P, "state.inbox = try await keep(arrivals(in: state.inbox))", "", mode="stmt"),
 
     # What arrives. `try write(state)` occurs when the switch is set, when an account is taken, after
-    # the inbox is kept, where what the engine fetched is taken in with its state (takeIn, for a
-    # fetch and a send alike), after what a send fetched is kept, then after conflicts are set aside.
+    # the inbox is kept, where what the engine fetched is taken in with its state and system fields
+    # (takeIn, for a fetch and a send alike), then after what a send brought is kept.
+    # `state.systemFields = [:]` occurs when the account changes under a pass, when an account is
+    # first taken, then when the zone was found deleted.
+    Mutant("accountchangekeepsfields", P, "state.systemFields = [:]", "", mode="stmt", nth=0),
+    Mutant("adoptionkeepsfields", P, "state.systemFields = [:]", "", mode="stmt", nth=1),
+    Mutant("zonedeletedkeepsfields", P, "state.systemFields = [:]", "", mode="stmt", nth=2),
     Mutant("adoptionnotwritten", P, "try write(state)", "", mode="stmt", nth=1),
     Mutant("keptnotwritten", P, "try write(state)", "", mode="stmt", nth=2),
     Mutant("fetchnotwritten", P, "try write(state)", "", mode="stmt", nth=3),
     Mutant("sendkeptnotwritten", P, "try write(state)", "", mode="stmt", nth=4),
-    Mutant("conflictsnotwritten", P, "try write(state)", "", mode="stmt", nth=5),
-    Mutant("inboxreplaced", P, "Self.merged(state.inbox, records)", "records"),
-    Mutant("fetchstatenotkept", P, "engineState ?? state.engineState", "state.engineState"),
-    # `state.inbox = try await keep(state.inbox)` occurs after the fetch, then after a send fetched.
-    Mutant("inboxnotkept", P, "state.inbox = try await keep(state.inbox)", "", mode="stmt", nth=0),
-    Mutant("sendfetchednotkept", P, "state.inbox = try await keep(state.inbox)", "", mode="stmt", nth=1),
-    Mutant("sendfetcheddropped", P, "sent.fetched", "[CloudRecord]()", nth=0),
-    # `waiting.append(record)` occurs for a later envelope or a key not held, then for a kind or
-    # layout a later version writes.
-    Mutant("waitingdropped", P, "waiting.append(record)", "", mode="stmt", nth=0),
-    Mutant("laterkindwaitingdropped", P, "waiting.append(record)", "", mode="stmt", nth=1),
+    Mutant("inboxreplaced", P, "Self.merged(state.inbox, arrival.records)", "arrival.records"),
+    Mutant("fetchstatenotkept", P, "arrival.engineState ?? state.engineState", "state.engineState"),
+    # `state.inbox = try await keep(inbox)` occurs after the fetch, then after a send brought
+    # records.
+    Mutant("inboxnotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=0),
+    Mutant("sendfetchednotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=1),
+    Mutant("sendbroughtnotkept", P, "!sent.fetched.isEmpty || !entryConflicts.isEmpty", "false"),
+    Mutant("sendfetcheddropped", P, "records = sent.fetched + entryConflicts", "records = entryConflicts", mode="stmt"),
+    # `arrivals.waiting.append(record)` occurs for a later envelope or a key not held, then for a
+    # kind or layout a later version writes.
+    Mutant("waitingdropped", P, "arrivals.waiting.append(record)", "", mode="stmt", nth=0),
+    Mutant("laterkindwaitingdropped", P, "arrivals.waiting.append(record)", "", mode="stmt", nth=1),
     Mutant("laterenvelopeopened", P, "record.layout <= SyncEnvelope.layout", "true"),
     Mutant("hourlyasreading", P, "kind == .reading ? .reading : .hourly", ".reading"),
-    Mutant("readingsnotkept", P, "try await history.receive(readings).execute()", "", mode="stmt"),
-    Mutant("entriesnotkept", P, "try await log.receive(entries).execute()", "", mode="stmt"),
+    Mutant("readingsnotkept", P, "try await history.receive(arrivals.readings).execute()", "", mode="stmt"),
+    Mutant("entriesnotkept", P, "try await log.receive(arrivals.entries).execute()", "", mode="stmt"),
     Mutant("arrivalsnotmerged", P, "byName[record.name] = record", "", mode="stmt"),
 
     # What goes out.
@@ -143,14 +147,29 @@ MUTANTS = [
     Mutant("readingconflictskeptasentries", P, "sent.conflicts.filter { entryNames.contains($0.name) }", "sent.conflicts"),
     Mutant("entriesnotmarked", P, "try await log.markSynced(entries.filter { held.contains($0.name) }).execute()", "", mode="stmt"),
     Mutant("readingsnotmarked", P, "try await history.markSynced(readings.filter { held.contains($0.name) }).execute()", "", mode="stmt"),
-    Mutant("conflictsnotkept", P, "try await keep(entryConflicts)", "[CloudRecord]()"),
-    Mutant("conflictswaitingdropped", P, "state.inbox = Self.merged(state.inbox, waiting)", "", mode="stmt"),
+    Mutant("conflictsnotkept", P, "Arrival(sent, entryConflicts: entryConflicts, sentEntryNames: entryNames)",
+           "Arrival(sent, entryConflicts: [], sentEntryNames: entryNames)"),
     Mutant("sendfailureignored", P, "throw failure", "", mode="stmt"),
     Mutant("conflictsretriedforever", P, "!retriedConflicts", "true"),
-    Mutant("conflictsnotretried", P, "!entryConflicts.isEmpty", "false"),
+    # `!entryConflicts.isEmpty` occurs where what a send brought is kept, then where a round of
+    # conflicts is retried.
+    Mutant("conflictsnotretried", P, "!entryConflicts.isEmpty", "false", nth=1),
     Mutant("oneroundonly", P, "held.isEmpty", "true"),
     Mutant("entrysentashourly", P, "cloudRecord(name: entry.name, kind: .entry, hour: entry.hour, keyIdentifier: entry.keyIdentifier, sealed: entry.sealed)",
            "cloudRecord(name: entry.name, kind: .hourly, hour: entry.hour, keyIdentifier: entry.keyIdentifier, sealed: entry.sealed)"),
+    # The entries' system fields, kept between launches in the write that takes in what came.
+    Mutant("inboxentriesunnamed", P, "arrival.sentEntryNames.union(inbox.entries.map(\\.name))", "arrival.sentEntryNames"),
+    Mutant("sententriesunnamed", P, "Set(entries.map(\\.name))", "Set<String>()"),
+    Mutant("sententriesnotgiven", P, "self.sentEntryNames = sentEntryNames", "self.sentEntryNames = []", mode="stmt"),
+    Mutant("fetchedfieldsnotkept", P, "fetched.systemFields", "[String: Data]()"),
+    Mutant("fetcheddeletionsignored", P, "fetched.deletions", "[String]()"),
+    Mutant("sentfieldsnotkept", P, "sent.systemFields", "[String: Data]()"),
+    Mutant("sentdeletionsignored", P, "sent.deletions", "[String]()"),
+    Mutant("keptfieldsnotsent", P, "state.systemFields.filter { entryNames.contains($0.key) }", "[String: Data]()"),
+    Mutant("readingfieldskept", P, "entryNames.contains(name)", "true"),
+    Mutant("knownentryfieldsnotupdated", P, "systemFields[name] != nil", "false"),
+    Mutant("deletedfieldskept", P, "systemFields[name] = nil", "", mode="stmt"),
+    Mutant("fieldsnotkept", P, "systemFields[name] = recordFields", "", mode="stmt"),
     Mutant("layoutnotsent", P, "CloudRecord(name: name, layout: SyncEnvelope.layout, keyIdentifier: keyIdentifier, payload: payload)",
            "CloudRecord(name: name, layout: 0, keyIdentifier: keyIdentifier, payload: payload)"),
 
@@ -209,20 +228,53 @@ MUTANTS = [
     Mutant("othertypesystemfields", C, "record.recordType == recordType", "true"),
 
     # What the engine's events leave. `guard isCurrent(engine) else { return }` occurs for a state
-    # update, an account change, then fetched records; `fetched = [:]` where a fetch takes them,
-    # then where a send does.
+    # update, an account change, fetched deletions, then fetched records; `fetched = [:]` where a
+    # fetch takes them, then where a send does.
     Mutant("stalestatekept", G, "guard isCurrent(engine) else { return }", "", mode="stmt", nth=0),
     Mutant("staleaccountchangekept", G, "guard isCurrent(engine) else { return }", "", mode="stmt", nth=1),
-    Mutant("stalefetchkept", G, "guard isCurrent(engine) else { return }", "", mode="stmt", nth=2),
+    Mutant("staledeletionkept", G, "guard isCurrent(engine) else { return }", "", mode="stmt", nth=2),
+    Mutant("stalefetchkept", G, "guard isCurrent(engine) else { return }", "", mode="stmt", nth=3),
     Mutant("stalezonedeletionkept", G, "guard isCurrent(engine) else { return false }", "", mode="stmt"),
     Mutant("everyenginecurrent", G, "self.engine === engine", "true"),
     Mutant("statenotupdated", G, "self.state = state", "", mode="stmt"),
     Mutant("accountchangekeepsevents", G, "self = SyncEngineEvents(engine: engine)", "", mode="stmt"),
     Mutant("zonedeletionforgotten", G, "zoneDeleted = true", "", mode="stmt"),
-    Mutant("fetchedsystemfieldslost", G, "systemFields[fetchedRecord.name] = fetchedRecord.systemFields", "", mode="stmt"),
+    Mutant("fetchedsystemfieldslost", G, "learn(fetchedRecord.systemFields, of: fetchedRecord.name)", "", mode="stmt"),
+    # The system fields learned and lost. `learn(systemFields, of: name)` and `outgoing[name] = nil`
+    # occur for a save, then a conflict; `learnedSystemFields = [:]` and `deletions = []` where a
+    # deleted zone forgets them, where a fetch takes them, then where a send does;
+    # `deletions.sorted()` where a fetch hands them back, then a send. Not planted: the argument
+    # `systemFields: learnedSystemFields` of each hand-back, as an expression mutant of the bare
+    # value matches every use of the name; `learnednottold` plants the same bug for both, as nothing
+    # learned is then handed back.
+    Mutant("knownfieldsnotsent", G, "systemFields[record.name] = known[record.name]", "", mode="stmt"),
+    Mutant("knownfieldsoverlearned", G, "systemFields[record.name] == nil", "true"),
+    Mutant("notgivenforsend", G, "outgoing[record.name] = record", "", mode="stmt"),
+    Mutant("savedfieldsnotlearned", G, "learn(systemFields, of: name)", "", mode="stmt", nth=0),
+    Mutant("conflictfieldsnotlearned", G, "learn(systemFields, of: name)", "", mode="stmt", nth=1),
+    Mutant("savedstaysoutgoing", G, "outgoing[name] = nil", "", mode="stmt", nth=0),
+    Mutant("conflictstaysoutgoing", G, "outgoing[name] = nil", "", mode="stmt", nth=1),
+    Mutant("savednottold", G, "saved.append(name)", "", mode="stmt"),
+    Mutant("conflictnottold", G, "conflicts[name] = record", "", mode="stmt"),
+    Mutant("unheldfieldskept", G, "systemFields[name] = nil", "", mode="stmt"),
+    Mutant("unheldlearnedkept", G, "learnedSystemFields[name] = nil", "", mode="stmt"),
+    Mutant("unheldnottold", G, "deletions.insert(name)", "", mode="stmt"),
+    Mutant("relearnedstaysdeleted", G, "deletions.remove(name)", "", mode="stmt"),
+    Mutant("learnednottold", G, "learnedSystemFields[name] = systemFields", "", mode="stmt"),
+    Mutant("zonedeletionkeepslearned", G, "learnedSystemFields = [:]", "", mode="stmt", nth=0),
+    Mutant("zonedeletionkeepsdeletions", G, "deletions = []", "", mode="stmt", nth=0),
+    Mutant("fetchlearnednotcleared", G, "learnedSystemFields = [:]", "", mode="stmt", nth=1),
+    Mutant("fetchdeletionsnotcleared", G, "deletions = []", "", mode="stmt", nth=1),
+    Mutant("sendlearnednotcleared", G, "learnedSystemFields = [:]", "", mode="stmt", nth=2),
+    Mutant("senddeletionsnotcleared", G, "deletions = []", "", mode="stmt", nth=2),
+    Mutant("fetchdeletionsnottold", G, "deletions.sorted()", "[String]()", nth=0),
+    Mutant("senddeletionsnottold", G, "deletions.sorted()", "[String]()", nth=1),
     Mutant("fetchedrecordlost", G, "fetched[record.name] = record", "", mode="stmt"),
-    Mutant("fetchnotcleared", G, "fetched = [:]", "", mode="stmt", nth=0),
-    Mutant("sendfetchnotcleared", G, "fetched = [:]", "", mode="stmt", nth=1),
+    # `fetched = [:]` occurs when the zone is deleted, where a fetch takes it, then where a send
+    # does.
+    Mutant("zonedeletionkeepsfetched", G, "fetched = [:]", "", mode="stmt", nth=0),
+    Mutant("fetchnotcleared", G, "fetched = [:]", "", mode="stmt", nth=1),
+    Mutant("sendfetchnotcleared", G, "fetched = [:]", "", mode="stmt", nth=2),
     # `fetched.keys.sorted().compactMap { fetched[$0] }` occurs where a fetch takes them, then a send.
     Mutant("sendfetchednothandedback", G, "fetched.keys.sorted().compactMap { fetched[$0] }", "[CloudRecord]()", nth=1),
     Mutant("failedsenddropsfetched", G, "throw failures[0]", "fetched = [:]\n            throw failures[0]", mode="stmt"),
@@ -230,6 +282,8 @@ MUTANTS = [
     Mutant("sendaccountchangenotthrown", G, "guard !accountChanged else { throw .accountChanged }", "", mode="stmt", nth=1),
 
     # The state file.
+    Mutant("earlierstatefails", "SyncState.swift", "systemFields = try container.decodeIfPresent([String: Data].self, forKey: .systemFields) ?? [:]",
+           "systemFields = try container.decode([String: Data].self, forKey: .systemFields)", mode="stmt"),
     Mutant("missingfilethrows", F, "guard FileManager.default.fileExists(atPath: url.path) else { return nil }", "", mode="stmt"),
     Mutant("unreadablenil", F, "throw .cannotRead", "return nil", mode="stmt"),
     Mutant("directorynotmade", F, "try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)",

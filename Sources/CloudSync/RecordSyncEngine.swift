@@ -11,6 +11,8 @@ import Synchronization
 // holds the state.
 // The engine syncs on its own too (automaticallySync), as iCloud's pushes ask: what it fetches then
 // waits here, with the state it left, for the next fetch or send to hand back together.
+// The system fields it learns live here for the launch and go back with each call; the sync keeps
+// the pain log's entries' between launches (SyncState.systemFields) and hands them to each send.
 /// The CKSyncEngine the person's records sync through, made on the first call, and what its events
 /// left since the last call.
 final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
@@ -38,14 +40,11 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
         return try collected.withLock { collected throws(RecordSyncError) in try collected.takeFetched() }
     }
 
-    /// Sends `records`, made from `state` when there is no engine yet.
-    func send(_ records: [CloudRecord], from state: Data?) async throws(RecordSyncError) -> SentChanges {
+    /// Sends `records`, each with the system fields learned since launch or else those
+    /// `systemFields` gives, made from `state` when there is no engine yet.
+    func send(_ records: [CloudRecord], systemFields: [String: Data], from state: Data?) async throws(RecordSyncError) -> SentChanges {
         let engine = try engine(from: state)
-        collected.withLock { collected in
-            for record in records {
-                collected.outgoing[record.name] = record
-            }
-        }
+        collected.withLock { $0.willSend(records, systemFields: systemFields) }
         engine.state.add(pendingRecordZoneChanges: records.map { .saveRecord(CKRecord.ID(recordName: $0.name, zoneID: Self.zone)) })
         do {
             try await engine.sendChanges()
@@ -114,7 +113,11 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
                     record: CloudRecord(record)
                 )
             }
-            collected.withLock { $0.fetched(records, by: syncEngine) }
+            let deleted = changes.deletions.map(\.recordID).filter { $0.zoneID == Self.zone }.map(\.recordName)
+            collected.withLock { collected in
+                collected.fetched(records, by: syncEngine)
+                collected.fetchedDeletions(deleted, by: syncEngine)
+            }
         case .sentRecordZoneChanges(let changes):
             sent(changes, syncEngine: syncEngine)
         default:
@@ -131,25 +134,19 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
         collected.withLock { collected in
             guard collected.isCurrent(syncEngine) else { return }
             for record in changes.savedRecords {
-                let name = record.recordID.recordName
-                collected.systemFields[name] = record.systemFields
-                collected.outgoing[name] = nil
-                collected.saved.append(name)
+                collected.saved(record.recordID.recordName, systemFields: record.systemFields)
             }
             for failure in changes.failedRecordSaves {
                 let name = failure.record.recordID.recordName
                 switch failure.error.code {
                 case .serverRecordChanged:
-                    collected.outgoing[name] = nil
-                    if let server = failure.error.serverRecord {
-                        collected.systemFields[name] = server.systemFields
-                        collected.conflicts[name] = CloudRecord(server)
-                    }
+                    let server = failure.error.serverRecord
+                    collected.conflicted(name, systemFields: server?.systemFields, record: server.flatMap { CloudRecord($0) })
                 case .zoneNotFound, .userDeletedZone:
                     collected.systemFields = [:]
                     retry.append(failure.record.recordID)
                 case .unknownItem:
-                    collected.systemFields[name] = nil
+                    collected.notHeld(name)
                     retry.append(failure.record.recordID)
                 default:
                     collected.outgoing[name] = nil

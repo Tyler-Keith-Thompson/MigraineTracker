@@ -68,22 +68,46 @@ extension PressureHistoryModelActor {
     }
 
     /// Keeps each of `records`, sent by another of the person's devices, that this device doesn't
-    /// hold by name; a summary of an hour that holds barometer readings or a summary here already,
-    /// and a barometer reading of an hour that holds a summary here already, are passed over.
+    /// hold by name, and marks each it holds by name as held by the other devices; a summary of an
+    /// hour that holds barometer readings or a summary here already, and a barometer reading of an
+    /// hour that holds a summary here already, are passed over.
     ///
     /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read,
     ///   ``PressureHistoryError/wrongDataKey`` when a record is sealed under a key this device
     ///   doesn't hold, or what reading that key throws, or ``PressureHistoryError/cannotSave`` when
     ///   the store can't be written; nothing is kept then.
     func receive(_ records: [PressureHistoryRecord]) throws(PressureHistoryError) {
+        do throws(PressureHistoryError) {
+            try takeIn(records)
+        } catch {
+            // What was marked or inserted before the throw would otherwise show in later fetches
+            // and go out with the next save, so the records would be kept after all.
+            modelContext.rollback()
+            throw error
+        }
+        try save()
+    }
+
+    /// Inserts each of `records` ``receive(_:)`` keeps, and marks each held here by name, unsaved.
+    ///
+    /// - Throws: What ``receive(_:)`` throws but ``PressureHistoryError/cannotSave``; the changes
+    ///   made before it are left for the caller to roll back.
+    private func takeIn(_ records: [PressureHistoryRecord]) throws(PressureHistoryError) {
         // Every key first: a record kept under a key this device doesn't hold would fail every read
         // of its hour, as a store holding another key's history does.
         let keys = try keys(identifiedBy: records.map(\.keyIdentifier))
         let readingNames = records.filter { $0.kind == .reading }.map(\.name)
         let summaryNames = records.filter { $0.kind == .hourly }.map(\.name)
         let heldReadings = try fetch(FetchDescriptor<SealedPressureReading>(predicate: #Predicate { readingNames.contains($0.syncName) }))
+        let heldSummaries = try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { summaryNames.contains($0.syncName) }))
+        // What arrived came from iCloud, so iCloud holds each record of its name and kind kept
+        // here: never sent again, as after the sync is turned off and on. Only those: a record
+        // passed over below leaves this device's own records of its hour as they were, as iCloud
+        // never named them.
+        heldReadings.filter { !$0.synced }.forEach { $0.synced = true }
+        heldSummaries.filter { !$0.synced }.forEach { $0.synced = true }
         var held = Set(heldReadings.map(\.syncName))
-        held.formUnion(try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { summaryNames.contains($0.syncName) })).map(\.syncName))
+        held.formUnion(heldSummaries.map(\.syncName))
         let readingHours = Array(Set(records.filter { $0.kind == .reading }.map(\.hour)))
         var summedUp = Set(try fetch(FetchDescriptor<SealedHourlyPressure>(predicate: #Predicate { readingHours.contains($0.hour) })).map(\.hour))
         for record in records where !held.contains(record.name) {
@@ -105,7 +129,6 @@ extension PressureHistoryModelActor {
                 summedUp.insert(record.hour)
             }
         }
-        try save()
     }
 
     /// Marks every record as one the person's other devices don't hold, so each goes out again, as

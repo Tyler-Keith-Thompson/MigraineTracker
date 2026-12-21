@@ -44,7 +44,9 @@ struct DeviceSyncFailureTests {
                     return FetchedChanges(records: [], zoneDeleted: false, state: nil)
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { _, _ in DeferredTask<SentChanges> { throw failure.error }.eraseToAnyUnitOfWork() }
+            .send(.any, systemFields: .any, from: .any).willProduce { _, _, _ in
+                DeferredTask<SentChanges> { throw failure.error }.eraseToAnyUnitOfWork()
+            }
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKeys().willReturn([dataKey])
@@ -120,7 +122,7 @@ struct DeviceSyncFailureTests {
                     )
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> { SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil) }.eraseToAnyUnitOfWork()
             }
         let dataKeys = MockDataKeyStore()
@@ -161,7 +163,7 @@ struct DeviceSyncFailureTests {
         }
 
         #expect(actual == expected)
-        verify(sync).send(.any, from: .any).called(.exactly(sends))
+        verify(sync).send(.any, systemFields: .any, from: .any).called(.exactly(sends))
         // Only what was sent and saved is ever marked: the entry and the reading, once iCloud
         // saved both.
         verify(log).markSynced(.any).called(.exactly(sends))
@@ -187,7 +189,9 @@ struct DeviceSyncFailureTests {
                     return FetchedChanges(records: [], zoneDeleted: false, state: nil)
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { _, _ in DeferredTask<SentChanges> { throw RecordSyncError.cancelled }.eraseToAnyUnitOfWork() }
+            .send(.any, systemFields: .any, from: .any).willProduce { _, _, _ in
+                DeferredTask<SentChanges> { throw RecordSyncError.cancelled }.eraseToAnyUnitOfWork()
+            }
         let dataKeys = MockDataKeyStore()
         given(dataKeys)
             .dataKeys().willReturn([dataKey])
@@ -381,7 +385,7 @@ struct DeviceSyncFailureTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { _, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { _, _, _ in
                 DeferredTask<SentChanges> {
                     SentChanges(saved: ["saved"], conflicts: [], failures: [.quotaExceeded], state: nil)
                 }.eraseToAnyUnitOfWork()
@@ -428,7 +432,7 @@ struct DeviceSyncFailureTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     guard !offline.value else { throw RecordSyncError.networkFailure }
                     sent.withValue { $0 += records }

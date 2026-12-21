@@ -47,7 +47,7 @@ struct DeviceSyncPropertyTests {
                         )
                     }.eraseToAnyUnitOfWork()
                 }
-                .send(.any, from: .any).willProduce { records, _ in
+                .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                     DeferredTask<SentChanges> {
                         log.withValue { $0 += records }
                         return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)

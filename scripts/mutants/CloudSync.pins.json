@@ -154,14 +154,34 @@
       "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()"
     ]
   },
+  "sendzonedeletedmarkssent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/aZoneFoundDeletedDuringASendMarksEveryRecordUnsyncedAndNoneSent()"
+    ]
+  },
   "sendzonedeletedignored": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "DeviceSyncStateTests/aZoneFoundDeletedDuringASendMarksEveryRecordUnsyncedAndNoneSent()"
     ]
   },
-  "sendzonedeletedmarkssent": {
+  "zonedeletedinboxkeptafter": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
-      "DeviceSyncStateTests/aZoneFoundDeletedDuringASendMarksEveryRecordUnsyncedAndNoneSent()"
+      "DeviceSyncConflictTests/aDeletedZoneSendsAgainTheRecordsHeldHereThatWaitedInTheInbox()"
+    ]
+  },
+  "accountchangekeepsfields": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/keptSystemFieldsAreForgottenOnceWhatTheyNameIsGone(reason:)"
+    ]
+  },
+  "adoptionkeepsfields": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/keptSystemFieldsAreForgottenOnceWhatTheyNameIsGone(reason:)"
+    ]
+  },
+  "zonedeletedkeepsfields": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/keptSystemFieldsAreForgottenOnceWhatTheyNameIsGone(reason:)"
     ]
   },
   "keptnotwritten": {
@@ -179,11 +199,6 @@
       "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
     ]
   },
-  "conflictsnotwritten": {
-    "//Tests/CloudSyncTests:CloudSyncTests": [
-      "DeviceSyncStateTests/aConflictInASendThatFailsStillWaitsForTheNextPass()"
-    ]
-  },
   "inboxreplaced": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
@@ -195,8 +210,19 @@
       "DeviceSyncAccountTests/theFirstPassWithAnAccountSendsEveryRecordAndALaterOnePicksUpWhereTheLastLeftOff()"
     ]
   },
+  "inboxnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncFailureTests/aRecordThatDoesNotOpenUnderAKeyHeldIsDroppedAndTheRestKept()"
+    ]
+  },
   "sendfetchednotkept": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
+    ]
+  },
+  "sendbroughtnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()",
       "DeviceSyncStateTests/whatTheEngineFetchedDuringASendIsWrittenWithTheStateThatCoversIt()"
     ]
   },
@@ -295,11 +321,6 @@
       "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()"
     ]
   },
-  "conflictswaitingdropped": {
-    "//Tests/CloudSyncTests:CloudSyncTests": [
-      "DeviceSyncStateTests/aConflictUnderAKeyNotHeldWaitsAndIsRetriedOnce()"
-    ]
-  },
   "sendfailureignored": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "DeviceSyncFailureTests/aSendThatSavesSomeRecordsMarksThoseAndSaysWhyTheOthersWerent()"
@@ -327,6 +348,82 @@
       "DeviceSyncTwoDeviceTests/aRecordUnderAKeyNotYetHeldIsKeptAndOpenedOnceTheKeyArrives()",
       "DeviceSyncTwoDeviceTests/anEditAndADeleteOfEntriesReachTheOtherDevice()",
       "DeviceSyncTwoDeviceTests/concurrentEditsResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "inboxentriesunnamed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/onlyAnEntrysSystemFieldsAreKept(fetchedDuringASend:)",
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedAreKeptThoughThePassStopsAtTheNextStoreCall(learnedBy:)"
+    ]
+  },
+  "sententriesunnamed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncConflictTests/anEntryICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncConflictTests/anEntryICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()",
+      "DeviceSyncStateTests/aConflictInASendThatFailsStillWaitsForTheNextPass()",
+      "DeviceSyncStateTests/aConflictUnderAKeyNotHeldWaitsAndIsRetriedOnce()",
+      "DeviceSyncSystemFieldsTests/aChangeOfASyncedEntryAfterARelaunchIsAcceptedOnItsFirstSend(deletes:)",
+      "DeviceSyncSystemFieldsTests/concurrentEditsAcrossRelaunchesResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "sententriesnotgiven": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/aChangeOfASyncedEntryAfterARelaunchIsAcceptedOnItsFirstSend(deletes:)",
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedAreKeptThoughThePassStopsAtTheNextStoreCall(learnedBy:)"
+    ]
+  },
+  "fetchedfieldsnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/onlyAnEntrysSystemFieldsAreKept(fetchedDuringASend:)",
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedOfAnEntryKeptAlreadyReplaceTheKeptOnes()"
+    ]
+  },
+  "fetcheddeletionsignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/keptSystemFieldsAreForgottenOnceWhatTheyNameIsGone(reason:)"
+    ]
+  },
+  "sentfieldsnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/aChangeOfASyncedEntryAfterARelaunchIsAcceptedOnItsFirstSend(deletes:)",
+      "DeviceSyncSystemFieldsTests/concurrentEditsAcrossRelaunchesResolveToTheLaterOnBothDevices()",
+      "DeviceSyncSystemFieldsTests/onlyAnEntrysSystemFieldsAreKept(fetchedDuringASend:)"
+    ]
+  },
+  "sentdeletionsignored": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/anEntryICloudDoesNotHoldWhenSentHasItsSystemFieldsForgotten()"
+    ]
+  },
+  "keptfieldsnotsent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/aChangeOfASyncedEntryAfterARelaunchIsAcceptedOnItsFirstSend(deletes:)",
+      "DeviceSyncSystemFieldsTests/concurrentEditsAcrossRelaunchesResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "readingfieldskept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/onlyAnEntrysSystemFieldsAreKept(fetchedDuringASend:)",
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedOfAnEntryKeptAlreadyReplaceTheKeptOnes()"
+    ]
+  },
+  "knownentryfieldsnotupdated": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedOfAnEntryKeptAlreadyReplaceTheKeptOnes()"
+    ]
+  },
+  "deletedfieldskept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/anEntryICloudDoesNotHoldWhenSentHasItsSystemFieldsForgotten()",
+      "DeviceSyncSystemFieldsTests/keptSystemFieldsAreForgottenOnceWhatTheyNameIsGone(reason:)"
+    ]
+  },
+  "fieldsnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/aChangeOfASyncedEntryAfterARelaunchIsAcceptedOnItsFirstSend(deletes:)",
+      "DeviceSyncSystemFieldsTests/concurrentEditsAcrossRelaunchesResolveToTheLaterOnBothDevices()",
+      "DeviceSyncSystemFieldsTests/onlyAnEntrysSystemFieldsAreKept(fetchedDuringASend:)",
+      "DeviceSyncSystemFieldsTests/systemFieldsLearnedOfAnEntryKeptAlreadyReplaceTheKeptOnes()"
     ]
   },
   "layoutnotsent": {
@@ -570,6 +667,11 @@
       "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()"
     ]
   },
+  "staledeletionkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()"
+    ]
+  },
   "stalefetchkept": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "SyncEngineEventsTests/anotherEnginesEventsArePassedOver()"
@@ -610,11 +712,132 @@
       "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
     ]
   },
+  "knownfieldsnotsent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendCarriesTheFieldsLearnedThisLaunchElseThoseKeptFromAnEarlierOne()"
+    ]
+  },
+  "knownfieldsoverlearned": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendCarriesTheFieldsLearnedThisLaunchElseThoseKeptFromAnEarlierOne()"
+    ]
+  },
+  "notgivenforsend": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendCarriesTheFieldsLearnedThisLaunchElseThoseKeptFromAnEarlierOne()"
+    ]
+  },
+  "savedfieldsnotlearned": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "conflictfieldsnotlearned": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "savedstaysoutgoing": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "conflictstaysoutgoing": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aConflictWithoutICloudsVersionLearnsNothing()",
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "savednottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "conflictnottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "unheldfieldskept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()"
+    ]
+  },
+  "unheldlearnedkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()"
+    ]
+  },
+  "unheldnottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()",
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "relearnedstaysdeleted": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "learnednottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()",
+      "SyncEngineEventsTests/aRecordThatIsNotOursKeepsOnlyItsSystemFields()",
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()",
+      "SyncEngineEventsTests/aSendThatSavedNothingThrowsItsFirstFailureAndLeavesWhatWasFetchedForTheNextCall()",
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "zonedeletionkeepslearned": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aDeletedZoneForgetsTheSystemFieldsLearnedAndTheDeletionsFound()"
+    ]
+  },
+  "zonedeletionkeepsdeletions": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aDeletedZoneForgetsTheSystemFieldsLearnedAndTheDeletionsFound()"
+    ]
+  },
+  "fetchlearnednotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "fetchdeletionsnotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()"
+    ]
+  },
+  "sendlearnednotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "senddeletionsnotcleared": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
+  "fetchdeletionsnottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aRecordICloudDoesNotHoldIsHandedBackAsDeletedAndItsFieldsForgotten()"
+    ]
+  },
+  "senddeletionsnottold": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aSendHandsBackTheSystemFieldsOfWhatWasSavedOrConflicted()"
+    ]
+  },
   "fetchedrecordlost": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "SyncEngineEventsTests/aSendHandsBackWhatWasFetchedMeanwhileWithTheStateThatCoversIt()",
       "SyncEngineEventsTests/aSendThatSavedNothingThrowsItsFirstFailureAndLeavesWhatWasFetchedForTheNextCall()",
       "SyncEngineEventsTests/theCurrentEnginesEventsAreTakenByTheNextFetch()"
+    ]
+  },
+  "zonedeletionkeepsfetched": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "SyncEngineEventsTests/aDeletedZoneForgetsTheRecordsFetchedBeforeIt()"
     ]
   },
   "fetchnotcleared": {
@@ -645,6 +868,12 @@
   "sendaccountchangenotthrown": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "SyncEngineEventsTests/anAccountChangeFailsTheNextFetchAndSendAndForgetsWhatCame()"
+    ]
+  },
+  "earlierstatefails": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncSystemFieldsTests/aStateWrittenBeforeSystemFieldsWereKeptPicksUpWhereItLeftOff()",
+      "SyncStateTests/aStateWrittenBeforeAFieldExistedReadsWithThatFieldEmpty()"
     ]
   },
   "missingfilethrows": {

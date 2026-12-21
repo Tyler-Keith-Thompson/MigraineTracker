@@ -52,7 +52,7 @@ struct DeviceSyncScheduleTests {
             }
         }
 
-        verify(sync).send(.any, from: .any).called(.never)
+        verify(sync).send(.any, systemFields: .any, from: .any).called(.never)
         verify(log).unsyncedRecords(limit: .any).called(.never)
     }
 

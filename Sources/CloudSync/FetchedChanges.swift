@@ -10,12 +10,19 @@ package struct FetchedChanges: Sendable, Hashable {
     /// Where the next fetch picks up from, to keep only once the records are kept: nil when the
     /// state didn't change.
     package let state: Data?
+    /// The system fields iCloud gave of each record it holds, fetched or saved since the last
+    /// call, by record name: what a later send of the record carries to go in that version's place.
+    package let systemFields: [String: Data]
+    /// The names of the records iCloud no longer holds, found since the last call.
+    package let deletions: [String]
 
     /// The changes given.
-    package init(records: [CloudRecord], zoneDeleted: Bool, state: Data?) {
+    package init(records: [CloudRecord], zoneDeleted: Bool, state: Data?, systemFields: [String: Data] = [:], deletions: [String] = []) {
         self.records = records
         self.zoneDeleted = zoneDeleted
         self.state = state
+        self.systemFields = systemFields
+        self.deletions = deletions
     }
 }
 
@@ -37,6 +44,11 @@ package struct SentChanges: Sendable, Hashable {
     /// Where the sync stands after the send, covering ``fetched``: nil when the state didn't
     /// change.
     package let state: Data?
+    /// The system fields iCloud gave of each record it holds, saved, answered with another version
+    /// or fetched since the last call, by record name.
+    package let systemFields: [String: Data]
+    /// The names of the records iCloud no longer holds, found since the last call.
+    package let deletions: [String]
 
     /// The outcome given.
     package init(
@@ -45,7 +57,9 @@ package struct SentChanges: Sendable, Hashable {
         failures: [RecordSyncError],
         fetched: [CloudRecord] = [],
         zoneDeleted: Bool = false,
-        state: Data?
+        state: Data?,
+        systemFields: [String: Data] = [:],
+        deletions: [String] = []
     ) {
         self.saved = saved
         self.conflicts = conflicts
@@ -53,5 +67,7 @@ package struct SentChanges: Sendable, Hashable {
         self.fetched = fetched
         self.zoneDeleted = zoneDeleted
         self.state = state
+        self.systemFields = systemFields
+        self.deletions = deletions
     }
 }

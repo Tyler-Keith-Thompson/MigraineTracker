@@ -39,7 +39,7 @@ struct DeviceSyncTwoDeviceTests {
                     )
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     log.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -130,7 +130,7 @@ struct DeviceSyncTwoDeviceTests {
                     )
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     log.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -208,7 +208,7 @@ struct DeviceSyncTwoDeviceTests {
                     )
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     log.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -307,7 +307,7 @@ struct DeviceSyncTwoDeviceTests {
                     FetchedChanges(records: [unknownKind, laterLayout, laterEnvelope], zoneDeleted: false, state: Data("1".utf8))
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> { SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil) }.eraseToAnyUnitOfWork()
             }
             .stop().willProduce { DeferredTask<Void> {}.eraseToAnyUnitOfWork() }
@@ -369,7 +369,7 @@ struct DeviceSyncTwoDeviceTests {
                     )
                 }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     log.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)
@@ -454,7 +454,7 @@ struct DeviceSyncTwoDeviceTests {
             .fetchChanges(from: .any).willProduce { _ in
                 DeferredTask<FetchedChanges> { FetchedChanges(records: [], zoneDeleted: false, state: nil) }.eraseToAnyUnitOfWork()
             }
-            .send(.any, from: .any).willProduce { records, _ in
+            .send(.any, systemFields: .any, from: .any).willProduce { records, _, _ in
                 DeferredTask<SentChanges> {
                     sent.withValue { $0 += records }
                     return SentChanges(saved: records.map(\.name), conflicts: [], failures: [], state: nil)

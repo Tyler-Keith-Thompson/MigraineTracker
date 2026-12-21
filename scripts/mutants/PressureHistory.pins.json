@@ -2455,6 +2455,16 @@
       "PressureHistorySyncTests/aRecordUnderAKeyThisDeviceDoesNotHoldThrowsWrongDataKeyAndNothingIsKept()"
     ]
   },
+  "heldreadingnotmarked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingOrSummaryThatArrivesHeldHereByNameIsMarkedSynced()"
+    ]
+  },
+  "heldsummarynotmarked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReadingOrSummaryThatArrivesHeldHereByNameIsMarkedSynced()"
+    ]
+  },
   "heldreadingkeptagain": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
@@ -2473,6 +2483,11 @@
   "receivedsummarydropped": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()"
+    ]
+  },
+  "failedreceivenotrolledback": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistorySyncTests/aReceiveThatFailsPartWayKeepsAndMarksNothingThoughALaterSaveSucceeds()"
     ]
   },
   "summaryoverbarometer": {
@@ -2546,7 +2561,7 @@
   },
   "receivedreadingunsynced": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()"
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()"
     ]
   },
   "receivedsummaryunsynced": {

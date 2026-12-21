@@ -20,6 +20,10 @@ package struct SyncEngineEvents<Engine: AnyObject> {
     /// Why the other records weren't saved, since the last send took them.
     package var failures: [RecordSyncError] = []
     private var fetched: [String: CloudRecord] = [:]
+    /// The system fields iCloud gave since the last call took them, by record name.
+    private var learnedSystemFields: [String: Data] = [:]
+    /// The names of the records iCloud said it doesn't hold, since the last call took them.
+    private var deletions: Set<String> = []
     private var zoneDeleted = false
     private var state: Data?
     private var accountChanged = false
@@ -47,14 +51,85 @@ package struct SyncEngineEvents<Engine: AnyObject> {
         accountChanged = true
     }
 
-    /// Notes that the zone was deleted, so nothing sent before is there any more.
+    // The records fetched before the deletion were the old zone's: kept, each this device holds
+    // would count as one iCloud holds, and never go to the zone made again.
+    /// Notes that the zone was deleted, so nothing sent or fetched before is there any more.
     ///
     /// - Returns: Whether `engine` is the current one, which is then to make the zone again.
     package mutating func zoneDeleted(by engine: Engine) -> Bool {
         guard isCurrent(engine) else { return false }
         zoneDeleted = true
+        fetched = [:]
         systemFields = [:]
+        learnedSystemFields = [:]
+        deletions = []
         return true
+    }
+
+    /// Gives the next send `records`, each carrying the system fields this device learned of it
+    /// this launch or else those `known` gives, which the sync kept from an earlier launch.
+    ///
+    /// - Parameters:
+    ///   - records: The records to send.
+    ///   - known: The system fields kept between launches, by record name.
+    package mutating func willSend(_ records: [CloudRecord], systemFields known: [String: Data]) {
+        for record in records {
+            outgoing[record.name] = record
+            if systemFields[record.name] == nil {
+                systemFields[record.name] = known[record.name]
+            }
+        }
+    }
+
+    /// Notes that iCloud now holds the record `name` as it was sent, with `systemFields`.
+    ///
+    /// - Parameters:
+    ///   - name: The record's name.
+    ///   - systemFields: The system fields of the version iCloud now holds.
+    package mutating func saved(_ name: String, systemFields: Data) {
+        learn(systemFields, of: name)
+        outgoing[name] = nil
+        saved.append(name)
+    }
+
+    /// Notes that iCloud holds another version of the record `name`: `record`, with
+    /// `systemFields`, which a later send of it carries; both nil when CloudKit didn't say.
+    ///
+    /// - Parameters:
+    ///   - name: The record's name.
+    ///   - systemFields: The system fields of the version iCloud holds.
+    ///   - record: The version iCloud holds, or nil when it isn't one of ours.
+    package mutating func conflicted(_ name: String, systemFields: Data?, record: CloudRecord?) {
+        outgoing[name] = nil
+        guard let systemFields else { return }
+        learn(systemFields, of: name)
+        conflicts[name] = record
+    }
+
+    /// Notes that iCloud doesn't hold the record `name`, so its system fields are forgotten.
+    package mutating func notHeld(_ name: String) {
+        systemFields[name] = nil
+        learnedSystemFields[name] = nil
+        deletions.insert(name)
+    }
+
+    /// Notes that the engine fetched the deletion of each record named in `names`.
+    ///
+    /// - Parameters:
+    ///   - names: The names of the records deleted from the zone.
+    ///   - engine: The engine that fetched them.
+    package mutating func fetchedDeletions(_ names: [String], by engine: Engine) {
+        guard isCurrent(engine) else { return }
+        for name in names {
+            notHeld(name)
+        }
+    }
+
+    /// Keeps `systemFields` as those of the version of `name` iCloud holds.
+    private mutating func learn(_ systemFields: Data, of name: String) {
+        self.systemFields[name] = systemFields
+        learnedSystemFields[name] = systemFields
+        deletions.remove(name)
     }
 
     /// A record iCloud holds, as the engine fetched it.
@@ -82,7 +157,7 @@ package struct SyncEngineEvents<Engine: AnyObject> {
     package mutating func fetched(_ records: [FetchedRecord], by engine: Engine) {
         guard isCurrent(engine) else { return }
         for fetchedRecord in records {
-            systemFields[fetchedRecord.name] = fetchedRecord.systemFields
+            learn(fetchedRecord.systemFields, of: fetchedRecord.name)
             if let record = fetchedRecord.record {
                 fetched[record.name] = record
             }
@@ -96,10 +171,18 @@ package struct SyncEngineEvents<Engine: AnyObject> {
         guard !accountChanged else { throw .accountChanged }
         defer {
             fetched = [:]
+            learnedSystemFields = [:]
+            deletions = []
             zoneDeleted = false
             state = nil
         }
-        return FetchedChanges(records: fetched.keys.sorted().compactMap { fetched[$0] }, zoneDeleted: zoneDeleted, state: state)
+        return FetchedChanges(
+            records: fetched.keys.sorted().compactMap { fetched[$0] },
+            zoneDeleted: zoneDeleted,
+            state: state,
+            systemFields: learnedSystemFields,
+            deletions: deletions.sorted()
+        )
     }
 
     /// What came of the send, with whatever was fetched meanwhile and the state that covers it,
@@ -119,6 +202,8 @@ package struct SyncEngineEvents<Engine: AnyObject> {
         }
         defer {
             fetched = [:]
+            learnedSystemFields = [:]
+            deletions = []
             zoneDeleted = false
             state = nil
         }
@@ -128,7 +213,9 @@ package struct SyncEngineEvents<Engine: AnyObject> {
             failures: failures,
             fetched: fetched.keys.sorted().compactMap { fetched[$0] },
             zoneDeleted: zoneDeleted,
-            state: state
+            state: state,
+            systemFields: learnedSystemFields,
+            deletions: deletions.sorted()
         )
     }
 }
