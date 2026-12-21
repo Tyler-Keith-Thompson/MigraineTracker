@@ -41,6 +41,10 @@ struct WatchReadings {
         let (events, event) = AsyncStream.makeStream(of: Event.self)
         let (recorded, record) = AsyncStream.makeStream(of: PressureReading.self)
         await withDiscardingTaskGroup { group in
+            // Under SE-0420 a closure takes an isolated parameter's actor only when it captures it, so
+            // without this line the body, and `show` with it, runs nonisolated, and the screen's state
+            // changes off the main actor.
+            isolation?.assertIsolated()
             group.addTask { await recorder.record(recorded) }
             group.addTask {
                 do throws(BarometerError) {
