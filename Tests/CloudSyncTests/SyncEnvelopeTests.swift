@@ -53,16 +53,16 @@ struct SyncEnvelopeTests {
     }
 
     // A reading, a summary and an entry seal to payloads of one length, so the length says nothing
-    // of which a record holds: the stores' sealed records, 238 bytes for a reading in layout 5, 79
-    // for a summary and 205 for an entry in layout 4, fit one block of 320 bytes with the kind, the
+    // of which a record holds: the stores' sealed records, 239 bytes for a reading in layout 6, 80
+    // for a summary in layout 2 and 205 for an entry in layout 4, fit one block of 320 bytes with the kind, the
     // layouts and the hour, sealed under AES-GCM with its 12-byte nonce and 16-byte tag.
     @Test func aReadingASummaryAndAnEntryPayloadAreTheSameLength() throws {
         let dataKey = DataKey()
         let expected = [320 + 28, 320 + 28, 320 + 28]
 
         let actual = try [
-            SyncEnvelope.seal(Data(count: 238), kind: .reading, hour: 1, name: "a", with: dataKey),
-            SyncEnvelope.seal(Data(count: 79), kind: .hourly, hour: 1, name: "a", with: dataKey),
+            SyncEnvelope.seal(Data(count: 239), kind: .reading, hour: 1, name: "a", with: dataKey),
+            SyncEnvelope.seal(Data(count: 80), kind: .hourly, hour: 1, name: "a", with: dataKey),
             SyncEnvelope.seal(Data(count: 205), kind: .entry, hour: 1, name: "a", with: dataKey)
         ].map(\.count)
 

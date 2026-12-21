@@ -45,7 +45,8 @@ struct PressureTimelineTests {
             ))
         }
         let expected = [PressureTimeline.Segment(
-            points: [PressureTimeline.Point(time: midnight, pressure: Measurement(value: 1_003, unit: .hectopascals))]
+            points: [PressureTimeline.Point(time: midnight, pressure: Measurement(value: 1_003, unit: .hectopascals))],
+            deviceFamily: .iPhone
         )]
 
         let sut = PressureTimeline(entries: entries, source: .barometer, unit: .hectopascals)
@@ -242,7 +243,8 @@ struct PressureTimelineTests {
             PressureReading(pressure: Measurement(value: 1_005, unit: .hectopascals), timestamp: midnight + 7_342, source: .barometer)
         )]
         let expected = [PressureTimeline.Segment(
-            points: [PressureTimeline.Point(time: midnight + 7_320, pressure: Measurement(value: 1_005, unit: .hectopascals))]
+            points: [PressureTimeline.Point(time: midnight + 7_320, pressure: Measurement(value: 1_005, unit: .hectopascals))],
+            deviceFamily: .iPhone
         )]
         let expectedRange = Measurement(value: 1_005, unit: UnitPressure.hectopascals) ... Measurement(value: 1_005, unit: UnitPressure.hectopascals)
 

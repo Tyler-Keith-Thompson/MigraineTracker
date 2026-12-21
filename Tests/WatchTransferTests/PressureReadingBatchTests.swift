@@ -81,6 +81,25 @@ struct PressureReadingBatchTests {
         #expect(actual == expected)
     }
 
+    // The watch's readings join the iPhone's series, so a batch is the iPhone's family both ways,
+    // even a reading given as an iPad's.
+    @Test func aBatchsReadingsAreTheIPhonesFamilyBothWays() throws {
+        let reading = PressureReading(
+            pressure: Measurement(value: 100, unit: .kilopascals),
+            timestamp: Date(timeIntervalSinceReferenceDate: 1),
+            source: .barometer,
+            deviceFamily: .iPad
+        )
+        let expected: [DeviceFamily?] = [.iPhone]
+
+        let sent = PressureReadingBatch(readings: [reading])
+        let actualSent = sent.readings.map(\.deviceFamily)
+        let actualReceived = try PressureReadingBatch(userInfo: sent.userInfo).readings.map(\.deviceFamily)
+
+        #expect(actualSent == expected)
+        #expect(actualReceived == expected)
+    }
+
     @Test func userInfoLaidOutByHandReadsBackAsItsReadings() throws {
         let userInfo: [String: Data] = [
             "barometerReadings": Data([0x40, 0x59, 0, 0, 0, 0, 0, 0, 0xBF, 0xF0, 0, 0, 0, 0, 0, 0])

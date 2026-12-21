@@ -6,7 +6,8 @@ import Foundation
 ///
 /// The history keeps the barometer's readings this way once their hour is more than 90 days old
 /// (``PressureHistoryStore/compact(now:)``), at most one reading a minute, so ``count`` is the
-/// minutes of the hour that held a reading.
+/// minutes of the hour that held a reading. An hour's summary is one device family's: the iPhone's
+/// when the iPhone recorded any of the hour, else the iPad's.
 public struct HourlyPressure: Sendable, Hashable {
     /// When the hour began, on a whole hour since 1970.
     public let start: Date
@@ -23,6 +24,8 @@ public struct HourlyPressure: Sendable, Hashable {
     /// Roughly where the person was at the hour's earliest reading that had a location, or `nil`
     /// when none had one.
     public let location: Coordinate?
+    /// The family of the device the hour's readings were taken on.
+    public let deviceFamily: DeviceFamily
 
     /// An hour's figures, as given.
     ///
@@ -34,6 +37,8 @@ public struct HourlyPressure: Sendable, Hashable {
     ///   - count: How many readings they were worked out from.
     ///   - source: Where the readings came from.
     ///   - location: Roughly where the person was, or `nil` when it isn't known.
+    ///   - deviceFamily: The family of the device the readings were taken on;
+    ///     ``/BarometerService/DeviceFamily/iPhone`` unless given.
     public init(
         start: Date,
         mean: Measurement<UnitPressure>,
@@ -41,7 +46,8 @@ public struct HourlyPressure: Sendable, Hashable {
         maximum: Measurement<UnitPressure>,
         count: Int,
         source: PressureSource,
-        location: Coordinate?
+        location: Coordinate?,
+        deviceFamily: DeviceFamily = .iPhone
     ) {
         self.start = start
         self.mean = mean
@@ -50,10 +56,12 @@ public struct HourlyPressure: Sendable, Hashable {
         self.count = count
         self.source = source
         self.location = location
+        self.deviceFamily = deviceFamily
     }
 
-    /// The hour as one reading: its mean, taken at its start, from its source, at its location.
+    /// The hour as one reading: its mean, taken at its start, from its source, at its location, on
+    /// its device family.
     public var meanReading: PressureReading {
-        PressureReading(pressure: mean, timestamp: start, source: source, location: location)
+        PressureReading(pressure: mean, timestamp: start, source: source, location: location, deviceFamily: deviceFamily)
     }
 }

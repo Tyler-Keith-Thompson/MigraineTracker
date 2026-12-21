@@ -33,7 +33,7 @@ import WeatherHistory
 struct HistoryViewSyncedBarometerTests {
     @Test(arguments: [
         (true, "iPhone", "Your phone's barometer", "Phone barometer pressure"),
-        (true, "iPad", "Your iPad's barometer", "iPad barometer pressure"),
+        (true, "iPad", "Barometer, from your iPad and iPhone", "Barometer pressure from your iPad and iPhone"),
         (false, "iPad", "Barometer, from your iPhone", "Barometer pressure from your iPhone")
     ])
     func theBarometersLineReadoutAndHistogramNameTheDeviceItIsOnOrTheIPhoneOnADeviceWithNoBarometer(
@@ -130,21 +130,34 @@ struct HistoryViewSyncedBarometerTests {
         }
     }
 
-    // An iPad whose hardware has a barometer: the real barometer service treats it as having none,
-    // so the history's barometer line is the iPhone's alone, synced, steady at 1013 hPa, never
-    // jumping to the iPad's 1000 hPa, which it never records, and is titled as the iPhone's.
-    @Test func onAnIPadWithABarometerTheBarometersLineIsTheIPhonesSteadyOneTitledFromYourIPhone() async throws {
+    // An iPad whose hardware has a barometer charts the merged series: the iPhone's synced readings,
+    // steady at 1013 hPa at home for minutes 30 to 21 and 10 to 1 before now, and its own at 1000
+    // hPa at home for minutes 20 to 11, which the iPhone missed. The line breaks where the device
+    // switches, three segments, none joining 1013 and 1000; an iPad reading 77 km away at minute 35
+    // isn't drawn. The title names both devices.
+    @Test func onAnIPadWithABarometerTheLineBreaksWhereTheDeviceSwitchesAndNamesBoth() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let home = Coordinate(latitude: 39.74, longitude: -104.99)
                 let readings = [
                     PressureReading(pressure: Measurement(value: 1_010, unit: .hectopascals), timestamp: now - 7_200, source: .weather),
-                    PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: now - 3_600, source: .weather)
-                ] + (1 ... 30).map { minute in
+                    PressureReading(pressure: Measurement(value: 1_012, unit: .hectopascals), timestamp: now - 3_600, source: .weather),
                     PressureReading(
-                        pressure: Measurement(value: 1_013, unit: .hectopascals),
+                        pressure: Measurement(value: 990, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(-35 * 60),
+                        source: .barometer,
+                        location: Coordinate(latitude: 39.66, longitude: -105.88),
+                        deviceFamily: .iPad
+                    )
+                ] + (1 ... 30).map { minute in
+                    let isTheIPads = (11 ... 20).contains(minute)
+                    return PressureReading(
+                        pressure: Measurement(value: isTheIPads ? 1_000 : 1_013, unit: .hectopascals),
                         timestamp: now.addingTimeInterval(Double(-minute) * 60),
-                        source: .barometer
+                        source: .barometer,
+                        location: home,
+                        deviceFamily: isTheIPads ? .iPad : .iPhone
                     )
                 }
                 let unitPreference = MockPressureUnitPreference()
@@ -166,7 +179,7 @@ struct HistoryViewSyncedBarometerTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
-                // The iPad's own barometer would read 1000 hPa if it were ever started.
+                // The iPad's own barometer, which the screen doesn't read.
                 let altimeter = MockAltimeter()
                 let updates = MockAltimeterUpdates()
                 given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
@@ -182,10 +195,16 @@ struct HistoryViewSyncedBarometerTests {
                 Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
                 try await Container.pressureHistoryStore().append(readings).execute()
-                let expectedTimelineTitle = "Barometer, from your iPhone, over time"
-                let expectedPressures: Set<Double> = [1_013]
+                let expectedTimelineTitle = "Barometer, from your iPad and iPhone, over time"
+                let expectedSegments: [[Double]] = [
+                    [Double](repeating: 1_013, count: 10),
+                    [Double](repeating: 1_000, count: 10),
+                    [Double](repeating: 1_013, count: 10)
+                ]
+                let expectedFamilies: [DeviceFamily?] = [.iPhone, .iPad, .iPhone]
                 var actualTimelineTitle: String?
-                var actualPressures: Set<Double> = []
+                var actualSegments: [[Double]] = []
+                var actualFamilies: [DeviceFamily?] = []
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -205,14 +224,15 @@ struct HistoryViewSyncedBarometerTests {
                         actualTimelineTitle = try view.find(text: expectedTimelineTitle).string()
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
-                        let points = try panel.actualView().timeline.segments.flatMap(\.points)
-                        actualPressures = Set(points.map { $0.pressure.converted(to: .hectopascals).value.rounded() })
+                        let segments = try panel.actualView().timeline.segments
+                        actualSegments = segments.map { $0.points.map { $0.pressure.converted(to: .hectopascals).value.rounded() } }
+                        actualFamilies = segments.map(\.deviceFamily)
                     }
                 }
 
                 #expect(actualTimelineTitle == expectedTimelineTitle)
-                #expect(actualPressures == expectedPressures)
-                verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+                #expect(actualSegments == expectedSegments)
+                #expect(actualFamilies == expectedFamilies)
             }
         }
     }

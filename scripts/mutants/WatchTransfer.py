@@ -312,4 +312,8 @@ MUTANTS = [
     Mutant("mainkindpicksignored", O, "kindPreference.kindUpdates()", "AsyncStream<PainKind> { $0.finish() }"),
     # The newest hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", T, "readings.removingSuperseded()", "Array(readings)"),
+    # The watch's readings join the iPhone's series, so a batch marks each the iPhone's both ways.
+    Mutant("sentasipad", "PressureReadingBatch.swift", ".iPhone", "DeviceFamily.iPad", nth=0),
+    # The mutant before this one wraps the first `.iPhone`; the received reading's is the second.
+    Mutant("receivedasipad", "PressureReadingBatch.swift", ".iPhone", "DeviceFamily.iPad", nth=1),
 ]

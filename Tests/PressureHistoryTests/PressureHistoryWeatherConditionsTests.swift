@@ -119,8 +119,8 @@ struct PressureHistoryWeatherConditionsTests {
         ]
         let dataKeys = MockDataKeyStore()
         given(dataKeys).dataKey().willReturn(DataKey())
-        // The nonce, the 210-byte plaintext and the tag.
-        let expected = [238, 238, 238]
+        // The nonce, the 211-byte plaintext and the tag.
+        let expected = [239, 239, 239]
         var actual: [Int] = []
         do {
             defer { try? FileManager.default.removeItem(at: directory) }

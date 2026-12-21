@@ -1084,5 +1084,20 @@
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSupersededTests/theReportTakesTheNewestHoursSettledReadingOverItsEstimate(settledHectopascals:)"
     ]
+  },
+  "receivedasipad": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "BarometerRecorderTests/readingsGoTenToATransferAndTheRestWhenTheReadingsEnd()",
+      "BarometerRecorderTests/readingsOfARecordingWhoseTaskWasCancelledStillGo()",
+      "BarometerRecorderTests/theFirstReadingOfEachMinuteGoesToThePhone()",
+      "BarometerRecorderTests/twoRecordingsInTheSameMinuteSendOneReadingOfIt()",
+      "PressurePropertyTests/anyBatchTravelsThroughItsUserInfoUnchanged()",
+      "PressurePropertyTests/theWatchSendsTheFirstReadingOfEachMinuteTenToATransfer()",
+      "PressureReadingBatchTests/aBatchsReadingsAreTheIPhonesFamilyBothWays()",
+      "PressureReadingBatchTests/keysOtherThanTheBatchsAreIgnored()",
+      "PressureReadingBatchTests/userInfoLaidOutByHandReadsBackAsItsReadings()",
+      "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
+      "WatchInboxTests/eachDeliveryWaitsUntilTheOneBeforeItIsKept()"
+    ]
   }
 }

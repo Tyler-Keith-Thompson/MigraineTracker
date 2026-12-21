@@ -28,6 +28,9 @@
 
 TESTS = ["TrainingSetModuleTests"]
 
+# Not planted: Sample's family for another source's reading (`source == .barometer ? deviceFamily
+# : nil` as `deviceFamily`): PressureReading already gives no family to any reading but the
+# barometer's, and an hour summed up is always the barometer's.
 T = "TrainingSet.swift"
 H = "HourlyLevels.swift"
 F = "SeriesFeatures.swift"
@@ -105,9 +108,21 @@ MUTANTS = [
     Mutant("afterhourcounts", H, "(sample.time / Self.secondsPerHour).rounded(.up)", "(sample.time / Self.secondsPerHour).rounded()"),
     Mutant("toleranceexclusive", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "Self.time(ofHour: hour) - sample.time < tolerance"),
     Mutant("notolerance", H, "Self.time(ofHour: hour) - sample.time <= tolerance", "true"),
-    Mutant("tiehighest", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "(kept.time, kept.value) >= (sample.time, sample.value)"),
-    Mutant("earliestcounts", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "(kept.time, kept.value) <= (sample.time, sample.value)"),
-    Mutant("firstcounts", H, "(kept.time, -kept.value) >= (sample.time, -sample.value)", "true"),
+    Mutant("tiehighest", H, "(kept.standing, kept.time, -kept.value) >= (sample.standing, sample.time, -sample.value)", "(kept.standing, kept.time, kept.value) >= (sample.standing, sample.time, sample.value)"),
+    Mutant("earliestcounts", H, "(kept.standing, kept.time, -kept.value) >= (sample.standing, sample.time, -sample.value)", "(kept.standing, kept.time, kept.value) <= (sample.standing, sample.time, sample.value)"),
+    Mutant("firstcounts", H, "(kept.standing, kept.time, -kept.value) >= (sample.standing, sample.time, -sample.value)", "true"),
+    Mutant("familystandingignored", H, "(kept.standing, kept.time, -kept.value) >= (sample.standing, sample.time, -sample.value)", "(kept.time, -kept.value) >= (sample.time, -sample.value)"),
+    Mutant("ipadstandsfirst", H, "deviceFamily == .iPad ? 0 : 1", "deviceFamily == .iPad ? 1 : 0"),
+    # A change only within one device family at one place.
+    Mutant("acrossfamilies", H, "now.deviceFamily == then.deviceFamily", "true"),
+    Mutant("acrossplaces", H, "Coordinate.areSamePlace(now.place, then.place)", "true"),
+    Mutant("changereversed", H, "now.value - then.value", "then.value - now.value"),
+    Mutant("familynotsampled", H, "self.deviceFamily = source == .barometer ? deviceFamily : nil", "self.deviceFamily = nil", mode="stmt"),
+    Mutant("placenotsampled", H, "self.place = source == .barometer ? place : nil", "self.place = nil", mode="stmt"),
+    Mutant("weatherplaced", H, "source == .barometer ? place : nil", "place"),
+    Mutant("placenottimed", H, "TimedValue(time: time, value: hectopascals, deviceFamily: deviceFamily, place: place)",
+           "TimedValue(time: time, value: hectopascals, deviceFamily: deviceFamily)"),
+    Mutant("ownlocationsonly", T, "entries.map(\\.reading).places()", "entries.map(\\.reading.location)"),
     # Which entries count.
     Mutant("summaryatstart", H, "hourly.start.addingTimeInterval(HourlyLevels.secondsPerHour)", "hourly.start"),
     Mutant("emptysummary", H, "hourly.count > 0", "hourly.count >= 0"),
@@ -122,16 +137,11 @@ MUTANTS = [
     Mutant("damageddates", H, "Self.dates.contains(time)", "time.isFinite"),
     Mutant("datesfloor", H, "Self.dates.contains(time)", "(Self.dates.lowerBound - 1 ... Self.dates.upperBound).contains(time)"),
     # The features.
-    Mutant("ratetwohours", F, "levels[hour - 1]", "levels[hour - 2]"),
-    Mutant("threefourhours", F, "levels[hour - 3]", "levels[hour - 4]"),
-    Mutant("sixfivehours", F, "levels[hour - 6]", "levels[hour - 5]"),
-    Mutant("twelvehours", F, "levels[hour - 12]", "levels[hour - 11]"),
-    Mutant("twentyfourhours", F, "levels[hour - 24]", "levels[hour - 23]"),
-    Mutant("ratereversed", F, "level - $0", "$0 - level", nth=0),
-    Mutant("threereversed", F, "level - $0", "$0 - level", nth=1),
-    Mutant("sixreversed", F, "level - $0", "$0 - level", nth=2),
-    Mutant("twelvereversed", F, "level - $0", "$0 - level", nth=3),
-    Mutant("twentyfourreversed", F, "level - $0", "$0 - level", nth=4),
+    Mutant("ratetwohours", F, "levels.change(at: hour, since: 1)", "levels.change(at: hour, since: 2)"),
+    Mutant("threefourhours", F, "levels.change(at: hour, since: 3)", "levels.change(at: hour, since: 4)"),
+    Mutant("sixfivehours", F, "levels.change(at: hour, since: 6)", "levels.change(at: hour, since: 5)"),
+    Mutant("twelvehours", F, "levels.change(at: hour, since: 12)", "levels.change(at: hour, since: 11)"),
+    Mutant("twentyfourhours", F, "levels.change(at: hour, since: 24)", "levels.change(at: hour, since: 23)"),
     # The weather's conditions.
     Mutant("noconditions", T, "TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour)", "TrainingExample.WeatherConditionsFeatures()"),
     Mutant("conditionstolerance", T, "Self.weatherTolerance", "Self.barometerTolerance", nth=1),

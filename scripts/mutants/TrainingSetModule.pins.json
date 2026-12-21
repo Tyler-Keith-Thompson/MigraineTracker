@@ -195,6 +195,83 @@
       "TrainingSetTests/theLatestReadingBeforeTheHourCounts()"
     ]
   },
+  "familystandingignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetDeviceFamilyTests/anHoursPressureIsTheIPhonesInItsFiveMinutesWheneverTaken(withIPhone:expected:)",
+      "TrainingSetDeviceFamilyTests/barometerFeaturesMatchTheNaiveFamilyReference()",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()"
+    ]
+  },
+  "ipadstandsfirst": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetDeviceFamilyTests/anHoursPressureIsTheIPhonesInItsFiveMinutesWheneverTaken(withIPhone:expected:)",
+      "TrainingSetDeviceFamilyTests/barometerFeaturesMatchTheNaiveFamilyReference()",
+      "TrainingSetDeviceFamilyTests/devicesTakingTurnsEachMinuteGiveTheIPhonesSteadyPressureAndChangesOfZero()",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()"
+    ]
+  },
+  "acrossfamilies": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetDeviceFamilyTests/aSummaryOfTheIPadsAndAnIPhoneReadingGiveNoChange()",
+      "TrainingSetDeviceFamilyTests/barometerFeaturesMatchTheNaiveFamilyReference()",
+      "TrainingSetDeviceFamilyTests/devicesTakingTurnsEachHourGiveNoChangeBetweenThem()",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()"
+    ]
+  },
+  "acrossplaces": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPlaceTests/aChangeCountsWithinTwoKilometers(kilometers:expected:)",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()",
+      "TrainingSetPlaceTests/theIPhoneDrivingUpAMountainGivesNoChangeAcrossTheDrive()"
+    ]
+  },
+  "changereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetDeviceFamilyTests/barometerFeaturesMatchTheNaiveFamilyReference()",
+      "TrainingSetPlaceTests/aChangeCountsWithinTwoKilometers(kilometers:expected:)",
+      "TrainingSetPlaceTests/aReadingWithoutALocationTakesItsDevicesNearestPlace()",
+      "TrainingSetPlaceTests/aStationaryIPhonesChangesAreTheSameWithItsLocationAsWithout()",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()",
+      "TrainingSetPlaceTests/theWeathersChangesReachAcrossAJourney()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetSupersededTests/anHoursSettledReadingGivesItsFeaturesOverTheEstimateWhateverTheirPressures(settledHectopascals:)",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
+    ]
+  },
+  "familynotsampled": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetDeviceFamilyTests/aSummaryOfTheIPadsAndAnIPhoneReadingGiveNoChange()",
+      "TrainingSetDeviceFamilyTests/anHoursPressureIsTheIPhonesInItsFiveMinutesWheneverTaken(withIPhone:expected:)",
+      "TrainingSetDeviceFamilyTests/barometerFeaturesMatchTheNaiveFamilyReference()",
+      "TrainingSetDeviceFamilyTests/devicesTakingTurnsEachHourGiveNoChangeBetweenThem()",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()"
+    ]
+  },
+  "placenotsampled": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPlaceTests/aChangeCountsWithinTwoKilometers(kilometers:expected:)",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()",
+      "TrainingSetPlaceTests/theIPhoneDrivingUpAMountainGivesNoChangeAcrossTheDrive()"
+    ]
+  },
+  "weatherplaced": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPlaceTests/theWeathersChangesReachAcrossAJourney()"
+    ]
+  },
+  "placenottimed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPlaceTests/aChangeCountsWithinTwoKilometers(kilometers:expected:)",
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()",
+      "TrainingSetPlaceTests/theIPhoneDrivingUpAMountainGivesNoChangeAcrossTheDrive()"
+    ]
+  },
+  "ownlocationsonly": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetPlaceTests/barometerChangesMatchTheNaivePlaceReference()"
+    ]
+  },
   "summaryatstart": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
@@ -279,41 +356,6 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
       "TrainingSetTests/aChangeLooksBackOnlyToTheWholeHourItNames()",
-      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
-    ]
-  },
-  "ratereversed": {
-    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
-    ]
-  },
-  "threereversed": {
-    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
-    ]
-  },
-  "sixreversed": {
-    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
-    ]
-  },
-  "twelvereversed": {
-    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
-      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
-    ]
-  },
-  "twentyfourreversed": {
-    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
       "TrainingSetTests/eachChangeLooksBackItsOwnNumberOfHours()"
     ]
@@ -650,7 +692,6 @@
   },
   "pollutantfloor": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetAirQualityPropertyTests/anyAirQualityMatchesTheReferenceInAnyOrder()",
       "TrainingSetAirQualityTests/anAirQualityValueNoAirCouldHaveDoesNotCount(sound:damaged:)"
     ]
   },

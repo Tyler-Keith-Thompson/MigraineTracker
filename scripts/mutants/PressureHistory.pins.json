@@ -412,8 +412,7 @@
   },
   "hourunauthenticated": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySealingTests/aReadingIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
-      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()"
+      "PressureHistorySealingTests/aReadingIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()"
     ]
   },
   "labellengthunprefixed": {
@@ -561,7 +560,7 @@
   },
   "layouttwobyteunchecked": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistoryRetrievalTests/aReadingWhoseTimeOfRetrievalIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)"
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)"
     ]
   },
   "conditionsnotopened": {
@@ -2249,9 +2248,415 @@
       "PressureHistoryRetrievalTests/aReadingWhoseTimeOfRetrievalIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)"
     ]
   },
-  "readinglayoutfour": {
+  "summarylayoutone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)"
+    ]
+  },
+  "readinglayoutfive": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)"
+    ]
+  },
+  "unknownfamilynone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)"
+    ]
+  },
+  "zerounknown": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryAirQualityTests/aReadingWhoseAirQualityIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:present:)",
+      "PressureHistoryAirQualityTests/aStoreWrittenBeforeReadingsCarriedAirQualityReadsBackEveryReadingWithItsConditionsAndNone()",
+      "PressureHistoryAirQualityTests/everyAirQualityValueOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()",
+      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsCompactionKeepsConditionsOverAirQuality()",
+      "PressureHistoryAirQualityTests/ofAnHoursWeatherReadingsWithConditionsCompactionKeepsTheOneWithAirQualityWhateverItsPressure()",
+      "PressureHistoryAirQualityTests/ofTwoWeatherReadingsAlikeButForAnAirQualityValueCompactionKeepsTheSameOneWhateverTheOrder(reversed:)",
+      "PressureHistoryCompactionTests/eachSourceKeepsItsOwnReadingOfAMinute()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryElevationTests/aHeightInFeetComesBackInMeters()",
+      "PressureHistoryElevationTests/aReadingWhoseHeightIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)",
+      "PressureHistoryElevationTests/aReadingsHeightComesBackFromTheFileInMetersAndOneWithoutComesBackWithout()",
+      "PressureHistoryElevationTests/aStoreWrittenBeforeReadingsCarriedTheirHeightReadsBackEveryReadingWithNone()",
+      "PressureHistoryElevationTests/ofTwoWeatherReadingsAlikeButForTheirHeightCompactionKeepsTheSameOneWhateverTheOrder(reversed:)",
+      "PressureHistoryMissingKeyTests/untilTheRecordsAreRemovedTheStoreKeepsEverySealedRecordAsItWas()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistoryRemoveAllTests/readingsAppendedAfterRemovingAllAreKept()",
+      "PressureHistoryRemoveAllTests/removingAllLeavesNoReadingAndNoSummary()",
+      "PressureHistoryRetrievalTests/aReadingWhoseTimeOfRetrievalIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)",
+      "PressureHistoryRetrievalTests/aReadingsTimeOfRetrievalComesBackFromTheFileAndOneWithoutComesBackWithout()",
+      "PressureHistoryRetrievalTests/aReadingsTimeOfRetrievalTravelsWithItsRecord()",
+      "PressureHistoryRetrievalTests/aStoreWrittenBeforeReadingsCarriedTheirTimeOfRetrievalReadsBackEveryReadingWithNone()",
+      "PressureHistoryRetrievalTests/compactionKeepsASettledReadingWithNoTimeOfRetrievalOverAnEstimate()",
+      "PressureHistoryRetrievalTests/compactionKeepsASettledReadingWithoutConditionsOrAirOverAnEstimateWithThem()",
+      "PressureHistoryRetrievalTests/compactionKeepsAnHoursSettledReadingOverItsEstimate(settledHectopascals:reversed:)",
+      "PressureHistoryRetrievalTests/compactionKeepsTheLaterRetrievalOfTwoAlikeInStanding(earlier:later:)",
+      "PressureHistoryStoreTests/aWeatherReadingKeepsItsSource()",
+      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()",
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistoryWeatherConditionsTests/aReadingLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:present:)",
+      "PressureHistoryWeatherConditionsTests/aStoreWrittenBeforeReadingsCarriedConditionsReadsBackEveryReadingWithNone()",
+      "PressureHistoryWeatherConditionsTests/everyConditionOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()",
+      "PressureHistoryWeatherConditionsTests/ofAnHoursWeatherReadingsCompactionKeepsTheOneWithConditionsWhateverItsPressure()",
+      "PressureHistoryWeatherConditionsTests/ofTwoWeatherReadingsAlikeButForAConditionCompactionKeepsTheSameOneWhateverTheOrder(reversed:)"
+    ]
+  },
+  "oneopensipad": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "CompactionCancellationTests/aCompactionCancelledDuringItsFirstDayKeepsThatDayAndLeavesTheRestAsTheyWere()",
+      "PressureHistoryAirQualityTests/everyAirQualityValueOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()",
+      "PressureHistoryCompactionFileTests/aCompactionThatCannotSaveAnOldHoursSummaryKeepsItsReadingsAndWritesNoSummary()",
+      "PressureHistoryCompactionFileTests/aDamagedReadingInAnOldHourIsLeftAsItIsAndOutOfTheSummary()",
+      "PressureHistoryCompactionFileTests/aStoreRewrittenFromOneKeptInTheClearCompacts()",
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()",
+      "PressureHistoryCompactionFileTests/recordsOfASourceTheHistoryDoesNotKeepInAnOldHourAreLeftAsTheyAre(sourceCode:)",
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/laterReadingsInASourcesMinuteAreRemovedAndTheEarliestKept()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/pressuresThatAreNotFiniteStayOutOfAnOldHoursSummaryAndAreLeftAsTheyAre()",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentAndPressureKeepALocationThenTheLowerLatitudeThenLongitude(reversed:)",
+      "PressureHistoryCompactionTests/readingsAtTheSameMomentKeepTheLowerPressure()",
+      "PressureHistoryCreationGateTests/aReadingAppendedAfterAnEmptyReadIsKeptOnceTheGateOpens()",
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aReadAcrossPagesReturnsEachEntryOnce()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()",
+      "PressureHistoryFileStoreTests/aReopenedStoreKeepsEveryAppendAndAddsToThem()",
+      "PressureHistoryFileStoreTests/aSecondResolutionForTheSameFileSeesTheReadingsAppended()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsNoneOfTheReadings()",
+      "PressureHistoryFileStoreTests/aStoreThatCannotBeWrittenThrowsCannotSaveFromCompactAndKeepsItsReadings()",
+      "PressureHistoryFileStoreTests/readingsAppendedOutOfOrderComeBackOldestFirstAfterTheStoreIsReopened()",
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()",
+      "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()",
+      "PressureHistoryKeyringTests/readingsSealedUnderAnEarlierKeyStillHeldReadBesideThoseSealedUnderTheCurrentOne()",
+      "PressureHistoryLocationTests/aReadingsLocationSurvivesReopeningTheFile()",
+      "PressureHistoryLocationTests/aStoreWrittenBeforeReadingsHadALocationOpensWithItsReadingsAndTakesNewOnes()",
+      "PressureHistoryLocationTests/readingsWithAndWithoutALocationEachKeepTheirOwn()",
+      "PressureHistoryMigrationCheckpointTests/aCrashAfterTheCopysLogMovedButBeforeItsMainFileLosesNoReading()",
+      "PressureHistoryMigrationCheckpointTests/theSealedCopysMainFileAloneHoldsEveryReading()",
+      "PressureHistoryMigrationTests/aCopyBesideASealedStoreIsThrownAwayAndTheStoreKept()",
+      "PressureHistoryMigrationTests/aCopyCutShortMovingIntoPlaceIsMovedAgain()",
+      "PressureHistoryMigrationTests/aCopyLeftBesideAStoreStillInTheClearIsMadeAgainFromTheStore()",
+      "PressureHistoryMigrationTests/aMigratedStoreOpensAgainSealedAndTakesNewReadings()",
+      "PressureHistoryMigrationTests/aSealedCopyLeftBesideAStoreThatWentIsPutInItsPlace()",
+      "PressureHistoryMigrationTests/aStoreSetAsideByARewriteCutShortIsRemovedOnTheNextOpen()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearComesBackWholeAndKeepsNoneOfItInTheClear()",
+      "PressureHistoryMigrationTests/aStoreWrittenInTheClearWithNoKeyKeptMakesOneOnce()",
+      "PressureHistoryMigrationTests/anUnfinishedCopyBesideAStoreInTheClearIsThrownAwayAndTheRewriteStartsOver()",
+      "PressureHistoryMissingKeyTests/aHistoryOpenedAlreadyFindsAndRemovesTheRecordsUnderAMissingKeyAndKeepsTheRest()",
+      "PressureHistoryMissingKeyTests/aKeyAnotherStoreMadeFirstIsReadAndTheHistoryOpensUnderIt()",
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()",
+      "PressureHistoryMissingKeyTests/aKeySharedSinceAWrongKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()",
+      "PressureHistoryMissingKeyTests/aKeyThatCannotBeMadeFailsTheRemovalAndATryOnceItCanStartsOver(failure:)",
+      "PressureHistoryMissingKeyTests/aSummaryAloneUnderAMissingKeyIsFoundAndRemovedAndTheReadingsUnderTheKeyHeldStay()",
+      "PressureHistoryMissingKeyTests/removingFromAnEmptyStoreMakesAKeyForThePersonAndNewReadingsReadBack()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
+      "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewReadingsKeptUnderANewOneReadBack()",
+      "PressureHistoryMissingKeyTests/theStoreInMemoryHoldsNoneUnderMissingKeysAndRemovesNone()",
+      "PressureHistoryMissingKeyTests/untilTheRecordsAreRemovedTheStoreKeepsEverySealedRecordAsItWas()",
+      "PressureHistoryPropertyTests/aRangeAcrossHoursGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/aRangeGivesBackTheReadingsInsideIt()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistoryRemoveAllTests/aStoreThatCannotBeWrittenThrowsCannotSaveAndKeepsEveryReading()",
+      "PressureHistorySealingTests/aKeyTheOtherStoreMadeMeanwhileIsReadAgainAndSealedUnder()",
+      "PressureHistorySealingTests/aNewStoreWithNoKeptKeyMakesOneOnceAndSealsUnderIt()",
+      "PressureHistorySealingTests/aSealedReadingChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aSealedReadingMovedToAnotherHourInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySealingTests/aStoreThatCouldNotGetItsKeyOpensOnTheNextCallOnceItCan()",
+      "PressureHistorySealingTests/noFileOfTheStoreHoldsAReadingsPressureTimeOrLocationInTheClear()",
+      "PressureHistoryStoreTests/aDuplicateReadingIsKeptTwice()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheEndOfTimeComesBackFromARangeReachingIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTheRangeIsInsideIt()",
+      "PressureHistoryStoreTests/aReadingAtTheStartOfTimeComesBackFromTheRangeAtThatMoment()",
+      "PressureHistoryStoreTests/aReadingWithNoValidTimeIsKeptAndFallsInNoRange()",
+      "PressureHistoryStoreTests/anEmptyRangeGivesBackOnlyTheReadingsTakenAtItsOneMoment()",
+      "PressureHistoryStoreTests/appendsAccumulate()",
+      "PressureHistoryStoreTests/everyResolutionInAContainerSharesOneStore()",
+      "PressureHistoryStoreTests/nothingRunsUntilTheWorkIsExecuted()",
+      "PressureHistoryStoreTests/oneAppendedReadingComesBack()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()",
+      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()",
+      "PressureHistorySyncRoundTripTests/ofTwoSummariesOfOneHourInOneBatchTheFirstIsKept()",
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()",
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aReadingWrittenOnOneDeviceReadsBackOnAnotherThatReceivesItsRecordOnce()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()",
+      "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()",
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()",
+      "PressureHistorySyncTests/aSummaryOfAnHourHoldingTheBarometersReadingsHereIsPassedOver()",
+      "PressureHistorySyncTests/ofAnHoursSummaryAndItsBarometersReadingInOneBatchTheFirstStands(summaryFirst:)",
+      "PressureHistoryWeatherConditionsTests/everyConditionOfAWeatherReadingAndEachOneItLacksComeBackFromTheFile()"
+    ]
+  },
+  "twoopensiphone": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "familynotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "familynotopened": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "familynotwritten": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "readingfamilyunknownkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aReadingWhoseFamilyIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:family:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "layoutfiverefused": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)"
+    ]
+  },
+  "layoutfivewithoutretrieval": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryRetrievalTests/aReadingWhoseTimeOfRetrievalIsLaidOutAsNoVersionWritesIsLeftOutAndTheRestComeBack(layout:length:flag:)"
+    ]
+  },
+  "summaryfamilynotsealed": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()"
+    ]
+  },
+  "summaryfamilynotopened": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()"
+    ]
+  },
+  "summaryfamilyunknownkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)"
+    ]
+  },
+  "summarylayoutonerefused": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)"
+    ]
+  },
+  "ipadminutekept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "ipadreadingoveriphonesummary": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneSummaryDisplacesTheIPadsReadingsAndSummaryOfItsHourAndNoOther()",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "ipadsummarykept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneReadingDisplacesTheIPadsSummaryOfItsHourButAnIPadReadingDoesNot()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneSummaryDisplacesTheIPadsReadingsAndSummaryOfItsHourAndNoOther()",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "everybarometertheiphones": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyLayoutTests/aBarometerReadingReadsBackAsTheFamilyItsLayoutSays(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/aSummaryReadsBackAsTheFamilyItsLayoutSaysOrNotAtAll(layout:length:family:expected:)",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneReadingDisplacesTheIPadsSummaryOfItsHourButAnIPadReadingDoesNot()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneSummaryDisplacesTheIPadsReadingsAndSummaryOfItsHourAndNoOther()",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "noipadbarometer": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneReadingDisplacesTheIPadsSummaryOfItsHourButAnIPadReadingDoesNot()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneSummaryDisplacesTheIPadsReadingsAndSummaryOfItsHourAndNoOther()",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "ipadsanywhere": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "ipadfixescount": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "anyplacewilldo": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "unlocatedipaddropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingIsLeftOutOnlyWhereTheIPhoneWasKnownToBeElsewhere(after:iPadLocation:shows:)",
+      "PressureHistoryDeviceFamilyTests/anUnlocatedIPadReadingBesideALocatedIPhoneFixIsKept()",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "unfixedipaddropped": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadOnlyHistoryReturnsEveryIPadReading()",
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingIsLeftOutOnlyWhereTheIPhoneWasKnownToBeElsewhere(after:iPadLocation:shows:)",
+      "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()"
+    ]
+  },
+  "nonfiniteiphonedisplaces": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingThatIsNotANumberDoesNotHideTheIPadsSummaryOfItsHour()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneEntryWhosePressureIsNotFiniteDisplacesNothing(kilopascals:)",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "readingpressureunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPhoneReadingThatIsNotANumberDoesNotHideTheIPadsSummaryOfItsHour()",
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneEntryWhosePressureIsNotFiniteDisplacesNothing(kilopascals:)",
+      "PressureHistoryEntryDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()"
+    ]
+  },
+  "summaryextremesunchecked": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryEntryDeviceFamilyTests/anIPhoneEntryWhosePressureIsNotFiniteDisplacesNothing(kilopascals:)"
+    ]
+  },
+  "noneighbourbefore": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsLeftOutByTheIPhonesFixBeforeIt()"
+    ]
+  },
+  "noneighbourafter": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsLeftOutByTheIPhonesFixAfterIt()"
+    ]
+  },
+  "neighbourentriesreturned": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/aReadAcrossPagesReturnsEachEntryOnce()"
     ]
   },
   "compactionstandingignored": {
@@ -2285,6 +2690,113 @@
   "provisionalnotread": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistoryRetrievalTests/compactionKeepsASettledReadingWithNoTimeOfRetrievalOverAnEstimate()"
+    ]
+  },
+  "compactionfamilyignored": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)"
+    ]
+  },
+  "compactionipadfirst": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)"
+    ]
+  },
+  "compactionipadunread": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/compactionKeepsTheIPhonesReadingOfAMinuteOverAnEarlierIPadsAndThenChangesNothing()",
+      "PressureHistoryDeviceFamilyTests/ofAMinuteEitherDeviceSentTheIPhonesStandsOnTheDeviceThatReceivesIt(iPhoneHere:)"
+    ]
+  },
+  "hourofreadingsipads": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "CompactionCancellationTests/aCompactionCancelledDuringItsFirstDayKeepsThatDayAndLeavesTheRestAsTheyWere()",
+      "PressureHistoryCompactionFileTests/aCompactionFailingOnALaterDayKeepsTheDaysBeforeItAndLeavesTheRest()",
+      "PressureHistoryCompactionFileTests/aDamagedReadingInAnOldHourIsLeftAsItIsAndOutOfTheSummary()",
+      "PressureHistoryCompactionFileTests/aStoreRewrittenFromOneKeptInTheClearCompacts()",
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()",
+      "PressureHistoryCompactionFileTests/recordsOfASourceTheHistoryDoesNotKeepInAnOldHourAreLeftAsTheyAre(sourceCode:)",
+      "PressureHistoryCompactionTests/aRangeHoldsTheSummariesOfHoursStartingInItAsMeanReadings()",
+      "PressureHistoryCompactionTests/aSummarysLocationIsItsEarliestReadingsThatHadOne()",
+      "PressureHistoryCompactionTests/anEmptyHourGetsNoSummary()",
+      "PressureHistoryCompactionTests/anHourThatGainsReadingsAfterItWasSummedUpIsMergedWeightedByCount()",
+      "PressureHistoryCompactionTests/anHourWithOneReadingIsSummedUpAsThatReading()",
+      "PressureHistoryCompactionTests/anOldHoursBarometerReadingsBecomeItsMeanLowestHighestAndCount()",
+      "PressureHistoryCompactionTests/anOldHoursReadingsAreThinnedToOneAMinuteBeforeTheyAreSummedUp()",
+      "PressureHistoryCompactionTests/oldWeatherReadingsStayAsTakenBesideTheBarometersSummary()",
+      "PressureHistoryCompactionTests/onlyHoursThatEndedNinetyDaysOrMoreBeforeNowAreSummedUp()",
+      "PressureHistoryCompactionTests/pressuresThatAreNotFiniteStayOutOfAnOldHoursSummaryAndAreLeftAsTheyAre()",
+      "PressureHistoryCompactionTests/readingsAndSummariesComeBackTogetherInTimeOrder()",
+      "PressureHistoryCompactionTests/readingsMoreThanADayApartAreAllCompacted()",
+      "PressureHistoryDeviceFamilyLayoutTests/anIPadsSummaryComesBackFromTheFileAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
+      "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryKeyringTests/aSummarySealedUnderAnEarlierKeyStillHeldReadsAndMergesWithReadingsKeptSince()",
+      "PressureHistoryKeyringTests/compactionSumsUpReadingsSealedUnderAnEarlierKeyStillHeldUnderTheCurrentOne()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistoryRemoveAllTests/removingAllLeavesNoReadingAndNoSummary()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneReopenedUnderAnotherKeyThrowsWrongDataKey()",
+      "PressureHistorySummarySealingTests/aStoreOfSummariesAloneWithNoKeptKeyThrowsMissingDataKey()",
+      "PressureHistorySummarySealingTests/aStoreWrittenBeforeSummariesOpensAndCompacts()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftOutAndTheRestComeBack()",
+      "PressureHistorySummarySealingTests/aSummaryChangedInTheFileIsLeftWhereItIsByTheNextCompaction()",
+      "PressureHistorySummarySealingTests/aSummaryIsSealedBoundToTheLabelsLengthTheLabelAndTheHour()",
+      "PressureHistorySummarySealingTests/aSummaryMovedToAnotherHourInTheFileIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummaryPassedOffAsAReadingOrAReadingAsASummaryIsLeftOut()",
+      "PressureHistorySummarySealingTests/aSummarySealedUnderAnotherKeyAmongTheStoresThrowsWrongDataKey(keyringAnswersAnotherKey:)",
+      "PressureHistorySummarySealingTests/summariesWithAndWithoutALocationSealToTheSameLength()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()",
+      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()",
+      "PressureHistorySyncRoundTripTests/ofTwoSummariesOfOneHourInOneBatchTheFirstIsKept()",
+      "PressureHistorySyncRoundTripTests/unsyncedRecordsFillsItsLimitWithReadingsThenSummaries()",
+      "PressureHistorySyncRoundTripTests/whatIsSentReceivedAndSentAgainIsSavedToEachDevicesFile()",
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aReadingOrSummaryThatArrivesHeldHereByNameIsMarkedSynced()",
+      "PressureHistorySyncTests/aReceiveThatFailsPartWayKeepsAndMarksNothingThoughALaterSaveSucceeds()",
+      "PressureHistorySyncTests/aRecordKeptBeforeRecordsWereNamedIsNamedWhenItFirstGoesOut()",
+      "PressureHistorySyncTests/aRecordPassedOverLeavesThisDevicesOwnRecordsOfItsHourUnsynced()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()",
+      "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()",
+      "PressureHistorySyncTests/aSummaryGoesOutAndReadsBackOnADeviceWithNothingInItsHour()",
+      "PressureHistorySyncTests/ofAnHoursSummaryAndItsBarometersReadingInOneBatchTheFirstStands(summaryFirst:)"
+    ]
+  },
+  "hourofsummaryipads": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryCompactionFileTests/aSummaryWhosePressuresAreNotFiniteIsLeftAsItIsAndNotMerged()",
+      "PressureHistoryCompactionTests/aSecondRunChangesNothing()",
+      "PressureHistoryCompactionTests/pressuresThatAreNotFiniteStayOutOfAnOldHoursSummaryAndAreLeftAsTheyAre()",
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
+      "PressureHistoryPropertyTests/compactionMatchesANaiveReference()",
+      "PressureHistoryPropertyTests/repeatedCompactionMatchesANaiveReference()",
+      "PressureHistorySummarySealingTests/twoSummariesOfOneHourAreMergedIntoOne()",
+      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
+      "PressureHistorySyncTests/aRefetchOfReadingsCompactedAwayHereCountsNoneTwice()"
+    ]
+  },
+  "displacedreadingskept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()"
+    ]
+  },
+  "displacedsummarieskept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()"
+    ]
+  },
+  "displacedsummariesuncounted": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
+      "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()"
     ]
   },
   "entrysupersedednotremoved": {
@@ -2501,11 +3013,6 @@
       "PressureHistorySyncTests/aSecondSummaryOfAnHourAlreadySummedUpHereIsPassedOver()"
     ]
   },
-  "weatherasbarometer": {
-    "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySyncRoundTripTests/aSummaryOfAnHourHoldingOnlyTheWeathersReadingIsKept()"
-    ]
-  },
   "summedupreadingkept": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
       "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()",
@@ -2529,9 +3036,24 @@
       "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()"
     ]
   },
-  "everyreadingthebarometers": {
+  "iphonestandsovernothing": {
     "//Tests/PressureHistoryTests:PressureHistoryTests": [
-      "PressureHistorySyncTests/aBarometersReadingOfAnHourSummedUpHereIsPassedOverAndTheWeathersIsKept()"
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)"
+    ]
+  },
+  "familydoesnotstandoveritself": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)"
+    ]
+  },
+  "unopenablesummaryiphones": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/aDamagedSummaryArrivingCountsAsTheIPadsAndOnceKeptAsTheIPhones(iPadReadingHere:)"
+    ]
+  },
+  "unopenableheldsummaryipads": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryDeviceFamilyTests/aDamagedSummaryArrivingCountsAsTheIPadsAndOnceKeptAsTheIPhones(iPadReadingHere:)"
     ]
   },
   "marksyncedunsaved": {

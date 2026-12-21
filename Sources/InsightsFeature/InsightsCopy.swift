@@ -241,8 +241,8 @@ enum InsightsCopy {
         case .weatherPressureFellOverDay: "the pressure fell \(units.pressure(threshold)) or more over a day"
         case .weatherPressureRoseOverDay: "the pressure rose \(units.pressure(threshold)) or more over a day"
         case .weatherPressureFellFast: "the pressure fell \(units.pressure(threshold)) or more in 3 hours"
-        case .barometerPressureFellFast: "your phone's barometer fell \(units.pressure(threshold)) or more in 3 hours"
-        case .barometerPressureRoseFast: "your phone's barometer rose \(units.pressure(threshold)) or more in 3 hours"
+        case .barometerPressureFellFast: "the barometer reading fell \(units.pressure(threshold)) or more in 3 hours"
+        case .barometerPressureRoseFast: "the barometer reading rose \(units.pressure(threshold)) or more in 3 hours"
         default: nil
         }
     }

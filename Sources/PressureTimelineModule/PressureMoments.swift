@@ -17,6 +17,12 @@ import Foundation
 /// line (``/BarometerService/PressureSource/forecast``) continues the weather's, so where it has no
 /// point three hours earlier, its change is measured from the weather's pressure then.
 ///
+/// The barometer's line merges an iPhone's readings with an iPad's (``/BarometerService/DeviceFamily``),
+/// and a barometer reads the air at its height: its pressure in a moment holding points of both
+/// families is the mean of the iPhone's, and its change over three hours is measured only from a
+/// pressure of the same family at the same place (the earliest point's in each moment, an unknown
+/// place the same as any, ``/BarometerService/Coordinate/areSamePlace(_:_:)``), missing otherwise.
+///
 /// ```swift
 /// let moments = PressureMoments(timelines: [weather, barometer], migraines: starts)
 /// let moment = moments.moment(at: touched)  // the hour holding `touched`, for hourly weather
@@ -76,16 +82,19 @@ public struct PressureMoments: Sendable {
         return PressureMoment(
             interval: interval,
             readings: series.map { series in
-                let pressure = series.line.mean(in: interval).map { Measurement(value: $0, unit: series.unit) }
+                let now = series.line.mean(in: interval)
+                let pressure = now.map { Measurement(value: $0.value, unit: series.unit) }
                 let before = width <= Self.threeHours ? series.pressure(in: earlier, continuing: weather) : nil
-                return PressureMoment.Reading(
-                    source: series.source,
-                    pressure: pressure,
-                    threeHourChange: pressure.flatMap { now in before.map { now - $0 } }
-                )
+                let change: Measurement<UnitPressure>? = if let pressure, let now, let before,
+                    before.family == now.family, Coordinate.areSamePlace(before.place, now.place) {
+                    pressure - before.value
+                } else {
+                    nil
+                }
+                return PressureMoment.Reading(source: series.source, pressure: pressure, threeHourChange: change)
             },
             conditions: conditionSeries.map { series in
-                PressureMoment.ConditionReading(condition: series.condition, value: series.line.mean(in: interval))
+                PressureMoment.ConditionReading(condition: series.condition, value: series.line.mean(in: interval)?.value)
             },
             migraines: migraines.filter(interval.holds),
             isGapEdge: (series.map(\.line) + conditionSeries.map(\.line)).contains { line in
@@ -108,23 +117,42 @@ extension PressureMoments {
         init(_ timeline: PressureTimeline) {
             source = timeline.source
             unit = timeline.unit.dimension
-            line = Line(timeline.segments.map(\.points)) { $0.pressure.value }
+            line = Line(
+                timeline.segments.map(\.points),
+                families: timeline.segments.map(\.deviceFamily),
+                places: timeline.segments.flatMap { $0.points.map(\.place) }
+            ) { $0.pressure.value }
         }
 
         // The forecast's first hours have no forecast three hours before them, as its line starts
         // where the weather's stops; the weather's pressure then is what they changed from.
-        /// The mean pressure of the points that start in `interval`, in this series' unit; for the
-        /// forecast, the `weather` series' there when the forecast has none. `nil` when neither has
-        /// a point there.
-        func pressure(in interval: DateInterval, continuing weather: Series?) -> Measurement<UnitPressure>? {
+        /// The mean pressure of the points that start in `interval`, in this series' unit, and its
+        /// family; for the forecast, the `weather` series' there when the forecast has none. `nil`
+        /// when neither has a point there.
+        func pressure(
+            in interval: DateInterval,
+            continuing weather: Series?
+        ) -> Mean<Measurement<UnitPressure>>? {
             if let mean = line.mean(in: interval) {
-                return Measurement(value: mean, unit: unit)
+                return Mean(value: Measurement(value: mean.value, unit: unit), family: mean.family, place: mean.place)
             }
             guard source == .forecast, let weather, let mean = weather.line.mean(in: interval) else {
                 return nil
             }
-            return Measurement(value: mean, unit: weather.unit).converted(to: unit)
+            return Mean(
+                value: Measurement(value: mean.value, unit: weather.unit).converted(to: unit),
+                family: mean.family,
+                place: mean.place
+            )
         }
+    }
+
+    /// A mean over one moment, with the device family its points were taken on and the place of
+    /// the earliest of them.
+    private struct Mean<Value: Sendable>: Sendable {
+        let value: Value
+        let family: DeviceFamily?
+        let place: Coordinate?
     }
 
     /// One condition's timeline laid out for searching, with the condition it follows.
@@ -138,19 +166,32 @@ extension PressureMoments {
         }
     }
 
-    /// A timeline's points laid out for searching: their times in order, their values, and which of
-    /// them stand at a gap.
+    /// A timeline's points laid out for searching: their times in order, their values, their
+    /// device families, and which of them stand at a gap.
     private struct Line: Sendable {
         let times: [Date]
         let values: [Double]
+        let families: [DeviceFamily?]
+        let places: [Coordinate?]
         let edges: [Bool]
 
-        /// The line of `segments`, each the points of one run, oldest first, each point measuring
+        /// The line of `segments`, each the points of one run, oldest first, taken on devices of
+        /// the family at the same index of `families` (none when it is shorter), each point at the
+        /// place at its index among all of them in `places` (none when it is shorter) and measuring
         /// `value`.
-        init<Point: TimedPoint>(_ segments: [[Point]], value: (Point) -> Double) {
+        init<Point: TimedPoint>(
+            _ segments: [[Point]],
+            families: [DeviceFamily?] = [],
+            places: [Coordinate?] = [],
+            value: (Point) -> Double
+        ) {
             let points = segments.flatMap(\.self)
             times = points.map(\.time)
             values = points.map(value)
+            self.families = segments.indices.flatMap { index in
+                Array(repeating: families.indices.contains(index) ? families[index] : nil, count: segments[index].count)
+            }
+            self.places = points.indices.map { places.indices.contains($0) ? places[$0] : nil }
             // A segment's first point follows a gap unless it opens the line, and its last point
             // comes before one unless it closes the line.
             edges = segments.indices.flatMap { index in
@@ -161,13 +202,25 @@ extension PressureMoments {
             }
         }
 
-        /// The mean of the values of the points that start in `interval`, or `nil` when none does.
-        func mean(in interval: DateInterval) -> Double? {
-            let inside = zip(times, values).filter { time, _ in interval.holds(time) }.map(\.1)
-            guard !inside.isEmpty else {
+        // A moment is one data point, as a bucket is: of a moment holding both families' points,
+        // the iPhone's stand.
+        /// The mean of the values of the points that start in `interval`, of the iPhone's family
+        /// when any is, else of the iPad's when any is, with that family and the place of the
+        /// earliest of them, or `nil` when none starts there.
+        func mean(in interval: DateInterval) -> Mean<Double>? {
+            let inside = times.indices.filter { interval.holds(times[$0]) }
+            let order: [DeviceFamily?] = [.iPhone, .iPad, nil]
+            guard let family = order.first(where: { family in inside.contains { families[$0] == family } }) else {
                 return nil
             }
-            return inside.reduce(0, +) / Double(inside.count)
+            let counted = inside.filter { families[$0] == family }
+            let values = counted.map { self.values[$0] }
+            // The points are in time order, so the first counted is the earliest.
+            return Mean(
+                value: values.reduce(0, +) / Double(values.count),
+                family: family,
+                place: counted.first.flatMap { places[$0] }
+            )
         }
     }
 }

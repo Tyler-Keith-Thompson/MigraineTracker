@@ -30,6 +30,12 @@ public struct PressureReading: Sendable, Hashable, Codable {
     /// A reading retrieved before its hour was over holds the source's estimate of an hour still in
     /// progress (``isProvisional``), which a later answer replaces (``supersedes(_:)``).
     public let retrievedAt: Date?
+    /// The kind of device the barometer that took the reading is on, for a reading of the
+    /// barometer's; `nil` for the weather source's and its forecast's.
+    ///
+    /// Of the barometer's readings of one minute, the iPhone's is kept over the iPad's
+    /// (``supersedes(_:)``).
+    public let deviceFamily: DeviceFamily?
 
     /// A reading of `pressure`, measured at `timestamp` by `source`, at `location` if it is known.
     ///
@@ -44,6 +50,8 @@ public struct PressureReading: Sendable, Hashable, Codable {
     ///     known.
     ///   - retrievedAt: When the app retrieved the reading from the weather source, or `nil` when
     ///     it isn't known or the reading isn't the weather source's.
+    ///   - deviceFamily: The kind of device the barometer is on, for a reading of the barometer's,
+    ///     ``DeviceFamily/iPhone`` when not given; passed over for another source's.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
@@ -52,7 +60,8 @@ public struct PressureReading: Sendable, Hashable, Codable {
         conditions: WeatherConditions? = nil,
         airQuality: AirQuality? = nil,
         elevation: Measurement<UnitLength>? = nil,
-        retrievedAt: Date? = nil
+        retrievedAt: Date? = nil,
+        deviceFamily: DeviceFamily? = nil
     ) {
         self.pressure = pressure
         self.timestamp = timestamp
@@ -62,5 +71,32 @@ public struct PressureReading: Sendable, Hashable, Codable {
         self.airQuality = airQuality
         self.elevation = elevation
         self.retrievedAt = retrievedAt
+        // Every barometer reading has a family and no other reading has one, whatever was given:
+        // a reading kept before readings carried it was the iPhone's or its watch's, as an iPad
+        // recorded none then (MT-83) or few, which can't be told apart now.
+        self.deviceFamily = source == .barometer ? deviceFamily ?? .iPhone : nil
+    }
+}
+
+extension PressureReading {
+    private enum CodingKeys: String, CodingKey {
+        case pressure, timestamp, source, location, conditions, airQuality, elevation, retrievedAt, deviceFamily
+    }
+
+    // By hand so a reading decodes through the initializer, which gives a barometer reading encoded
+    // before readings carried a family the iPhone's, and drops one given to another source.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            pressure: try container.decode(Measurement<UnitPressure>.self, forKey: .pressure),
+            timestamp: try container.decode(Date.self, forKey: .timestamp),
+            source: try container.decode(PressureSource.self, forKey: .source),
+            location: try container.decodeIfPresent(Coordinate.self, forKey: .location),
+            conditions: try container.decodeIfPresent(WeatherConditions.self, forKey: .conditions),
+            airQuality: try container.decodeIfPresent(AirQuality.self, forKey: .airQuality),
+            elevation: try container.decodeIfPresent(Measurement<UnitLength>.self, forKey: .elevation),
+            retrievedAt: try container.decodeIfPresent(Date.self, forKey: .retrievedAt),
+            deviceFamily: try container.decodeIfPresent(DeviceFamily.self, forKey: .deviceFamily)
+        )
     }
 }

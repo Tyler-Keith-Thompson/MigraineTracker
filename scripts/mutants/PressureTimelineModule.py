@@ -86,9 +86,26 @@ MUTANTS = [
         "series.pressure(in: earlier, continuing: weather)",
     ),
     Mutant("changestrict", M, "width <= Self.threeHours", "width < Self.threeHours"),
-    Mutant("changereversed", M, "now - $0", "$0 - now"),
-    Mutant("meanfirst", M, "inside.reduce(0, +) / Double(inside.count)", "inside[0]"),
-    Mutant("meansum", M, "inside.reduce(0, +) / Double(inside.count)", "inside.reduce(0, +)"),
+    Mutant("changereversed", M, "pressure - before.value", "before.value - pressure"),
+    Mutant("meanfirst", M, "values.reduce(0, +) / Double(values.count)", "values[0]"),
+    Mutant("meansum", M, "values.reduce(0, +) / Double(values.count)", "values.reduce(0, +)"),
+    # The barometer's moment is the iPhone's points over the iPad's, its change within one family
+    # at one place.
+    Mutant("momentfamilyunpreferred", M, "[.iPhone, .iPad, nil]", "[.iPad, .iPhone, nil]"),
+    Mutant("momentfamiliesmixed", M, "inside.filter { families[$0] == family }", "inside"),
+    Mutant("momentchangeacrossfamilies", M, "before.family == now.family", "true"),
+    Mutant("momentchangeacrossplaces", M, "Coordinate.areSamePlace(before.place, now.place)", "true"),
+    Mutant("momentplacelatest", M, "counted.first.flatMap { places[$0] }", "counted.last.flatMap { places[$0] }"),
+    Mutant("pointplacesdropped", M, "timeline.segments.flatMap { $0.points.map(\\.place) }", "[Coordinate?]()"),
+    Mutant("segmentfamiliesdropped", M, "timeline.segments.map(\\.deviceFamily)", "[DeviceFamily?]()"),
+    # The timeline's buckets: the iPhone's samples over the iPad's, a segment one family at one place.
+    Mutant("bucketfamilyunpreferred", T, "[.iPhone, .iPad, nil]", "[.iPad, .iPhone, nil]"),
+    Mutant("segmentacrossfamilies", T, "$0.family == $1.family", "true"),
+    Mutant("segmentacrossplaces", T, "Coordinate.areSamePlace($0.point.place, $1.point.place)", "true"),
+    Mutant("bucketplacelatest", T, "earliest.map({ sample.time < $0 }) ?? true", "true"),
+    Mutant("weatherpointplaced", T, "source == .barometer ? place : nil", "place"),
+    Mutant("ownlocationsonly", T, "kept.map(\\.reading).places()", "kept.map(\\.reading.location)"),
+    Mutant("summaryfamilydropped", T, "hourly.source == .barometer ? hourly.deviceFamily : nil", "nil"),
     Mutant("allmigraines", M, "migraines.filter(interval.holds)", "migraines"),
     Mutant("unsortedmigraines", M, "migraines.sorted()", "migraines"),
     # Gap edges.
@@ -147,7 +164,7 @@ MUTANTS = [
     Mutant("conditiontimesignored", M, "series.map(\\.line) + conditionSeries.map(\\.line)", "series.map(\\.line)", nth=0),
     Mutant("conditionedgesignored", M, "series.map(\\.line) + conditionSeries.map(\\.line)", "series.map(\\.line)", nth=1),
     # The pressure's mean in the moment comes first, then the condition's.
-    Mutant("conditionsnotread", M, "series.line.mean(in: interval)", "Double?.none", nth=1),
+    Mutant("conditionsnotread", M, "series.line.mean(in: interval)", "Mean<Double>?.none", nth=1),
     # The start a migraine added at a moment takes.
     Mutant("backdatealwaysstart", B, "moment.duration <= Self.longestMomentByItsStart", "true"),
     Mutant("backdatealwaysmiddle", B, "moment.duration <= Self.longestMomentByItsStart", "false"),
@@ -189,8 +206,11 @@ MUTANTS = [
     Mutant("forecasttakesnowsbucket", F, "(nowBucket + 1) * width", "nowBucket * width"),
     Mutant("forecastnowroundedup", F, "(now.timeIntervalSinceReferenceDate / width).rounded(.down)", "(now.timeIntervalSinceReferenceDate / width).rounded(.up)"),
     Mutant("forecastchangefromnothing", M, "self.series.first { $0.source == .weather }", "Series?.none"),
-    Mutant("everyserieschangefromweather", M, "source == .forecast", "true"),
-    Mutant("forecastchangeunconverted", M, "Measurement(value: mean, unit: weather.unit).converted(to: unit)", "Measurement(value: mean, unit: unit)"),
+    # Not planted: `source == .forecast` as `true` (every series falling back on the weather's
+    # pressure three hours before). The weather's own line continues itself, and the barometer's
+    # change needs the same device family at both ends, which a weather point never has, so the
+    # fallback never changes a barometer change: equivalent.
+    Mutant("forecastchangeunconverted", M, "Measurement(value: mean.value, unit: weather.unit).converted(to: unit)", "Measurement(value: mean.value, unit: unit)"),
     Mutant("forecastmomentwithoutpressure", O, "$0.source == .forecast && $0.pressure != nil", "$0.source == .forecast"),
     Mutant("anymomentforecast", O, "$0.source == .forecast && $0.pressure != nil", "$0.pressure != nil"),
 ]

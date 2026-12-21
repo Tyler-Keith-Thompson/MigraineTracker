@@ -5,6 +5,22 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
+# Not planted: the sync's check that a received reading is the barometer's before an hour's
+# summary passes it over, and its count of the barometer's readings held in an hour: a weather
+# reading carries no device family, so both already leave it out by its family alone.
+#
+# Not planted: DeviceFamily's sealed codes (`code`), a switch expression a schema can't wrap; the
+# family round trips through the file (eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone)
+# and opens by hand-laid codes, so a wrong code fails one or the other. Nor the summed-up hour's
+# family passed to the summary (`takenOn:`) or HourlyPressure's reading's (`deviceFamily:`), each an
+# argument label no schema can wrap; the iPad-only hour's summary and the entries' family rule pin
+# them.
+#
+# Not planted: the read's leniency with the hour either side of a page (a neighbouring record
+# under a key this device doesn't hold, or one that doesn't open, passed over). Only a neighbouring
+# hour holding such a record beside an iPhone's fix an iPad's entry needs tells it apart from
+# losing the whole neighbouring hour, and a page's own records under a missing key still throw.
+#
 # Known equivalent mutants (they survive by design): readingkeyunchecked, summaryreadkeyunchecked
 # and wrongkeyskipped. The actor reads the key every record names before it opens any
 # (keys(identifiedBy:)), throwing wrongDataKey for one this device doesn't hold, and opens each with
@@ -227,8 +243,8 @@ MUTANTS = [
     Mutant("sourcelost", R, "source = reading.source.code", "source = 0", mode="stmt"),
     Mutant("locationnotsealed", R, "location = reading.location", "location = nil", mode="stmt"),
     Mutant("layoutwrong", R, "Data([Self.layout])", "Data([Self.layoutWithoutAirQuality])"),
-    Mutant("layoutonerefused", R, "isWithoutAirQuality || isWithoutConditions", "isWithoutAirQuality"),
-    Mutant("layouttworefused", R, "isWithoutAirQuality || isWithoutConditions", "isWithoutConditions"),
+    Mutant("layoutonerefused", R, "isWithoutAirQuality\n                || isWithoutConditions", "isWithoutAirQuality"),
+    Mutant("layouttworefused", R, "isWithoutAirQuality\n                || isWithoutConditions", "isWithoutConditions"),
     Mutant("layouttwoairlengthunchecked", R, "bytes.count == Self.byteCountWithoutAirQuality", "true"),
     Mutant("layouttwoairbyteunchecked", R, "bytes.first == Self.layoutWithoutAirQuality", "true"),
     Mutant("layoutonelengthunchecked", R, "bytes.count == Self.byteCountWithoutConditions", "true"),
@@ -343,10 +359,10 @@ MUTANTS = [
 
     # Entries and summaries as values.
     Mutant("entrytimeshifted", E, "hourly.start", "hourly.start.addingTimeInterval(1)"),
-    Mutant("meanreadinglate", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location)",
-           "PressureReading(pressure: mean, timestamp: start.addingTimeInterval(1), source: source, location: location)"),
-    Mutant("meanreadingminimum", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location)",
-           "PressureReading(pressure: minimum, timestamp: start, source: source, location: location)"),
+    Mutant("meanreadinglate", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location, deviceFamily: deviceFamily)",
+           "PressureReading(pressure: mean, timestamp: start.addingTimeInterval(1), source: source, location: location, deviceFamily: deviceFamily)"),
+    Mutant("meanreadingminimum", Y, "PressureReading(pressure: mean, timestamp: start, source: source, location: location, deviceFamily: deviceFamily)",
+           "PressureReading(pressure: minimum, timestamp: start, source: source, location: location, deviceFamily: deviceFamily)"),
 
     # Sealing and opening a summary.
     Mutant("summaryhournotkept", Q, "self.hour = hour", "", mode="stmt"),
@@ -459,7 +475,7 @@ MUTANTS = [
     # The flag the elevation and the retrieval time share is the one `flag <= 1` left in the
     # file; the air's and the conditions' are in SealedPressureReading+Fields.swift.
     Mutant("elevationflagunchecked", R, "flag <= 1", "true", nth=0),
-    Mutant("layoutthreereadselevation", R, "elevation = try isCurrent || isWithoutRetrieval ? Self.flaggedValue(bytes[192 ..< 201]) : nil",
+    Mutant("layoutthreereadselevation", R, "elevation = try isCurrent || isWithoutFamily || isWithoutRetrieval ? Self.flaggedValue(bytes[192 ..< 201]) : nil",
            "elevation = try Self.flaggedValue(bytes[192 ..< 201])", mode="stmt"),
     # `isWithoutElevation` is declared first, then read in the layouts known, then for the air.
     Mutant("layoutthreerefused", R, "isWithoutElevation", "false", nth=1),
@@ -477,19 +493,81 @@ MUTANTS = [
     Mutant("layoutfourwithoutelevation", R, "isWithoutRetrieval", "false", nth=3),
     Mutant("layoutfourlengthunchecked", R, "bytes.count == Self.byteCountWithoutRetrieval", "true"),
     Mutant("layoutfourbyteunchecked", R, "bytes.first == Self.layoutWithoutRetrieval", "true"),
-    Mutant("layoutfourreadsretrieval", R, "retrievedAt = try isCurrent ? Self.flaggedValue(bytes[201...]) : nil",
-           "retrievedAt = try Self.flaggedValue(bytes[201...])", mode="stmt"),
-    Mutant("readinglayoutfour", "PressureHistoryRecord.swift", "5", "4"),
+    Mutant("layoutfourreadsretrieval", R, "retrievedAt = try isCurrent || isWithoutFamily ? Self.flaggedValue(bytes[201 ..< 210]) : nil",
+           "retrievedAt = try Self.flaggedValue(bytes[201 ..< 210])", mode="stmt"),
+    Mutant("summarylayoutone", "PressureHistoryRecord.swift", "2", "1"),
+    # The reading's layout comes before the summary's in the file, so its 6 is the first, whatever
+    # number the mutant before this one wrote after it.
+    Mutant("readinglayoutfive", "PressureHistoryRecord.swift", "6", "5", nth=0),
+    # The device family (reading layout 6, summary layout 2).
+    Mutant("unknownfamilynone", "DeviceFamily+SealedCode.swift", "return nil", "self = .none", mode="stmt"),
+    # The mutant before this one writes `self = .none` after case 0's; the original is the first.
+    Mutant("zerounknown", "DeviceFamily+SealedCode.swift", "self = .none", "return nil", mode="stmt", nth=0),
+    Mutant("oneopensipad", "DeviceFamily+SealedCode.swift", "self = .some(.iPhone)", "self = .some(.iPad)", mode="stmt"),
+    # The mutant before this one writes `self = .some(.iPad)` in case 1; case 2's original is the second.
+    Mutant("twoopensiphone", "DeviceFamily+SealedCode.swift", "self = .some(.iPad)", "self = .some(.iPhone)", mode="stmt", nth=1),
+    Mutant("familynotsealed", R, "deviceFamily = reading.deviceFamily?.code ?? 0", "deviceFamily = 0", mode="stmt"),
+    Mutant("familynotopened", R, "deviceFamily = isCurrent ? bytes[210] : 0", "deviceFamily = 0", mode="stmt"),
+    Mutant("familynotwritten", R, "Data([deviceFamily])", "Data([0])"),
+    Mutant("readingfamilyunknownkept", R, "DeviceFamily?.init(code: plaintext.deviceFamily)", "DeviceFamily??.some(.none)"),
+    # `isWithoutFamily` is declared first, then read in the layouts known, for the air, the
+    # elevation and the time of retrieval.
+    Mutant("layoutfiverefused", R, "isWithoutFamily", "false", nth=1),
+    Mutant("layoutfivewithoutretrieval", R, "isWithoutFamily", "false", nth=4),
+    Mutant("layoutfivelengthunchecked", R, "bytes.count == Self.byteCountWithoutFamily", "true"),
+    Mutant("summaryfamilynotsealed", Q, "deviceFamily = hourly.deviceFamily.code", "deviceFamily = DeviceFamily.iPhone.code", mode="stmt"),
+    Mutant("summaryfamilynotopened", Q, "deviceFamily = isCurrent ? bytes[51] : DeviceFamily.iPhone.code", "deviceFamily = DeviceFamily.iPhone.code", mode="stmt"),
+    Mutant("summaryfamilyunknownkept", Q, "DeviceFamily?.init(code: plaintext.deviceFamily) ?? nil", "DeviceFamily?.init(code: plaintext.deviceFamily) ?? .iPhone"),
+    Mutant("summarylayoutonerefused", Q, "isCurrent || isWithoutFamily", "isCurrent"),
+    # The merged series every read returns (PressureHistoryEntry+DeviceFamily.swift).
+    Mutant("ipadminutekept", "PressureHistoryEntry+DeviceFamily.swift",
+           "!minutes.contains(OncePerMinute.minute(of: entry.timestamp)) && !summedUpHours.contains(hour)", "!summedUpHours.contains(hour)"),
+    Mutant("ipadreadingoveriphonesummary", "PressureHistoryEntry+DeviceFamily.swift",
+           "!minutes.contains(OncePerMinute.minute(of: entry.timestamp)) && !summedUpHours.contains(hour)",
+           "!minutes.contains(OncePerMinute.minute(of: entry.timestamp))", nth=0),
+    Mutant("ipadsummarykept", "PressureHistoryEntry+DeviceFamily.swift", "!hours.contains(hour)", "true"),
+    Mutant("everybarometertheiphones", "PressureHistoryEntry+DeviceFamily.swift",
+           "reading.source == .barometer && reading.deviceFamily == .iPhone", "reading.source == .barometer"),
+    Mutant("noipadbarometer", "PressureHistoryEntry+DeviceFamily.swift", "reading.source == .barometer && reading.deviceFamily == .iPad", "false"),
+    # `entry.isTheIPadsBarometer` is read by the minute rule, then by the place rule.
+    Mutant("ipadsanywhere", "PressureHistoryEntry+DeviceFamily.swift", "entry.isTheIPadsBarometer", "false", nth=1),
+    # `entry.isTheIPhonesBarometer` is read by the minute rule, then by the place rule's fixes.
+    Mutant("ipadfixescount", "PressureHistoryEntry+DeviceFamily.swift", "entry.isTheIPhonesBarometer", "true", nth=1),
+    Mutant("anyplacewilldo", "PressureHistoryEntry+DeviceFamily.swift", "return location.isSamePlace(as: iPhone)", "return true", mode="stmt"),
+    # `entry.reading.location` is read for the fixes, then for the iPad's entry. An iPad's entry
+    # with no location, or with no iPhone fix within the hour, stays: each mutant below places the
+    # missing one nowhere, a point no place is the same as.
+    Mutant("unlocatedipaddropped", "PressureHistoryEntry+DeviceFamily.swift", "entry.reading.location",
+           "entry.reading.location ?? Coordinate(latitude: .nan, longitude: .nan)", nth=1),
+    Mutant("unfixedipaddropped", "PressureHistoryEntry+DeviceFamily.swift", "iPhoneFixes.nearest(to: entry.timestamp)",
+           "Optional(iPhoneFixes.nearest(to: entry.timestamp) ?? Coordinate(latitude: .nan, longitude: .nan))"),
+    # An iPhone entry whose figures aren't finite displaces nothing, as compaction passes it over.
+    Mutant("nonfiniteiphonedisplaces", "PressureHistoryEntry+DeviceFamily.swift",
+           "entry.timestamp.timeIntervalSince1970.isFinite && entry.hasFiniteFigures", "entry.timestamp.timeIntervalSince1970.isFinite"),
+    Mutant("readingpressureunchecked", "PressureHistoryEntry+DeviceFamily.swift", "[reading.pressure]", "[Measurement<UnitPressure>]()"),
+    Mutant("summaryextremesunchecked", "PressureHistoryEntry+DeviceFamily.swift", "[hourly.mean, hourly.minimum, hourly.maximum]", "[hourly.mean]"),
+    Mutant("noneighbourbefore", A, "hours.lowerBound == .min ? nil : hours.lowerBound - 1", "nil"),
+    Mutant("noneighbourafter", A, "hours.upperBound == .max ? nil : hours.upperBound + 1", "nil"),
+    Mutant("neighbourentriesreturned", A, "hours.contains(SealedPressureReading.hour(of: $0.timestamp))", "true"),
     # Compaction keeps a settled reading over an estimate, then the later retrieval. Each mutant
     # after the first writes its `old` into the text again, so the later ones pick the original.
-    Mutant("compactionstandingignored", C, "[timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]", "[timestamp]"),
+    Mutant("compactionstandingignored", C, "[isTheIPads ? 1 : 0, timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]", "[timestamp]"),
     Mutant("compactionestimatefirst", C, "isProvisional ? 1 : 0", "isProvisional ? 0 : 1"),
     Mutant("compactionprovisionalignored", C, "isProvisional ? 1 : 0", "0"),
     Mutant("compactionundatedfirst", C, "retrievedAt.map { -$0 } ?? .infinity", "retrievedAt.map { -$0 } ?? -.infinity"),
     Mutant("compactionearlierretrieval", C, "retrievedAt.map { -$0 }", "retrievedAt.map { $0 }", nth=1),
     Mutant("provisionalnotread", C, "value.isProvisional", "false"),
+    # Compaction keeps the iPhone's reading of a minute and its hours over the iPad's.
+    Mutant("compactionfamilyignored", C, "isTheIPads ? 1 : 0", "0"),
+    Mutant("compactionipadfirst", C, "isTheIPads ? 1 : 0", "isTheIPads ? 0 : 1"),
+    Mutant("compactionipadunread", C, "value.deviceFamily == .iPad", "false"),
+    Mutant("hourofreadingsipads", C, "allBarometer.contains { $0.value.deviceFamily == .iPhone }", "false"),
+    Mutant("hourofsummaryipads", C, "allEarlier.contains { $0.value.deviceFamily == .iPhone }", "false"),
+    Mutant("displacedreadingskept", C, "displacedReadings.forEach { modelContext.delete($0.record) }", "", mode="stmt"),
+    Mutant("displacedsummarieskept", C, "displacedSummaries.forEach { modelContext.delete($0.record) }", "", mode="stmt"),
+    Mutant("displacedsummariesuncounted", "PressureHistoryCompaction.swift", "displacedSummaries + other.displacedSummaries", "displacedSummaries"),
     # Entries without superseded readings (PressureHistoryEntry.swift).
-    Mutant("entrysupersedednotremoved", E, "removingSupersededReadings(\\.takenReading)", "Array(self)"),
+    Mutant("entrysupersedednotremoved", E, "removingTheIPadsWhereTheIPhoneRecorded().removingSupersededReadings(\\.takenReading)", "removingTheIPadsWhereTheIPhoneRecorded()"),
     Mutant("elevationcompactionignored", C, "[elevation == nil ? 1 : 0, elevation ?? 0]", "[]"),
     Mutant("elevationcompactionhighest", C, "elevation ?? 0", "-(elevation ?? 0)"),
     # The forecast refused. appendeager writes the append's work into its new text, so each of
@@ -548,15 +626,18 @@ MUTANTS = [
     Mutant("receivedsummarydropped", J, "modelContext.insert(SealedHourlyPressure(record))", "", mode="stmt"),
     # `modelContext.rollback()` occurs where a receive fails part way, then where a save fails.
     Mutant("failedreceivenotrolledback", J, "modelContext.rollback()", "", mode="stmt", nth=0),
-    Mutant("summaryoverbarometer", J, "try !holdsTheBarometer(in: record.hour)", "true"),
-    Mutant("heldsummaryignored", J, "guard filed.summaries.isEmpty else { return true }", "", mode="stmt"),
-    Mutant("weatherasbarometer", J, "$0.value.source == .barometer", "true"),
+    Mutant("summaryoverbarometer", J, "try !barometerFamilies(in: record.hour).standsOver(family)", "true"),
+    Mutant("heldsummaryignored", J, "summedUpFamilies(of: filed.summaries)[hour, default: []]", "Set<DeviceFamily>()"),
     # A barometer reading of an hour summed up here already.
-    Mutant("summedupreadingkept", J, "!summedUp.contains(record.hour)", "true"),
+    Mutant("summedupreadingkept", J, "summedUp[record.hour, default: []].standsOver(family)", "false"),
     Mutant("heldsummariesunseen", J, "Array(Set(records.filter { $0.kind == .reading }.map(\\.hour)))", "[Int]()"),
-    Mutant("batchsummaryuncounted", J, "summedUp.insert(record.hour)", "", mode="stmt"),
-    Mutant("summedupweatherdropped", J, "!Self.isTheBarometers(record, keys: keys)", "false"),
-    Mutant("everyreadingthebarometers", J, "return reading.source == .barometer", "return true", mode="stmt"),
+    Mutant("batchsummaryuncounted", J, "summedUp[record.hour, default: []].insert(family)", "", mode="stmt"),
+    Mutant("summedupweatherdropped", J, "return reading.deviceFamily", "return reading.deviceFamily ?? .iPhone", mode="stmt"),
+    # Of what meets in an hour, the iPhone's stands over the iPad's, and a family over itself.
+    Mutant("iphonestandsovernothing", J, "contains(.iPhone) || contains(family)", "contains(family)"),
+    Mutant("familydoesnotstandoveritself", J, "contains(.iPhone) || contains(family)", "contains(.iPhone)", nth=0),
+    Mutant("unopenablesummaryiphones", J, "            return .iPad", "            return .iPhone", mode="stmt"),
+    Mutant("unopenableheldsummaryipads", J, "opened?.deviceFamily ?? .iPhone", "opened?.deviceFamily ?? .iPad"),
     # `        try save()` occurs in the naming (inside its `if`), markSynced, receive, then markAllUnsynced.
     Mutant("marksyncedunsaved", J, "        try save()", "", mode="stmt", nth=1),
     Mutant("receiveunsaved", J, "        try save()", "", mode="stmt", nth=2),

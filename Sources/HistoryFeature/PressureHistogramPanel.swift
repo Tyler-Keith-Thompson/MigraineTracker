@@ -154,27 +154,30 @@ struct PressureHistogramPanel: View {
 
 // The history keeps no forecast, so no panel shows the forecast's words yet.
 extension PressureSource {
-    // An iPhone's barometer keeps "phone", as people say it; any other device is named.
-    /// The chart's title: "Weather, sea level", "Your phone's barometer" (on an iPad, "Your iPad's
-    /// barometer"), or on a device with no barometer of its own, "Barometer, from your iPhone".
+    // An iPhone's barometer keeps "phone", as people say it. Another device with a barometer, an
+    // iPad, charts its own readings and the iPhone's synced ones, the iPhone's standing in a minute
+    // both read, so the title names both rather than claim the line is the iPad's alone; on an
+    // iPhone an iPad's minutes are the exception, read only while the iPhone read none.
+    /// The chart's title: "Weather, sea level", "Your phone's barometer" (on an iPad, "Barometer,
+    /// from your iPad and iPhone"), or on a device with no barometer of its own, "Barometer, from your iPhone".
     fileprivate func chartTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer where !barometerIsOnThisDevice: "Barometer, from your iPhone"
         case .barometer where deviceName == "iPhone": "Your phone's barometer"
-        case .barometer: "Your \(deviceName)'s barometer"
+        case .barometer: "Barometer, from your \(deviceName) and iPhone"
         case .forecast: "Forecast, sea level"
         }
     }
 
     /// The chart's name as VoiceOver says it: "Weather sea-level pressure", "Phone barometer
-    /// pressure" (on an iPad, "iPad barometer pressure"), or "Barometer pressure from your iPhone".
+    /// pressure" (on an iPad, "Barometer pressure from your iPad and iPhone"), or "Barometer pressure from your iPhone".
     fileprivate func spokenName(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer where !barometerIsOnThisDevice: "Barometer pressure from your iPhone"
         case .barometer where deviceName == "iPhone": "Phone barometer pressure"
-        case .barometer: "\(deviceName) barometer pressure"
+        case .barometer: "Barometer pressure from your \(deviceName) and iPhone"
         case .forecast: "Forecast sea-level pressure"
         }
     }

@@ -167,28 +167,31 @@ extension PressureSource {
     // The panels' names, written again here rather than shared, since each view's words are its own
     // to change. A moment in the forecast shows its pressure in the weather's row, under the
     // weather's title, so the readout never titles a row the forecast's.
-    // An iPhone's barometer keeps "phone", as people say it; any other device is named.
+    // An iPhone's barometer keeps "phone", as people say it. Another device with a barometer, an
+    // iPad, charts its own readings and the iPhone's synced ones, the iPhone's standing in a minute
+    // both read, so the title names both rather than claim the line is the iPad's alone; on an
+    // iPhone an iPad's minutes are the exception, read only while the iPhone read none.
     /// The source as the readout titles it: "Weather, sea level", "Your phone's barometer" (on an
-    /// iPad, "Your iPad's barometer"), or on a device with no barometer of its own, "Barometer, from
+    /// iPad, "Barometer, from your iPad and iPhone"), or on a device with no barometer of its own, "Barometer, from
     /// your iPhone".
     func readoutTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer where !barometerIsOnThisDevice: "Barometer, from your iPhone"
         case .barometer where deviceName == "iPhone": "Your phone's barometer"
-        case .barometer: "Your \(deviceName)'s barometer"
+        case .barometer: "Barometer, from your \(deviceName) and iPhone"
         case .forecast: "Forecast, sea level"
         }
     }
 
     /// The source as VoiceOver names it: "Weather sea-level pressure", "Phone barometer pressure"
-    /// (on an iPad, "iPad barometer pressure"), or "Barometer pressure from your iPhone".
+    /// (on an iPad, "Barometer pressure from your iPad and iPhone"), or "Barometer pressure from your iPhone".
     fileprivate func spokenName(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather sea-level pressure"
         case .barometer where !barometerIsOnThisDevice: "Barometer pressure from your iPhone"
         case .barometer where deviceName == "iPhone": "Phone barometer pressure"
-        case .barometer: "\(deviceName) barometer pressure"
+        case .barometer: "Barometer pressure from your \(deviceName) and iPhone"
         case .forecast: "Forecast sea-level pressure"
         }
     }

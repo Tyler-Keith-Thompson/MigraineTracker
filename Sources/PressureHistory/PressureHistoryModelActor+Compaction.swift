@@ -18,6 +18,12 @@ import SwiftData
 // once their replacement is stored, never before.
 // A summary already kept for an hour that gains barometer readings (a clock set back, or a later
 // sync) is merged with them, weighted by its count, rather than replaced.
+// Of an iPhone's and an iPad's barometer readings of one minute, thinning keeps the iPhone's, as
+// every read takes it (PressureHistoryEntry+DeviceFamily.swift). An hour is summed up as one
+// family's: the iPhone's readings and summaries of it when it holds any, the iPad's otherwise, and
+// the other family's records of the hour are removed, so the summary, the hour's one data point,
+// never mixes two places' pressures. Rejected: a summary for each family of an hour, two records
+// kept for good where every read shows one.
 // Each page is saved on its own, so a run cut short keeps what its finished pages did and the next
 // run takes up the rest. Damaged records are left where they are, as reads leave them out, and so
 // are readings and summaries whose pressures aren't finite (NaN or infinite): they take no minute
@@ -103,13 +109,28 @@ extension PressureHistoryModelActor {
             thinning.removed.forEach { modelContext.delete($0.record) }
             change = change.adding(PressureHistoryCompaction(thinnedReadings: thinning.removed.count, summarizedReadings: 0, summarizedHours: 0))
             guard hour < summedUpBefore else { continue }
-            let barometer = thinning.kept.filter { $0.value.source == .barometer }
-            let earlier = summariesByHour[hour, default: []]
+            let allBarometer = thinning.kept.filter { $0.value.source == .barometer }
+            let allEarlier = summariesByHour[hour, default: []]
+            let family: DeviceFamily = allBarometer.contains { $0.value.deviceFamily == .iPhone }
+                || allEarlier.contains { $0.value.deviceFamily == .iPhone } ? .iPhone : .iPad
+            let barometer = allBarometer.filter { $0.value.deviceFamily == family }
+            let earlier = allEarlier.filter { $0.value.deviceFamily == family }
+            let displacedReadings = allBarometer.filter { $0.value.deviceFamily != family }
+            let displacedSummaries = allEarlier.filter { $0.value.deviceFamily != family }
+            displacedReadings.forEach { modelContext.delete($0.record) }
+            displacedSummaries.forEach { modelContext.delete($0.record) }
+            change = change.adding(PressureHistoryCompaction(
+                thinnedReadings: displacedReadings.count,
+                summarizedReadings: 0,
+                summarizedHours: 0,
+                displacedSummaries: displacedSummaries.count
+            ))
             guard !barometer.isEmpty || earlier.count > 1,
                   let summary = HourlyPressure(
                       startingAt: hour,
                       summing: barometer.map(\.value),
-                      with: earlier.map(\.value)
+                      with: earlier.map(\.value),
+                      takenOn: family
                   )
             else { continue }
             modelContext.insert(try SealedHourlyPressure(summary, filedIn: hour, sealedWith: dataKey))
@@ -130,7 +151,8 @@ private struct Thinning {
 }
 
 extension [OpenedRecord<SealedPressureReading, PressureReading>] {
-    // Of readings taken at the same moment, one that is settled is kept over one that is
+    // Of a source's readings of one minute, the iPhone's is kept over the iPad's; then, of readings
+    // taken at the same moment, one that is settled is kept over one that is
     // provisional, then the one retrieved later, one with no time of retrieval last, as
     // PressureReading.supersedes(_:) says every reader takes it; then one with weather conditions
     // over one without, so a weather hour asked for again for its conditions keeps them, then one
@@ -158,12 +180,14 @@ extension [OpenedRecord<SealedPressureReading, PressureReading>] {
 }
 
 extension OpenedRecord<SealedPressureReading, PressureReading> {
-    /// Where the reading falls among its minute's: by time, then whether it is settled, then when it
+    /// Where the reading falls among its minute's: the iPhone's before the iPad's, then by time, then
+    /// whether it is settled, then when it
     /// was retrieved, then whether it has conditions, then
     /// whether it has air quality, then pressure, then location, then the conditions, then the air
     /// quality, then the height.
     fileprivate var thinningOrder: ThinningOrder {
         ThinningOrder(
+            isTheIPads: value.deviceFamily == .iPad,
             timestamp: value.timestamp.timeIntervalSinceReferenceDate,
             isProvisional: value.isProvisional,
             retrievedAt: value.retrievedAt?.timeIntervalSinceReferenceDate,
@@ -178,11 +202,14 @@ extension OpenedRecord<SealedPressureReading, PressureReading> {
 
 // Not Comparable: its order is total over every bit pattern of the doubles, as IEEE's `<` isn't,
 // so `==` would have to differ from the doubles' own.
-/// A reading's time, then whether it is settled, then when it was retrieved, then whether it has
+/// Whether a reading is the iPad's, then its time, then whether it is settled, then when it was
+/// retrieved, then whether it has
 /// weather conditions, then whether it has air quality, then its pressure, then whether it has a
 /// location and where, then its conditions, then its air quality, then its height: the order
 /// thinning keeps the first of.
 private struct ThinningOrder {
+    /// Whether the reading was taken on an iPad.
+    let isTheIPads: Bool
     /// Seconds since 2001, as `Date` keeps them.
     let timestamp: Double
     /// Whether the weather source gave it before its hour was over.
@@ -198,7 +225,8 @@ private struct ThinningOrder {
     /// The ground's height in meters, or nil when the reading has none.
     let elevation: Double?
 
-    /// Whether this reading comes before `other`: the earlier time, then a settled one, then the
+    /// Whether this reading comes before `other`: the iPhone's, then the earlier time, then a settled
+    /// one, then the
     /// later retrieval, one with none last, then one with conditions, then
     /// one with air quality, then the lower pressure, then one with a location, then the lower
     /// latitude, then the lower longitude, then each condition, then each air quality value, then
@@ -210,7 +238,7 @@ private struct ThinningOrder {
     /// The fields in the order they decide, an absence after any value.
     private var keys: [Double] {
         // In parts, each typed, so the compiler checks each alone.
-        let standing: [Double] = [timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]
+        let standing: [Double] = [isTheIPads ? 1 : 0, timestamp, isProvisional ? 1 : 0, retrievedAt.map { -$0 } ?? .infinity]
         let reading: [Double] = standing + [
             conditions == nil ? 1 : 0, airQuality == nil ? 1 : 0, kilopascals, location == nil ? 1 : 0, location?.latitude ?? 0,
             location?.longitude ?? 0
@@ -258,8 +286,13 @@ extension HourlyPressure {
     // The mean is weighted by count, so an earlier summary of 30 readings counts as those 30. The
     // location is the earlier summary's, else the earliest reading's that has one.
     /// The barometer's summary of the hour `hour`, from `readings` taken in it and the hour's
-    /// `earlier` summaries, or nil when there is nothing to sum up.
-    fileprivate init?(startingAt hour: Int, summing readings: [PressureReading], with earlier: [HourlyPressure]) {
+    /// `earlier` summaries, all taken on devices of `family`, or nil when there is nothing to sum up.
+    fileprivate init?(
+        startingAt hour: Int,
+        summing readings: [PressureReading],
+        with earlier: [HourlyPressure],
+        takenOn family: DeviceFamily
+    ) {
         let count = readings.count + earlier.reduce(0) { $0 + $1.count }
         let pressures = readings.map { $0.pressure.converted(to: .kilopascals).value }
         let lowest = pressures + earlier.map { $0.minimum.converted(to: .kilopascals).value }
@@ -274,7 +307,8 @@ extension HourlyPressure {
             count: count,
             source: .barometer,
             location: earlier.lazy.compactMap(\.location).first
-                ?? readings.sorted { $0.timestamp < $1.timestamp }.lazy.compactMap(\.location).first
+                ?? readings.sorted { $0.timestamp < $1.timestamp }.lazy.compactMap(\.location).first,
+            deviceFamily: family
         )
     }
 }

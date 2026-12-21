@@ -12,6 +12,8 @@ import SwiftData
 // An entity of its own rather than a kind of reading: a reading's layout has no room for a minimum,
 // a maximum and a count, and a second layout behind the reading's label would let one be read as the
 // other. CloudKit's rules hold as for readings: a default for each property, no relationships.
+// The device family came with layout 2; a summary sealed in layout 1 opens as the iPhone's, as every
+// barometer reading before families was.
 /// An hour of the barometer's readings, summed up, as the store keeps it: sealed under the data key,
 /// filed by the hour.
 @Model
@@ -53,16 +55,28 @@ final class SealedHourlyPressure {
         synced = true
     }
 
-    /// The summary this record holds, opened with `dataKey`, or nil when its source isn't one this
-    /// version knows.
+    /// The summary this record holds, opened with `dataKey`, or nil when its source or its device
+    /// family isn't one this version knows; one sealed in layout 1 as the iPhone's.
     ///
     /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
     ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
     func hourly(openedWith dataKey: DataKey) throws(SealedRecordError) -> HourlyPressure? {
+        try Self.hourly(sealed: sealed, hour: hour, keyIdentifier: keyIdentifier, key: dataKey)
+    }
+
+    /// The summary `record` holds, opened with `dataKey`, as ``hourly(openedWith:)`` opens one kept.
+    ///
+    /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
+    ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
+    static func hourly(in record: PressureHistoryRecord, openedWith dataKey: DataKey) throws(SealedRecordError) -> HourlyPressure? {
+        try hourly(sealed: record.sealed, hour: record.hour, keyIdentifier: record.keyIdentifier, key: dataKey)
+    }
+
+    private static func hourly(sealed: Data, hour: Int, keyIdentifier: Data, key dataKey: DataKey) throws(SealedRecordError) -> HourlyPressure? {
         guard keyIdentifier == dataKey.identifier else { throw .wrongDataKey }
         let message: Data
         do {
-            message = try dataKey.open(sealed, authenticating: Self.authenticatedData(hour: hour))
+            message = try dataKey.open(sealed, authenticating: authenticatedData(hour: hour))
         } catch {
             throw .damaged
         }
@@ -73,13 +87,18 @@ final class SealedHourlyPressure {
 extension SealedHourlyPressure {
     // Big-endian fields at fixed offsets, the same for every summary:
     // layout (1) | mean (8) | minimum (8) | maximum (8) | count (8) | source (1) | has location (1) |
-    // latitude (8) | longitude (8). Pressures in kilopascals.
+    // latitude (8) | longitude (8) | device family (1). Pressures in kilopascals, the family
+    // DeviceFamily.code. Layout 1, which came before the family, ends after the longitude.
     /// The summary as it is sealed.
     fileprivate struct Plaintext {
         /// The layout this version writes, the first byte.
         static let layout = UInt8(PressureHistoryRecord.Kind.hourly.layout)
         /// The bytes every summary's plaintext takes.
-        static let byteCount = 51
+        static let byteCount = 52
+        /// The layout summaries were sealed in before they carried a device family.
+        static let layoutWithoutFamily: UInt8 = 1
+        /// The bytes a plaintext in ``layoutWithoutFamily`` takes.
+        static let byteCountWithoutFamily = 51
 
         var mean: Double
         var minimum: Double
@@ -88,6 +107,9 @@ extension SealedHourlyPressure {
         /// Where the readings came from, as ``PressureSource/code``.
         var source: UInt8
         var location: Coordinate?
+        /// The family of the device the readings were taken on, as ``/BarometerService/DeviceFamily/code``,
+        /// which may name a family this version doesn't know.
+        var deviceFamily: UInt8
 
         /// What `hourly` holds.
         init(_ hourly: HourlyPressure) {
@@ -97,15 +119,18 @@ extension SealedHourlyPressure {
             count = UInt64(clamping: hourly.count)
             source = hourly.source.code
             location = hourly.location
+            deviceFamily = hourly.deviceFamily.code
         }
 
-        /// The plaintext `bytes` lay out.
+        /// The plaintext `bytes` lay out, in this layout or layout 1.
         ///
         /// - Throws: ``SealedRecordError/damaged`` when they aren't laid out as ``bytes`` lays a
-        ///   plaintext out.
+        ///   plaintext out, or as layout 1 did.
         init(_ bytes: Data) throws(SealedRecordError) {
             let bytes = [UInt8](bytes)
-            guard bytes.count == Self.byteCount, bytes[0] == Self.layout, bytes[34] <= 1 else { throw .damaged }
+            let isCurrent = bytes.count == Self.byteCount && bytes.first == Self.layout
+            let isWithoutFamily = bytes.count == Self.byteCountWithoutFamily && bytes.first == Self.layoutWithoutFamily
+            guard isCurrent || isWithoutFamily, bytes[34] <= 1 else { throw .damaged }
             mean = Double(bigEndian: bytes[1 ..< 9])
             minimum = Double(bigEndian: bytes[9 ..< 17])
             maximum = Double(bigEndian: bytes[17 ..< 25])
@@ -114,6 +139,7 @@ extension SealedHourlyPressure {
             location = bytes[34] == 1
                 ? Coordinate(latitude: Double(bigEndian: bytes[35 ..< 43]), longitude: Double(bigEndian: bytes[43 ..< 51]))
                 : nil
+            deviceFamily = isCurrent ? bytes[51] : DeviceFamily.iPhone.code
         }
 
         /// The layout, then each field in turn.
@@ -126,6 +152,7 @@ extension SealedHourlyPressure {
                 + Data([source, location == nil ? 0 : 1])
                 + (location?.latitude ?? 0).bigEndianBytes
                 + (location?.longitude ?? 0).bigEndianBytes
+                + Data([deviceFamily])
         }
     }
 
@@ -145,10 +172,13 @@ extension Data {
 extension HourlyPressure {
     // Nil for a source this version doesn't know or the forecast, as for readings; a count past
     // Int's range is clamped, as no hour holds that many.
-    /// The summary `plaintext` holds, of the hour starting at `start`, or nil when its source isn't
-    /// one the history keeps.
+    /// The summary `plaintext` holds, of the hour starting at `start`, or nil when its source or its
+    /// device family isn't one the history keeps.
     fileprivate init?(_ plaintext: SealedHourlyPressure.Plaintext, start: Date) {
-        guard let source = PressureSource(code: plaintext.source) else { return nil }
+        // A summary is always some family's, so none (0) is a family no version writes, and is left
+        // out as one this version doesn't know.
+        guard let source = PressureSource(code: plaintext.source),
+              let family = DeviceFamily?.init(code: plaintext.deviceFamily) ?? nil else { return nil }
         self.init(
             start: start,
             mean: Measurement(value: plaintext.mean, unit: UnitPressure.kilopascals),
@@ -156,7 +186,8 @@ extension HourlyPressure {
             maximum: Measurement(value: plaintext.maximum, unit: UnitPressure.kilopascals),
             count: Int(clamping: plaintext.count),
             source: source,
-            location: plaintext.location
+            location: plaintext.location,
+            deviceFamily: family
         )
     }
 }

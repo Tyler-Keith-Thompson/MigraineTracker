@@ -110,7 +110,11 @@ actor PressureHistoryModelActor: ModelActor {
     /// The readings filed in `hours` and taken within `interval`, and the hourly summaries filed
     /// in `hours` whose hour starts within it, oldest first.
     ///
-    /// A record that was changed after it was sealed is left out, and logged.
+    /// A record that was changed after it was sealed is left out, and logged, and so is an iPad's
+    /// barometer reading or summary the iPhone's displaces
+    /// (`removingTheIPadsWhereTheIPhoneRecorded()`) or located more than 2 km from the iPhone's
+    /// nearest located fix within the hour (`removingTheIPadsAwayFromTheIPhone()`), judged against
+    /// the hour either side of `hours` too.
     ///
     /// - Parameters:
     ///   - hours: The hours to read, counted from 1970.
@@ -121,7 +125,31 @@ actor PressureHistoryModelActor: ModelActor {
     ///   doesn't hold, or what reading such a key throws.
     func entries(filedIn hours: ClosedRange<Int>, within interval: DateInterval) throws(PressureHistoryError) -> [PressureHistoryEntry] {
         let filed = try records(filedIn: hours)
-        let keys = try keys(identifiedBy: filed.keyIdentifiers)
+        let page = try opened(filed, keys: try keys(identifiedBy: filed.keyIdentifiers))
+        // The hour either side too, so an iPad's entry at a page's edge finds the iPhone's fixes
+        // within the hour of it (LocationFixes.window) in the next page's hours; the entries
+        // returned are this page's alone. Those hours are only looked at: a record there that can't
+        // be opened is passed over, and is this page's neighbour's to answer for.
+        let neighbours = [hours.lowerBound == .min ? nil : hours.lowerBound - 1, hours.upperBound == .max ? nil : hours.upperBound + 1]
+            .compactMap(\.self)
+            .flatMap { hour in (try? neighbouringEntries(filedIn: hour)) ?? [] }
+        // The hours at the range's ends hold readings outside it too, so each is checked against
+        // the exact time it opens with, once the iPhone's barometer has displaced the iPad's over
+        // whole hours, as a page reads whole hours.
+        return (page + neighbours)
+            .removingTheIPadsWhereTheIPhoneRecorded()
+            .removingTheIPadsAwayFromTheIPhone()
+            // Each record is filed in the hour of its time, a reading's or a summary's start.
+            .filter { hours.contains(SealedPressureReading.hour(of: $0.timestamp)) }
+            .filter { $0.timestamp >= interval.start && $0.timestamp <= interval.end }
+            .sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// The entries of `filed`, each opened under the key it names among `keys`, else this device's.
+    ///
+    /// - Throws: ``PressureHistoryError/wrongDataKey`` when a record was sealed under a key this
+    ///   device doesn't hold.
+    private func opened(_ filed: FiledRecords, keys: [Data: DataKey]) throws(PressureHistoryError) -> [PressureHistoryEntry] {
         let dataKey = dataKey
         let readings = try Self.opened(filed.readings) { record throws(SealedRecordError) in
             try record.reading(openedWith: keys[record.keyIdentifier] ?? dataKey)
@@ -129,11 +157,20 @@ actor PressureHistoryModelActor: ModelActor {
         let summaries = try Self.opened(filed.summaries) { record throws(SealedRecordError) in
             try record.hourly(openedWith: keys[record.keyIdentifier] ?? dataKey)
         }
-        // The hours at the range's ends hold readings outside it too, so each is checked against
-        // the exact time it opens with.
-        return (readings.map { PressureHistoryEntry.reading($0.value) } + summaries.map { PressureHistoryEntry.hourly($0.value) })
-            .filter { $0.timestamp >= interval.start && $0.timestamp <= interval.end }
-            .sorted { $0.timestamp < $1.timestamp }
+        return readings.map { PressureHistoryEntry.reading($0.value) } + summaries.map { PressureHistoryEntry.hourly($0.value) }
+    }
+
+    /// The entries filed in `hour` that open under a key this device holds, the rest passed over.
+    ///
+    /// - Throws: ``PressureHistoryError/cannotFetch`` when the store can't be read.
+    private func neighbouringEntries(filedIn hour: Int) throws(PressureHistoryError) -> [PressureHistoryEntry] {
+        let filed = try records(filedIn: hour ... hour)
+        let keys = (try? keys(identifiedBy: filed.keyIdentifiers)) ?? [dataKey.identifier: dataKey]
+        let held = FiledRecords(
+            readings: filed.readings.filter { keys[$0.keyIdentifier] != nil },
+            summaries: filed.summaries.filter { keys[$0.keyIdentifier] != nil }
+        )
+        return (try? opened(held, keys: keys)) ?? []
     }
 
     /// The readings and hourly summaries filed in `hours`.

@@ -27,7 +27,15 @@ import PressureHistory
 /// **The features** (``TrainingExample/Features``) are each series' pressure at the hour and its
 /// change over the last 1, 3, 6, 12 and 24 hours. A change is missing when the series has no
 /// pressure at the earlier hour; the barometer's features are all missing when it has none at the
-/// hour itself. Nothing missing is filled in.
+/// hour itself. Nothing missing is filled in. The barometer's series is the history's, merged from
+/// the iPhone's readings and an iPad's: its pressure at an hour is an iPhone's reading in the five
+/// minutes when there is one, else an iPad's, and a change between an iPhone's pressure and an
+/// iPad's is missing, as the two devices sit at their own heights. So is a change between two
+/// places more than 2 km apart (``/BarometerService/Coordinate/isSamePlace(as:)``), each reading
+/// at its own location or its device's nearest within the hour, as a barometer reads the climb
+/// between them; two readings either of whose places is unknown are compared, as an unlocated
+/// reading can't show a move. The weather's changes
+/// are never cut this way: its sea-level pressure is corrected for height.
 ///
 /// **What follows** each hour (``TrainingExample/ForecastFeatures``): the weather's pressure, its
 /// temperature and its relative humidity 6, 12 and 24 hours after the hour less their value at it,
@@ -174,7 +182,9 @@ public struct TrainingSet: Hashable, Sendable {
             throw NonPositiveHorizon()
         }
         let entries = entries.removingSuperseded()
-        let samples = entries.compactMap(\.sample)
+        // Each barometer reading's place, its own location or its device's nearest within the hour
+        // (LocationFixes), so a change is worked out only within one place.
+        let samples = zip(entries, entries.map(\.reading).places()).compactMap { entry, place in entry.sample(at: place) }
         let weather = HourlyLevels(samples: samples.filter { $0.source == .weather }.map(\.timedValue), tolerance: Self.weatherTolerance)
         let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)
         let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)

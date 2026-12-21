@@ -27,12 +27,15 @@ public enum PressureHistoryEntry: Sendable, Hashable {
 
 extension Sequence<PressureHistoryEntry> {
     /// These entries without the readings another reading among them supersedes
-    /// (``/BarometerService/PressureReading/supersedes(_:)``), in the order they came; every hourly
-    /// summary stays.
+    /// (``/BarometerService/PressureReading/supersedes(_:)``), in the order they came; and, as the
+    /// iPhone's barometer stands over the iPad's an hour at a time once the hour is summed up,
+    /// without an iPad reading of an hour an iPhone summary holds, nor an iPad summary of an hour
+    /// that holds any of the iPhone's barometer readings or summaries. Every other hourly summary
+    /// stays.
     ///
     /// - Complexity: O(*n*) for *n* entries.
     public func removingSuperseded() -> [PressureHistoryEntry] {
-        removingSupersededReadings(\.takenReading)
+        removingTheIPadsWhereTheIPhoneRecorded().removingSupersededReadings(\.takenReading)
     }
 }
 

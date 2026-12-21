@@ -47,21 +47,17 @@
       "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()"
     ]
   },
-  "ipadavailable": {
+  "familyalwaysiphone": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
-      "BarometerServiceIPadTests/theServiceIsAvailableOnlyWithABarometerOnADeviceThatIsNoIPad(hasBarometer:isIPad:expected:)"
+      "BarometerServiceIPadTests/eachReadingCarriesTheFamilyOfTheDeviceItWasTakenOn(isIPad:expected:)"
     ]
   },
-  "noneavailable": {
+  "familyalwaysipad": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
-      "BarometerServiceIPadTests/theServiceIsAvailableOnlyWithABarometerOnADeviceThatIsNoIPad(hasBarometer:isIPad:expected:)",
-      "BarometerServiceTests/theServiceIsAvailableExactlyWhenTheAltimeterIsAndAskingStartsNothing(expected:)"
-    ]
-  },
-  "ipadrecords": {
-    "//Tests/BarometerServiceTests:BarometerServiceTests": [
-      "BarometerServiceIPadTests/anIPadWithABarometerEndsTheReadingsWithUnavailableBeforeTheFirstAndStartsNothing()",
-      "BarometerServiceIPadTests/anIPadWithABarometerIsNeverAskedForMotionAccess()"
+      "BarometerServiceIPadTests/eachReadingCarriesTheFamilyOfTheDeviceItWasTakenOn(isIPad:expected:)",
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()"
     ]
   },
   "macisipad": {
@@ -319,16 +315,169 @@
       "PressureReadingSupersededTests/theEndOfAReadingsHourIsTheNextWholeGMTHour(timestamp:)"
     ]
   },
-  "othersource": {
+  "othermoment": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
       "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()",
       "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
     ]
   },
-  "othermoment": {
+  "barometermomentexact": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
-      "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()",
-      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+      "PressureReadingDeviceFamilyTests/ofAMinuteBothRecordedTheIPhonesStaysAndAMinuteOnlyTheIPadRecordedKeepsTheIPads()",
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/theIPhonesReadingSupersedesTheIPadsOnlyInTheSameMinute(iPhoneAt:iPadAt:expected:)"
+    ]
+  },
+  "everymomentaminute": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/weatherReadingsOfOneMinuteAtDifferentTimesNeverSupersede()",
+      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
+      "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()"
+    ]
+  },
+  "minuterounded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/ofAMinuteBothRecordedTheIPhonesStaysAndAMinuteOnlyTheIPadRecordedKeepsTheIPads()",
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/theIPhonesReadingSupersedesTheIPadsOnlyInTheSameMinute(iPhoneAt:iPadAt:expected:)"
+    ]
+  },
+  "ipadnotfirst": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/ofAMinuteBothRecordedTheIPhonesStaysAndAMinuteOnlyTheIPadRecordedKeepsTheIPads()",
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/theIPhonesReadingSupersedesTheIPadsOnlyInTheSameMinute(iPhoneAt:iPadAt:expected:)"
+    ]
+  },
+  "ipadfirst": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/noOtherPairOfFamiliesSupersedesInTheSameMinute(newer:older:)",
+      "PressureReadingDeviceFamilyTests/ofAMinuteBothRecordedTheIPhonesStaysAndAMinuteOnlyTheIPadRecordedKeepsTheIPads()",
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/theIPhonesReadingSupersedesTheIPadsOnlyInTheSameMinute(iPhoneAt:iPadAt:expected:)"
+    ]
+  },
+  "everyreadingtheipads": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/ofAMinuteBothRecordedTheIPhonesStaysAndAMinuteOnlyTheIPadRecordedKeepsTheIPads()",
+      "PressureReadingDeviceFamilyTests/removingSupersededMatchesTheNaiveFamilyReference()",
+      "PressureReadingDeviceFamilyTests/theIPhonesReadingSupersedesTheIPadsOnlyInTheSameMinute(iPhoneAt:iPadAt:expected:)"
+    ]
+  },
+  "weatherfamily": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()",
+      "PressureReadingDeviceFamilyTests/aBarometerReadingEncodedWithoutAFamilyDecodesAsTheIPhones()",
+      "PressureReadingDeviceFamilyTests/aBarometerReadingHasAFamilyTheIPhonesUnlessGivenAndNoOtherReadingHasOne(source:given:expected:)",
+      "PressureReadingDeviceFamilyTests/aWeatherReadingDecodesWithNoFamilyWhateverItsKeySays()"
+    ]
+  },
+  "familyunnormalized": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceTests/aSampleComesThroughAsAReadingWithItsPressureAndTimestamp()",
+      "BarometerServiceTests/refusingMotionAccessOnceAskedEndsTheReadingsWithNotAuthorizedAndStopsTheUpdates()",
+      "BarometerServiceTests/undecidedMotionAccessStartsTheUpdatesSoTheSystemCanAsk()",
+      "PressureReadingDeviceFamilyTests/aBarometerReadingEncodedWithoutAFamilyDecodesAsTheIPhones()",
+      "PressureReadingDeviceFamilyTests/aBarometerReadingHasAFamilyTheIPhonesUnlessGivenAndNoOtherReadingHasOne(source:given:expected:)"
+    ]
+  },
+  "familynotdecoded": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingDeviceFamilyTests/aReadingsFamilySurvivesEncodingAndDecoding()"
+    ]
+  },
+  "placewider": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/twoPointsAreOnePlaceWithinTwoKilometers(kilometers:expected:)"
+    ]
+  },
+  "placenarrower": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/twoPointsAreOnePlaceWithinTwoKilometers(kilometers:expected:)"
+    ]
+  },
+  "equatorialradius": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aDegreeOfLatitudeIsItsArcOnTheMeanSphere()",
+      "SamePlaceTests/aDegreeOfLongitudeShrinksWithTheCosineOfTheLatitude()",
+      "SamePlaceTests/twoPointsAreOnePlaceWithinTwoKilometers(kilometers:expected:)"
+    ]
+  },
+  "longitudeunscaled": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aDegreeOfLongitudeShrinksWithTheCosineOfTheLatitude()"
+    ]
+  },
+  "nanplace": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/degreesThatAreNotNumbersAreNoPlace()"
+    ]
+  },
+  "nonfiniteshares": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "PressureReadingSupersededTests/aReadingWhosePressureIsNotFiniteNeitherSupersedesNorIsSuperseded(hectopascals:)"
+    ]
+  },
+  "unknownsapart": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/placesDifferOnlyWhenBothAreKnownAndApart(first:second:expected:)"
+    ]
+  },
+  "knownapartfromunknown": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/placesDifferOnlyWhenBothAreKnownAndApart(first:second:expected:)"
+    ]
+  },
+  "fixwindowwider": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)"
+    ]
+  },
+  "fixwindowstrict": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)"
+    ]
+  },
+  "fixtielater": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)"
+    ]
+  },
+  "fixafteronly": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)",
+      "SamePlaceTests/aReadingWithoutALocationTakesItsOwnFamilysNearestFix()",
+      "SamePlaceTests/nearestMatchesANaiveScan()"
+    ]
+  },
+  "fixbeforeonly": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)",
+      "SamePlaceTests/nearestMatchesANaiveScan()"
+    ]
+  },
+  "fixunsorted": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aMomentTakesTheNearestFixWithinAnHour(seconds:expected:)",
+      "SamePlaceTests/nearestMatchesANaiveScan()"
+    ]
+  },
+  "unlocatedunplaced": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aReadingWithoutALocationTakesItsOwnFamilysNearestFix()"
+    ]
+  },
+  "otherfamilysfix": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aReadingWithoutALocationTakesItsOwnFamilysNearestFix()"
+    ]
+  },
+  "ownlocationignored": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "SamePlaceTests/aReadingWithALocationKeepsItsOwnEvenWhenAnotherTiesWithIt()"
     ]
   },
   "supersedesbackwards": {
@@ -371,8 +520,7 @@
   },
   "momentwithoutsource": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
-      "PressureReadingSupersededTests/everyReadingOfTheHighestStandingStaysInTheOrderTheyCame()",
-      "PressureReadingSupersededTests/removingSupersededMatchesTheNaiveReference()"
+      "PressureReadingSupersededTests/onlyAReadingOfTheSameSourceAndMomentIsSuperseded()"
     ]
   },
   "firstkept": {

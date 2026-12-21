@@ -103,6 +103,7 @@
   },
   "notwelvehours": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
       "PressureTimelinePropertyTests/anyEntriesMatchTheReference()"
     ]
   },
@@ -338,6 +339,83 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()",
       "PressureMomentsTests/aMomentIsTheWidestTimelinesBucketWithEachSourcesMeanInIt()"
+    ]
+  },
+  "momentfamilyunpreferred": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aMomentsBarometerChangeIsMeasuredFromTheSameFamilyAlone(earlierIPhone:expected:)"
+    ]
+  },
+  "momentfamiliesmixed": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aMomentsBarometerChangeIsMeasuredFromTheSameFamilyAlone(earlierIPhone:expected:)"
+    ]
+  },
+  "momentchangeacrossfamilies": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aMomentsBarometerChangeIsMeasuredFromTheSameFamilyAlone(earlierIPhone:expected:)"
+    ]
+  },
+  "momentchangeacrossplaces": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/aMomentsBarometerChangeIsMeasuredFromTheSamePlaceAlone(kilometers:expected:)"
+    ]
+  },
+  "momentplacelatest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/aMomentsPlaceIsItsEarliestPoints()"
+    ]
+  },
+  "pointplacesdropped": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/aMomentsBarometerChangeIsMeasuredFromTheSamePlaceAlone(kilometers:expected:)"
+    ]
+  },
+  "segmentfamiliesdropped": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aMomentsBarometerChangeIsMeasuredFromTheSameFamilyAlone(earlierIPhone:expected:)"
+    ]
+  },
+  "bucketfamilyunpreferred": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aBucketHoldingBothFamiliesIsTheIPhonesMean()"
+    ]
+  },
+  "segmentacrossfamilies": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/aMomentsBarometerChangeIsMeasuredFromTheSameFamilyAlone(earlierIPhone:expected:)",
+      "PressureTimelineDeviceFamilyTests/segmentsMatchTheNaiveFamilyReference()",
+      "PressureTimelineDeviceFamilyTests/theLineBreaksWhereTheDeviceFamilySwitches()"
+    ]
+  },
+  "segmentacrossplaces": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/adjacentMinutesJoinWithinTwoKilometers(kilometers:firstLocated:expected:)",
+      "PressureTimelinePlaceTests/segmentsMatchTheNaivePlaceReference()",
+      "PressureTimelinePlaceTests/theLineBreaksWhereThePlaceChanges()"
+    ]
+  },
+  "bucketplacelatest": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/segmentsMatchTheNaivePlaceReference()"
+    ]
+  },
+  "weatherpointplaced": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/theWeathersLineHasNoPlaceAndNeverBreaksForOne()"
+    ]
+  },
+  "ownlocationsonly": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelinePlaceTests/segmentsMatchTheNaivePlaceReference()"
+    ]
+  },
+  "summaryfamilydropped": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureTimelineDeviceFamilyTests/summariesOfTwoFamiliesAreTwoSegments()",
+      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "PressureTimelineTests/anHourTheHistorySummedUpCountsAsManyTimesAsItsReadings()",
+      "PressureTimelineTests/anHoursCountPast60CountsAs60()"
     ]
   },
   "allmigraines": {
@@ -850,12 +928,6 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "PressureMomentsForecastTests/aForecastsChangeFromTheWeatherIsInTheForecastsUnit()",
       "PressureMomentsForecastTests/aMomentInTheForecastIsTheForecastsWithItsChangeFromTheWeatherThreeHoursBefore()"
-    ]
-  },
-  "everyserieschangefromweather": {
-    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
-      "PressureMomentsForecastTests/anotherLinesChangeIsNeverReadFromTheWeather()",
-      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()"
     ]
   },
   "forecastchangeunconverted": {

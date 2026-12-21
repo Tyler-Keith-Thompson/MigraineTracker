@@ -20,7 +20,8 @@ extension PressureHistoryEntry {
                     pressure: hourly.mean,
                     timestamp: hourly.start.addingTimeInterval(Double(minute) * 60),
                     source: hourly.source,
-                    location: hourly.location
+                    location: hourly.location,
+                    deviceFamily: hourly.deviceFamily
                 )
             }
         }

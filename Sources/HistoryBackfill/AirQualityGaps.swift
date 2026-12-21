@@ -78,7 +78,8 @@ extension PressureReading {
             conditions: conditions,
             airQuality: airQuality,
             elevation: elevation,
-            retrievedAt: self.retrievedAt
+            retrievedAt: self.retrievedAt,
+            deviceFamily: deviceFamily
         )
     }
 
@@ -92,7 +93,8 @@ extension PressureReading {
             conditions: conditions,
             airQuality: airQuality,
             elevation: elevation,
-            retrievedAt: retrievalTime
+            retrievedAt: retrievalTime,
+            deviceFamily: deviceFamily
         )
     }
 }

@@ -25,6 +25,15 @@ import PressureUnits
 /// so the line has a gap wherever the history does (the hours the app was closed, for the barometer)
 /// rather than a straight stroke across it.
 ///
+/// The barometer's history merges an iPhone's readings with an iPad's
+/// (``/BarometerService/DeviceFamily``), and a barometer reads the air at its height, wherever it
+/// was. A bucket holding readings of both families is the mean of the iPhone's alone, and a segment
+/// holds one family's points at one place: where the family switches from one bucket to the next,
+/// or the place does (both known and more than 2 km apart, ``/BarometerService/Coordinate/areSamePlace(_:_:)``), a
+/// segment ends, so the line never joins two devices' pressures or the two ends of a journey. Each
+/// point's ``Point/place`` is where its earliest counted reading was taken: its own location, or
+/// its device's nearest within the hour (``/BarometerService/LocationFixes``).
+///
 /// An entry whose pressure isn't a finite number above 0 and below 2000 hPa, about twice the
 /// sea-level average and more than anywhere a person can be, is damaged and doesn't count.
 ///
@@ -57,7 +66,10 @@ public struct PressureTimeline: Hashable, Sendable {
     /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
     ///   ``maximumPointCount``.
     public init(entries: some Sequence<PressureHistoryEntry>, source: PressureSource, unit: PressureUnit) {
-        let samples = entries.removingSuperseded().compactMap { $0.sample(of: source, in: unit) }
+        let kept = entries.removingSuperseded()
+        let samples = zip(kept, kept.map(\.reading).places()).compactMap { entry, place in
+            entry.sample(of: source, in: unit, at: place)
+        }
         self.source = source
         self.unit = unit
         guard let earliest = samples.map(\.time).min(), let latest = samples.map(\.time).max() else {
@@ -67,19 +79,27 @@ public struct PressureTimeline: Hashable, Sendable {
             return
         }
         let width = Self.bucketWidth(from: earliest, to: latest, atLeast: source.spacing)
-        let totals = samples.reduce(into: [Double: Total]()) { totals, sample in
-            totals[sample.bucket(width: width), default: Total()].add(sample)
+        let totals = samples.reduce(into: [Double: BucketTotal]()) { totals, sample in
+            totals[sample.bucket(width: width), default: BucketTotal()].add(sample)
         }
         let points = totals.keys.sorted().map { bucket in
-            // Keys come from the totals themselves, so the lookup always finds one.
-            Point(
-                time: Date(timeIntervalSinceReferenceDate: bucket * width),
-                pressure: Measurement(value: totals[bucket, default: Total()].mean, unit: unit.dimension)
+            // Keys come from the totals themselves, so the lookup always finds one, and each holds a
+            // sample, so it has a family's total.
+            let (family, total) = totals[bucket, default: BucketTotal()].preferred
+            return FamilyPoint(
+                point: Point(
+                    time: Date(timeIntervalSinceReferenceDate: bucket * width),
+                    pressure: Measurement(value: total.mean, unit: unit.dimension),
+                    place: total.place
+                ),
+                family: family
             )
         }
         bucketWidth = width
-        segments = points.runs(width: width).map(Segment.init(points:))
-        let pressures = points.map(\.pressure)
+        segments = points
+            .runs(width: width) { $0.family == $1.family && Coordinate.areSamePlace($0.point.place, $1.point.place) }
+            .map { run in Segment(points: run.map(\.point), deviceFamily: run.first?.family) }
+        let pressures = points.map(\.point.pressure)
         // At least one sample counted, so there is at least one point and both ends exist.
         if let lowest = pressures.min(), let highest = pressures.max() {
             pressureRange = lowest ... highest
@@ -123,7 +143,16 @@ public struct PressureTimeline: Hashable, Sendable {
     }
 }
 
-/// One entry's pressure in a unit, when it was taken, and how many readings it stands for.
+extension PressureTimeline {
+    /// A point and the family of the device its readings were taken on.
+    struct FamilyPoint {
+        let point: Point
+        let family: DeviceFamily?
+    }
+}
+
+/// One entry's pressure in a unit, when it was taken, how many readings it stands for, and on
+/// which device family.
 private struct Sample {
     /// When the reading was taken, or the hour began.
     let time: Date
@@ -131,6 +160,10 @@ private struct Sample {
     let value: Double
     /// How many readings the pressure stands for.
     let weight: Double
+    /// The family of the device the barometer that took it is on; `nil` for another source's.
+    let family: DeviceFamily?
+    /// Where the barometer that took it was; `nil` when that isn't known or for another source's.
+    let place: Coordinate?
 
     /// The index of the bucket of `width` seconds the sample falls in, counted from the reference date.
     func bucket(width: TimeInterval) -> Double {
@@ -138,10 +171,13 @@ private struct Sample {
     }
 }
 
-/// The weighted sum of a bucket's pressures, and the weight they sum.
+/// The weighted sum of a bucket's pressures, the weight they sum, and the place of the earliest.
 private struct Total {
     private var sum: Double = 0
     private var weight: Double = 0
+    private var earliest: Date?
+    /// Where the earliest sample added was taken, the earlier sample's of two at one time.
+    private(set) var place: Coordinate?
 
     /// The mean of the pressures added, each weighed by what it stands for.
     var mean: Double {
@@ -151,6 +187,30 @@ private struct Total {
     mutating func add(_ sample: Sample) {
         sum += sample.value * sample.weight
         weight += sample.weight
+        if earliest.map({ sample.time < $0 }) ?? true {
+            earliest = sample.time
+            place = sample.place
+        }
+    }
+}
+
+// A bucket is one point of the line, and the iPhone's reading of a moment stands over the iPad's,
+// as it does a minute at a time in the history: a mean of the two would be a pressure between two
+// places, which neither device read.
+/// A bucket's totals, one for each device family it holds samples of.
+private struct BucketTotal {
+    private var totals: [DeviceFamily?: Total] = [:]
+
+    /// The total the bucket's point takes and its family: the iPhone's when it has samples of the
+    /// iPhone's, else the iPad's, else those of no family.
+    var preferred: (DeviceFamily?, Total) {
+        let order: [DeviceFamily?] = [.iPhone, .iPad, nil]
+        let family = order.first { totals[$0] != nil } ?? nil
+        return (family, totals[family, default: Total()])
+    }
+
+    mutating func add(_ sample: Sample) {
+        totals[sample.family, default: Total()].add(sample)
     }
 }
 
@@ -158,9 +218,10 @@ extension PressureHistoryEntry {
     // An hour summed up stands for its readings, at most one a minute, so up to 60; a count past
     // that is damaged and held to the hour's 60, and one of 0 or below stands for nothing. The histogram counts an
     // hour the same way (HistoryFeature), so the two charts weigh it alike.
-    /// The entry's pressure in `unit` with the readings it stands for, or `nil` when it is from
-    /// another source, its pressure is damaged, or it stands for no reading.
-    fileprivate func sample(of source: PressureSource, in unit: PressureUnit) -> Sample? {
+    /// The entry's pressure in `unit` with the readings it stands for, taken at `place` for the
+    /// barometer's, or `nil` when it is from another source, its pressure is damaged, or it stands
+    /// for no reading.
+    fileprivate func sample(of source: PressureSource, in unit: PressureUnit, at place: Coordinate?) -> Sample? {
         let (pressure, weight): (Measurement<UnitPressure>, Int) = switch self {
         case .reading(let reading): (reading.pressure, 1)
         case .hourly(let hourly): (hourly.mean, min(hourly.count, 60))
@@ -168,7 +229,24 @@ extension PressureHistoryEntry {
         guard reading.source == source && weight > 0 && PressureTimeline.countedPressures.contains(pressure) else {
             return nil
         }
-        return Sample(time: timestamp, value: pressure.converted(to: unit.dimension).value, weight: Double(weight))
+        return Sample(
+            time: timestamp,
+            value: pressure.converted(to: unit.dimension).value,
+            weight: Double(weight),
+            family: deviceFamily,
+            place: source == .barometer ? place : nil
+        )
+    }
+}
+
+extension PressureHistoryEntry {
+    /// The family of the device the entry's barometer readings were taken on, or `nil` for another
+    /// source's.
+    fileprivate var deviceFamily: DeviceFamily? {
+        switch self {
+        case .reading(let reading): reading.deviceFamily
+        case .hourly(let hourly): hourly.source == .barometer ? hourly.deviceFamily : nil
+        }
     }
 }
 

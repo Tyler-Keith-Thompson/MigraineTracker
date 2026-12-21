@@ -2,7 +2,9 @@ extension TrainingExample {
     /// One series' pressure at an hour and how it changed over the hours before, all in hectopascals.
     ///
     /// Each change is the pressure at the hour less the pressure that many hours earlier, so it is
-    /// negative when the pressure fell, and `nil` when the series has no pressure at the earlier hour.
+    /// negative when the pressure fell, and `nil` when the series has no pressure at the earlier hour,
+    /// or, for the barometer's, when the two pressures were taken on devices of different families
+    /// (``/BarometerService/DeviceFamily``), which read two places.
     public struct SeriesFeatures: Hashable, Sendable {
         /// The pressure at the hour, in hectopascals.
         public let level: Double
@@ -52,11 +54,11 @@ extension TrainingExample {
             }
             self.init(
                 level: level,
-                rateOfChange: levels[hour - 1].map { level - $0 },
-                threeHourChange: levels[hour - 3].map { level - $0 },
-                sixHourChange: levels[hour - 6].map { level - $0 },
-                twelveHourChange: levels[hour - 12].map { level - $0 },
-                twentyFourHourChange: levels[hour - 24].map { level - $0 }
+                rateOfChange: levels.change(at: hour, since: 1),
+                threeHourChange: levels.change(at: hour, since: 3),
+                sixHourChange: levels.change(at: hour, since: 6),
+                twelveHourChange: levels.change(at: hour, since: 12),
+                twentyFourHourChange: levels.change(at: hour, since: 24)
             )
         }
     }

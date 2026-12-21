@@ -3,20 +3,21 @@ import BarometerService
 import DependencyInjection
 import Foundation
 import Mockable
+import Synchronization
 import Testing
 
-// An iPad never records its barometer, which would read another place than the iPhone's series the
-// devices share: the service treats it as a device with none, whatever its hardware has. Each
-// altimeter here has a barometer and would give a reading if started.
+// An iPad with a barometer records it as an iPhone does, each reading marked with the family of
+// the device it was taken on, so the history keeps the iPhone's reading of a minute over the iPad's.
+// Each altimeter here would give a reading if started.
 @Suite(.timeLimit(.minutes(1)))
 struct BarometerServiceIPadTests {
     @Test(arguments: [
         (hasBarometer: true, isIPad: false, expected: true),
-        (hasBarometer: true, isIPad: true, expected: false),
+        (hasBarometer: true, isIPad: true, expected: true),
         (hasBarometer: false, isIPad: false, expected: false),
         (hasBarometer: false, isIPad: true, expected: false)
     ])
-    func theServiceIsAvailableOnlyWithABarometerOnADeviceThatIsNoIPad(hasBarometer: Bool, isIPad: Bool, expected: Bool) {
+    func theServiceIsAvailableWhereverTheHardwareHasABarometer(hasBarometer: Bool, isIPad: Bool, expected: Bool) {
         withTestContainer {
             Container.barometerService.useProduction()
             let altimeter = MockAltimeter()
@@ -34,55 +35,64 @@ struct BarometerServiceIPadTests {
         }
     }
 
-    @Test func anIPadWithABarometerEndsTheReadingsWithUnavailableBeforeTheFirstAndStartsNothing() async {
+    @Test(arguments: [(isIPad: true, expected: DeviceFamily.iPad), (isIPad: false, expected: .iPhone)])
+    func eachReadingCarriesTheFamilyOfTheDeviceItWasTakenOn(isIPad: Bool, expected: DeviceFamily) async {
         await withTestContainer {
             Container.barometerService.useProduction()
-            let sample = AltimeterSample(pressure: 101.325, timestamp: Date(timeIntervalSince1970: 1_700_000_000))
+            let samples = [
+                AltimeterSample(pressure: 101.325, timestamp: Date(timeIntervalSince1970: 1_700_000_000)),
+                AltimeterSample(pressure: 101.3, timestamp: Date(timeIntervalSince1970: 1_700_000_060))
+            ]
             let altimeter = MockAltimeter()
             let updates = MockAltimeterUpdates()
             given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
             given(altimeter).authorizationStatus.willReturn(.authorized)
             given(altimeter).startRelativeAltitudeUpdates(.any).willProduce { handler in
-                handler(.success(sample))
+                samples.forEach { handler(.success($0)) }
                 handler(.failure(.notAuthorized))
                 return updates
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
             let deviceModel = MockDeviceModel()
-            given(deviceModel).isIPad.willReturn(true)
+            given(deviceModel).isIPad.willReturn(isIPad)
             Container.barometerDeviceModel.register { deviceModel }
-            let expectedError = BarometerError.unavailable
-            let expectedReadings: [PressureReading] = []
-
-            let sut = Container.barometerService()
-            var actualReadings: [PressureReading] = []
-            var actualError: BarometerError?
-            do throws(BarometerError) {
-                for try await reading in sut.readings() {
-                    actualReadings.append(reading)
-                }
-            } catch {
-                actualError = error
+            let expectedReadings = samples.map { sample in
+                PressureReading(
+                    pressure: Measurement(value: sample.pressure, unit: .kilopascals),
+                    timestamp: sample.timestamp,
+                    source: .barometer,
+                    deviceFamily: expected
+                )
             }
 
-            #expect(actualError == expectedError)
-            #expect(actualReadings == expectedReadings)
-            verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+            let sut = Container.barometerService()
+            var actual: [PressureReading] = []
+            do throws(BarometerError) {
+                for try await reading in sut.readings() {
+                    actual.append(reading)
+                }
+            } catch {
+                // The refusal after the samples ends them.
+            }
+
+            #expect(actual == expectedReadings)
+            #expect(actual.map(\.deviceFamily) == [expected, expected])
         }
     }
 
-    // Undecided, an iPhone would start the barometer to ask; an iPad asks nothing and says it has
-    // no barometer, as one without does.
-    @Test func anIPadWithABarometerIsNeverAskedForMotionAccess() async {
-        await withTestContainer {
+    // Undecided, an iPad with a barometer starts it to ask, as an iPhone does.
+    @Test func anIPadWithABarometerIsAskedForMotionAccess() async throws {
+        try await withTestContainer {
             Container.barometerService.useProduction()
             let sample = AltimeterSample(pressure: 101.325, timestamp: Date(timeIntervalSince1970: 1_700_000_000))
             let altimeter = MockAltimeter()
             let updates = MockAltimeterUpdates()
             given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
-            given(altimeter).authorizationStatus.willReturn(.notDetermined)
+            let status = Mutex(MotionAuthorizationStatus.notDetermined)
+            given(altimeter).authorizationStatus.willProduce { status.withLock { $0 } }
             given(altimeter).startRelativeAltitudeUpdates(.any).willProduce { handler in
+                status.withLock { $0 = .authorized }
                 handler(.success(sample))
                 return updates
             }
@@ -91,18 +101,13 @@ struct BarometerServiceIPadTests {
             let deviceModel = MockDeviceModel()
             given(deviceModel).isIPad.willReturn(true)
             Container.barometerDeviceModel.register { deviceModel }
-            let expected = BarometerError.unavailable
+            let expected = MotionAuthorizationStatus.authorized
 
             let sut = Container.barometerService()
-            var actual: (any Error)?
-            do {
-                _ = try await sut.requestAuthorization().execute()
-            } catch {
-                actual = error
-            }
+            let actual = try await sut.requestAuthorization().execute()
 
-            #expect(actual as? BarometerError == expected)
-            verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+            #expect(actual == expected)
+            verify(altimeter).startRelativeAltitudeUpdates(.any).called(.once)
         }
     }
 }

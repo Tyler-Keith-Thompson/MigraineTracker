@@ -23,11 +23,12 @@ import SwiftData
 // the reading. That costs the barometer's readings 175 bytes each they don't use, which keeps a
 // reading's source out of the clear.
 // The weather conditions came with layout 2, the air quality with layout 3, the ground's height
-// with layout 4, the time of retrieval with layout 5. Readings sealed in layout 1 before the
-// conditions still open, with none of them, those sealed in layout 2 with their conditions alone,
-// those sealed in layout 3 with no height, and those sealed in layout 4 with no time of retrieval,
-// so a store needs no migration for them: the layout byte, sealed with the rest, says which
-// one a reading is in. Rejected: an entity of the conditions' own, or the
+// with layout 4, the time of retrieval with layout 5, the device family with layout 6. Readings
+// sealed in layout 1 before the conditions still open, with none of them, those sealed in layout 2
+// with their conditions alone, those sealed in layout 3 with no height, those sealed in layout 4
+// with no time of retrieval, and those sealed in layout 5 with no family, a barometer reading among
+// them the iPhone's (PressureReading's initializer), so a store needs no migration for them: the
+// layout byte, sealed with the rest, says which one a reading is in. Rejected: an entity of the conditions' own, or the
 // air quality's, beside the reading, which a schema change and a join on every read would need, and
 // whose rows would put which hours the weather source filled in the clear.
 // A record keeps its sync bookkeeping in the clear beside the sealed reading: a random name, the
@@ -80,8 +81,8 @@ final class SealedPressureReading {
     ///
     /// A reading sealed in layout 1 opens with no conditions, no air quality, no height and no time
     /// of retrieval, one sealed in layout 2 with no air quality, no height and no time of retrieval,
-    /// one sealed in layout 3 with no height and no time of retrieval, and one sealed in layout 4
-    /// with no time of retrieval.
+    /// one sealed in layout 3 with no height and no time of retrieval, one sealed in layout 4 with no
+    /// time of retrieval, and a barometer reading sealed in layout 5 or before as the iPhone's.
     ///
     /// - Throws: ``SealedRecordError/wrongDataKey`` when it was sealed under another key, or
     ///   ``SealedRecordError/damaged`` when it was changed after it was sealed.
@@ -129,7 +130,8 @@ extension SealedPressureReading {
     // wind gusts (8) | precipitation (8) | cloud cover (8) | has air quality (1) |
     // air quality present (2) | PM2.5 (8) | PM10 (8) | ozone (8) | nitrogen dioxide (8) | US AQI (8) |
     // alder (8) | birch (8) | grass (8) | mugwort (8) | olive (8) | ragweed pollen (8) |
-    // has elevation (1) | elevation (8) | has retrieval time (1) | retrieval time (8).
+    // has elevation (1) | elevation (8) | has retrieval time (1) | retrieval time (8) |
+    // device family (1).
     // A reading with no location keeps zeros where the coordinates go, one with no conditions, or
     // without one of them, zeros where they go, and one with no air quality, or without one of its
     // values, zeros where those go. "Conditions present" has a bit for each, the first condition's
@@ -138,8 +140,10 @@ extension SealedPressureReading {
     // degrees Celsius, speeds in kilometers an hour, precipitation in millimeters, humidity and
     // cloud cover in percent, the pollutants in micrograms per cubic meter and the pollen in grains
     // per cubic meter, the elevation in meters, zero when the reading has none, and the retrieval
-    // time in seconds since 2001, as `Date` keeps it, zero when the reading has none. Layout 4,
-    // which came before the retrieval time, ends after the elevation, layout 3, which came before
+    // time in seconds since 2001, as `Date` keeps it, zero when the reading has none. The device
+    // family is DeviceFamily.code, 0 for a reading with none. Layout 5, which came before the family,
+    // ends after the retrieval time, layout 4, which came before the retrieval time, after the
+    // elevation, layout 3, which came before
     // the elevation, after the ragweed pollen, layout 2, which came before the air
     // quality, after the cloud cover, and layout 1, which came before the conditions, after the
     // longitude.
@@ -148,7 +152,12 @@ extension SealedPressureReading {
         /// The layout this version writes, the first byte.
         static let layout = UInt8(PressureHistoryRecord.Kind.reading.layout)
         /// The bytes every reading's plaintext takes.
-        static let byteCount = 210
+        static let byteCount = 211
+        /// The layout readings were sealed in before they carried the family of the device they
+        /// were taken on.
+        static let layoutWithoutFamily: UInt8 = 5
+        /// The bytes a plaintext in ``layoutWithoutFamily`` takes.
+        static let byteCountWithoutFamily = 210
         /// The layout readings were sealed in before they carried when they were retrieved.
         static let layoutWithoutRetrieval: UInt8 = 4
         /// The bytes a plaintext in ``layoutWithoutRetrieval`` takes.
@@ -186,6 +195,9 @@ extension SealedPressureReading {
         /// When the reading was retrieved, in seconds since 2001, as `Date` keeps it, or nil when
         /// the reading has no time of retrieval.
         var retrievedAt: Double?
+        /// The family of the device the reading was taken on, as ``/BarometerService/DeviceFamily/code``,
+        /// 0 for none, which may name a family this version doesn't know.
+        var deviceFamily: UInt8
 
         /// What `reading` holds.
         init(_ reading: PressureReading) {
@@ -197,20 +209,23 @@ extension SealedPressureReading {
             airQuality = reading.airQuality?.sealedValues
             elevation = reading.elevation?.converted(to: .meters).value
             retrievedAt = reading.retrievedAt?.timeIntervalSinceReferenceDate
+            deviceFamily = reading.deviceFamily?.code ?? 0
         }
 
-        /// The plaintext `bytes` lay out, in this layout or one of the four before it.
+        /// The plaintext `bytes` lay out, in this layout or one of the five before it.
         ///
         /// - Throws: ``SealedRecordError/damaged`` when they aren't laid out as ``bytes`` lays a
-        ///   plaintext out, or as layout 4, layout 3, layout 2 or layout 1 did.
+        ///   plaintext out, or as layout 5, layout 4, layout 3, layout 2 or layout 1 did.
         init(_ bytes: Data) throws(SealedRecordError) {
             let bytes = [UInt8](bytes)
             let isCurrent = bytes.count == Self.byteCount && bytes.first == Self.layout
+            let isWithoutFamily = bytes.count == Self.byteCountWithoutFamily && bytes.first == Self.layoutWithoutFamily
             let isWithoutRetrieval = bytes.count == Self.byteCountWithoutRetrieval && bytes.first == Self.layoutWithoutRetrieval
             let isWithoutElevation = bytes.count == Self.byteCountWithoutElevation && bytes.first == Self.layoutWithoutElevation
             let isWithoutAirQuality = bytes.count == Self.byteCountWithoutAirQuality && bytes.first == Self.layoutWithoutAirQuality
             let isWithoutConditions = bytes.count == Self.byteCountWithoutConditions && bytes.first == Self.layoutWithoutConditions
-            let isKnown = isCurrent || isWithoutRetrieval || isWithoutElevation || isWithoutAirQuality || isWithoutConditions
+            let isKnown = isCurrent || isWithoutFamily || isWithoutRetrieval || isWithoutElevation || isWithoutAirQuality
+                || isWithoutConditions
             guard isKnown, bytes[18] <= 1 else { throw .damaged }
             kilopascals = Double(bigEndian: bytes[1 ..< 9])
             timestamp = Double(bigEndian: bytes[9 ..< 17])
@@ -219,9 +234,11 @@ extension SealedPressureReading {
                 ? Coordinate(latitude: Double(bigEndian: bytes[19 ..< 27]), longitude: Double(bigEndian: bytes[27 ..< 35]))
                 : nil
             conditions = try isWithoutConditions ? nil : Self.conditions(bytes[35 ..< 101])
-            airQuality = try isCurrent || isWithoutRetrieval || isWithoutElevation ? Self.airQuality(bytes[101 ..< 192]) : nil
-            elevation = try isCurrent || isWithoutRetrieval ? Self.flaggedValue(bytes[192 ..< 201]) : nil
-            retrievedAt = try isCurrent ? Self.flaggedValue(bytes[201...]) : nil
+            airQuality = try isCurrent || isWithoutFamily || isWithoutRetrieval || isWithoutElevation
+                ? Self.airQuality(bytes[101 ..< 192]) : nil
+            elevation = try isCurrent || isWithoutFamily || isWithoutRetrieval ? Self.flaggedValue(bytes[192 ..< 201]) : nil
+            retrievedAt = try isCurrent || isWithoutFamily ? Self.flaggedValue(bytes[201 ..< 210]) : nil
+            deviceFamily = isCurrent ? bytes[210] : 0
         }
 
         /// The layout, then each field in turn.
@@ -230,7 +247,8 @@ extension SealedPressureReading {
             let reading: Data = Data([Self.layout]) + kilopascals.bigEndianBytes + timestamp.bigEndianBytes
             let flags: Data = Data([source, location == nil ? 0 : 1])
             let place: Data = (location?.latitude ?? 0).bigEndianBytes + (location?.longitude ?? 0).bigEndianBytes
-            return reading + flags + place + conditionBytes + airQualityBytes + Self.flagged(elevation) + Self.flagged(retrievedAt)
+            let stamps: Data = Self.flagged(elevation) + Self.flagged(retrievedAt) + Data([deviceFamily])
+            return reading + flags + place + conditionBytes + airQualityBytes + stamps
         }
 
         /// A flag that says whether there is a value, then the value, zero where there is none.
@@ -264,10 +282,13 @@ extension Data {
 extension PressureReading {
     // Nil for a source this version doesn't know, such as one a later version synced in, or the
     // forecast, which the history never keeps: the reading is left out rather than failing the
-    // whole query.
-    /// The reading `plaintext` holds, or nil when its source isn't one the history keeps.
+    // whole query. A family this version doesn't know is left out the same way.
+    /// The reading `plaintext` holds, or nil when its source or its device family isn't one the
+    /// history keeps.
     fileprivate init?(_ plaintext: SealedPressureReading.Plaintext) {
-        guard let source = PressureSource(code: plaintext.source) else { return nil }
+        guard let source = PressureSource(code: plaintext.source), let family = DeviceFamily?.init(code: plaintext.deviceFamily) else {
+            return nil
+        }
         self.init(
             pressure: Measurement(value: plaintext.kilopascals, unit: UnitPressure.kilopascals),
             timestamp: Date(timeIntervalSinceReferenceDate: plaintext.timestamp),
@@ -276,7 +297,8 @@ extension PressureReading {
             conditions: plaintext.conditions.map(WeatherConditions.init(sealedValues:)),
             airQuality: plaintext.airQuality.map(AirQuality.init(sealedValues:)),
             elevation: plaintext.elevation.map { Measurement(value: $0, unit: UnitLength.meters) },
-            retrievedAt: plaintext.retrievedAt.map(Date.init(timeIntervalSinceReferenceDate:))
+            retrievedAt: plaintext.retrievedAt.map(Date.init(timeIntervalSinceReferenceDate:)),
+            deviceFamily: family
         )
     }
 }

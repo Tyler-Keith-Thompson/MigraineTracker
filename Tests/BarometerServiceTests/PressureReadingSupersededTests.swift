@@ -172,6 +172,47 @@ struct PressureReadingSupersededTests {
         #expect(actual == expected)
     }
 
+    // A reading whose pressure isn't a finite number neither replaces nor is replaced, as the
+    // history's compaction passes it over: not the iPhone's over the iPad's of its minute, nor a
+    // settled weather reading over its hour's estimate.
+    @Test(arguments: [Double.nan, .infinity, -.infinity])
+    func aReadingWhosePressureIsNotFiniteNeitherSupersedesNorIsSuperseded(hectopascals: Double) {
+        let minute = Date(timeIntervalSince1970: 1_797_206_400)
+        let iPhone = PressureReading(
+            pressure: Measurement(value: hectopascals, unit: .hectopascals),
+            timestamp: minute,
+            source: .barometer,
+            deviceFamily: .iPhone
+        )
+        let iPad = PressureReading(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: minute.addingTimeInterval(10),
+            source: .barometer,
+            deviceFamily: .iPad
+        )
+        let estimate = PressureReading(
+            pressure: Measurement(value: hectopascals, unit: .hectopascals),
+            timestamp: minute,
+            source: .weather,
+            retrievedAt: minute.addingTimeInterval(600)
+        )
+        let settled = PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: minute,
+            source: .weather,
+            retrievedAt: minute.addingTimeInterval(3_900)
+        )
+        // The finite readings alone, as one whose pressure is NaN never equals itself.
+        let expected = [iPad, settled]
+
+        let actual = [iPhone, iPad, estimate, settled].removingSuperseded().filter { $0.pressure.value.isFinite }
+
+        #expect(!iPhone.supersedes(iPad))
+        #expect(!settled.supersedes(estimate))
+        #expect(actual == expected)
+        #expect([iPhone, iPad, estimate, settled].removingSuperseded().count == 4)
+    }
+
     // Two settled readings of 15:00, one retrieved at 16:05 and one at a time that isn't a number:
     // the same one stays whichever comes first.
     @Test func aRetrievalTimeThatIsNotANumberRanksTheSameWayInEitherOrder() {
@@ -278,7 +319,9 @@ struct PressureReadingSupersededTests {
         #expect(actual == original)
     }
 
-    // A naive reference: a reading stays unless another of them supersedes it.
+    // A naive reference: a reading stays unless another of them supersedes it. Some readings are
+    // the barometer's of either family, and some have an infinite pressure (not NaN, which never
+    // equals itself).
     @Test("removingSuperseded keeps exactly the readings no other supersedes, in order", .tags(.randomized))
     func removingSupersededMatchesTheNaiveReference() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -289,11 +332,14 @@ struct PressureReadingSupersededTests {
             let readings = (0 ..< count).map { _ in
                 let hour = 1_797_206_400 + 3_600 * TimeInterval(generator.integer(in: 0 ... 2))
                 let retrieval: TimeInterval? = generator.bernoulli(0.25) ? nil : hour + 900 * TimeInterval(generator.integer(in: 0 ... 8))
+                let pressure = generator.bernoulli(0.1) ? Double.infinity : generator.uniform(in: 990 ..< 1_030)
+                let source = sources[generator.integer(in: 0 ... 2)]
                 return PressureReading(
-                    pressure: Measurement(value: generator.uniform(in: 990 ..< 1_030), unit: .hectopascals),
+                    pressure: Measurement(value: pressure, unit: .hectopascals),
                     timestamp: Date(timeIntervalSince1970: hour),
-                    source: sources[generator.integer(in: 0 ... 2)],
-                    retrievedAt: retrieval.map(Date.init(timeIntervalSince1970:))
+                    source: source,
+                    retrievedAt: retrieval.map(Date.init(timeIntervalSince1970:)),
+                    deviceFamily: source == .barometer ? (generator.bernoulli(0.5) ? .iPhone : .iPad) : nil
                 )
             }
             let expected = readings.filter { reading in !readings.contains { $0.supersedes(reading) } }

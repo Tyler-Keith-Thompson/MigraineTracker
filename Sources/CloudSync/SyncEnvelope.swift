@@ -7,9 +7,9 @@ import Foundation
 // travel sealed with the record, under the key the record names, and the record's name and the
 // envelope's layout are bound in as authenticated data, so a payload can't be passed off under
 // another record's name. The sealed bytes are padded to a whole number of blocks, as the stores'
-// sealed records differ in length by kind (a reading's 238 bytes, an entry's 205, a summary's 79),
+// sealed records differ in length by kind (a reading's 239 bytes, an entry's 205, a summary's 80),
 // which would otherwise tell an entry from a reading by the payload's length. A block of 320 bytes
-// is the smallest multiple of 64 that holds the largest of them with its envelope (a reading's 269
+// is the smallest multiple of 64 that holds the largest of them with its envelope (a reading's 270
 // bytes), so each kind takes one block, and a later layout a little larger still fits.
 /// The sealed payload a ``CloudRecord`` carries: the record's kind and that kind's layout, the hour
 /// it is filed in and the record as the store keeps it, sealed together under the key the record

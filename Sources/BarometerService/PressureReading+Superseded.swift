@@ -12,6 +12,10 @@ import Foundation
 // transport change for an error of minutes in one hour's value.
 // Rejected: replacing the provisional reading in the history when the settled one arrives, which a
 // fill that fails between the two writes would lose, and readers that each pick their own way.
+// The barometer's readings follow the same rule a minute at a time, as the history keeps one
+// reading a minute (OncePerMinute): of an iPhone's and an iPad's readings of one minute, the
+// iPhone's stands, as the iPhone is the device the person carries; a minute only the iPad recorded
+// keeps the iPad's. Two readings of one family in a minute both stand, as before.
 extension PressureReading {
     /// Whether the reading was retrieved before its hour was over, so it holds the source's estimate
     /// of an hour still in progress, which a later answer may revise.
@@ -29,47 +33,70 @@ extension PressureReading {
     }
 
     /// Whether this reading replaces `other`: both from the same source at the same moment, and this
-    /// one settled where `other` is provisional, or retrieved later with both alike.
+    /// one settled where `other` is provisional, or retrieved later with both alike; or both the
+    /// barometer's in the same minute, this one the iPhone's and `other` the iPad's
+    /// (``deviceFamily``).
     ///
-    /// A reading with no ``retrievedAt`` counts as retrieved before every reading that has one.
+    /// A reading with no ``retrievedAt`` counts as retrieved before every reading that has one. The
+    /// minute is the whole minute since 1970 ``timestamp`` falls in. A reading whose pressure isn't
+    /// a finite number neither replaces nor is replaced.
     public func supersedes(_ other: PressureReading) -> Bool {
-        source == other.source && timestamp == other.timestamp && other.standing.precedes(standing)
+        // Two indices, so two readings whose times aren't numbers share no moment.
+        Moment(self, at: 0) == Moment(other, at: 1) && other.standing.precedes(standing)
     }
 
-    /// How the reading stands among those of its source and moment: settled over provisional, then
-    /// the later retrieval.
+    /// How the reading stands among those of its source and moment: the iPhone's over the iPad's,
+    /// then settled over provisional, then the later retrieval.
     fileprivate var standing: Standing {
-        Standing(isSettled: !isProvisional, retrievedAt: retrievedAt?.timeIntervalSinceReferenceDate ?? -.infinity)
+        Standing(
+            isTheIPads: deviceFamily == .iPad,
+            isSettled: !isProvisional,
+            retrievedAt: retrievedAt?.timeIntervalSinceReferenceDate ?? -.infinity
+        )
     }
 }
 
 // IEEE's total order rather than `<` for the time, so a time that isn't a number still ranks one
 // way every time, and the highest standing of a moment is the same whatever order its readings come
 // in.
-/// How a reading stands among those of its source and moment: whether it is settled, then when it
-/// was retrieved, in seconds since 2001, minus infinity for a reading with no time of retrieval.
+/// How a reading stands among those of its source and moment: whether it is the iPad's, then whether
+/// it is settled, then when it was retrieved, in seconds since 2001, minus infinity for a reading with
+/// no time of retrieval.
 private struct Standing {
+    let isTheIPads: Bool
     let isSettled: Bool
     let retrievedAt: Double
 
-    /// Whether this standing is below `other`'s: provisional where `other` is settled, or alike in
-    /// that and retrieved earlier.
+    /// Whether this standing is below `other`'s: the iPad's where `other` isn't, or alike in that and
+    /// provisional where `other` is settled, or alike in both and retrieved earlier.
     func precedes(_ other: Standing) -> Bool {
+        guard isTheIPads == other.isTheIPads else { return !other.isTheIPads }
         guard isSettled == other.isSettled else { return !isSettled }
         return retrievedAt.isTotallyOrdered(belowOrEqualTo: other.retrievedAt) && !other.retrievedAt.isTotallyOrdered(belowOrEqualTo: retrievedAt)
     }
 }
 
 // A time that isn't a number is no moment another reading shares, as `Date`'s `==` says, so such a
-// reading stands alone.
-/// The readings that may supersede one another: those of one source at one moment.
+// reading stands alone. So does a reading whose pressure isn't a finite number: the history's
+// compaction passes such readings over when it keeps one a minute, so on read too one neither
+// displaces a reading nor gives way to one. The barometer's moment is its minute, counted from 1970 as OncePerMinute
+// counts it in PressureHistory; every other source's is its exact time.
+/// The readings that may supersede one another: those of one source at one moment, the barometer's
+/// moment its minute.
 private enum Moment: Hashable {
     case shared(PressureSource, TimeInterval)
+    case minute(Double)
     case alone(Int)
 
     init(_ reading: PressureReading, at index: Int) {
         let time = reading.timestamp.timeIntervalSinceReferenceDate
-        self = time.isNaN ? .alone(index) : .shared(reading.source, time)
+        if time.isNaN || !reading.pressure.value.isFinite {
+            self = .alone(index)
+        } else if reading.source == .barometer {
+            self = .minute((reading.timestamp.timeIntervalSince1970 / 60).rounded(.down))
+        } else {
+            self = .shared(reading.source, time)
+        }
     }
 }
 

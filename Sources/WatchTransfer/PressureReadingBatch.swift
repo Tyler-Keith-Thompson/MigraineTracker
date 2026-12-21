@@ -6,23 +6,26 @@ import Foundation
 // arrive equal those sent to the bit and the iPhone can tell one it already holds. Only the
 // pressure and the time travel: a batch holds the watch barometer's readings, which carry no
 // location, as the watch app asks for none. Its own key, apart from a migraine's and a receipt's, so
-// the iPhone tells the kinds of user info apart by it (WatchInbox).
+// the iPhone tells the kinds of user info apart by it (WatchInbox). Every reading is the iPhone's
+// family: the watch's readings join the iPhone's series (MT-48), so of a minute an iPad recorded
+// too, the watch's stands, as the iPhone's would.
 /// Readings of the watch's barometer as they travel to the iPhone: each one's pressure and time.
 public struct PressureReadingBatch: Sendable, Hashable {
     /// The readings, in the order they were taken: each the barometer's, in kilopascals, with no
-    /// location.
+    /// location, of the iPhone's ``/BarometerService/DeviceFamily``.
     public let readings: [PressureReading]
 
     /// A batch of `readings`, each kept as what travels of it.
     ///
     /// - Parameter readings: The readings to send. Each is kept as a reading of the barometer, its
-    ///   pressure in kilopascals, with no location, as it arrives.
+    ///   pressure in kilopascals, with no location, of the iPhone's family, as it arrives.
     public init(readings: [PressureReading]) {
         self.readings = readings.map { reading in
             PressureReading(
                 pressure: reading.pressure.converted(to: .kilopascals),
                 timestamp: reading.timestamp,
-                source: .barometer
+                source: .barometer,
+                deviceFamily: .iPhone
             )
         }
     }
@@ -49,7 +52,8 @@ public struct PressureReadingBatch: Sendable, Hashable {
             readings.append(PressureReading(
                 pressure: Measurement(value: kilopascals, unit: .kilopascals),
                 timestamp: Date(timeIntervalSinceReferenceDate: seconds),
-                source: .barometer
+                source: .barometer,
+                deviceFamily: .iPhone
             ))
         }
         self.readings = readings

@@ -17,8 +17,8 @@ public struct PressureHistoryRecord: Sendable, Hashable {
         /// device that seals a later one may hold what this version can't read.
         public var layout: Int {
             switch self {
-            case .reading: 5
-            case .hourly: 1
+            case .reading: 6
+            case .hourly: 2
             }
         }
     }

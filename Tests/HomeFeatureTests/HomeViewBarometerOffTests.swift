@@ -21,8 +21,8 @@ import ViewInspector
 import WeatherHistory
 @testable import HomeFeature
 
-// The barometer's readings end before their first, as they do on a device with no barometer (an
-// iPad counts as one, whatever its hardware) or with motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
+// The barometer's readings end before their first, as they do on a device with no barometer or with
+// motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
 // the screen's answer has no gate of its own, the test polls the inspection with
 // `wait(until:timeout:)`.
 @MainActor
@@ -186,11 +186,11 @@ struct HomeViewBarometerOffTests {
         }
     }
 
-    // An iPad whose hardware has a barometer: the real barometer service, over an altimeter that
-    // would give 1000 hPa if started, treats it as having none, so its readings never join the
-    // iPhone's series. The weather's figure shows alone, with no line about the barometer, and
-    // nothing is recorded.
-    @Test func onAnIPadWithABarometerTheHistorysWeatherReadingIsTheFigureAloneAndNothingIsRecorded() async throws {
+    // An iPad whose hardware has a barometer records it as any device does: the real barometer
+    // service, over an altimeter giving 100 kPa (29.53 inHg), shows its line under the weather's
+    // figure, named by the device, and the reading it records is marked as the iPad's, so the
+    // history can prefer an iPhone's of the same minute.
+    @Test func onAnIPadWithABarometerItsReadingShowsAndIsRecordedAsTheIPads() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let hour = Date(timeIntervalSince1970: 1_797_346_800)
@@ -210,16 +210,18 @@ struct HomeViewBarometerOffTests {
                 given(deviceModel).isIPad.willReturn(true)
                 Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
-                // With no barometer reading, the history is read only once the barometer's end is
-                // handled, so this gate opening means the screen knows the barometer has ended.
-                let historyRead = SingleValueSubject<Void>()
+                let saved = SingleValueSubject<[PressureReading]>()
                 let historyStore = MockPressureHistoryStore()
-                given(historyStore).readings(in: .any).willProduce { _ in
-                    try? historyRead.send()
-                    return DeferredTask { [weather] }.eraseToAnyUnitOfWork()
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [weather] }.eraseToAnyUnitOfWork() }
+                given(historyStore).append(.any).willProduce { readings in
+                    DeferredTask { try? saved.send(readings) }.eraseToAnyUnitOfWork()
                 }
                 Container.pressureHistoryStore.register { historyStore }
-                Container.locationService.register { MockLocationService() }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
@@ -244,36 +246,32 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
-                let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
+                let expectedLocal = "Here, by your iPad's barometer: 29.53 inHg"
+                let expectedFamilies: [DeviceFamily?] = [.iPad]
                 let sut = HomeView()
                 let inspection = sut.inspection
-                var actualLabel: String?
-                var actualShowsALine = true
+                var actualFamilies: [DeviceFamily?] = []
+                var actualShowsTheLine = false
 
                 try await ViewHosting.host(
                     sut
                         .environment(\.locale, Locale(identifier: "en_US"))
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                        .environment(\.deviceName, "iPad")
                 ) {
-                    try await historyRead.execute()
-                    // The read's answer shows with the end already known, so the figure shows as it
-                    // stands after the barometer's end, never before it.
+                    actualFamilies = try await saved.execute().map(\.deviceFamily)
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedLocal) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
-                        actualShowsALine = (try? view.find(viewWithAccessibilityIdentifier: "localPressure")) != nil
+                        actualShowsTheLine = (try? view.find(text: expectedLocal)) != nil
                     }
                 }
 
-                #expect(actualLabel == expectedLabel)
-                #expect(!actualShowsALine)
-                verify(historyStore).readings(in: .value(expectedSpan)).called(.once)
-                verify(historyStore).append(.any).called(.never)
-                verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+                #expect(actualFamilies == expectedFamilies)
+                #expect(actualShowsTheLine)
+                verify(altimeter).startRelativeAltitudeUpdates(.any).called(.once)
             }
         }
     }

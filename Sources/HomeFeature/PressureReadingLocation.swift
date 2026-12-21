@@ -2,9 +2,9 @@ import BarometerService
 import LocationService
 
 extension PressureReading {
-    /// The same reading, taken at `location`.
+    /// The same reading, taken at `location`, on the same device family.
     func located(at location: BarometerService::Coordinate?) -> PressureReading {
-        PressureReading(pressure: pressure, timestamp: timestamp, source: source, location: location)
+        PressureReading(pressure: pressure, timestamp: timestamp, source: source, location: location, deviceFamily: deviceFamily)
     }
 }
 

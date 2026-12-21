@@ -16,10 +16,8 @@ public protocol BarometerService: Sendable {
     ///   refuses motion access, or a restriction forbids it, before or during the readings.
     func readings() -> PressureReadings
 
-    /// Whether the device has a barometer the app records. The simulator and a Mac have none, and an
-    /// iPad counts as having none even when its hardware has one, as the history's barometer series
-    /// is the iPhone's, synced to the iPad. Where it has none, ``readings()`` end with
-    /// ``BarometerError/unavailable`` before their first.
+    /// Whether the device has a barometer. Some iPads do; the simulator and a Mac have none, and
+    /// there ``readings()`` end with ``BarometerError/unavailable`` before their first.
     ///
     /// Asking starts nothing and asks the person nothing.
     var isAvailable: Bool { get }
@@ -48,7 +46,7 @@ struct _BarometerService: BarometerService {
     @ConstructorInjected(Container.barometerDeviceModel) var deviceModel: DeviceModel
 
     var isAvailable: Bool {
-        altimeter.isRelativeAltitudeAvailable && !deviceModel.isIPad
+        altimeter.isRelativeAltitudeAvailable
     }
 
     func readings() -> PressureReadings {
@@ -60,9 +58,7 @@ struct _BarometerService: BarometerService {
                 continuation.finish()
                 return
             }
-            // An iPad's barometer would read another place than the iPhone's series it shares, so
-            // an iPad starts nothing, as a device with none.
-            guard altimeter.isRelativeAltitudeAvailable && !deviceModel.isIPad else {
+            guard altimeter.isRelativeAltitudeAvailable else {
                 continuation.finish(throwing: .unavailable)
                 return
             }
@@ -70,9 +66,11 @@ struct _BarometerService: BarometerService {
                 continuation.finish(throwing: .notAuthorized)
                 return
             }
+            // Read once an iteration, as the hardware never changes under it.
+            let family: DeviceFamily = deviceModel.isIPad ? .iPad : .iPhone
             let updates = altimeter.startRelativeAltitudeUpdates { update in
                 switch update {
-                case .success(let sample): continuation.yield(PressureReading(sample))
+                case .success(let sample): continuation.yield(PressureReading(sample, takenOn: family))
                 case .failure(let error): continuation.finish(throwing: error)
                 }
             }
@@ -102,12 +100,13 @@ extension MotionAuthorizationStatus {
 }
 
 extension PressureReading {
-    /// The reading the barometer's `sample` holds.
-    fileprivate init(_ sample: AltimeterSample) {
+    /// The reading the barometer's `sample` holds, taken on a device of `family`.
+    fileprivate init(_ sample: AltimeterSample, takenOn family: DeviceFamily) {
         self.init(
             pressure: Measurement(value: sample.pressure, unit: UnitPressure.kilopascals),
             timestamp: sample.timestamp,
-            source: .barometer
+            source: .barometer,
+            deviceFamily: family
         )
     }
 }

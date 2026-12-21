@@ -21,9 +21,11 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     case weatherPressureRoseOverDay
     /// The weather source's sea-level pressure fell 3 hPa or more over the 3 hours before.
     case weatherPressureFellFast
-    /// The phone barometer's pressure where the person was fell 3 hPa or more over the 3 hours before.
+    /// The barometer's pressure where the person was fell 3 hPa or more over the 3 hours before, on
+    /// one device family at one place (unknown when the device or the place changed).
     case barometerPressureFellFast
-    /// The phone barometer's pressure where the person was rose 3 hPa or more over the 3 hours before.
+    /// The barometer's pressure where the person was rose 3 hPa or more over the 3 hours before, on
+    /// one device family at one place (unknown when the device or the place changed).
     case barometerPressureRoseFast
     /// The temperature rose 5 °C or more over the 24 hours before.
     case temperatureRoseOverDay
