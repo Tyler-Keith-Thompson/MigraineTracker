@@ -15,7 +15,9 @@ import TrainingSetModule
 /// person's calendar, so a change of daylight saving time keeps the clock's hour, each at its whole
 /// hour of UTC in the same way. The weeks are taken in pairs: the week `k` before and the week `k`
 /// after count together or not at all. A pair is left out when either of its hours is within a day
-/// of the start of any episode of the kind, as the hours around an episode aren't ordinary ones; and,
+/// of the start of any episode of the kind, as the hours around an episode aren't ordinary ones; when
+/// its week before falls before the person began logging, as no episode logged then doesn't mean none
+/// came; and,
 /// for each event, when either hour has no answer for it, as when it has no training example, being
 /// in the future or before the history.
 struct CaseCrossover {
@@ -34,10 +36,16 @@ struct CaseCrossover {
     /// yet.
     private let latestHour: Int?
 
-    /// The design for episodes that started at `starts`, read from `examples` in `calendar`.
+    /// The design for episodes that started at `starts`, read from `examples` in `calendar`, no
+    /// control before `loggingStart`.
     ///
+    /// - Parameters:
+    ///   - examples: The training examples, in any order.
+    ///   - starts: When every episode of the kind started.
+    ///   - calendar: The calendar whose weeks the controls are matched by.
+    ///   - loggingStart: When the person began logging, or `nil` when a control may fall anywhere.
     /// - Complexity: O(*e* + *n*²) for *e* examples and *n* episodes.
-    init(examples: some Sequence<TrainingExample>, starts: [Date], calendar: Calendar) {
+    init(examples: some Sequence<TrainingExample>, starts: [Date], calendar: Calendar, loggingStart: Date? = nil) {
         features = Dictionary(
             examples.compactMap { example in Self.hour(of: example.hour).map { ($0, example.features) } },
             uniquingKeysWith: { first, _ in first }
@@ -54,12 +62,18 @@ struct CaseCrossover {
                 }
                 return (before, after)
             }
-            let free = weeks.filter { !isNearEpisode($0.before) && !isNearEpisode($0.after) }
+            let logged = weeks.filter { week in loggingStart.map { week.before >= $0 } ?? true }
+            let free = logged.filter { !isNearEpisode($0.before) && !isNearEpisode($0.after) }
             let pairs = free.compactMap { week -> ControlPair? in
                 guard let before = Self.hour(of: week.before), let after = Self.hour(of: week.after) else { return nil }
                 return ControlPair(before: before, after: after, afterStart: week.after)
             }
-            return Episode(hour: Self.hour(of: start), pairs: pairs, isCrowded: free.count < weeks.count)
+            return Episode(
+                hour: Self.hour(of: start),
+                pairs: pairs,
+                isCrowded: free.count < logged.count,
+                predatesLogging: logged.count < weeks.count
+            )
         }
     }
 
@@ -85,7 +99,10 @@ struct CaseCrossover {
             if let next = episode.pairs.first(where: { isHeldOrAhead($0.before) && ($0.afterStart > now || isAhead($0.after)) }) {
                 return .awaitingWeekAfter(usableFrom: max(next.afterStart, now))
             }
-            return episode.isCrowded ? .crowded : .incomparable
+            if episode.isCrowded {
+                return .crowded
+            }
+            return episode.predatesLogging ? .tooSoonAfterLoggingBegan : .incomparable
         }
     }
 
@@ -143,6 +160,9 @@ private struct Episode {
     let pairs: [ControlPair]
     /// Whether a pair of its control hours was left out for falling within a day of an episode.
     let isCrowded: Bool
+    /// Whether a pair of its control hours was left out for its week before falling before the
+    /// person began logging.
+    let predatesLogging: Bool
 }
 
 /// The two control hours of one week's distance from an episode, as whole hours of UTC since 1970.
@@ -170,6 +190,9 @@ enum EpisodeStatus: Hashable, Sendable {
     /// A training example at its hour, but no pair it could ever be compared with, and another
     /// episode within a day of the hours of one pair or more.
     case crowded
+    /// A training example at its hour, but no pair it could ever be compared with, no other episode
+    /// near its controls, and the week before of one pair or more before the person began logging.
+    case tooSoonAfterLoggingBegan
     /// A training example at its hour, but no pair it could ever be compared with, and no other
     /// episode near its controls: the weeks around it hold no weather.
     case incomparable

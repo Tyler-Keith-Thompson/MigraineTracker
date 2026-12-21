@@ -7,7 +7,8 @@ import TrainingSetModule
 // days after them. Hours within a day of any episode are left out, as the case-crossover's controls
 // are, so the weather front around one episode doesn't count as ordinary. Over several episodes the
 // windows are pooled as a set of hours, so an hour in two windows counts once rather than weighing
-// twice in the rate. Counted in days, as the screen says it, rather than hours: an event such as a
+// twice in the rate. Hours before the person began logging are left out too: no episode logged then
+// doesn't mean none came. Counted in days, as the screen says it, rather than hours: an event such as a
 // fall over a day stands at many hours of the day it comes, so a share of hours would say neither
 // how often a day brings it nor anything a person pictures.
 /// The person's ordinary hours: the hours of the history no episode of the kind is within a day
@@ -28,17 +29,33 @@ struct OrdinaryHours {
     private let features: [Int: TrainingExample.Features]
     /// The hours within a day of an episode's start.
     private let nearEpisodes: Set<Int>
+    /// The first whole hour of UTC at or after the moment the person began logging.
+    private let firstLoggedHour: Int
     /// The calendar whose days the ordinary hours are counted in.
     private let calendar: Calendar
 
     /// The ordinary hours of `features` for episodes that started at `starts`, counted in the days
-    /// of `calendar`.
+    /// of `calendar`, none before `loggingStart`.
     ///
+    /// - Parameters:
+    ///   - features: The features of each hour, by whole hours of UTC.
+    ///   - starts: When every episode of the kind started.
+    ///   - calendar: The calendar whose days the ordinary hours are counted in.
+    ///   - loggingStart: When the person began logging, or `nil` when every hour of the history may
+    ///     be ordinary.
     /// - Complexity: O(*n*) for *n* episodes.
-    init(features: [Int: TrainingExample.Features], starts: [Date], calendar: Calendar) {
+    init(features: [Int: TrainingExample.Features], starts: [Date], calendar: Calendar, loggingStart: Date? = nil) {
         self.features = features
         self.calendar = calendar
         nearEpisodes = Self.hours(near: starts)
+        firstLoggedHour = Self.firstHour(atOrAfter: loggingStart)
+    }
+
+    /// The first whole hour of UTC, counted from 1970, that begins at or after `moment`; the smallest
+    /// hour there is for `nil`, so every hour is at or after it.
+    static func firstHour(atOrAfter moment: Date?) -> Int {
+        guard let moment, let hour = Int(exactly: (moment.timeIntervalSince1970 / 3_600).rounded(.up)) else { return .min }
+        return hour
     }
 
     /// The whole hours of UTC within a day of any of `starts`.
@@ -54,13 +71,16 @@ struct OrdinaryHours {
         })
     }
 
+    // The weather at its hour alone, not a week of ordinary days before it: the weather around an
+    // episode is worth reading before the person has logged long enough to say how rare it is, as
+    // when the first episode logged is one of the latest. Its early signs still need the days.
     /// Whether the episode that started at `start` can be looked at: its hour has a training
-    /// example, and some event has the ordinary days before it to say how rare it is.
+    /// example.
     ///
-    /// - Complexity: O(*x*·*h*) for *x* events and the *h* hours looked back.
+    /// - Complexity: O(1).
     func canLook(at start: Date) -> Bool {
-        guard let hour = CaseCrossover.hour(of: start), features[hour] != nil else { return false }
-        return !baseRates(before: [start]).isEmpty
+        guard let hour = CaseCrossover.hour(of: start) else { return false }
+        return features[hour] != nil
     }
 
     /// The early look at the episodes that started at `starts`, latest first: each event that came
@@ -95,7 +115,7 @@ struct OrdinaryHours {
     func baseRates(before starts: [Date]) -> [Exposure: BaseRate] {
         let windows = starts.compactMap(CaseCrossover.hour(of:)).map { hour in (hour - Self.lookBack) ..< hour }
         let ordinary = Set(windows.joined()).compactMap { candidate -> (day: Date, features: TrainingExample.Features)? in
-            guard !nearEpisodes.contains(candidate), let features = features[candidate] else { return nil }
+            guard candidate >= firstLoggedHour, !nearEpisodes.contains(candidate), let features = features[candidate] else { return nil }
             return (calendar.startOfDay(for: Date(timeIntervalSince1970: Double(candidate) * 3_600)), features)
         }
         let rates = Exposure.allCases.compactMap { exposure -> (Exposure, BaseRate)? in

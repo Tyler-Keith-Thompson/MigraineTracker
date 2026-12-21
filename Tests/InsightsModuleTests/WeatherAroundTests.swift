@@ -13,8 +13,9 @@ import TrainingSetModule
 struct WeatherAroundTests {
     // Every evening of the 20 days before, the temperature drops 6 °C over the 6 hours to 22:00, and
     // so it did before the episode. Against every hour that would be rare (one hour a day); against
-    // the same hour it happens on all 20 days, so it isn't shared, and the card's rate says 20 of 20.
-    @Test func theEveningsUsualCoolingDoesntStandOut() throws {
+    // the same hour it is common, so the summary still says it, rated 19 of 19 (the day before's
+    // window reaches the episode), and so does the card.
+    @Test func theEveningsUsualCoolingIsSharedAndCommon() throws {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
         let examples = ((hour - 20 * 24) ... (hour + 8)).map { candidate in
@@ -38,34 +39,38 @@ struct WeatherAroundTests {
             )
         }
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
-        let expectedChange = ChangeBefore(quantity: .temperature, hours: 6, change: -6, rate: BaseRate(ordinaryDays: 20, exposedOrdinaryDays: 20))
+        let expectedShared = [SharedChange(change: .temperatureFell, episodes: 1, typicalSize: -6, rate: BaseRate(ordinaryDays: 19,
+            exposedOrdinaryDays: 19))]
+        let expectedChange = QuantityChange(quantity: .temperature, change: -6, rate: BaseRate(ordinaryDays: 19, exposedOrdinaryDays: 19))
 
         let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
             .around([start], checkedExposures: 0)
 
-        #expect(actual.summary.changes.isEmpty)
-        #expect(actual.episodes.first?.before == [expectedChange])
+        #expect(actual.summary.changes == expectedShared)
+        #expect(actual.summary.changes.first?.isCommon == true)
+        #expect(actual.episodes.first?.around == [expectedChange])
     }
 
-    // On 10 days at 22:00 the pressure changed −1, −2, −3, −4, 0, 1, −2.5, −3, −5 and 2 hPa over 3
-    // hours. A fall of 3 before the episode: 4 of the 10 fell at least as far. A rise of 2: 1 rose at
-    // least as much. A change of 0.3 is steady, with no rate.
+    // On the 10 days at 22:00 from 2 days before (the day before's window reaches within a day of the
+    // episode) the pressure changed −1, −2, −3, −4, 0, 1, −2.5, −3, −5 and 2 hPa over 12 hours. A fall
+    // of 3 around the episode: 4 of the 10 fell at least as far. A rise of 2: 1 rose at least as
+    // much. A change of 0.7 is steady, under a hectopascal, with no rate.
     @Test(arguments: [
         (-3.0, BaseRate?.some(BaseRate(ordinaryDays: 10, exposedOrdinaryDays: 4))),
         (2, BaseRate(ordinaryDays: 10, exposedOrdinaryDays: 1)),
-        (0.3, nil)
+        (0.7, nil)
     ])
-    func aChangeBeforeIsRatedByOrdinaryDaysThatChangedAtLeastAsMuchTheSameWay(change: Double, expected: BaseRate?) {
+    func aChangeAroundIsRatedByOrdinaryDaysThatChangedAtLeastAsMuchTheSameWay(change: Double, expected: BaseRate?) {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
         let ordinary: [Double] = [-1, -2, -3, -4, 0, 1, -2.5, -3, -5, 2]
-        let examples = ([0] + Array(1 ... 10)).map { days in
+        let examples = ([0] + Array(2 ... 11)).map { days in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour - 24 * days) * 3_600),
                 features: TrainingExample.Features(
                     weather: TrainingExample.SeriesFeatures(
-                        level: 1_016, rateOfChange: nil, threeHourChange: days == 0 ? change : ordinary[days - 1],
-                        sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                        level: 1_016, rateOfChange: nil, threeHourChange: nil,
+                        sixHourChange: nil, twelveHourChange: days == 0 ? change : ordinary[days - 2], twentyFourHourChange: nil
                     ),
                     barometer: nil
                 ),
@@ -76,13 +81,13 @@ struct WeatherAroundTests {
 
         let actual = HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT).weather(at: start)
 
-        #expect(actual?.before.first { $0.quantity == .pressure && $0.hours == 3 }?.rate == expected)
+        #expect(actual?.around.first { $0.quantity == .pressure }?.rate == expected)
     }
 
-    // The temperature drops 4 °C over 3 hours at one hour after the logged one: 8 hours after counts
-    // as after it, 9 doesn't.
+    // The temperature drops 4 °C over the 6 hours to some hour after the logged one: 8 hours after
+    // counts as around the episode, 9 doesn't.
     @Test(arguments: [(8, true), (9, false)])
-    func anEventCountsThroughEightHoursAfterTheLoggedHour(hoursAfter: Int, counts: Bool) {
+    func aChangeCountsThroughEightHoursAfterTheLoggedHour(hoursAfter: Int, counts: Bool) throws {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
         let examples = (hour ... (hour + 10)).map { candidate in
@@ -95,8 +100,8 @@ struct WeatherAroundTests {
                     barometer: nil,
                     conditions: TrainingExample.WeatherConditionsFeatures(
                         temperature: TrainingExample.ConditionFeatures(
-                            threeHourChange: candidate == hour + hoursAfter ? -4 : 0,
-                            sixHourChange: nil,
+                            threeHourChange: nil,
+                            sixHourChange: candidate == hour + hoursAfter ? -4 : 0,
                             twelveHourChange: nil,
                             twentyFourHourChange: nil
                         )
@@ -107,9 +112,10 @@ struct WeatherAroundTests {
         }
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
 
-        let actual = HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT).weather(at: start)
+        let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
+            .summary(of: [start], checkedExposures: 0)
 
-        #expect(actual?.after.contains { $0.event == .temperatureDroppedOverThreeHours && $0.size == -4 } == counts)
+        #expect(actual.changes.contains { $0.change == .temperatureFell && $0.typicalSize == -4 } == counts)
     }
 
     // The pressure falls a hectopascal an hour from 1,016 at the logged hour; a lower one 24 hours
@@ -138,7 +144,8 @@ struct WeatherAroundTests {
         #expect(actual?.isComplete == true)
     }
 
-    // The history reaches only 5 hours past the logged hour: the low says so, and so does the card.
+    // The history reaches only 5 hours past the logged hour and holds no change: the low says so, and
+    // the card has no change.
     @Test func anEpisodeTooRecentForTheDayAfterShowsWhatIsKnown() {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
@@ -164,7 +171,7 @@ struct WeatherAroundTests {
 
         #expect(actual?.low == expected)
         #expect(actual?.low?.isComplete == false)
-        #expect(actual?.hoursAfterKnown == 5)
+        #expect(actual?.around == [])
     }
 
     // The pressure bottoms out at 1,000 hPa 10 hours after the logged hour; a lower pressure 84 hours
@@ -219,80 +226,56 @@ struct WeatherAroundTests {
         #expect(actual?.isBelowTenthPercentile == below)
     }
 
-    // All three together over 6 hours: each at its threshold makes it; any one short rules it out,
-    // even while another isn't known; one unknown with the rest in leaves no answer.
+    // At H + 3 the pressure, the temperature and the humidity have each changed over the 6 hours to
+    // it by its smallest notable change, 1 hPa, 2 °C and 5 points, and the pressure fell 1 hPa over
+    // 12: all three are shared, and they came together. Any one just short over the 6 hours leaves
+    // them not together, though the pressure's fall over 12 hours is still shared; and with no fall
+    // over 12 hours the pressure's fall isn't shared, so all three aren't either.
     @Test(arguments: [
-        ([-1.5, -3, 10], true), ([-1.4, -3, 10], false), ([-1.5, -2.9, 10], false), ([-1.5, -3, 9.9], false),
-        ([-1.4, nil, 10], false), ([nil, -3, 10], nil)
-    ] as [([Double?], Bool?)])
-    func allThreeTogetherNeedEachAndOneShortRulesThemOut(changes: [Double?], expected: Bool?) {
-        let pressure = changes[0]
-        let temperature = changes[1]
-        let humidity = changes[2]
-        let features = TrainingExample.Features(
-            weather: TrainingExample.SeriesFeatures(
-                level: 1_016, rateOfChange: nil, threeHourChange: nil, sixHourChange: pressure, twelveHourChange: nil, twentyFourHourChange: nil
-            ),
-            barometer: nil,
-            conditions: TrainingExample.WeatherConditionsFeatures(
-                temperature: TrainingExample.ConditionFeatures(
-                    threeHourChange: nil,
-                    sixHourChange: temperature,
-                    twelveHourChange: nil,
-                    twentyFourHourChange: nil
-                ),
-                relativeHumidity: TrainingExample.ConditionFeatures(
-                    threeHourChange: nil,
-                    sixHourChange: humidity,
-                    twelveHourChange: nil,
-                    twentyFourHourChange: nil
-                )
-            )
-        )
-
-        let actual = HourMatchedEvent.pressureFellAsAirCooledAndDampened.isPresent(in: features, tenthPercentile: nil)
-
-        #expect(actual == expected)
-    }
-
-    // Each threshold, at it and just short of it.
-    @Test(arguments: [
-        (HourMatchedEvent.pressureFellOverTwelveHours, -3.0, true), (.pressureFellOverTwelveHours, -2.9, false),
-        (.temperatureDroppedOverThreeHours, -3, true), (.temperatureDroppedOverThreeHours, -2.9, false),
-        (.temperatureDroppedOverSixHours, -5, true), (.temperatureDroppedOverSixHours, -4.9, false),
-        (.humidityRoseOverThreeHours, 10, true), (.humidityRoseOverThreeHours, 9.9, false),
-        (.humidityRoseOverSixHours, 15, true), (.humidityRoseOverSixHours, 14.9, false)
+        (-1.0, -2.0, 5.0, -1.0, true), (-0.99, -2, 5, -1, false), (-1, -1.99, 5, -1, false), (-1, -2, 4.99, -1, false), (-1, -2, 5, 0, false)
     ])
-    func eachEventComesAtItsThreshold(event: HourMatchedEvent, change: Double, expected: Bool) {
-        let features = TrainingExample.Features(
-            weather: TrainingExample.SeriesFeatures(
-                level: 1_016, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: change, twentyFourHourChange: nil
-            ),
-            barometer: nil,
-            conditions: TrainingExample.WeatherConditionsFeatures(
-                temperature: TrainingExample.ConditionFeatures(
-                    threeHourChange: change,
-                    sixHourChange: change,
-                    twelveHourChange: nil,
-                    twentyFourHourChange: nil
+    func allThreeTogetherNeedEachWithinTheSameSixHours(
+        pressure: Double, temperature: Double, humidity: Double, twelveHours: Double, together: Bool
+    ) throws {
+        let hour = 499_366
+        let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
+        let examples = (hour ... (hour + 10)).map { candidate in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(candidate) * 3_600),
+                features: TrainingExample.Features(
+                    weather: TrainingExample.SeriesFeatures(
+                        level: 1_016, rateOfChange: nil, threeHourChange: nil,
+                        sixHourChange: candidate == hour + 3 ? pressure : 0,
+                        twelveHourChange: candidate == hour + 3 ? twelveHours : 0,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil,
+                    conditions: TrainingExample.WeatherConditionsFeatures(
+                        temperature: TrainingExample.ConditionFeatures(
+                            threeHourChange: nil, sixHourChange: candidate == hour + 3 ? temperature : 0, twelveHourChange: nil,
+                                twentyFourHourChange: nil
+                        ),
+                        relativeHumidity: TrainingExample.ConditionFeatures(
+                            threeHourChange: nil, sixHourChange: candidate == hour + 3 ? humidity : 0, twelveHourChange: nil,
+                                twentyFourHourChange: nil
+                        )
+                    )
                 ),
-                relativeHumidity: TrainingExample.ConditionFeatures(
-                    threeHourChange: change,
-                    sixHourChange: change,
-                    twelveHourChange: nil,
-                    twentyFourHourChange: nil
-                )
+                label: false
             )
-        )
+        }
+        let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
 
-        let actual = event.isPresent(in: features, tenthPercentile: nil)
+        let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
+            .summary(of: [start], checkedExposures: 0)
 
-        #expect(actual == expected)
+        #expect(actual.changes.map(\.change).contains(.pressureFell) == (twelveHours <= -1))
+        #expect(actual.together == (together ? 1 : nil))
     }
 
     // Three episodes on Dec 19, 16 and 13 at 22:20, 20 ordinary days at 22:00 before the first, none
-    // with a drop: the temperature drops 4 °C over 3 hours at the hour logged for the first two, so
-    // 2 of 3 share it; the humidity rises 12 points over 3 hours at the last's alone, 1 of 3, which
+    // with a drop: the temperature drops 4 °C over 6 hours at the hour logged for the first two, so
+    // 2 of 3 share it; the humidity rises 12 points over 6 hours at the last's alone, 1 of 3, which
     // isn't most of them. One thing shared names no near miss.
     @Test func aChangeAroundMostOfTheEpisodesIsSharedAndOneAroundFewerIsnt() throws {
         let hour = 499_366
@@ -308,12 +291,12 @@ struct WeatherAroundTests {
                     barometer: nil,
                     conditions: TrainingExample.WeatherConditionsFeatures(
                         temperature: TrainingExample.ConditionFeatures(
-                            threeHourChange: episodeHours.prefix(2).contains(candidate) ? -4 : 0,
-                            sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                            threeHourChange: nil,
+                            sixHourChange: episodeHours.prefix(2).contains(candidate) ? -4 : 0, twelveHourChange: nil, twentyFourHourChange: nil
                         ),
                         relativeHumidity: TrainingExample.ConditionFeatures(
-                            threeHourChange: candidate == episodeHours[2] ? 12 : 0,
-                            sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                            threeHourChange: nil,
+                            sixHourChange: candidate == episodeHours[2] ? 12 : 0, twelveHourChange: nil, twentyFourHourChange: nil
                         )
                     )
                 ),
@@ -321,17 +304,17 @@ struct WeatherAroundTests {
             )
         }
         let design = CaseCrossover(examples: examples, starts: starts, calendar: TrainingSet.gregorianInGMT)
-        let expectedEvents: [HourMatchedEvent] = [.temperatureDroppedOverThreeHours]
+        let expectedChanges: [WeatherChange] = [.temperatureFell]
 
         let actual = try HourMatching(features: design.features, starts: starts, calendar: TrainingSet.gregorianInGMT)
             .summary(of: starts, checkedExposures: 5)
 
-        #expect(actual.changes.map(\.event) == expectedEvents)
+        #expect(actual.changes.map(\.change) == expectedChanges)
         #expect(actual.changes.first?.episodes == 2)
         #expect(actual.changes.first?.typicalSize == -4)
         #expect(actual.nearMiss == nil)
-        // The five given, then the 3-hour drop and rise and the low, every hour at the person's
-        // tenth percentile of one pressure; the rest have no answer.
-        #expect(actual.checked == 5 + 3)
+        // The five given, then the temperature's drop and the humidity's rise; the pressure's change
+        // over 12 hours has no answer.
+        #expect(actual.checked == 5 + 2)
     }
 }

@@ -1,6 +1,6 @@
 // The weather around the latest episodes at the edges of what a window reads: an ordinary day whose
-// hours after reach an episode, a low still falling where the history ends, the three together
-// alone, and the near miss a summary can describe. Over tiny synthetic histories counted by hand, in
+// hours after reach an episode, a low still falling where the history ends, the three together,
+// and the near miss a summary can describe. Over tiny synthetic histories counted by hand, in
 // GMT. Episodes start on Dec 19, their whole hour of UTC, H, 499,366 (22:00); the same clock hour k
 // days before is H − 24k. Each test is self-contained.
 
@@ -14,10 +14,10 @@ import TrainingSetModule
 struct WeatherAroundWindowTests {
     // An episode at 22:10 reaches back to 22:10 the day before, so of the day before's window,
     // 22:00 through 06:00, every hour from 23:00 on is within a day of it. The temperature drops 4 °C
-    // over 3 hours at 03:00 that night, the episode's lead-in, and 2 hours after the episode; every
-    // other hour of the 20 days before holds still. The day before is left out, so the drop after
+    // over 6 hours at 03:00 that night, the episode's lead-in, and 2 hours after the episode; every
+    // other hour of the 20 days before holds still. The day before is left out, so the drop around
     // the episode came on none of the 19 ordinary nights, rather than on 1 of 20.
-    @Test func anOrdinaryDayWhoseWindowReachesAnEpisodeIsLeftOut() {
+    @Test func anOrdinaryDayWhoseWindowReachesAnEpisodeIsLeftOut() throws {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 600)
         let examples = ((hour - 20 * 24) ... (hour + 8)).map { candidate in
@@ -30,8 +30,8 @@ struct WeatherAroundWindowTests {
                     barometer: nil,
                     conditions: TrainingExample.WeatherConditionsFeatures(
                         temperature: TrainingExample.ConditionFeatures(
-                            threeHourChange: candidate == hour - 19 || candidate == hour + 2 ? -4 : 0,
-                            sixHourChange: nil,
+                            threeHourChange: nil,
+                            sixHourChange: candidate == hour - 19 || candidate == hour + 2 ? -4 : 0,
                             twelveHourChange: nil,
                             twentyFourHourChange: nil
                         )
@@ -43,9 +43,10 @@ struct WeatherAroundWindowTests {
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
         let expected = BaseRate(ordinaryDays: 19, exposedOrdinaryDays: 0)
 
-        let actual = HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT).weather(at: start)
+        let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
+            .summary(of: [start], checkedExposures: 0)
 
-        #expect(actual?.after.first { $0.event == .temperatureDroppedOverThreeHours }?.rate == expected)
+        #expect(actual.changes.first { $0.change == .temperatureFell }?.rate == expected)
     }
 
     // The pressure falls half a hectopascal an hour from the episode's hour: in one history to the
@@ -79,10 +80,10 @@ struct WeatherAroundWindowTests {
         #expect(actual.low == nil)
     }
 
-    // Over the 6 hours to the episode the pressure falls 2 hPa, the temperature drops 3.5 °C and the
-    // humidity rises 12 points: short of each one's own event, but all three together, which no
-    // ordinary night of the 20 before brought. That is all the summary shares.
-    @Test func theThreeTogetherCanBeAllThatIsShared() throws {
+    // Over the 6 hours to the episode the pressure falls 2 hPa (and over 12), the temperature drops
+    // 3.5 °C and the humidity rises 12 points, which no ordinary night of the 20 before brought: all
+    // three are shared, came together, and are rare at that hour.
+    @Test func allThreeSharedTogetherAreRareWhenNoOrdinaryNightBroughtThem() throws {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
         let examples = ((hour - 20 * 24) ... (hour + 8)).map { candidate in
@@ -108,41 +109,41 @@ struct WeatherAroundWindowTests {
             )
         }
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
-        let expected: [HourMatchedEvent] = [.pressureFellAsAirCooledAndDampened]
+        let expected: [WeatherChange] = [.pressureFell, .temperatureFell, .humidityRose]
 
         let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
             .summary(of: [start], checkedExposures: 0)
 
-        #expect(actual.changes.map(\.event) == expected)
+        #expect(actual.changes.map(\.change) == expected)
+        #expect(actual.changes.allSatisfy { $0.isRare })
+        #expect(actual.together == 1)
         #expect(actual.low == nil)
         #expect(!actual.isEmpty)
     }
 
-    // The episode shares the temperature's drops over 3 and 6 hours and the humidity's rises over 3
-    // and 6. Of the days before it: H − 30 brought both of the temperature's drops, but its day after
-    // reaches the hours within a day of the episode, so it isn't ordinary; H − 50 brought the
-    // temperature's drop over 3 hours and the humidity's rise over 3, two events but neither part
-    // whole, which no words could describe; H − 200 brought all four, no near miss. With them alone
-    // there is no near miss. With H − 100 and H − 130 too, each bringing both of the temperature's
-    // drops, the near miss is H − 100, the nearest day whose words can say the temperature did the
-    // same but the humidity didn't.
+    // The episode shares the temperature's drop of 5 °C and the humidity's rise of 15 points over 6
+    // hours. Of the days before it: H − 30 brought the drop, but its day after reaches the hours
+    // within a day of the episode, so it isn't ordinary; H − 50 brought a drop of 1.5 and a rise of
+    // 4, short of both; H − 200 brought both, no near miss. With them alone there is no near miss.
+    // With H − 100 and H − 130 too, each bringing the drop alone, the near miss is H − 100, the
+    // nearest day whose words can say the temperature did the same but the humidity didn't.
     @Test(arguments: [true, false])
     func theNearMissMatchesAPartOfTheWeatherWhole(withWholeDays: Bool) throws {
         let hour = 499_366
         let start = Date(timeIntervalSince1970: Double(hour) * 3_600 + 1_200)
-        let both: [Double] = [-3, -5, 0, 0]
+        let drop: [Double] = [-5, 0]
         var days: [Int: [Double]] = [
-            hour: [-3, -5, 10, 15],
-            hour - 30: both,
-            hour - 50: [-3, 0, 10, 0],
-            hour - 200: [-3, -5, 10, 15]
+            hour: [-5, 15],
+            hour - 30: drop,
+            hour - 50: [-1.5, 4],
+            hour - 200: [-5, 15]
         ]
         if withWholeDays {
-            days[hour - 100] = both
-            days[hour - 130] = both
+            days[hour - 100] = drop
+            days[hour - 130] = drop
         }
         let examples = ((hour - 20 * 24) ... (hour + 8)).map { candidate in
-            let changes = days[candidate] ?? [0, 0, 0, 0]
+            let changes = days[candidate] ?? [0, 0]
             return TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(candidate) * 3_600),
                 features: TrainingExample.Features(
@@ -152,10 +153,10 @@ struct WeatherAroundWindowTests {
                     barometer: nil,
                     conditions: TrainingExample.WeatherConditionsFeatures(
                         temperature: TrainingExample.ConditionFeatures(
-                            threeHourChange: changes[0], sixHourChange: changes[1], twelveHourChange: 0, twentyFourHourChange: 0
+                            threeHourChange: 0, sixHourChange: changes[0], twelveHourChange: 0, twentyFourHourChange: 0
                         ),
                         relativeHumidity: TrainingExample.ConditionFeatures(
-                            threeHourChange: changes[2], sixHourChange: changes[3], twelveHourChange: 0, twentyFourHourChange: 0
+                            threeHourChange: 0, sixHourChange: changes[1], twelveHourChange: 0, twentyFourHourChange: 0
                         )
                     )
                 ),
@@ -163,17 +164,15 @@ struct WeatherAroundWindowTests {
             )
         }
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
-        let expectedShared: [HourMatchedEvent] = [
-            .temperatureDroppedOverThreeHours, .temperatureDroppedOverSixHours, .humidityRoseOverThreeHours, .humidityRoseOverSixHours
-        ]
+        let expectedShared: [WeatherChange] = [.temperatureFell, .humidityRose]
         let expectedHour = withWholeDays ? Date(timeIntervalSince1970: Double(hour - 100) * 3_600) : nil
-        let expectedMatched: [HourMatchedEvent]? = withWholeDays ? [.temperatureDroppedOverThreeHours, .temperatureDroppedOverSixHours] : nil
-        let expectedMissed: [HourMatchedEvent]? = withWholeDays ? [.humidityRoseOverThreeHours, .humidityRoseOverSixHours] : nil
+        let expectedMatched: [WeatherChange]? = withWholeDays ? [.temperatureFell] : nil
+        let expectedMissed: [WeatherChange]? = withWholeDays ? [.humidityRose] : nil
 
         let actual = try HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
             .summary(of: [start], checkedExposures: 0)
 
-        #expect(actual.changes.map(\.event) == expectedShared)
+        #expect(actual.changes.map(\.change) == expectedShared)
         #expect(actual.nearMiss?.hour == expectedHour)
         #expect(actual.nearMiss?.matched == expectedMatched)
         #expect(actual.nearMiss?.missed == expectedMissed)

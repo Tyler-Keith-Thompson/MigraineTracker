@@ -1,5 +1,5 @@
-// Property tests: any history gives the low after an hour, and the same-hour rate of a change
-// before it, that a naive reference works out. Each test is self-contained; see
+// Property tests: any history gives the low after an hour, and the largest change around it and
+// its same-hour rate, that a naive reference works out. Each test is self-contained; see
 // WeatherAroundTests.swift for hand-worked cases.
 
 import Foundation
@@ -16,12 +16,14 @@ struct WeatherAroundPropertyTests {
     // propertyCheck supplies only the seed; every value is drawn from a SwiftPRNG generator through
     // its platform-stable draws, so a failure replays from the seed in its message: swap `seeds` for
     // `Gen<UInt64>.always(<seed>)`. Up to 40 days of hours, each with the weather or not, its
-    // pressure a whole hectopascal from 990 to 1,030 and its 3-hour change from −6 to 6 in halves;
+    // pressure a whole hectopascal from 990 to 1,030 and its 12-hour change from −6 to 6 in halves;
     // an episode at any minute of them, in GMT. The reference reads the levels as a list: the low is
     // the first lowest from the episode's hour through the 24 after that the history reaches, risen
     // from when a level after it is higher; the week is every level within 84 hours of it; the percentile is the level at the nearest rank of
-    // a tenth in the sorted list, with 168 or more; the rate counts the levels at the same hour of
-    // the 90 days before, a day or more from the start, and a change under 1 hPa has none.
+    // a tenth in the sorted list, with 168 or more; the card's change is the first largest of the
+    // 12-hour changes at the episode's hour through 8 after; its rate counts the same hour of the 90
+    // days before whose 9 hours are each a day or more from the start, by the lowest (for a fall) or
+    // highest (for a rise) change of those 9 hours, and a change under 1 hPa has none.
     @Test("Any history gives the low and the change's rate the naive reference does", .tags(.randomized))
     func anyHistoryMatchesTheReference() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -45,8 +47,8 @@ struct WeatherAroundPropertyTests {
                     hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                     features: TrainingExample.Features(
                         weather: TrainingExample.SeriesFeatures(
-                            level: levels[hour] ?? 0, rateOfChange: nil, threeHourChange: changes[hour],
-                            sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                            level: levels[hour] ?? 0, rateOfChange: nil, threeHourChange: nil,
+                            sixHourChange: nil, twelveHourChange: changes[hour], twentyFourHourChange: nil
                         ),
                         barometer: nil
                     ),
@@ -74,18 +76,28 @@ struct WeatherAroundPropertyTests {
                     isBelowTenthPercentile: percentile.map { lowest <= $0 } ?? false
                 )
             }
-            let change = changes[episodeHour] ?? 0
+            var change = 0.0
+            for offset in 0 ... 8 {
+                if let candidate = changes[episodeHour + offset], abs(candidate) > abs(change) {
+                    change = candidate
+                }
+            }
             let sameHours = (1 ... 90).map { episodeHour - 24 * $0 }
-                .filter { abs(Double($0) * 3_600 - start.timeIntervalSince1970) >= 86_400 }
-                .compactMap { changes[$0] }
+                .filter { day in (0 ... 8).allSatisfy { abs(Double(day + $0) * 3_600 - start.timeIntervalSince1970) >= 86_400 } }
+                .compactMap { day -> Double? in
+                    let window = (0 ... 8).compactMap { changes[day + $0] }
+                    return change < 0 ? window.min() : window.max()
+                }
             let asLarge = sameHours.filter { change < 0 ? $0 <= change : $0 >= change }.count
             let expectedRate = abs(change) < 1 || sameHours.count < 7 ? nil : BaseRate(ordinaryDays: sameHours.count, exposedOrdinaryDays: asLarge)
+            let expectedChange = change
             let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
 
             let actual = HourMatching(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT).weather(at: start)
 
             #expect(actual?.low == expectedLow, "seed \(seed)")
-            #expect(actual?.before.first { $0.quantity == .pressure && $0.hours == 3 }?.rate == expectedRate, "seed \(seed)")
+            #expect(actual?.around.first { $0.quantity == .pressure }?.change == expectedChange, "seed \(seed)")
+            #expect(actual?.around.first { $0.quantity == .pressure }?.rate == expectedRate, "seed \(seed)")
         }
     }
 }

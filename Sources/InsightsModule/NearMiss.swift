@@ -5,10 +5,11 @@ import Foundation
 public struct NearMiss: Hashable, Sendable {
     /// The hour the matching hours begin at on that day.
     public let hour: Date
-    /// The shared events it brought, in the order of `HourMatchedEvent.allCases`.
-    public let matched: [HourMatchedEvent]
-    /// The shared events it didn't, in the same order.
-    public let missed: [HourMatchedEvent]
+    /// The shared changes it brought as far as around one of the episodes, in the order of
+    /// `WeatherChange.allCases`.
+    public let matched: [WeatherChange]
+    /// The shared changes it didn't, in the same order.
+    public let missed: [WeatherChange]
     /// Whether the pressure fell as low as after the episodes, or `nil` when they shared no low.
     public let matchedLow: Bool?
     /// Where the pressure went in the 24 hours after ``hour``, or `nil` when the history doesn't say.
@@ -20,12 +21,12 @@ public struct NearMiss: Hashable, Sendable {
     ///
     /// - Parameters:
     ///   - hour: The hour the matching hours begin at.
-    ///   - matched: The shared events it brought.
-    ///   - missed: The shared events it didn't.
+    ///   - matched: The shared changes it brought.
+    ///   - missed: The shared changes it didn't.
     ///   - matchedLow: Whether the pressure fell as low, or `nil` with no shared low.
     ///   - low: Where the pressure went in the 24 hours after.
     ///   - fellBefore: Whether the pressure fell over the 12 hours to `hour`.
-    public init(hour: Date, matched: [HourMatchedEvent], missed: [HourMatchedEvent], matchedLow: Bool?, low: LowAhead?, fellBefore: Bool) {
+    public init(hour: Date, matched: [WeatherChange], missed: [WeatherChange], matchedLow: Bool?, low: LowAhead?, fellBefore: Bool) {
         self.hour = hour
         self.matched = matched
         self.missed = missed

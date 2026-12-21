@@ -1,5 +1,5 @@
-/// The pressure kept falling after most of the episodes an early look looks at, to a low that stands
-/// out: typically how long and how low.
+/// The pressure kept falling after most of the episodes an early look looks at, to a settled low:
+/// typically how long and how low, and how it stood against the week and the person's own lows.
 public struct SharedLow: Hashable, Sendable {
     /// How many of the episodes the pressure kept falling after.
     public let episodes: Int

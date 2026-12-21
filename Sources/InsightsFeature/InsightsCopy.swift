@@ -67,7 +67,11 @@ enum InsightsCopy {
             let which = counts.crowded < logged ? "\(counts.crowded) of them" : "Each"
             sentences.append("\(which) came too close to another one to compare with ordinary days.")
         }
-        let withoutWeatherAround = counts.incomparable - counts.crowded
+        if counts.tooSoonAfterLoggingBegan > 0 {
+            let which = counts.tooSoonAfterLoggingBegan < logged ? "\(counts.tooSoonAfterLoggingBegan) of them" : logged == 1 ? "It" : "Each"
+            sentences.append("\(which) came too soon after you started logging to compare with the weeks before.")
+        }
+        let withoutWeatherAround = counts.incomparable - counts.crowded - counts.tooSoonAfterLoggingBegan
         if withoutWeatherAround > 0 {
             let which = withoutWeatherAround < logged ? "\(withoutWeatherAround) of them" : logged == 1 ? "it" : "them"
             sentences.append("Headfront has no weather from the weeks around \(which).")
@@ -194,8 +198,8 @@ enum InsightsCopy {
         episodes == 1 ? "Your latest \(kind.name)" : "Your latest \(kind.plural)"
     }
 
-    /// The heading over the early signs under the latest episodes' cards, the changes over a day the
-    /// cards don't name: "Also before it", "Also before them".
+    /// The heading over the early signs under the latest episodes' cards: "Also before it", "Also
+    /// before them".
     static func alsoBeforeHeading(episodes: Int) -> String {
         episodes == 1 ? "Also before it" : "Also before them"
     }

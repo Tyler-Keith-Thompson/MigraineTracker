@@ -19,6 +19,9 @@ public struct EpisodeCounts: Hashable, Sendable {
     /// Of ``incomparable``, those another episode came within a day of the same hour a week or more
     /// before or after.
     public let crowded: Int
+    /// Of ``incomparable``, those with no other episode near them whose weeks before fell before the
+    /// person began logging, so they can't be compared with those weeks.
+    public let tooSoonAfterLoggingBegan: Int
 
     /// The counts as given, the moments sorted earliest first.
     ///
@@ -28,23 +31,28 @@ public struct EpisodeCounts: Hashable, Sendable {
     ///   - withoutWeather: The episodes with no weather at the hour they started.
     ///   - incomparable: The episodes with the weather at their hour that can never be compared.
     ///   - crowded: Of those, the ones another episode came too close to.
-    public init(usable: Int, awaitingWeekAfter: [Date], withoutWeather: Int, incomparable: Int, crowded: Int) {
+    ///   - tooSoonAfterLoggingBegan: Of those, the ones whose weeks before came before the person
+    ///     began logging.
+    public init(usable: Int, awaitingWeekAfter: [Date], withoutWeather: Int, incomparable: Int, crowded: Int, tooSoonAfterLoggingBegan: Int = 0) {
         self.usable = usable
         self.awaitingWeekAfter = awaitingWeekAfter.sorted()
         self.withoutWeather = withoutWeather
         self.incomparable = incomparable
         self.crowded = crowded
+        self.tooSoonAfterLoggingBegan = tooSoonAfterLoggingBegan
     }
 
     /// The counts of episodes whose design statuses are `statuses`.
     init(statuses: [EpisodeStatus]) {
         let crowded = statuses.filter { $0 == .crowded }.count
+        let tooSoon = statuses.filter { $0 == .tooSoonAfterLoggingBegan }.count
         self.init(
             usable: statuses.filter { $0 == .usable }.count,
             awaitingWeekAfter: statuses.compactMap(\.usableFrom),
             withoutWeather: statuses.filter { $0 == .withoutWeather }.count,
-            incomparable: statuses.filter { $0 == .incomparable }.count + crowded,
-            crowded: crowded
+            incomparable: statuses.filter { $0 == .incomparable }.count + crowded + tooSoon,
+            crowded: crowded,
+            tooSoonAfterLoggingBegan: tooSoon
         )
     }
 

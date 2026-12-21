@@ -304,20 +304,25 @@ struct InsightsCopyTests {
         #expect(actual == expected)
     }
 
-    // Nothing unusual: how many things were checked, before this episode or these.
+    // Nothing unusual: how many things were checked, before this episode or these; with none checked,
+    // that it needs more days rather than "Checked 0 things".
     @Test func nothingUnusualSaysHowManyThingsWereChecked() {
         let expected = [
             "Checked 30 things; none were unusual for you before these migraines.",
             "Checked 1 thing; none were unusual for you before this migraine.",
             "Checked 12 things; none were unusual for you before these episodes of back pain.",
-            "Checked 12 things; none were unusual for you before this episode of back pain."
+            "Checked 12 things; none were unusual for you before this episode of back pain.",
+            "Headfront needs a few more days of logging to compare this migraine with your ordinary days.",
+            "Headfront needs a few more days of logging to compare these episodes of back pain with your ordinary days."
         ]
 
         let actual = [
             InsightsCopy.nothingUnusual(checked: 30, episodes: 2, kind: .migraine),
             InsightsCopy.nothingUnusual(checked: 1, episodes: 1, kind: .migraine),
             InsightsCopy.nothingUnusual(checked: 12, episodes: 3, kind: .backPain),
-            InsightsCopy.nothingUnusual(checked: 12, episodes: 1, kind: .backPain)
+            InsightsCopy.nothingUnusual(checked: 12, episodes: 1, kind: .backPain),
+            InsightsCopy.nothingUnusual(checked: 0, episodes: 1, kind: .migraine),
+            InsightsCopy.nothingUnusual(checked: 0, episodes: 2, kind: .backPain)
         ]
 
         #expect(actual == expected)
@@ -399,6 +404,46 @@ struct InsightsCopyTests {
             InsightsCopy.waiting(
                 EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 3, incomparable: 0, crowded: 0),
                 logged: 3,
+                kind: .migraine,
+                units: units
+            )
+        ]
+
+        #expect(actual == expected)
+    }
+
+    // Episodes whose weeks before came before the person began logging are counted and explained,
+    // apart from those with no weather around them: every one, one alone, or some of them.
+    @Test func episodesTooSoonAfterLoggingBeganAreCountedAndExplained() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        let expected = [
+            "You've logged 2 migraines. Each came too soon after you started logging to compare with the weeks before. Log 5 more "
+                + "migraines and Headfront will start looking for patterns.",
+            "You've logged 1 migraine. It came too soon after you started logging to compare with the weeks before. Log 5 more "
+                + "migraines and Headfront will start looking for patterns.",
+            "You've logged 4 migraines. Headfront can compare 1 of them with ordinary days so far. 2 of them came too soon after you "
+                + "started logging to compare with the weeks before. Headfront has no weather from the weeks around 1 of them. Log 4 more "
+                + "migraines and Headfront will start looking for patterns."
+        ]
+
+        let actual = [
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 2, crowded: 0, tooSoonAfterLoggingBegan: 2),
+                logged: 2,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 0, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 1, crowded: 0, tooSoonAfterLoggingBegan: 1),
+                logged: 1,
+                kind: .migraine,
+                units: units
+            ),
+            InsightsCopy.waiting(
+                EpisodeCounts(usable: 1, awaitingWeekAfter: [], withoutWeather: 0, incomparable: 3, crowded: 0, tooSoonAfterLoggingBegan: 2),
+                logged: 4,
                 kind: .migraine,
                 units: units
             )

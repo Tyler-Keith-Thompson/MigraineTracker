@@ -24,13 +24,25 @@ public enum WeatherQuantity: CaseIterable, Hashable, Sendable {
     // A card names a change from about what a person feels rather than what the instruments resolve:
     // a hectopascal, two degrees, five points of humidity. A smaller one can be rare at its hour (a
     // still night makes any wobble rare) and still be nothing a person would notice.
-    /// The smallest change before an episode that its card names; a smaller one held steady,
-    /// whatever its rate.
+    /// The smallest change a card or a summary names; a smaller one held steady, whatever its rate.
     public var smallestNotableChange: Double {
         switch self {
         case .pressure: 1
         case .temperature: 2
         case .humidity: 5
+        }
+    }
+
+    // One span a quantity, so every card reads its changes over the same hours and two cards can be
+    // read side by side. Twelve hours for the pressure span a whole cycle of its twice-daily tide, so
+    // the tide can't make a change; six for the temperature and the humidity hold a front's turn
+    // without the whole day's swing.
+    /// The hours a change in it is read over, on a card and in a summary: 12 for the pressure, 6 for
+    /// the temperature and the humidity.
+    public var span: Int {
+        switch self {
+        case .pressure: 12
+        case .temperature, .humidity: 6
         }
     }
 }

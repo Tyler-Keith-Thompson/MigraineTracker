@@ -23,7 +23,8 @@ import TrainingSetModule
 /// Below ``episodesNeeded`` of those no event is checked, and the search says where the episodes
 /// stand (``EpisodeCounts``): how many can be used, when each waiting for the week after it can be,
 /// how many have no weather at their hour, how many can never be compared (most because other
-/// episodes came within a day of their controls), and how many more to log. An episode or a week
+/// episodes came within a day of their controls, or their weeks before came before the person began
+/// logging), and how many more to log. An episode or a week
 /// after it later than the latest example waits for the history to reach it rather than counting
 /// as without weather or never comparable.
 ///
@@ -31,16 +32,19 @@ import TrainingSetModule
 /// rare on the person's ordinary days, one sign an event with how many of them it came before
 /// (``EarlyLook``). While too few can be used, every episode can be looked at; from then, only those
 /// still waiting for the week after them. The latest ``earlyLookEpisodes`` with the weather at their
-/// hour and before it are looked at together, an episode within a day of a later one looked at
+/// hour are looked at together, an episode within a day of a later one looked at
 /// passed over, as its hours before it are mostly the later one's too.
 ///
 /// **The weather around them** (``WeatherAround``) reads each of those episodes as a person would
-/// tell it: the pressure at the logged hour, how the pressure, the temperature and the humidity
-/// changed over the 3, 6, 12 and 24 hours before, what came in the 8 hours after and where the
-/// pressure went in the 24 hours after, as the time logged is only roughly when the pain began.
-/// Each is set against the person's ordinary days at the same clock hour, so the day's own rhythm
-/// doesn't count (``HourMatchedEvent``). Over them all it says what they had in common and the
-/// nearest ordinary day that matched in part (``WeatherSummary``).
+/// tell it: the pressure at the logged hour, how the pressure changed over the 12 hours before and
+/// after it and the temperature and the humidity over the 6 before (``QuantityChange``), and where
+/// the pressure went in the 24 hours after, as the time logged is only roughly when the pain began.
+/// Over them all it says what they had in common (``WeatherSummary``): each change of the pressure,
+/// the temperature and the humidity that went its way by a notable amount from the logged hour
+/// through 8 hours after around most of them, rare or not, how often the person's ordinary days at
+/// the same clock hour did as much, so the day's own rhythm reads as such, where the pressure kept
+/// falling to, and the nearest ordinary day that matched in part. No hour before the person began
+/// logging (``loggingStart(of:)``) is ordinary.
 ///
 /// **The triggers noted** are counted plainly, with no statistic: how many episodes the person noted
 /// each before, most first, then in the order of `Trigger.allCases`, the ones they
@@ -83,6 +87,9 @@ public struct Insights: Hashable, Sendable {
     ///   - calendar: The person's calendar, whose weeks the controls are matched by.
     ///   - now: The moment the insights are worked out at, which says which episodes still wait for
     ///     the week after them.
+    ///   - loggingStart: When the person began logging, the start of their earliest entry of any
+    ///     kind (``loggingStart(of:)``), before which no hour is ordinary; `nil` when every hour of
+    ///     the history may be.
     /// - Throws: `CancellationError` when the task is cancelled before every event is checked or
     ///   the early look taken.
     /// - Complexity: O(*e* + *n*² + *x*·*n*² + *x*·*h*·*k*) for *e* examples, *n* episodes, the *x*
@@ -91,21 +98,22 @@ public struct Insights: Hashable, Sendable {
         examples: some Sequence<TrainingExample>,
         episodes: [MigraineEntry],
         calendar: Calendar,
-        now: Date
+        now: Date,
+        loggingStart: Date? = nil
     ) throws(CancellationError) {
         self.episodes = episodes.count
         triggers = Self.counts(of: episodes)
         let starts = episodes.map(\.start)
-        let design = CaseCrossover(examples: examples, starts: starts, calendar: calendar)
+        let design = CaseCrossover(examples: examples, starts: starts, calendar: calendar, loggingStart: loggingStart)
         let statuses = design.statuses(at: now)
         let counts = EpisodeCounts(statuses: statuses)
         let enough = counts.usable >= Self.episodesNeeded
         let looked = zip(starts, statuses).filter { !enough || $0.1.isAwaiting }.map(\.0)
-        let ordinary = OrdinaryHours(features: design.features, starts: starts, calendar: calendar)
+        let ordinary = OrdinaryHours(features: design.features, starts: starts, calendar: calendar, loggingStart: loggingStart)
         let look = try Self.earlyLook(at: looked, in: ordinary)
         earlyLook = look
         weatherAround = try look.map { look throws(CancellationError) in
-            try HourMatching(features: design.features, starts: starts, calendar: calendar)
+            try HourMatching(features: design.features, starts: starts, calendar: calendar, loggingStart: loggingStart)
                 .around(look.starts, checkedExposures: ordinary.baseRates(before: look.starts).count)
         }
         guard enough else {
@@ -145,6 +153,16 @@ public struct Insights: Hashable, Sendable {
             }
         }
         return ordinary.earlyLook(at: looked)
+    }
+
+    // Any kind rather than the kind looked at: a headache logged shows the person was logging, so a
+    // day after it with no migraine logged is a day without one.
+    /// When the person began logging: the start of the earliest of `entries`, of any kind; `nil` with
+    /// none.
+    ///
+    /// - Complexity: O(*n*) for *n* entries.
+    public static func loggingStart(of entries: [MigraineEntry]) -> Date? {
+        entries.map(\.start).min()
     }
 
     /// How many of `episodes` the person noted each trigger before.

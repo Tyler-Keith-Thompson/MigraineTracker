@@ -30,7 +30,8 @@ struct InsightsViewSnapshotTests {
     func insightsViewNeedingMoreMigraines(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_349_920)
-            // Each with the weather at its hour and a week either side, so both count toward the five.
+            // Each with the weather at its hour and a week either side, but the person began logging with the
+            // earlier, so only the later counts toward the five.
             let starts = [now.addingTimeInterval(-40 * 86_400), now.addingTimeInterval(-70 * 86_400)]
             let entries = [
                 MigraineEntry(start: starts[0]).replacingTriggers(with: Triggers([.poorSleep])),
@@ -84,7 +85,8 @@ struct InsightsViewSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
-            let words = "You've logged 2 migraines. Log 3 more migraines and Headfront will start looking for patterns."
+            let words = "You've logged 2 migraines. Headfront can compare 1 of them with ordinary days so far. 1 of them came too soon "
+                + "after you started logging to compare with the weeks before. Log 4 more migraines and Headfront will start looking for patterns."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_200 : 900
 
             let sut = InsightsView()
@@ -144,7 +146,8 @@ struct InsightsViewSnapshotTests {
             }
             let weeks: [Double] = [-4, -3, -2, -1, 0, 1, 2, 3, 4]
             let history: [PressureHistoryEntry] = starts.flatMap { start in weeks.flatMap { readings(at: start.addingTimeInterval($0 * week)) } }
-            let entries = starts.map { MigraineEntry(start: $0) }
+            // A headache logged long before, outside the history: the person has logged since then.
+            let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }

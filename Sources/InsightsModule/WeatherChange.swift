@@ -1,8 +1,5 @@
-// Which way a part of the weather went, the common ground of an early sign's event and what the
-// summary of the latest episodes says: an early sign over a day and a summary's change over 6 hours
-// that say the temperature fell say the same thing to the person.
-/// A way a part of the weather went that both an early sign and the summary of the latest episodes
-/// can say: the pressure fell, the temperature fell or the humidity rose.
+/// A way a part of the weather went that the summary of the latest episodes can say they shared: the
+/// pressure fell, the temperature fell or the humidity rose.
 public enum WeatherChange: CaseIterable, Hashable, Sendable {
     /// The pressure fell.
     case pressureFell
@@ -10,17 +7,28 @@ public enum WeatherChange: CaseIterable, Hashable, Sendable {
     case temperatureFell
     /// The humidity rose.
     case humidityRose
-}
 
-extension Exposure {
-    /// The change the event says the weather made, or `nil` for one that isn't a fall of the pressure
-    /// or the temperature or a rise of the humidity.
-    public var weatherChange: WeatherChange? {
+    /// The part of the weather that went this way.
+    public var quantity: WeatherQuantity {
         switch self {
-        case .weatherPressureFellOverDay, .weatherPressureFellFast, .barometerPressureFellFast: .pressureFell
-        case .temperatureFellOverDay: .temperatureFell
-        case .humidityRoseOverDay: .humidityRose
-        default: nil
+        case .pressureFell: .pressure
+        case .temperatureFell: .temperature
+        case .humidityRose: .humidity
         }
+    }
+
+    /// Whether the change goes down, so its lowest is its largest.
+    var isFall: Bool {
+        self != .humidityRose
+    }
+
+    /// Whether a signed `size` goes this way by `threshold` or more.
+    func reaches(_ size: Double, _ threshold: Double) -> Bool {
+        isFall ? size <= -threshold : size >= threshold
+    }
+
+    /// Whether a signed `size` goes this way by the quantity's smallest notable change or more.
+    func isNotable(_ size: Double) -> Bool {
+        reaches(size, quantity.smallestNotableChange)
     }
 }

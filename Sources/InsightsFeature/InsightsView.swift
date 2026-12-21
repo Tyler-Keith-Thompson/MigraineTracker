@@ -175,12 +175,12 @@ public struct InsightsView: View {
     // The writer only when there is something to say: the sentence that nothing was unusual is one
     // the template says as well as any writer could.
     /// What `kind`'s latest episodes had in common, in the writer's words; how many things were
-    /// checked when nothing was unusual and no rare event came before them; `nil` without an early
-    /// look, or when its rare events say it.
+    /// checked when none has weather around it and no rare event came before them; `nil` without an
+    /// early look, or when its rare events say it.
     private func summary(of kind: KindInsights, units: InsightUnits) async -> String? {
         guard let look = kind.insights.earlyLook, let around = kind.insights.weatherAround else { return nil }
         let painKind = kind.category.kind
-        if let draft = InsightsCopy.summaryDraft(around.summary, kind: painKind, units: units) {
+        if let draft = InsightsCopy.summaryDraft(around, kind: painKind, units: units) {
             return await summaryWriter.write(draft)
         }
         return look.signs.isEmpty ? InsightsCopy.nothingUnusual(checked: around.summary.checked, episodes: look.starts.count, kind: painKind) : nil

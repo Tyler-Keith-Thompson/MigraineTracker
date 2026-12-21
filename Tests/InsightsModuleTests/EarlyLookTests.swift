@@ -159,9 +159,9 @@ struct EarlyLookTests {
         #expect(actual == expected)
     }
 
-    // The weather at the episode's hour but none before it: nothing to say how rare anything is, so
-    // no look.
-    @Test func anEpisodeWithNoHistoryBeforeItHasNoLook() throws {
+    // The weather at the episode's hour but none before it: nothing says how rare anything is, so
+    // the look stands with no signs, and the weather around it is still read.
+    @Test func anEpisodeWithNoHistoryBeforeItHasALookWithNoSigns() throws {
         let start = Date(timeIntervalSince1970: 1_767_607_200 + 1_200)
         let examples = [
             TrainingExample(
@@ -183,7 +183,8 @@ struct EarlyLookTests {
             now: start.addingTimeInterval(3_600)
         )
 
-        #expect(actual.earlyLook == nil)
+        #expect(actual.earlyLook == EarlyLook(starts: [start], signs: []))
+        #expect(actual.weatherAround?.episodes.map(\.start) == [start])
     }
 
     // No weather at the episode's hour, though ten days of it before: it can't be looked at.
@@ -209,10 +210,40 @@ struct EarlyLookTests {
         #expect(!actual)
     }
 
+    // Two episodes two days apart, the weather held at the earlier one's hour alone: the look passes
+    // over the later one, which it can't look at, and stands on the earlier.
+    @Test func theLookPassesOverAnEpisodeWithNoWeatherAtItsHour() throws {
+        let earlier = Date(timeIntervalSince1970: 1_767_607_200 + 1_200)
+        let later = earlier.addingTimeInterval(2 * 86_400)
+        let examples = [
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: 1_767_607_200),
+                features: TrainingExample.Features(
+                    weather: TrainingExample.SeriesFeatures(
+                        level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: -8
+                    ),
+                    barometer: nil
+                ),
+                label: false
+            )
+        ]
+        let expected = EarlyLook(starts: [earlier], signs: [])
+
+        let actual = try Insights(
+            examples: examples,
+            episodes: [MigraineEntry(start: earlier), MigraineEntry(start: later)],
+            calendar: TrainingSet.gregorianInGMT,
+            now: later.addingTimeInterval(3_600)
+        )
+
+        #expect(actual.earlyLook == expected)
+    }
+
     // An event needs a week of ordinary days with an answer to say how rare it is, a day counting
-    // with one hour held: with one hour on each of 6 days the episode can't be looked at, on 7 it can.
+    // with one hour held: with one hour on each of 6 days the fall over a day has no rate, on 7 it
+    // has; the episode can be looked at either way.
     @Test(arguments: [(6, false), (7, true)])
-    func aRateNeedsAWeekOfOrdinaryDays(days: Int, looks: Bool) {
+    func aRateNeedsAWeekOfOrdinaryDays(days: Int, rated: Bool) {
         let hour = Date(timeIntervalSince1970: 1_767_654_000)
         let start = hour.addingTimeInterval(1_200)
         let examples = ([0] + (0 ..< days).map { 36 + 24 * $0 }).map { hoursBefore in
@@ -230,9 +261,12 @@ struct EarlyLookTests {
         }
         let design = CaseCrossover(examples: examples, starts: [start], calendar: TrainingSet.gregorianInGMT)
 
-        let actual = OrdinaryHours(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT).canLook(at: start)
+        let ordinary = OrdinaryHours(features: design.features, starts: [start], calendar: TrainingSet.gregorianInGMT)
 
-        #expect(actual == looks)
+        let actual = ordinary.baseRates(before: [start])[.weatherPressureFellOverDay] != nil
+
+        #expect(actual == rated)
+        #expect(ordinary.canLook(at: start))
     }
 
     // The 90 days before the episode are 2,160 hours: the hour 2,160 before it counts, the one 2,161
@@ -554,11 +588,12 @@ struct EarlyLookTests {
         #expect(actual == nil)
     }
 
-    // A task cancelled before the early look is taken stops there: below five, nothing else would.
+    // A task cancelled before the early look is taken stops there: below five, with no weather at
+    // the episode's hour and so no weather around it to read, nothing else would.
     @Test func aCancelledTaskStopsTheEarlyLooks() async {
         let hour = Date(timeIntervalSince1970: 1_767_607_200)
         let start = hour.addingTimeInterval(1_200)
-        let examples = ([0] + Array(24 ..< 100)).map { hoursBefore in
+        let examples = (24 ..< 100).map { hoursBefore in
             TrainingExample(
                 hour: hour.addingTimeInterval(Double(-hoursBefore) * 3_600),
                 features: TrainingExample.Features(

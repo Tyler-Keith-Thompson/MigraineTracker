@@ -8,7 +8,9 @@ import TrainingSetModule
 // that hour stands out. Each such day reads the same hours after it as the episode does, so a window
 // of nine hours is compared with windows of nine hours. A day is left out when any hour its window
 // reads is within a day of any episode, as the early look's ordinary hours are: an evening's window
-// reaching into the next morning would otherwise count the hours before an episode as ordinary.
+// reaching into the next morning would otherwise count the hours before an episode as ordinary. A
+// day is left out too when its window begins before the person began logging: no episode logged then
+// doesn't mean none came.
 /// The weather around episodes against the person's ordinary days at the same clock hour: what
 /// ``WeatherAround`` holds.
 struct HourMatching {
@@ -21,6 +23,8 @@ struct HourMatching {
     private let features: [Int: TrainingExample.Features]
     /// The hours within a day of an episode's start.
     private let nearEpisodes: Set<Int>
+    /// The first whole hour of UTC at or after the moment the person began logging.
+    private let firstLoggedHour: Int
     /// The calendar whose clock hours the ordinary days are matched by.
     private let calendar: Calendar
     /// The person's tenth percentile of the weather's pressure, in hectopascals, or `nil` with under
@@ -29,13 +33,21 @@ struct HourMatching {
     /// The latest hour with a training example, or `nil` with none.
     private let latestHour: Int?
 
-    /// The matching for episodes that started at `starts`, read from `features` in `calendar`.
+    /// The matching for episodes that started at `starts`, read from `features` in `calendar`, no
+    /// hour before `loggingStart` ordinary.
     ///
+    /// - Parameters:
+    ///   - features: The features of each hour, by whole hours of UTC.
+    ///   - starts: When every episode of the kind started.
+    ///   - calendar: The calendar whose clock hours the ordinary days are matched by.
+    ///   - loggingStart: When the person began logging, or `nil` when every hour of the history may
+    ///     be ordinary.
     /// - Complexity: O(*e* log *e* + *n*) for *e* hours of features and *n* episodes.
-    init(features: [Int: TrainingExample.Features], starts: [Date], calendar: Calendar) {
+    init(features: [Int: TrainingExample.Features], starts: [Date], calendar: Calendar, loggingStart: Date? = nil) {
         self.features = features
         self.calendar = calendar
         nearEpisodes = OrdinaryHours.hours(near: starts)
+        firstLoggedHour = OrdinaryHours.firstHour(atOrAfter: loggingStart)
         latestHour = features.keys.max()
         // The nearest-rank percentile: a pressure the person has had, not one between two.
         let levels = features.values.map(\.weather.level).sorted()
@@ -68,30 +80,35 @@ struct HourMatching {
     func weather(at start: Date) -> EpisodeWeather? {
         guard let hour = CaseCrossover.hour(of: start), let level = features[hour]?.weather.level else { return nil }
         let days = sameClockHours(before: start)
-        let before = WeatherQuantity.allCases.flatMap { quantity in
-            ChangeBefore.spans.compactMap { span -> ChangeBefore? in
-                guard let change = change(of: quantity, over: span, at: hour) else { return nil }
-                let steady = abs(change) < quantity.smallestNotableChange
-                let rate = steady ? nil : rate(of: change, of: quantity, over: span, at: days)
-                return ChangeBefore(quantity: quantity, hours: span, change: change, rate: rate)
-            }
-        }
-        let after = HourMatchedEvent.allCases.filter { $0 != .pressureLow }.compactMap { event -> EventOccurrence? in
-            let hours = 1 ... event.hoursAfter
-            guard let window = window(of: event, from: hour, through: hours), window.exposed else { return nil }
-            return EventOccurrence(event: event, size: window.extreme, rate: rate(of: event, from: days, through: hours))
-        }
         return EpisodeWeather(
             start: start,
             pressure: level,
-            before: before,
-            after: after,
-            hoursAfterKnown: hoursKnown(after: hour, upTo: EpisodeWeather.hoursAfter),
+            around: WeatherQuantity.allCases.compactMap { change(of: $0, around: hour, days: days) },
             low: lowAhead(from: hour)
         )
     }
 
-    /// What the episodes that started at `starts` had in common.
+    // A card reads the summary's window rather than the span up to the logged hour, so the two say
+    // the same thing: the summary's "the temperature dropped about 20 °F" is the median of the cards'
+    // "temperature −20 °F (6 h)". Rejected: the summary taking the median of the cards' spans up to
+    // the logged hour, which would leave out the hours after it, when the pain may really have
+    // begun, and could call a change shared that no card shows.
+    /// The largest change in `quantity` either way over its span to any hour of the ``window`` from
+    /// `hour` (the earlier of two as large), with its rate among `days`, or `nil` when the history
+    /// doesn't hold it.
+    private func change(of quantity: WeatherQuantity, around hour: Int, days: [Int]) -> QuantityChange? {
+        guard let change = sizes(of: quantity, from: hour).max(by: { abs($0) < abs($1) }) else { return nil }
+        let steady = abs(change) < quantity.smallestNotableChange
+        let rate = steady ? nil : rate(of: change, of: quantity, from: days)
+        return QuantityChange(quantity: quantity, change: change, rate: rate)
+    }
+
+    // Rarity describes a change rather than deciding whether it is said: the evening's cooling can
+    // come around every episode and be common at that hour, and the person still wants to read that
+    // it came, and that evenings often do it too.
+    /// What the episodes that started at `starts` had in common: each ``WeatherChange`` that went its
+    /// way by a notable change around most of them, rated against the ordinary days at the same
+    /// hours; whether all three came together; the low; and the nearest day that matched in part.
     ///
     /// - Throws: `CancellationError` when the task is cancelled before the nearest ordinary day is
     ///   found.
@@ -100,36 +117,43 @@ struct HourMatching {
         let days = Set(starts.flatMap(sameClockHours(before:)))
         var checked = checkedExposures
         var changes: [SharedChange] = []
-        for event in HourMatchedEvent.allCases {
-            let offsets = 0 ... event.hoursAfter
-            guard let rate = rate(of: event, from: days, through: offsets) else { continue }
-            checked += 1
-            let windows = hours.compactMap { window(of: event, from: $0, through: offsets) }.filter(\.exposed)
-            guard Self.isMost(windows.count, of: starts.count), rate.proportion < OrdinaryHours.rareRate else { continue }
-            changes.append(SharedChange(event: event, episodes: windows.count, typicalSize: windows.compactMap(\.extreme).median, rate: rate))
+        var floors: [WeatherChange: Double] = [:]
+        for change in WeatherChange.allCases {
+            let ordinary = days.filter { isOrdinary($0, through: Self.window) }.compactMap { extreme(of: change, from: $0) }
+            let enough = ordinary.count >= OrdinaryHours.fewestDays
+            if enough {
+                checked += 1
+            }
+            let sizes = hours.compactMap { extreme(of: change, from: $0) }.filter(change.isNotable)
+            guard Self.isMost(sizes.count, of: starts.count), let typical = sizes.median else { continue }
+            let exposed = ordinary.filter { change.reaches($0, abs(typical)) }.count
+            let rate = enough ? BaseRate(ordinaryDays: ordinary.count, exposedOrdinaryDays: exposed) : nil
+            changes.append(SharedChange(change: change, episodes: sizes.count, typicalSize: typical, rate: rate))
+            floors[change] = sizes.map(abs).min()
         }
-        let lows = hours.compactMap(lowAhead(from:)).filter { $0.keptFalling && $0.isSettled }
-        let low = sharedLow(of: lows, among: starts.count, lowShared: changes.contains { $0.event == .pressureLow })
+        let lows = hours.compactMap(lowAhead(from:)).filter { $0.isNotable && $0.isSettled }
+        let low = sharedLow(of: lows, among: starts.count)
+        let together = hours.filter(cameTogether(from:)).count
+        let allShared = changes.count == WeatherChange.allCases.count
         return WeatherSummary(
-            episodes: starts.count,
+            starts: starts,
             changes: changes,
+            together: allShared && Self.isMost(together, of: starts.count) ? together : nil,
             low: low,
-            nearMiss: try nearMiss(of: starts, changes: changes, low: low, lowCeiling: lows.map(\.lowLevel).max()),
+            nearMiss: try nearMiss(of: starts, changes: changes, floors: floors, low: low, lowCeiling: lows.map(\.lowLevel).max()),
             checked: checked
         )
     }
 
-    // Only a low that stands out: the lowest of its week, or at the person's own lows, so a pressure
-    // drifting down a hectopascal on an ordinary day isn't a finding. Only a settled low: one still
-    // falling at the last hour the history holds would read as the lowest of a week whose days after
-    // it haven't come.
+    // Only a settled low: one still falling at the last hour the history holds would read as the
+    // lowest of a week whose days after it haven't come. Only a notable one: the twice-daily tide
+    // dips more than half a hectopascal most days, so a smaller fall would read as "kept falling"
+    // after nearly any episode. Rejected: a low the week's lowest whatever its fall, as a flat week's
+    // tidal dips tie for its lowest.
     /// The low the pressure kept falling to after most of the `episodes`, from `lows`, those after
-    /// which it kept falling to a settled low; `nil` when after too few, or when neither most were
-    /// the lowest of their week nor the pressure's low was shared.
-    private func sharedLow(of lows: [LowAhead], among episodes: Int, lowShared: Bool) -> SharedLow? {
-        guard Self.isMost(lows.count, of: episodes) else { return nil }
-        let lowestOfWeek = lows.filter(\.isLowestOfWeek).count
-        guard Self.isMost(lowestOfWeek, of: episodes) || lowShared,
+    /// which it fell notably to a settled low; `nil` when after too few.
+    private func sharedLow(of lows: [LowAhead], among episodes: Int) -> SharedLow? {
+        guard Self.isMost(lows.count, of: episodes),
               let hours = lows.map({ Double($0.hoursToLow) }).median,
               let level = lows.map(\.lowLevel).median else {
             return nil
@@ -138,27 +162,35 @@ struct HourMatching {
             episodes: lows.count,
             typicalHours: Int(hours.rounded()),
             typicalLevel: level,
-            lowestOfWeek: lowestOfWeek,
+            lowestOfWeek: lows.filter(\.isLowestOfWeek).count,
             belowTenthPercentile: lows.filter(\.isBelowTenthPercentile).count
         )
     }
 
-    // The most parts of the weather matched whole first, so the day that came closest to the
-    // episodes' weather is the one named, and only a day whose words can say what it matched and
-    // what it missed: a day that brought the temperature's drop over 3 hours and the humidity's rise
-    // over 3 but neither over 6 matched no part whole. Then the most events matched, then the nearest
-    // the latest episode, as a day the person remembers.
+    // A day "did the same" when it went as far as around one of the episodes, less what a steady
+    // reading moves, as the low is matched: a day that cooled 9 °C does what an episode's 10 °C did,
+    // where one that cooled 3 °C doesn't. The most parts of the weather matched whole first, so the
+    // day that came closest to the episodes' weather is the one named, and only a day whose words can
+    // say what it matched and what it missed. Then the most changes matched, then the nearest the
+    // latest episode, as a day the person remembers.
     /// The ordinary hour nearest the episodes from which the hours after brought some but not all of
-    /// `changes` and `low`, the pressure falling at most `lowCeiling` and a steady change more for
-    /// the low: of those that matched at least one part of the weather whole (every shared event of
-    /// it, and the low for the pressure) and missed another, the one matching the most parts whole,
-    /// then the most events; `nil` with fewer than two things shared or no such hour.
+    /// `changes`, each at least as far as its floor in `floors` less a steady change, and `low`, the
+    /// pressure falling at most `lowCeiling` and a steady change more: of those that matched at least
+    /// one part of the weather whole (its shared change, and the low for the pressure) and missed
+    /// another, the one matching the most parts, then the most changes; `nil` with fewer than two
+    /// things shared or no such hour.
     ///
     /// - Throws: `CancellationError` when the task is cancelled before every hour is tried.
-    private func nearMiss(of starts: [Date], changes: [SharedChange], low: SharedLow?, lowCeiling: Double?) throws(CancellationError) -> NearMiss? {
+    private func nearMiss(
+        of starts: [Date],
+        changes: [SharedChange],
+        floors: [WeatherChange: Double],
+        low: SharedLow?,
+        lowCeiling: Double?
+    ) throws(CancellationError) -> NearMiss? {
         let shared = changes.count + (low == nil ? 0 : 1)
         guard shared >= 2 else { return nil }
-        // A candidate reads the windows of the events after it and the low ahead of it, 24 hours at
+        // A candidate reads the windows of the changes after it and the low ahead of it, 24 hours at
         // most.
         let candidates = Set(starts.compactMap(CaseCrossover.hour(of:)).flatMap { hour in (hour - OrdinaryHours.lookBack) ..< hour })
             .filter { isOrdinary($0, through: 0 ... LowAhead.hours) && features[$0] != nil }
@@ -168,8 +200,9 @@ struct HourMatching {
             if index.isMultiple(of: 256), Task.isCancelled {
                 throw CancellationError()
             }
-            let matched = changes.map(\.event).filter { event in
-                window(of: event, from: candidate, through: 0 ... event.hoursAfter)?.exposed == true
+            let matched = changes.map(\.change).filter { change in
+                let floor = max(change.quantity.smallestNotableChange, (floors[change] ?? 0) - change.quantity.steadyBelow)
+                return extreme(of: change, from: candidate).map { change.reaches($0, floor) } ?? false
             }
             let dayLow = lowAhead(from: candidate)
             let matchedLow = low.map { _ in
@@ -185,7 +218,7 @@ struct HourMatching {
             best = ((whole, score), NearMiss(
                 hour: Date(timeIntervalSince1970: Double(candidate) * 3_600),
                 matched: matched,
-                missed: changes.map(\.event).filter { !matched.contains($0) },
+                missed: changes.map(\.change).filter { !matched.contains($0) },
                 matchedLow: matchedLow,
                 low: dayLow,
                 fellBefore: (features[candidate]?.weather.twelveHourChange ?? 0) <= -WeatherQuantity.pressure.steadyBelow
@@ -195,15 +228,15 @@ struct HourMatching {
     }
 
     /// Whether each part of the weather `changes` and a shared low name was matched whole by a day
-    /// that brought `matched` and, for the low, `matchedLow`: every shared event of it, and the low
-    /// for the pressure; the pressure, then the temperature, then the humidity, a part with nothing
-    /// shared left out.
-    private static func parts(of changes: [SharedChange], matched: [HourMatchedEvent], matchedLow: Bool?) -> [Bool] {
+    /// that brought `matched` and, for the low, `matchedLow`: its shared change, and the low for the
+    /// pressure; the pressure, then the temperature, then the humidity, a part with nothing shared
+    /// left out.
+    private static func parts(of changes: [SharedChange], matched: [WeatherChange], matchedLow: Bool?) -> [Bool] {
         WeatherQuantity.allCases.compactMap { quantity in
-            let events = changes.map(\.event).filter { $0.quantity == quantity }
+            let shared = changes.map(\.change).filter { $0.quantity == quantity }
             let low = quantity == .pressure ? matchedLow : nil
-            guard !events.isEmpty || low != nil else { return nil }
-            return events.allSatisfy(matched.contains) && low != false
+            guard !shared.isEmpty || low != nil else { return nil }
+            return shared.allSatisfy(matched.contains) && low != false
         }
     }
 
@@ -216,9 +249,9 @@ struct HourMatching {
     }
 
     /// Whether `hour` is an ordinary one for a window that reads the hours `offsets` after it: none
-    /// of them within a day of an episode.
+    /// of them within a day of an episode or before the person began logging.
     private func isOrdinary(_ hour: Int, through offsets: ClosedRange<Int>) -> Bool {
-        !offsets.contains { nearEpisodes.contains(hour + $0) }
+        hour + offsets.lowerBound >= firstLoggedHour && !offsets.contains { nearEpisodes.contains(hour + $0) }
     }
 
     /// The change in `quantity` over `span` hours up to `hour`, or `nil` when the history doesn't
@@ -232,43 +265,49 @@ struct HourMatching {
         }
     }
 
-    /// Of `days`, those not within a day of an episode with a change in `quantity` over `span` hours,
-    /// and of those, the ones whose change was at least `change` the same way; `nil` with under a
-    /// week of them.
-    private func rate(of change: Double, of quantity: WeatherQuantity, over span: Int, at days: [Int]) -> BaseRate? {
-        let changes = days.filter { isOrdinary($0, through: 0 ... 0) }.compactMap { self.change(of: quantity, over: span, at: $0) }
-        guard changes.count >= OrdinaryHours.fewestDays else { return nil }
-        let asLarge = changes.filter { change < 0 ? $0 <= change : $0 >= change }
-        return BaseRate(ordinaryDays: changes.count, exposedOrdinaryDays: asLarge.count)
+    /// Of `days`, those whose window of hours is not within a day of an episode and holds a change in
+    /// `quantity` over its span, and of those, the ones whose largest change the same way was at
+    /// least `change`; `nil` with under a week of them.
+    private func rate(of change: Double, of quantity: WeatherQuantity, from days: [Int]) -> BaseRate? {
+        let falling = change < 0
+        let extremes = days.filter { isOrdinary($0, through: Self.window) }.compactMap { extreme(of: quantity, falling: falling, from: $0) }
+        guard extremes.count >= OrdinaryHours.fewestDays else { return nil }
+        let asLarge = extremes.filter { falling ? $0 <= change : $0 >= change }
+        return BaseRate(ordinaryDays: extremes.count, exposedOrdinaryDays: asLarge.count)
     }
 
-    /// Of `days`, those whose hours `offsets` after are all ordinary and have an answer for `event`,
-    /// and of those, the ones it came in; `nil` with under a week of them.
-    private func rate(of event: HourMatchedEvent, from days: some Collection<Int>, through offsets: ClosedRange<Int>) -> BaseRate? {
-        let windows = days.filter { isOrdinary($0, through: offsets) }.compactMap { window(of: event, from: $0, through: offsets) }
-        guard windows.count >= OrdinaryHours.fewestDays else { return nil }
-        return BaseRate(ordinaryDays: windows.count, exposedOrdinaryDays: windows.filter(\.exposed).count)
+    /// The hours after an hour a change around it may end at: the hour itself through 8 after.
+    private static let window = 0 ... EpisodeWeather.hoursAfter
+
+    /// The changes in `quantity` over its span to each hour of the ``window`` from `hour` the history
+    /// holds, signed.
+    private func sizes(of quantity: WeatherQuantity, from hour: Int) -> [Double] {
+        Self.window.compactMap { self.change(of: quantity, over: quantity.span, at: hour + $0) }
     }
 
-    /// Whether `event` came at the hours `offsets` after `hour`, and its largest measure there; `nil`
-    /// when no hour of them has an answer.
-    private func window(of event: HourMatchedEvent, from hour: Int, through offsets: ClosedRange<Int>) -> EventWindow? {
-        var answered = false
-        var exposed = false
-        var extreme: Double?
-        for offset in offsets {
-            guard let features = features[hour + offset],
-                  let present = event.isPresent(in: features, tenthPercentile: tenthPercentile) else {
-                continue
-            }
-            answered = true
-            guard present else { continue }
-            exposed = true
-            if let size = event.size(in: features) {
-                extreme = extreme.map { event.isFall ? min($0, size) : max($0, size) } ?? size
+    /// The largest change `change`'s quantity made its way over its span to any hour of the
+    /// ``window`` from `hour`, signed; `nil` when the history holds none of them.
+    private func extreme(of change: WeatherChange, from hour: Int) -> Double? {
+        extreme(of: change.quantity, falling: change.isFall, from: hour)
+    }
+
+    /// The lowest change in `quantity` over its span to any hour of the ``window`` from `hour` when
+    /// `falling`, else the highest; `nil` when the history holds none of them.
+    private func extreme(of quantity: WeatherQuantity, falling: Bool, from hour: Int) -> Double? {
+        let sizes = sizes(of: quantity, from: hour)
+        return falling ? sizes.min() : sizes.max()
+    }
+
+    // Over 6 hours each, the span of the temperature's and the humidity's own changes, so "all within
+    // the same 6 hours" says what was measured.
+    /// Whether at an hour of the ``window`` from `hour` the pressure, the temperature and the humidity
+    /// had each gone its way by a notable change over the 6 hours to it.
+    private func cameTogether(from hour: Int) -> Bool {
+        Self.window.contains { offset in
+            WeatherChange.allCases.allSatisfy { change in
+                self.change(of: change.quantity, over: 6, at: hour + offset).map(change.isNotable) ?? false
             }
         }
-        return answered ? EventWindow(exposed: exposed, extreme: extreme) : nil
     }
 
     /// Of the `hours` after `hour`, how many the history reaches.
@@ -308,14 +347,6 @@ struct HourMatching {
     private static func isMost(_ count: Int, of total: Int) -> Bool {
         count * 2 > total
     }
-}
-
-/// Whether an event came in some hours, and its largest measure there.
-private struct EventWindow {
-    /// Whether it came at one of the hours or more.
-    let exposed: Bool
-    /// Its largest measure at the hours it came, or `nil` for an event without one.
-    let extreme: Double?
 }
 
 extension TrainingExample.SeriesFeatures {

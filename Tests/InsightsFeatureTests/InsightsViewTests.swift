@@ -89,8 +89,10 @@ struct InsightsViewTests {
                 let summaryWriter = MockSummaryWriter()
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
-                let expectedWords = "You've logged 3 migraines. Headfront can compare 2 of them with ordinary days so far. "
-                    + "Headfront has no weather from when 1 of them started. Log 3 more migraines and Headfront will start looking for patterns."
+                // The person began logging with the earlier of the two, so its weeks before aren't known.
+                let expectedWords = "You've logged 3 migraines. Headfront can compare 1 of them with ordinary days so far. "
+                    + "Headfront has no weather from when 1 of them started. 1 of them came too soon after you started logging to compare "
+                    + "with the weeks before. Log 4 more migraines and Headfront will start looking for patterns."
                 let expectedNote = "These are patterns, not causes. With few episodes, some can be chance. "
                     + "This isn't medical advice: share it with your doctor."
                 var actualNote: String?
@@ -194,7 +196,8 @@ struct InsightsViewTests {
                         readings(at: start.addingTimeInterval(weeks * week), fall: index == 0 && weeks == 1 ? 7 : 0)
                     }
                 }
-                let entries = starts.map { MigraineEntry(start: $0) }
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
                 Container.migraineLogClock.register { clock }
@@ -276,7 +279,8 @@ struct InsightsViewTests {
                 let history: [PressureHistoryEntry] = starts.flatMap { start in
                     readings(at: start, fall: 8) + weeks.flatMap { readings(at: start.addingTimeInterval($0 * week), fall: 0) }
                 }
-                let entries = starts.map { MigraineEntry(start: $0) }
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
                 Container.migraineLogClock.register { clock }
@@ -348,7 +352,8 @@ struct InsightsViewTests {
                 }
                 let weeks: [Double] = [-4, -3, -2, -1, 0, 1, 2, 3, 4]
                 let history: [PressureHistoryEntry] = starts.flatMap { start in weeks.flatMap { readings(at: start.addingTimeInterval($0 * week)) } }
-                let entries = starts.map { MigraineEntry(start: $0) }
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
                 Container.migraineLogClock.register { clock }
@@ -785,8 +790,8 @@ struct InsightsViewTests {
     // after; the other four wait for theirs, the latest until Dec 22, when the fifth can be used. The
     // latest three are looked at together under the summary: the pressure fell 8 hPa over 12 hours
     // around all three, as it seldom did by 02:00 on their ordinary days, counting the three, too
-    // early to tell. Both falls over a day and in 3 hours came before all three too, but the summary
-    // already says the pressure fell, so neither shows again under "Also before them".
+    // early to tell. Both falls over a day and in 3 hours came before all three too, and as the
+    // summary says a fall over 12 hours, neither of them, both show under "Also before them".
     @Test func recentMigrainesSayWhyTheyWaitAndShowAnEarlyLook() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -811,7 +816,8 @@ struct InsightsViewTests {
                         )
                     )
                 }
-                let entries = starts.map { MigraineEntry(start: $0) }
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
                 Container.migraineLogClock.register { clock }
@@ -844,9 +850,12 @@ struct InsightsViewTests {
                     + "Patterns can start on Dec 22."
                 let expectedHeading = "Your latest migraines"
                 let expectedCertainty = "How sure: too early to tell; 3 migraines are not a pattern yet."
-                let expectedSummary = "Around all 3 of your latest migraines, the pressure fell about 0.24 inHg over 12 hours."
-                let expectedCards = 1
+                let expectedSummary = "Around all 3 of your latest migraines, the pressure fell about 0.24 inHg over 12 hours; "
+                    + "that's unusual for your nights."
+                let expectedCards = 3
                 var actualAlsoBefore: Int?
+                var actualWindowNotes: Int?
+                var actualEpisodeCards: Int?
                 var actualSentences: [String] = []
                 var actualCertainty: String?
                 var actualCards: Int?
@@ -864,13 +873,19 @@ struct InsightsViewTests {
                         actualCards = cards.count
                         actualSentences = try cards.map { try $0.vStack().text(0).string() }
                         actualAlsoBefore = view.findAll(ViewType.Text.self) { try $0.string() == "Also before them" }.count
+                        actualWindowNotes = view.findAll(ViewType.Text.self) { try $0.string() == InsightsCopy.windowNote }.count
+                        actualEpisodeCards = view.findAll(EpisodeCard.self).count
                         actualCertainty = try cards.first?.vStack().text(1).string()
                         actualHeading = try view.find(text: expectedHeading).string()
                     }
                 }
 
-                #expect(actualSentences == [expectedSummary])
-                #expect(actualAlsoBefore == 0)
+                #expect(actualSentences.first == expectedSummary)
+                #expect(actualSentences.count == 3)
+                #expect(actualAlsoBefore == 1)
+                // One line says which hours the cards read, however many cards there are.
+                #expect(actualWindowNotes == 1)
+                #expect(actualEpisodeCards == 3)
                 #expect(actualCertainty == expectedCertainty)
                 #expect(actualCards == expectedCards)
                 #expect(actualHeading == expectedHeading)
@@ -882,8 +897,8 @@ struct InsightsViewTests {
     // every hour of the weather from the 82 days before now: the pressure 8 hPa lower from midnight to
     // 06:00 every eighth day, the days the migraines started, and on none of their controls. The five
     // give two patterns; the sixth, waiting for its week after, shows under "Your latest migraine":
-    // its summary says the pressure fell, too early to tell, so its two falls, rare on its ordinary
-    // days, don't show again as early signs.
+    // its summary says the pressure fell over 12 hours, too early to tell, and its two falls over a
+    // day and in 3 hours, rare on its ordinary days, show as early signs under it.
     @Test func patternsLeadAndTheMigraineStillWaitingShowsUnderThem() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -902,7 +917,8 @@ struct InsightsViewTests {
                         )
                     )
                 }
-                let entries = starts.map { MigraineEntry(start: $0) }
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
                 let clock = MockWallClock()
                 given(clock).now.willReturn(now)
                 Container.migraineLogClock.register { clock }
@@ -932,7 +948,7 @@ struct InsightsViewTests {
                 Container.summaryWriter.register { summaryWriter }
                 let expectedSummary = "Checked 4 things; 2 stood out."
                 let expectedSummaries = 1
-                let expectedSigns = 0
+                let expectedSigns = 2
                 let expectedCertainties = ["How sure: too early to tell; 1 migraine is not a pattern."]
                 var actualSummaries: Int?
                 var actualSigns: Int?
@@ -967,17 +983,19 @@ struct InsightsViewTests {
     }
 
     // One migraine yesterday, the pressure the same every hour of the 30 days before: it waits for
-    // its week after, and nothing came before it that is rare on ordinary days, which the screen
-    // says with how many things it checked: the pressure's falls over a day and in 3 hours, its rise
-    // over a day and the public holiday, then its fall over 12 hours, its low and all three together,
-    // the only events a history of pressure alone answers. The writer isn't asked, and a card shows
-    // the weather around the migraine.
+    // its week after, and nothing came before it that is rare on ordinary days. The summary still
+    // says what the weather around it did, naming only the pressure, the one part a history of
+    // pressure alone holds, and a card shows the weather around the migraine.
     @Test func oneMigraineWithNothingRareBeforeItSaysSo() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
                 let lastHour = (now.timeIntervalSince1970 / 3_600).rounded(.down)
-                let entries = [MigraineEntry(start: now.addingTimeInterval(-86_400))]
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = [
+                    MigraineEntry(start: now.addingTimeInterval(-86_400)),
+                    MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)
+                ]
                 let history: [PressureHistoryEntry] = (0 ... 30 * 24).map { hoursBefore in
                     .reading(
                         PressureReading(
@@ -1017,7 +1035,7 @@ struct InsightsViewTests {
                 let expectedWait = "You've logged 1 migraine. Headfront compares your migraine with the same hour in the weeks before and "
                     + "after it, so it can use it once the weeks after it are in. Log 4 more migraines and Headfront will start looking for "
                     + "patterns."
-                let expected = "Checked 7 things; none were unusual for you before this migraine."
+                let expected = "Around your migraine, the pressure didn't change much."
                 var actual: String?
                 var actualCards: Int?
                 var actualEpisodeCards: Int?
@@ -1027,6 +1045,83 @@ struct InsightsViewTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWait) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(text: expected).string()
+                        actualCards = view.findAll(PatternCard.self).count
+                        actualEpisodeCards = view.findAll(EpisodeCard.self).count
+                    }
+                }
+
+                #expect(actual == expected)
+                #expect(actualCards == 1)
+                #expect(actualEpisodeCards == 1)
+                verify(summaryWriter).write(.any).called(.once)
+            }
+        }
+    }
+
+    // One migraine yesterday, the history of the pressure starting 3 hours before it: no change over
+    // 12 hours around it and no ordinary day to rate anything against, so nothing was checked. The
+    // screen says it needs more days rather than "Checked 0 things", and a card still shows the
+    // pressure at the migraine.
+    @Test func oneMigraineWithNothingCheckedSaysItNeedsMoreDays() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let lastHour = (now.timeIntervalSince1970 / 3_600).rounded(.down)
+                // A headache logged long before, outside the history: the person has logged since then.
+                let entries = [
+                    MigraineEntry(start: now.addingTimeInterval(-86_400)),
+                    MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)
+                ]
+                let history: [PressureHistoryEntry] = (0 ... 27).map { hoursBefore in
+                    .reading(
+                        PressureReading(
+                            pressure: Measurement(value: 1_013, unit: .hectopascals),
+                            timestamp: Date(timeIntervalSince1970: (lastHour - Double(hoursBefore)) * 3_600),
+                            source: .weather
+                        )
+                    )
+                }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.migraineLogClock.register { clock }
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { entries }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { migraineLog }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
+                let calendarService = MockCalendarService()
+                given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in
+                    DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
+                }
+                Container.calendarService.register { calendarService }
+                Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let summaryWriter = MockSummaryWriter()
+                given(summaryWriter).write(.any).willProduce { draft in draft.template }
+                Container.summaryWriter.register { summaryWriter }
+                let expected = "Headfront needs a few more days of logging to compare this migraine with your ordinary days."
+                var actual: String?
+                var actualCards: Int?
+                var actualEpisodeCards: Int?
+
+                let sut = InsightsView()
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in

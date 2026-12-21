@@ -1,13 +1,11 @@
-// The weather around the latest episodes over a synthetic week shaped like the one the owner sent
-// (numbers made up, in GMT): a month of ordinary weather from Nov 20, the pressure at 1,016 hPa, the
-// temperature swinging 2 °C either side of 10 °C (warmest at 15:00) and the humidity 8 points either
-// side of 60% (dampest at 04:00), none of which crosses a threshold. Two migraines, logged at 19:20
-// on Dec 14 and 22:10 on Dec 19: over the 6 hours to each logged hour the temperature drops 10 °C
-// and the humidity rises 25 points, and from 18 hours before it the pressure falls to 1,013.5 hPa at
-// the logged hour, then keeps falling for 15 more hours, to 1,003.7 and 1,004.4 hPa, and climbs back
-// over 48. On Dec 12 the temperature drops 12 °C and the humidity rises 30 points over the 6 hours
-// to 07:00, but the pressure falls only to 1,014 hPa over the 12 hours to then and holds there. The
-// history ends at 23:00 on Dec 20. Each test is self-contained.
+// The weather around the latest episodes over a synthetic month shaped like the one the owner sent
+// (numbers made up, in GMT), from Nov 20 to 23:00 on Dec 20. Every night the temperature drops
+// 11 °C from 20 °C over 18:00 to midnight and the humidity rises 30 points from 50%, both holding
+// until 06:00 and back by noon, so a cold, damp night is the person's ordinary one. The pressure
+// holds at 1,016 hPa but around two migraines, logged at 22:20 on Dec 14 and 22:10 on Dec 19: from
+// 18 hours before each it falls to 1,013.5 at the logged hour, then keeps falling for 15 more hours,
+// to 1,003.7 and 1,004.4, and climbs back over 48. On Dec 17 it falls 2 hPa over the 12 hours to
+// 21:00 and climbs back over 12. Each test is self-contained.
 
 import Foundation
 import MigraineLog
@@ -15,18 +13,21 @@ import Testing
 import TrainingSetModule
 @testable import InsightsModule
 
-@Suite("InsightsModule: the weather around the latest episodes, a week like the owner's", .timeLimit(.minutes(1)))
+@Suite("InsightsModule: the weather around the latest episodes, a month like the owner's", .timeLimit(.minutes(1)))
 struct WeatherAroundFixtureTests {
-    // Both migraines share the pressure's fall over 12 hours inside the 8 hours after, the low within
-    // the 24 hours after, both temperature drops, both humidity rises and all three together; the
-    // pressure kept falling for 15 hours after each to the lowest of its week; and Dec 12 is the
-    // nearest ordinary day that brought the temperature and humidity without the pressure.
-    @Test func aWeekLikeTheOwnersSharesTheFallsAndTheLowAndNamesDecemberTwelfth() throws {
+    // Both migraines share the pressure's fall, the night's cooling and its dampening, all three
+    // within the same 6 hours, and the pressure kept falling 15 hours after each to the lowest of its
+    // week. Logging from Nov 21 (a headache then), the ordinary nights say the cooling and the
+    // dampening are common and the fall rare. Logging from the first migraine, no night before it is
+    // ordinary and too few after it are to rate anything, but the same is shared. Dec 17 is the
+    // nearest ordinary night that cooled and dampened as far without the pressure's fall either way.
+    @Test(arguments: [(1_795_221_000.0, true), (1_797_286_800, false)])
+    func aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart: Double, rated: Bool) throws {
         let first = 498_648
         let last = 499_391
-        let episodeHours = [499_243, 499_366]
+        let episodeHours = [499_246, 499_366]
         let troughs = [1_003.7, 1_004.4]
-        let partial = 499_183
+        let partial = 499_317
         func pressure(_ hour: Int) -> Double {
             for (episode, trough) in zip(episodeHours, troughs) {
                 let offset = hour - episode
@@ -49,30 +50,20 @@ struct WeatherAroundFixtureTests {
             }
             return 1_016
         }
-        func turn(_ hour: Int, size: Double, partialSize: Double) -> Double {
-            for episode in episodeHours {
-                let offset = hour - episode
-                if (-6 ... 0).contains(offset) {
-                    return size * Double(offset + 6) / 6
-                }
-                if (1 ... 24).contains(offset) {
-                    return size * Double(24 - offset) / 24
-                }
+        func night(_ hour: Int) -> Double {
+            let clock = hour % 24
+            switch clock {
+            case 18 ..< 24: return Double(clock - 18) / 6
+            case 0 ..< 6: return 1
+            case 6 ..< 12: return Double(12 - clock) / 6
+            default: return 0
             }
-            let offset = hour - partial
-            if (-6 ... 0).contains(offset) {
-                return partialSize * Double(offset + 6) / 6
-            }
-            if (1 ... 24).contains(offset) {
-                return partialSize * Double(24 - offset) / 24
-            }
-            return 0
         }
         func temperature(_ hour: Int) -> Double {
-            10 + 2 * cos(Double(hour % 24 - 15) / 24 * 2 * .pi) + turn(hour, size: -10, partialSize: -12)
+            20 - 11 * night(hour)
         }
         func humidity(_ hour: Int) -> Double {
-            60 + 8 * cos(Double(hour % 24 - 4) / 24 * 2 * .pi) + turn(hour, size: 25, partialSize: 30)
+            50 + 30 * night(hour)
         }
         func changes(_ level: (Int) -> Double, at hour: Int) -> TrainingExample.ConditionFeatures {
             TrainingExample.ConditionFeatures(
@@ -104,47 +95,56 @@ struct WeatherAroundFixtureTests {
                 label: false
             )
         }
-        let starts = [Date(timeIntervalSince1970: 1_797_718_200), Date(timeIntervalSince1970: 1_797_276_000)]
-        let expectedShared: [HourMatchedEvent] = [
-            .pressureFellOverTwelveHours, .pressureLow, .temperatureDroppedOverThreeHours, .temperatureDroppedOverSixHours,
-            .humidityRoseOverThreeHours, .humidityRoseOverSixHours, .pressureFellAsAirCooledAndDampened
-        ]
-        let expectedLowHours = [15, 15]
-        let expectedLowLevels = troughs.reversed() as [Double]
-        let expectedNearMissHour = Date(timeIntervalSince1970: Double(partial) * 3_600)
-        let expectedMatched: [HourMatchedEvent] = [
-            .temperatureDroppedOverThreeHours, .temperatureDroppedOverSixHours, .humidityRoseOverThreeHours, .humidityRoseOverSixHours
-        ]
-        let expectedMissed: [HourMatchedEvent] = [.pressureFellOverTwelveHours, .pressureLow, .pressureFellAsAirCooledAndDampened]
+        let starts = [Date(timeIntervalSince1970: 1_797_718_200), Date(timeIntervalSince1970: 1_797_286_800)]
+        let expectedShared: [WeatherChange] = [.pressureFell, .temperatureFell, .humidityRose]
+        let expectedNearMissHour = Date(timeIntervalSince1970: Double(partial + 1) * 3_600)
+        let expectedMatched: [WeatherChange] = [.temperatureFell, .humidityRose]
+        let expectedMissed: [WeatherChange] = [.pressureFell]
 
         let actual = try #require(try Insights(
             examples: examples,
             episodes: starts.map { MigraineEntry(start: $0) },
             calendar: TrainingSet.gregorianInGMT,
-            now: Date(timeIntervalSince1970: 1_797_809_400)
+            now: Date(timeIntervalSince1970: 1_797_809_400),
+            loggingStart: Date(timeIntervalSince1970: loggingStart)
         ).weatherAround)
+        let summary = actual.summary
+        let temperature = summary.changes.first { $0.change == .temperatureFell }
+        let humidity = summary.changes.first { $0.change == .humidityRose }
+        func cards(_ quantity: WeatherQuantity) -> [Double] {
+            actual.episodes.compactMap { episode in episode.around.first { $0.quantity == quantity }?.change }
+        }
+        func isWithinCards(_ shared: SharedChange) -> Bool {
+            let figures = cards(shared.change.quantity)
+            return figures.min().map { $0 <= shared.typicalSize } == true && figures.max().map { shared.typicalSize <= $0 } == true
+        }
+        let withinCards = summary.changes.allSatisfy(isWithinCards)
 
         #expect(actual.episodes.map(\.start) == starts)
-        #expect(actual.summary.episodes == 2)
-        #expect(actual.summary.changes.map(\.event) == expectedShared)
-        #expect(actual.summary.changes.allSatisfy { $0.episodes == 2 })
-        // The pressure's fall over 12 hours crosses 3 hPa only after the logged hours, within the 8
-        // hours after.
-        #expect(actual.episodes.allSatisfy { $0.after.contains { $0.event == .pressureFellOverTwelveHours } })
-        #expect(actual.episodes.map { $0.low?.hoursToLow } == expectedLowHours)
-        #expect(zip(actual.episodes.compactMap { $0.low?.lowLevel }, expectedLowLevels).allSatisfy { abs($0 - $1) < 1e-9 })
-        #expect(actual.episodes.allSatisfy { $0.low?.isLowestOfWeek == true && $0.low?.isComplete == true })
-        #expect(actual.summary.low?.episodes == 2)
-        #expect(actual.summary.low?.typicalHours == 15)
-        #expect(actual.summary.low?.lowestOfWeek == 2)
-        #expect(actual.summary.nearMiss.map { Calendar(identifier: .gregorian).dateComponents(in: .gmt, from: $0.hour).day } == 12)
-        #expect(actual.summary.nearMiss?.hour == expectedNearMissHour)
-        #expect(actual.summary.nearMiss?.matched == expectedMatched)
-        #expect(actual.summary.nearMiss?.missed == expectedMissed)
-        #expect(actual.summary.nearMiss?.matchedLow == false)
-        #expect(actual.summary.nearMiss?.low?.lowLevel == 1_014)
-        #expect(actual.summary.nearMiss?.fellBefore == true)
-        // The seven hour-matched events and the six of the early look's the history answers.
-        #expect(actual.summary.checked == 13)
+        #expect(summary.starts == starts)
+        #expect(summary.changes.map(\.change) == expectedShared)
+        #expect(summary.changes.allSatisfy { $0.episodes == 2 })
+        #expect(temperature?.typicalSize == -11)
+        #expect(humidity?.typicalSize == 30)
+        #expect(summary.together == 2)
+        // Each card reads the summary's window, so each shared change's figure lies within the cards'.
+        #expect(cards(.temperature) == [-11, -11])
+        #expect(cards(.humidity) == [30, 30])
+        #expect(withinCards)
+        #expect(temperature?.isCommon == rated)
+        #expect(humidity?.isCommon == rated)
+        #expect(summary.changes.first?.isRare == rated)
+        #expect(summary.changes.allSatisfy { ($0.rate != nil) == rated })
+        #expect(summary.low?.episodes == 2)
+        #expect(summary.low?.typicalHours == 15)
+        #expect(summary.low?.lowestOfWeek == 2)
+        #expect(actual.episodes.allSatisfy { $0.low?.isSettled == true })
+        #expect(summary.nearMiss?.hour == expectedNearMissHour)
+        #expect(summary.nearMiss?.matched == expectedMatched)
+        #expect(summary.nearMiss?.missed == expectedMissed)
+        #expect(summary.nearMiss?.matchedLow == false)
+        #expect(summary.nearMiss?.fellBefore == true)
+        // The early look's events the month rates, and the changes rated around the migraines.
+        #expect(summary.checked == (rated ? 9 : 0))
     }
 }

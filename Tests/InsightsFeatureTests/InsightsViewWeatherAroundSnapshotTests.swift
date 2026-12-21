@@ -19,19 +19,18 @@ import UIKit
 import ViewInspector
 @testable import InsightsFeature
 
-// The early look over a week shaped like the one the owner sent (numbers made up, in GMT): the
+// The early look over a month shaped like the one the owner sent (numbers made up, in GMT): the
 // summary of what two migraines had in common and the card for each, light and dark, the whole
 // screen at the smallest text size on an iPhone and on an iPad in a regular width; at the largest
-// text size the screen runs to tens of thousands of points, so the summary and one card are
-// pinned on their own there, each as tall as it lays out. A month of
-// ordinary weather from Nov 20: the pressure at 1,016 hPa, the temperature 2 °C either side of
-// 10 °C, the humidity 8 points either side of 60%. Migraines logged at 19:20 on Dec 14 and 22:10 on
-// Dec 19: over the 6 hours to each the temperature drops 10 °C and the humidity rises 25 points,
-// and from 18 hours before the pressure falls to 1,013.5 hPa, then 15 more hours to 1,003.7 and
-// 1,004.4, and climbs back over 48. On Dec 12 the temperature drops 12 °C and the humidity rises 30
-// points by 07:00, while the pressure stops at 1,014. The writer returns the template's words. Each
-// renders in a window of the test host's scene, tall enough for the whole screen, and waits until
-// the summary shows.
+// text size the summary and one card are pinned on their own, each as tall as it lays out. From
+// Nov 20, every night the temperature drops 11 °C from 20 °C over 18:00 to midnight and the
+// humidity rises 30 points from 50%, both holding until 06:00 and back by noon. The pressure holds
+// at 1,016 hPa but around two migraines, logged at 22:20 on Dec 14 and 22:10 on Dec 19, the first
+// entry logged: from 18 hours before each it falls to 1,013.5 at the logged hour, then 15 more
+// hours to 1,003.7 and 1,004.4, and climbs back over 48. On Dec 17 it falls 2 hPa over the 12 hours
+// to 21:00 and climbs back over 12. The writer returns the template's words. Each renders in a
+// window of the test host's scene, tall enough for the whole screen, and waits until the summary
+// shows.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct InsightsViewWeatherAroundSnapshotTests {
@@ -42,9 +41,9 @@ struct InsightsViewWeatherAroundSnapshotTests {
         try await withTestContainer {
             let first = 498_648
             let last = 499_391
-            let episodeHours = [499_243, 499_366]
+            let episodeHours = [499_246, 499_366]
             let troughs = [1_003.7, 1_004.4]
-            let partial = 499_183
+            let partial = 499_317
             func pressure(_ hour: Int) -> Double {
                 for (episode, trough) in zip(episodeHours, troughs) {
                     let offset = hour - episode
@@ -67,24 +66,14 @@ struct InsightsViewWeatherAroundSnapshotTests {
                 }
                 return 1_016
             }
-            func turn(_ hour: Int, size: Double, partialSize: Double) -> Double {
-                for episode in episodeHours {
-                    let offset = hour - episode
-                    if (-6 ... 0).contains(offset) {
-                        return size * Double(offset + 6) / 6
-                    }
-                    if (1 ... 24).contains(offset) {
-                        return size * Double(24 - offset) / 24
-                    }
+            func night(_ hour: Int) -> Double {
+                let clock = hour % 24
+                switch clock {
+                case 18 ..< 24: return Double(clock - 18) / 6
+                case 0 ..< 6: return 1
+                case 6 ..< 12: return Double(12 - clock) / 6
+                default: return 0
                 }
-                let offset = hour - partial
-                if (-6 ... 0).contains(offset) {
-                    return partialSize * Double(offset + 6) / 6
-                }
-                if (1 ... 24).contains(offset) {
-                    return partialSize * Double(24 - offset) / 24
-                }
-                return 0
             }
             let history: [PressureHistoryEntry] = (first ... last).map { hour in
                 .reading(
@@ -93,16 +82,13 @@ struct InsightsViewWeatherAroundSnapshotTests {
                         timestamp: Date(timeIntervalSince1970: Double(hour) * 3_600),
                         source: .weather,
                         conditions: WeatherConditions(
-                            temperature: Measurement(
-                                value: 10 + 2 * cos(Double(hour % 24 - 15) / 24 * 2 * .pi) + turn(hour, size: -10, partialSize: -12),
-                                unit: .celsius
-                            ),
-                            relativeHumidity: 60 + 8 * cos(Double(hour % 24 - 4) / 24 * 2 * .pi) + turn(hour, size: 25, partialSize: 30)
+                            temperature: Measurement(value: 20 - 11 * night(hour), unit: .celsius),
+                            relativeHumidity: 50 + 30 * night(hour)
                         )
                     )
                 )
             }
-            let entries = [1_797_718_200.0, 1_797_276_000].map { MigraineEntry(start: Date(timeIntervalSince1970: $0)) }
+            let entries = [1_797_718_200.0, 1_797_286_800].map { MigraineEntry(start: Date(timeIntervalSince1970: $0)) }
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_809_400))
             Container.migraineLogClock.register { clock }
@@ -176,67 +162,25 @@ struct InsightsViewWeatherAroundSnapshotTests {
         }
     }
 
-    // The summary and the card of the latest migraine alone at the largest text size, an iPhone's
-    // width and an iPad's, each as tall as it lays out: the owner's week as InsightsWeatherCopyTests
-    // gives it, the card's numbers as the week above gives them.
+    // The summary and the card of the latest migraine alone at the largest text
+    // size, an iPhone's width and an iPad's, each as tall as it lays out: the owner's month as
+    // InsightsWeatherCopyTests gives it, logged from long before, so its rates qualify it.
     @Test(arguments: [ColorScheme.light, .dark], [false, true])
     func theSummaryAndACardAtTheLargestTextSize(colorScheme: ColorScheme, onIPad: Bool) throws {
         let dynamicTypeSize = DynamicTypeSize.accessibility5
         let units = InsightUnits(
             pressureUnit: .inchesOfMercury, temperatureUnit: .fahrenheit, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
         )
-        let rate = BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 1)
-        let summary = WeatherSummary(
-            episodes: 2,
-            changes: [
-                SharedChange(event: .pressureFellOverTwelveHours, episodes: 2, typicalSize: -4.4, rate: rate),
-                SharedChange(event: .pressureLow, episodes: 2, typicalSize: 1_004.05, rate: rate),
-                SharedChange(event: .temperatureDroppedOverSixHours, episodes: 2, typicalSize: -11.6, rate: rate),
-                SharedChange(event: .humidityRoseOverSixHours, episodes: 2, typicalSize: 29, rate: rate),
-                SharedChange(event: .pressureFellAsAirCooledAndDampened, episodes: 2, typicalSize: nil, rate: rate)
-            ],
-            low: SharedLow(episodes: 2, typicalHours: 15, typicalLevel: 1_004.05, lowestOfWeek: 2, belowTenthPercentile: 2),
-            nearMiss: NearMiss(
-                hour: Date(timeIntervalSince1970: 1_797_577_200),
-                matched: [.temperatureDroppedOverSixHours, .humidityRoseOverSixHours],
-                missed: [.pressureFellOverTwelveHours, .pressureLow, .pressureFellAsAirCooledAndDampened],
-                matchedLow: false,
-                low: LowAhead(
-                    startLevel: 1_014,
-                    lowLevel: 1_014,
-                    hoursToLow: 0,
-                    hoursKnown: 24,
-                    roseAfter: true,
-                    isLowestOfWeek: false,
-                    isBelowTenthPercentile: false
-                ),
-                fellBefore: true
-            ),
-            checked: 26
-        )
+        let starts = [Date(timeIntervalSince1970: 1_797_718_200), Date(timeIntervalSince1970: 1_797_286_800)]
         let none = BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 0)
         let weather = EpisodeWeather(
-            start: Date(timeIntervalSince1970: 1_797_718_200),
+            start: starts[0],
             pressure: 1_013.5,
-            before: [
-                ChangeBefore(quantity: .pressure, hours: 3, change: -0.4, rate: nil),
-                ChangeBefore(quantity: .pressure, hours: 6, change: -0.8, rate: none),
-                ChangeBefore(quantity: .pressure, hours: 12, change: -1.7, rate: none),
-                ChangeBefore(quantity: .pressure, hours: 24, change: -2.5, rate: BaseRate(ordinaryDays: 26, exposedOrdinaryDays: 1)),
-                ChangeBefore(quantity: .temperature, hours: 3, change: -6.6, rate: none),
-                ChangeBefore(quantity: .temperature, hours: 6, change: -12.1, rate: none),
-                ChangeBefore(quantity: .temperature, hours: 12, change: -11.2, rate: none),
-                ChangeBefore(quantity: .temperature, hours: 24, change: -5.6, rate: BaseRate(ordinaryDays: 26, exposedOrdinaryDays: 0)),
-                ChangeBefore(quantity: .humidity, hours: 3, change: 18, rate: none),
-                ChangeBefore(quantity: .humidity, hours: 6, change: 33, rate: none),
-                ChangeBefore(quantity: .humidity, hours: 12, change: 25, rate: none),
-                ChangeBefore(quantity: .humidity, hours: 24, change: 14, rate: BaseRate(ordinaryDays: 26, exposedOrdinaryDays: 0))
+            around: [
+                QuantityChange(quantity: .pressure, change: -5.4, rate: none),
+                QuantityChange(quantity: .temperature, change: -11, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 27)),
+                QuantityChange(quantity: .humidity, change: 30, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 26))
             ],
-            after: [
-                EventOccurrence(event: .pressureFellOverTwelveHours, size: -5.4, rate: none),
-                EventOccurrence(event: .temperatureDroppedOverSixHours, size: -10.6, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 1))
-            ],
-            hoursAfterKnown: 8,
             low: LowAhead(
                 startLevel: 1_013.5,
                 lowLevel: 1_004.4,
@@ -247,13 +191,43 @@ struct InsightsViewWeatherAroundSnapshotTests {
                 isBelowTenthPercentile: true
             )
         )
+        let around = WeatherAround(
+            episodes: [weather],
+            summary: WeatherSummary(
+                starts: starts,
+                changes: [
+                    SharedChange(change: .pressureFell, episodes: 2, typicalSize: -5.8, rate: none),
+                    SharedChange(change: .temperatureFell, episodes: 2, typicalSize: -11, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 27)),
+                    SharedChange(change: .humidityRose, episodes: 2, typicalSize: 30, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 25))
+                ],
+                together: 2,
+                low: SharedLow(episodes: 2, typicalHours: 15, typicalLevel: 1_004.05, lowestOfWeek: 2, belowTenthPercentile: 2),
+                nearMiss: NearMiss(
+                    hour: Date(timeIntervalSince1970: 1_797_544_800),
+                    matched: [.temperatureFell, .humidityRose],
+                    missed: [.pressureFell],
+                    matchedLow: false,
+                    low: LowAhead(
+                        startLevel: 1_014.17,
+                        lowLevel: 1_014.17,
+                        hoursToLow: 0,
+                        hoursKnown: 24,
+                        roseAfter: true,
+                        isLowestOfWeek: false,
+                        isBelowTenthPercentile: false
+                    ),
+                    fellBefore: true
+                ),
+                checked: 26
+            )
+        )
         let width: CGFloat = onIPad ? 1_194 : 390
         let card = VStack(alignment: .leading, spacing: 24) {
             PatternCard(
-                sentence: InsightsCopy.summary(summary, kind: .migraine, units: units) ?? "",
+                sentence: InsightsCopy.summary(around, kind: .migraine, units: units) ?? "",
                 certainty: InsightsCopy.certainty(.tooEarlyToTell, episodes: 2, kind: .migraine)
             )
-            EpisodeCard(weather: weather, kind: .migraine, units: units)
+            EpisodeCard(weather: weather, units: units)
         }
         .padding(24)
         .frame(width: width)

@@ -48,6 +48,7 @@ struct KindInsights: Hashable, Sendable {
             holidays: PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent),
             calendarLoad: calendarLoad
         ).examples) ?? []
+        let loggingStart = Insights.loggingStart(of: entries)
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
         var insights: [KindInsights] = []
         for category in kinds.keys.sorted() {
@@ -56,7 +57,13 @@ struct KindInsights: Hashable, Sendable {
             }
             insights.append(KindInsights(
                 category: category,
-                insights: try Insights(examples: examples, episodes: kinds[category] ?? [], calendar: calendar, now: hours.upperBound)
+                insights: try Insights(
+                    examples: examples,
+                    episodes: kinds[category] ?? [],
+                    calendar: calendar,
+                    now: hours.upperBound,
+                    loggingStart: loggingStart
+                )
             ))
         }
         return insights

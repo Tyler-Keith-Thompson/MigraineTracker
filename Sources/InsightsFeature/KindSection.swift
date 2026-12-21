@@ -11,10 +11,10 @@ import SwiftUI
 /// last, what the person noted before them.
 ///
 /// The early look opens on a summary of what its episodes had in common, in the writer's words, or
-/// how many things were checked when nothing was unusual and no rare event came before them, with
-/// "too early to tell"; then a card for each episode, the weather before and after it
-/// (``EpisodeCard``); then, under "Also before them", a card for each rare event over a day that
-/// came before them and the summary doesn't already name, with how many of them it came before and
+/// how many things were checked when none has weather around it and no rare event came before them,
+/// with "too early to tell"; then one line saying which hours the cards read, and a card for each
+/// episode, the weather around it and the day after (``EpisodeCard``); then, under "Also before
+/// them", a card for each rare event that came before them, with how many of them it came before and
 /// how often it comes before ordinary days.
 ///
 /// In a regular width, such as a full-screen iPad's, the cards stand two to a row, up to the
@@ -54,20 +54,25 @@ struct KindSection: View {
                     PatternCard(sentence: summary, certainty: InsightsCopy.certainty(look.certainty, episodes: look.starts.count, kind: painKind))
                         .accessibilityIdentifier("weatherSummary")
                 }
-                if let around = kind.insights.weatherAround {
+                if let around = kind.insights.weatherAround, !around.episodes.isEmpty {
+                    Text(InsightsCopy.windowNote)
+                        .font(.title2Regular)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("windowNote")
                     cardLayout {
                         ForEach(around.episodes, id: \.start) { weather in
-                            EpisodeCard(weather: weather, kind: painKind, units: units)
+                            EpisodeCard(weather: weather, units: units)
                         }
                     }
                 }
-                let signs = kind.insights.weatherAround.map { around in
-                    InsightsCopy.signsNotInSummary(look.signs, summary: around.summary, units: units)
-                } ?? look.signs
-                if !signs.isEmpty {
+                // Every sign, the summary's words or not: an early sign's event spans a day or 3
+                // hours at a fixed threshold, the summary's 12 or 6 hours at its episodes' median,
+                // so no summary states the event a sign names, at its size and rate.
+                if !look.signs.isEmpty {
                     heading(InsightsCopy.alsoBeforeHeading(episodes: look.starts.count))
                     cardLayout {
-                        earlySigns(signs, in: look, kind: painKind)
+                        earlySigns(look.signs, in: look, kind: painKind)
                     }
                 }
             }

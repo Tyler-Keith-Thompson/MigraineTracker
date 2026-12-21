@@ -58,6 +58,12 @@ public struct LowAhead: Hashable, Sendable {
         fall >= WeatherQuantity.pressure.steadyBelow
     }
 
+    /// Whether the pressure fell to the low by its smallest notable change or more, 1 hPa: further
+    /// than the twice-daily tide dips.
+    public var isNotable: Bool {
+        fall >= WeatherQuantity.pressure.smallestNotableChange
+    }
+
     /// Whether the history reaches all ``hours`` after the starting hour.
     public var isComplete: Bool {
         hoursKnown >= Self.hours

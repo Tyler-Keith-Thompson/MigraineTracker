@@ -145,7 +145,8 @@ struct InsightsViewEarlyLookSnapshotTests {
                     )
                 )
             }
-            let entries = starts.map { MigraineEntry(start: $0) }
+            // A headache logged long before, outside the history: the person has logged since then.
+            let entries = starts.map { MigraineEntry(start: $0) } + [MigraineEntry(start: now.addingTimeInterval(-400 * 86_400), kind: .headache)]
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
