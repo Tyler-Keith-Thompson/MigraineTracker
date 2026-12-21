@@ -20,8 +20,8 @@ struct InsightsPerformanceTests {
     // and still leave controls, since a control within a day of any episode is left out (an episode
     // every day leaves none). Every hour of the two years and the four weeks either side has every
     // feature an event reads, each drawn so that every event comes before about a fifth to a third
-    // of the hours. So all 19 events are checked, each over about 365 matched sets of four
-    // controls (the weeks an odd number away, whose days hold no episode).
+    // of the hours. So all 27 events are checked, each over about 365 matched sets of four
+    // controls (the weeks an odd number away, whose days hold no episode; three for a flow day).
     @Test func aYearsWorthOfEpisodesAgainstEveryEventTakesUnderTwoSeconds() throws {
         let first = Date(timeIntervalSince1970: 1_767_603_600)
         let day: TimeInterval = 86_400
@@ -71,6 +71,19 @@ struct InsightsPerformanceTests {
                 today: CalendarDayLoad(bookedHours: generator.uniform(in: 0 ..< 9), timedEvents: 1, allDayEvents: 0),
                 tomorrow: CalendarDayLoad(bookedHours: generator.uniform(in: 0 ..< 9), timedEvents: 1, allDayEvents: 0)
             )
+            let health = TrainingExample.HealthFeatures(
+                sleepHours: generator.uniform(in: 4 ..< 9),
+                heartRateVariability: TrainingExample.HealthLevelFeatures(level: generator.uniform(in: 30 ..< 60), twentyFourHourChange: nil),
+                restingHeartRate: TrainingExample.HealthLevelFeatures(level: generator.uniform(in: 52 ..< 64), twentyFourHourChange: nil),
+                wristTemperature: TrainingExample.HealthLevelFeatures(level: generator.uniform(in: -0.5 ..< 1), twentyFourHourChange: nil),
+                steps: generator.uniform(in: 2_000 ..< 12_000),
+                caffeine: generator.uniform(in: 0 ..< 400),
+                alcoholicBeverages: generator.uniform(in: 0 ..< 4),
+                menstrualFlowToday: generator.bernoulli(0.2),
+                baselines: TrainingExample.HealthBaselines(
+                    heartRateVariability: 50, restingHeartRate: 56, wristTemperature: 0, steps: 8_000, caffeine: 100, alcoholicBeverages: 0
+                )
+            )
             return TrainingExample(
                 hour: first.addingTimeInterval(Double(index - 28 * 24) * 3_600),
                 features: TrainingExample.Features(
@@ -80,7 +93,8 @@ struct InsightsPerformanceTests {
                     airQuality: airQuality,
                     time: time,
                     travel: travel,
-                    schedule: schedule
+                    schedule: schedule,
+                    health: health
                 ),
                 label: false
             )

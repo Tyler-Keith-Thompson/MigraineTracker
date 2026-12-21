@@ -79,6 +79,7 @@ struct RootViewIPadSnapshotTests {
                     throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()

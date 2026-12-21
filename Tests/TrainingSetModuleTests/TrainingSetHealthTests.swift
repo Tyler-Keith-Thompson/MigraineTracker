@@ -154,31 +154,6 @@ struct TrainingSetHealthTests {
         #expect(actual == expected)
     }
 
-    // The watch's and the phone's records of one night overlap, counted once (7 hours); a night that
-    // began before the day counts from its start (2 hours); a nap that hasn't ended by the hour
-    // doesn't count yet.
-    @Test func sleepIsTheTimeAsleepInRecordsThatEndedInTheDayOverlapsCountedOnce() throws {
-        let hour = Date(timeIntervalSince1970: 1_797_422_400)
-        let entries = [
-            PressureHistoryEntry.reading(PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: hour, source: .weather))
-        ]
-        func asleep(fromHoursAfter start: Int, to end: Int) -> HealthSample {
-            HealthSample(start: hour.addingTimeInterval(Double(start) * 3_600), end: hour.addingTimeInterval(Double(end) * 3_600), value: 1)
-        }
-        let health = HealthSamples([.sleep: [
-            asleep(fromHoursAfter: -10, to: -4),
-            asleep(fromHoursAfter: -8, to: -3),
-            asleep(fromHoursAfter: -26, to: -22),
-            asleep(fromHoursAfter: -1, to: 1)
-        ]])
-        let expected: Double = 9
-
-        let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: health)
-
-        let actual = try #require(sut.examples.first).features.health.sleepHours
-        #expect(actual == expected)
-    }
-
     // A log at the hour itself counts; one a minute after doesn't.
     @Test func theMoodIsTheLatestLogInTheDayTheLowestOfThoseAtOneMoment() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
@@ -309,24 +284,24 @@ struct TrainingSetHealthTests {
         #expect(actual == expected)
     }
 
-    // A record of no flow says the person keeps track: no flow today, and no period to count from.
-    // Flow recorded after the hour, though on the same day, isn't known yet.
-    @Test func aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown() throws {
+    // A record of no flow ten days before says the person keeps track: no flow today, and no
+    // period to count from. Flow recorded after the hour, though on the same day, isn't known yet.
+    @Test func aRecordOfNoFlowBeforeTheDayIsNoFlowTodayAndFlowAfterTheHourIsNotYetKnown() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
         let midnight = Date(timeIntervalSince1970: 1_797_379_200)
         let entries = [
             PressureHistoryEntry.reading(PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: hour, source: .weather))
         ]
-        let noFlow = HealthSamples([.menstrualFlow: [HealthSample(start: midnight, end: midnight.addingTimeInterval(86_400), value: 0)]])
+        let noFlowBefore = HealthSample(start: midnight.addingTimeInterval(-10 * 86_400), end: midnight.addingTimeInterval(-9 * 86_400), value: 0)
+        let noFlow = HealthSamples([.menstrualFlow: [noFlowBefore]])
         let later = HealthSamples([
-            .menstrualFlow: [HealthSample(
-                start: hour.addingTimeInterval(3_600),
-                end: midnight.addingTimeInterval(86_400),
-                value: 1
-            )]
+            .menstrualFlow: [
+                noFlowBefore,
+                HealthSample(start: hour.addingTimeInterval(3_600), end: midnight.addingTimeInterval(86_400), value: 1)
+            ]
         ])
         let expectedNoFlow = TrainingExample.HealthFeatures(menstrualFlowToday: false)
-        let expectedLater = TrainingExample.HealthFeatures()
+        let expectedLater = TrainingExample.HealthFeatures(menstrualFlowToday: false)
 
         let actualNoFlow = try TrainingSet(entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: noFlow)
             .examples.first?.features.health
@@ -337,8 +312,40 @@ struct TrainingSetHealthTests {
         #expect(actualLater == expectedLater)
     }
 
-    // Exactly 60 days counts; a day more doesn't, nor does flow today alone count as being tracked
-    // then.
+    // Whether the person keeps track is read from the 60 days before the day alone, so a day's own
+    // record, of flow or of none, never decides whether it has an answer: with nothing before it,
+    // a flow day and a day with a record of no flow both have none. A record 60 days before the
+    // day's start is out; a second later, in.
+    @Test func whetherTheDayHasAnAnswerTurnsOnTheSixtyDaysBeforeItAloneNeverOnItsOwnRecord() throws {
+        let hour = Date(timeIntervalSince1970: 1_797_422_400)
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let entries = [
+            PressureHistoryEntry.reading(PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: hour, source: .weather))
+        ]
+        func record(startingSecondsAfterMidnight offset: TimeInterval, _ value: Double) -> HealthSample {
+            HealthSample(start: midnight.addingTimeInterval(offset), end: midnight.addingTimeInterval(offset + 3_600), value: value)
+        }
+        let flowAlone = HealthSamples([.menstrualFlow: [record(startingSecondsAfterMidnight: 0, 1)]])
+        let noFlowAlone = HealthSamples([.menstrualFlow: [record(startingSecondsAfterMidnight: 0, 0)]])
+        let sixtyDays = HealthSamples([.menstrualFlow: [
+            record(startingSecondsAfterMidnight: -60 * 86_400, 0),
+            record(startingSecondsAfterMidnight: 0, 1)
+        ]])
+        let aSecondLater = HealthSamples([.menstrualFlow: [
+            record(startingSecondsAfterMidnight: -60 * 86_400 + 1, 0),
+            record(startingSecondsAfterMidnight: 0, 1)
+        ]])
+        let expected: [Bool?] = [nil, nil, nil, true]
+
+        let actual = try [flowAlone, noFlowAlone, sixtyDays, aSecondLater].map { health in
+            try TrainingSet(entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: health)
+                .examples.first?.features.health.menstrualFlowToday
+        }
+
+        #expect(actual == expected)
+    }
+
+    // Exactly 60 days counts; a day more doesn't, and then no record says the person keeps track.
     @Test func theDaysSinceThePeriodStartedReachSixtyAndNoFurther() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
         let entries = [
@@ -371,7 +378,8 @@ struct TrainingSetHealthTests {
     }
 
     // The hour's day is the calendar's: in New York, 12:00 UTC is 07:00 and the day began at 05:00
-    // UTC, so a record from 04:00 UTC is yesterday's there and today's in GMT.
+    // UTC, so flow from 04:00 UTC is yesterday's there and today's in GMT. A record of no flow ten
+    // days before says the person keeps track in both.
     @Test func todayIsTheHoursDayInTheCalendarGiven() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
         let entries = [
@@ -380,14 +388,13 @@ struct TrainingSetHealthTests {
         var newYork = Calendar(identifier: .gregorian)
         newYork.timeZone = try #require(TimeZone(identifier: "America/New_York"))
         let health = HealthSamples([
-            .menstrualFlow: [HealthSample(
-                start: hour.addingTimeInterval(-8 * 3_600),
-                end: hour.addingTimeInterval(-7 * 3_600),
-                value: 0
-            )]
+            .menstrualFlow: [
+                HealthSample(start: hour.addingTimeInterval(-10 * 86_400), end: hour.addingTimeInterval(-10 * 86_400 + 3_600), value: 0),
+                HealthSample(start: hour.addingTimeInterval(-8 * 3_600), end: hour.addingTimeInterval(-7 * 3_600), value: 1)
+            ]
         ])
-        let expectedGMT: Bool? = false
-        let expectedNewYork: Bool? = nil
+        let expectedGMT: Bool? = true
+        let expectedNewYork: Bool? = false
 
         let actualGMT = try TrainingSet(entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: health)
             .examples.first?.features.health.menstrualFlowToday

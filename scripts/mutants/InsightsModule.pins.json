@@ -1272,5 +1272,207 @@
       "LoggingStartTests/theSummaryStandsWhenLoggingBeganAtTheFirstEpisode()",
       "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
     ]
+  },
+  "sleepinclusive": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/shortSleepIsUnderSixHours()"
+    ]
+  },
+  "hrvstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureTests/lowHeartRateVariabilityIsTwentyPercentOrMoreBelowTheUsual()"
+    ]
+  },
+  "hrvabove": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/lowHeartRateVariabilityIsTwentyPercentOrMoreBelowTheUsual()"
+    ]
+  },
+  "sharewhole": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/lowHeartRateVariabilityIsTwentyPercentOrMoreBelowTheUsual()"
+    ]
+  },
+  "rhrstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/highRestingHeartRateIsFiveBeatsOrMoreAboveTheUsual()"
+    ]
+  },
+  "rhrreadshrv": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/highRestingHeartRateIsFiveBeatsOrMoreAboveTheUsual()"
+    ]
+  },
+  "wristnousual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/raisedWristTemperatureIsHalfADegreeOrMoreAboveTheUsual()"
+    ]
+  },
+  "drinksloggedwithoutusual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureFromSamplesTests/drinksLoggedEveryFiveWeeksWithNoUsualValueGiveNoAnswerInTheDayAfterEachLog()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposurePropertyTests/whetherAnEventHasAnAnswerNeverTurnsOnWhetherItHolds()",
+      "HealthExposureTests/alcoholicDrinksAreThreeOrMoreAnsweredOnlyOnceThereIsAUsualValue()"
+    ]
+  },
+  "drinksalwaysanswered": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureFromSamplesTests/drinksLoggedEveryFiveWeeksWithNoUsualValueGiveNoAnswerInTheDayAfterEachLog()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/alcoholicDrinksAreThreeOrMoreAnsweredOnlyOnceThereIsAUsualValue()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "drinksmissingasthree": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureFromSamplesTests/drinksLoggedEveryFiveWeeksWithNoUsualValueGiveNoAnswerInTheDayAfterEachLog()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/alcoholicDrinksAreThreeOrMoreAnsweredOnlyOnceThereIsAUsualValue()"
+    ]
+  },
+  "caffeinewithoutusual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/extraCaffeineIsTwoHundredMilligramsOrMoreAboveTheUsual()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "caffeineignoresusual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/extraCaffeineIsTwoHundredMilligramsOrMoreAboveTheUsual()"
+    ]
+  },
+  "stepsstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureTests/fewerStepsAreHalfTheUsualOrFewer()"
+    ]
+  },
+  "flowmissingasno": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/aFlowDayIsTheDaysFlowRecord()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "healthunread": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/aFlowDayIsTheDaysFlowRecord()",
+      "HealthExposureTests/extraCaffeineIsTwoHundredMilligramsOrMoreAboveTheUsual()",
+      "HealthExposureTests/fewerStepsAreHalfTheUsualOrFewer()",
+      "HealthExposureTests/highRestingHeartRateIsFiveBeatsOrMoreAboveTheUsual()",
+      "HealthExposureTests/lowHeartRateVariabilityIsTwentyPercentOrMoreBelowTheUsual()",
+      "HealthExposureTests/noOtherEventReadsHealth()",
+      "HealthExposureTests/raisedWristTemperatureIsHalfADegreeOrMoreAboveTheUsual()",
+      "HealthExposureTests/shortSleepIsUnderSixHours()",
+      "HealthInsightsTests/aFlowDayBeforeTheLatestMigraineIsAnEarlySign()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/everyHealthEventWithDataCountsInTheCorrectionAndTheCount()"
+    ]
+  },
+  "sleepseven": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/shortSleepIsUnderSixHours()"
+    ]
+  },
+  "hrvten": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/lowHeartRateVariabilityIsTwentyPercentOrMoreBelowTheUsual()"
+    ]
+  },
+  "rhrthree": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/highRestingHeartRateIsFiveBeatsOrMoreAboveTheUsual()"
+    ]
+  },
+  "wristone": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/raisedWristTemperatureIsHalfADegreeOrMoreAboveTheUsual()"
+    ]
+  },
+  "drinkstwo": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "caffeine100": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/extraCaffeineIsTwoHundredMilligramsOrMoreAboveTheUsual()"
+    ]
+  },
+  "stepsforty": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()",
+      "HealthExposureTests/fewerStepsAreHalfTheUsualOrFewer()"
+    ]
+  },
+  "flowallweeks": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureTests/theFlowComparesOnlyTheFirstThreeWeeksEitherSide()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()"
+    ]
+  },
+  "everyeventthreeweeks": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "CaseCrossoverTests/aPairIsDroppedWhenEitherOfItsHoursIsExcluded()",
+      "CaseCrossoverTests/controlsAfterAnEpisodeKeepTheClocksHourAcrossDaylightSavingTime()",
+      "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
+      "HealthExposureTests/theFlowComparesOnlyTheFirstThreeWeeksEitherSide()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "weeksignored": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()"
+    ]
   }
 }

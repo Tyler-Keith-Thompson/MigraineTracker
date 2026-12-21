@@ -201,7 +201,7 @@ struct ExposureTests {
     }
 
     @Test func eachEventHasItsThreshold() {
-        let expected: [Double?] = [6, 6, 3, 3, 3, 5, 5, 20, 20, 10, 101, 35.5, 140, 50, 2, 500, 6, 6, nil]
+        let expected: [Double?] = [6, 6, 3, 3, 3, 5, 5, 20, 20, 10, 101, 35.5, 140, 50, 2, 500, 6, 6, nil, 6, 20, 5, 0.5, 3, 200, 50, nil]
 
         let actual = Exposure.allCases.map(\.threshold)
 
@@ -211,7 +211,8 @@ struct ExposureTests {
     @Test func eachEventSaysWhereItsDataCameFrom() {
         let expected: [Exposure.Source] = [
             .weather, .weather, .weather, .barometer, .barometer, .weather, .weather, .weather, .weather, .weather,
-            .airQuality, .airQuality, .airQuality, .airQuality, .location, .location, .calendar, .calendar, .holidays
+            .airQuality, .airQuality, .airQuality, .airQuality, .location, .location, .calendar, .calendar, .holidays,
+            .health, .health, .health, .health, .health, .health, .health, .health
         ]
 
         let actual = Exposure.allCases.map(\.source)

@@ -3,6 +3,7 @@ import CalendarService
 import DependencyInjection
 import DesignSystem
 import Foundation
+import HealthService
 import InsightsModule
 import MigraineLog
 import os
@@ -10,6 +11,7 @@ import PressureHistory
 import PressureUnits
 import SummaryWriting
 import SwiftUI
+import TrainingSetModule
 
 /// The insights screen: what tended to come before the person's episodes of each kind of pain, in
 /// plain words, with how sure each is.
@@ -35,10 +37,12 @@ import SwiftUI
 /// episodes, each with how many it came before. VoiceOver reads each card as one.
 ///
 /// The screen reads the log, the pressure history of the year before now (with the four weeks
-/// before it its controls reach into) and, once the person allows it, the calendar's load, all three
-/// at once, each time it appears, and works the insights out off the main actor, stopping when the
-/// screen goes away. When the log or the history
-/// can't be read, it says so in plain words.
+/// before it its controls reach into) and, once the person allows them, the calendar's load and the
+/// Health data (from the 62 days before those weeks, which the person's usual values and their
+/// cycle read back over), all four at once, each time it appears, and works the insights out off
+/// the main actor, stopping when the screen goes away. It never asks for access: Settings does.
+/// When the log or the history can't be read, it says so in plain words; the calendar or Health
+/// that can't be read is left out.
 public struct InsightsView: View {
     nonisolated private static let logger = Logger(subsystem: "InsightsFeature", category: "InsightsView")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
@@ -46,6 +50,7 @@ public struct InsightsView: View {
     @ConstructorInjected(Container.mainPainKindPreference) private var mainKind: MainPainKindPreference
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
+    @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.insightsCalendar) private var calendar: Calendar
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
@@ -71,8 +76,8 @@ public struct InsightsView: View {
     static let featureSpan: TimeInterval = 73 * 60 * 60
 
     /// The screen, resolving the migraine log and its clock, the main kind of pain, the pressure
-    /// history, the calendar service and calendar, the pressure and temperature unit preferences and
-    /// the summary writer from the current container.
+    /// history, the calendar service and calendar, the Health service, the pressure and temperature
+    /// unit preferences and the summary writer from the current container.
     public init() { }
 
     public var body: some View {
@@ -117,9 +122,10 @@ public struct InsightsView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    // Up to now by the log's clock, which the migraines are dated by too. The three reads start
+    // Up to now by the log's clock, which the migraines are dated by too. The four reads start
     // together, as none needs another's answer; leaving on an error cancels the others.
-    /// Reads the log, the history and the calendar's load, and works out each kind's insights.
+    /// Reads the log, the history, the calendar's load and the Health data, and works out each
+    /// kind's insights.
     private func load() async {
         let now = clock.now
         let units = InsightUnits(
@@ -138,12 +144,13 @@ public struct InsightsView: View {
             async let entries = migraineLog.entries(in: DateInterval(start: .distantPast, end: now)).execute()
             async let history = historyStore.entries(in: read).execute()
             async let load = calendarLoad(over: hours)
+            async let health = healthSamples(over: hours)
             let kinds = try await KindInsights.analyzing(
                 try await entries,
                 history: try await history,
                 hours: hours,
                 calendar: calendar,
-                calendarLoad: try await load
+                shared: SharedData(calendarLoad: try await load, health: try await health)
             )
             // With nothing logged, the kind the one-tap button logs says how many to log.
             let shown = kinds.isEmpty ? [try .unlogged(mainKind.kind, calendar: calendar, now: now)] : kinds
@@ -199,6 +206,26 @@ public struct InsightsView: View {
         } catch {
             Self.logger.notice("Reading the calendar failed, so the insights leave it out: \(String(describing: error), privacy: .public)")
             return nil
+        }
+    }
+}
+
+extension InsightsView {
+    // As the calendar: Health adds events to check rather than making the insights, so a read that
+    // fails leaves them out. HealthService reads nothing until the person was asked in Settings, so
+    // this never prompts.
+    /// The Health data of `hours` and the span before them the training set reads back over, or none
+    /// when it can't be read.
+    private func healthSamples(over hours: Range<Date>) async throws(CancellationError) -> HealthSamples {
+        let span = DateInterval(start: hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack), end: hours.upperBound)
+        do {
+            return try await healthService.healthSamples(in: span).execute()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // A HealthServiceError, payload-free, or nothing else.
+            Self.logger.notice("Reading Health failed, so the insights leave it out: \(String(describing: error), privacy: .public)")
+            return HealthSamples()
         }
     }
 }

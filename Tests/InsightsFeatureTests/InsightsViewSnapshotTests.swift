@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import CalendarService
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -75,6 +76,9 @@ struct InsightsViewSnapshotTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -171,6 +175,9 @@ struct InsightsViewSnapshotTests {
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
             Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

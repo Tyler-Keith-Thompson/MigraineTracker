@@ -75,19 +75,25 @@ import PressureHistory
 ///   the hour's day and the next, from the ``/CalendarService/CalendarLoad`` given, missing without
 ///   one.
 /// - **Health** (``TrainingExample/HealthFeatures``), from the ``/HealthService/HealthSamples``
-///   given, each missing without them: the hours asleep, the heart rate variability, the resting
-///   heart rate, the respiratory rate, the blood oxygen and the wrist temperature (each its latest
-///   value and its change from the day before), the steps, the exercise, the noise, the daylight, the
-///   caffeine, the alcohol and the water, each over the 24 hours up to the hour, whether a flow
-///   record started that day and the days since the period started, the latest mood, how often
-///   the person noted nausea, dizziness, fatigue, a change in appetite or in mood, and the doses
-///   taken of the medications they share: those from a reminder over the 24 hours up to the hour
-///   and the hours since the last, and those taken as needed over the 30 days that end
+///   given, each missing without them: the hours asleep in the main sleep (the longest session of
+///   sleep, records less than 2 hours apart, that was over within the 18 hours up to the hour), the
+///   heart rate variability, the resting heart rate, the respiratory rate, the blood oxygen and the
+///   wrist temperature (each its latest value and its change from the day before), the steps, the
+///   exercise, the noise, the daylight, the caffeine, the alcohol and the water, each over the 24
+///   hours up to the hour, whether a flow record started that day (once a record in the 60 days
+///   before says the person keeps track) and the days since the period started, the latest mood, how
+///   often the person noted nausea, dizziness, fatigue, a change in appetite or in mood, and the
+///   doses taken of the medications they share: those from a reminder over the 24 hours up to the
+///   hour and the hours since the last, and those taken as needed over the 30 days that end
 ///   ``horizonInHours`` before the hour and the hours since the last of them, as a dose taken as
-///   needed so often marks an attack already starting. The counts are 0 when the doses were read
-///   and none fell in their span, and missing when they weren't read. A measurement counts once it ended and a record of a day,
-///   a moment or a dose once it started, so no sample after the hour counts. A value that isn't a
-///   finite number, or a sample that ends before it starts, is damaged and doesn't count.
+///   needed so often marks an attack already starting. The counts are 0 when the doses were read and
+///   none fell in their span, and missing when they weren't read. A measurement counts once it ended
+///   and a record of a day, a moment or a dose once it started, so no sample after the hour counts. A
+///   value that isn't a finite number, or a sample that ends before it starts, is damaged and doesn't
+///   count. Beside them come the person's usual values (``TrainingExample/HealthBaselines``): the
+///   median over 30 rolling 24-hour spans before the 24 hours up to the hour of the heart rate
+///   variability, the resting heart rate, the wrist temperature, the steps, the caffeine and the
+///   drinks, which nothing in those 24 hours moves.
 ///
 /// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
 /// outside -500 through 9,000 meters, is damaged and doesn't count.
@@ -151,8 +157,8 @@ public struct TrainingSet: Hashable, Sendable {
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
     /// - Complexity: O(*n* + *e* log *e* + *m* log *m* + *s* log *s*) for *n* entries, the *e* hours
     ///   with a weather reading, *m* migraine starts and *s* Health samples; each example reads the
-    ///   72 hours before it for the travel, and each kind's samples in O(log *s*), the sleep's of the
-    ///   day before in O(*k* log *k*) for those *k*.
+    ///   72 hours before it for the travel, and each kind's samples in O(log *s*), the sleep's
+    ///   sessions around it in O(*k* log *k*) for those *k*.
     public init(
         entries: some Sequence<PressureHistoryEntry>,
         migraineStarts: some Sequence<Date>,
@@ -222,9 +228,9 @@ public struct TrainingSet: Hashable, Sendable {
     }
 
     // The days since a period started reach 60 back, and the flow before it two more decide whether
-    // it started then.
+    // it started then; the baselines' 31 days fit inside them.
     /// How long before the first hour the Health samples should start, so each example has all it
-    /// reads: 62 days.
+    /// reads, its baselines included: 62 days.
     public static let healthLookBack: TimeInterval = 62 * 24 * 60 * 60
 
     /// How long before an hour a weather reading may be taken and still give its pressure: half an

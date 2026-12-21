@@ -165,7 +165,15 @@ struct InsightsCopyTests {
             "after you went up or down 500 m or more in a day",
             "on days with 6 hours or more booked in your calendar",
             "the day before 6 hours or more booked in your calendar",
-            "on public holidays"
+            "on public holidays",
+            "after your last sleep lasted under 6 hours",
+            "when your heart rate variability was 20% or more below your usual",
+            "when your resting heart rate was 5 beats a minute or more above your usual",
+            "when your wrist temperature was 0.5 °C or more above your usual",
+            "after you had 3 or more alcoholic drinks in a day",
+            "after you had 200 mg or more of caffeine above your usual in a day",
+            "after you took half your usual steps or fewer in a day",
+            "on days of your period"
         ]
 
         let actual = Exposure.allCases.map { InsightsCopy.event($0, units: units) }
@@ -198,10 +206,54 @@ struct InsightsCopyTests {
             "you went up or down 500 m or more in a day",
             "the day had 6 hours or more booked in your calendar",
             "the next day had 6 hours or more booked in your calendar",
-            "it was a public holiday"
+            "it was a public holiday",
+            "your last sleep lasted under 6 hours",
+            "your heart rate variability was 20% or more below your usual",
+            "your resting heart rate was 5 beats a minute or more above your usual",
+            "your wrist temperature was 0.5 °C or more above your usual",
+            "you had 3 or more alcoholic drinks in a day",
+            "you had 200 mg or more of caffeine above your usual in a day",
+            "you took half your usual steps or fewer in a day",
+            "it was a day of your period"
         ]
 
         let actual = Exposure.allCases.map { InsightsCopy.occurrence($0, units: units) }
+
+        #expect(actual == expected)
+    }
+
+    // The words say what came before and nothing about what to do: no advice to sleep, drink or move
+    // more or less. The note under the title sends the person to their doctor.
+    @Test(arguments: TemperatureUnit.allCases)
+    func noHealthEventGivesAdvice(temperatureUnit: TemperatureUnit) {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals,
+            temperatureUnit: temperatureUnit,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
+        let forbidden = ["should", "try", "avoid", "cut", "reduce", "limit", "consider", "need", "must", "cause", "trigger", "because"]
+
+        let actual = Exposure.allCases.filter { $0.source == .health }
+            .flatMap { [InsightsCopy.event($0, units: units), InsightsCopy.occurrence($0, units: units)] }
+            .map { $0.lowercased() }
+
+        for phrase in actual {
+            #expect(!forbidden.contains { phrase.contains($0) }, "\(phrase)")
+        }
+    }
+
+    // A change of wrist temperature is a change, so half a degree Celsius is 0.9 of Fahrenheit.
+    @Test func theWristTemperatureIsWrittenInThePersonsUnit() {
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury,
+            temperatureUnit: .fahrenheit,
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
+        let expected = "your wrist temperature was 0.9 °F or more above your usual"
+
+        let actual = InsightsCopy.occurrence(.raisedWristTemperature, units: units)
 
         #expect(actual == expected)
     }
@@ -262,6 +314,20 @@ struct InsightsCopyTests {
 
     // Over several episodes, a sign says how many of the latest it came before: all of them without
     // their days, some of them with the days of those it came before, in the person's calendar.
+    @Test func aFlowDayBeforeAnEpisodeIsAnEarlySignInPlainWords() {
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury, temperatureUnit: .fahrenheit, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        let start = Date(timeIntervalSince1970: 1_797_649_200)
+        let sign = EarlySign(exposure: .menstrualFlow, episodeStarts: [start], baseRate: BaseRate(ordinaryDays: 84, exposedOrdinaryDays: 15))
+        let look = EarlyLook(starts: [start], signs: [sign])
+        let expected = "Before your migraine on Dec 19, it was a day of your period. That happens on about 1 in 6 of your ordinary days."
+
+        let actual = InsightsCopy.earlySign(sign, in: look, kind: .migraine, units: units)
+
+        #expect(actual == expected)
+    }
+
     @Test func anEarlySignOverSeveralEpisodesCountsThem() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))

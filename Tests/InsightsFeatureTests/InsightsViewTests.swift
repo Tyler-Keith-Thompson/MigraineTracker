@@ -5,6 +5,7 @@ import CalendarService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import HealthService
 import MigraineLog
 import Mockable
 import PressureHistory
@@ -79,6 +80,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -136,6 +140,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -215,6 +222,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -298,6 +308,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -371,6 +384,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -430,6 +446,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -501,6 +520,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -553,6 +575,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -607,6 +632,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -662,6 +690,9 @@ struct InsightsViewTests {
                     DeferredTask { () throws -> CalendarLoad? in throw CalendarUnreadable() }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -693,8 +724,161 @@ struct InsightsViewTests {
         }
     }
 
-    // The log, the history and the calendar are read together: the history and the calendar are
-    // asked while the log has yet to answer. When the screen goes away first, every read still
+    // Health adds events rather than making the insights: a read that fails leaves the rest showing.
+    @Test func aHealthReadThatFailsLeavesTheRestShowing() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let entries = [MigraineEntry(start: now.addingTimeInterval(-86_400))]
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.migraineLogClock.register { clock }
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { entries }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { migraineLog }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
+                let calendarService = MockCalendarService()
+                given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in
+                    DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
+                }
+                Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in
+                    DeferredTask { () throws -> HealthSamples in throw HealthServiceError.cannotRead }.eraseToAnyUnitOfWork()
+                }
+                Container.healthService.register { healthService }
+                Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let summaryWriter = MockSummaryWriter()
+                given(summaryWriter).write(.any).willProduce { draft in draft.template }
+                Container.summaryWriter.register { summaryWriter }
+                let expected = "You've logged 1 migraine. Headfront has no weather from when it started. "
+                    + "Log 5 more migraines and Headfront will start looking for patterns."
+                var actual: String?
+
+                let sut = InsightsView()
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(text: expected).string()
+                    }
+                }
+
+                #expect(actual == expected)
+            }
+        }
+    }
+
+    // Ten migraines at 10:20 on the first day of ten 28-day cycles in a row, the last 30 days ago,
+    // each cycle's first five days a flow record each, with the weather at each migraine's hour and
+    // its controls' but no change over a day. The person began logging with the first, so its weeks
+    // before can't be compared and nine have data. The flow is compared with the weeks 1 to 3 either
+    // side (days 7, 14 and 21 of a cycle), none a flow day: it came before all nine and none of their
+    // controls, an early sign on nine. A holiday is the other thing with data. Health is read from 62 days
+    // before the year and four weeks the history reaches back, so the usual values and the cycle
+    // before the first hour are there.
+    @Test func aHealthPatternShowsAsACardInPlainWords() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let day: TimeInterval = 86_400
+                let today = (now.timeIntervalSince1970 / day).rounded(.down) * day
+                let cycleStarts = (-1 ... 12).map { today - Double(30 + 28 * $0) * day }
+                let starts = cycleStarts[1 ... 10].map { Date(timeIntervalSince1970: $0 + 10 * 3_600 + 20 * 60) }
+                let weeks: [Double] = [-4, -3, -2, -1, 0, 1, 2, 3, 4]
+                let history: [PressureHistoryEntry] = starts.flatMap { start in
+                    weeks.map { weeks in
+                        let hour = (start.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600 + weeks * 7 * day
+                        return PressureHistoryEntry.reading(PressureReading(
+                            pressure: Measurement(value: 1_013, unit: .hectopascals),
+                            timestamp: Date(timeIntervalSince1970: hour),
+                            source: .weather
+                        ))
+                    }
+                }
+                let flow = cycleStarts.flatMap { cycleStart in
+                    (0 ..< 5).map { offset in
+                        let dayStart = Date(timeIntervalSince1970: cycleStart + Double(offset) * day)
+                        return HealthSample(start: dayStart, end: dayStart.addingTimeInterval(day), value: 1)
+                    }
+                }.filter { $0.start < now }
+                let entries = starts.map { MigraineEntry(start: $0) }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.migraineLogClock.register { clock }
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { entries }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { migraineLog }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
+                Container.pressureHistoryStore.register { historyStore }
+                let calendarService = MockCalendarService()
+                given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in
+                    DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
+                }
+                Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in
+                    DeferredTask { HealthSamples([.menstrualFlow: flow]) }.eraseToAnyUnitOfWork()
+                }
+                Container.healthService.register { healthService }
+                Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let summaryWriter = MockSummaryWriter()
+                given(summaryWriter).write(.any).willProduce { draft in draft.template }
+                Container.summaryWriter.register { summaryWriter }
+                let expectedSentence = "Your migraines started more often on days of your period: "
+                    + "9 of the 9 with data, against none of your ordinary days."
+                let expectedCertainty = "How sure: early sign"
+                let expectedChecked = "Checked 2 things; 1 stood out."
+                let expectedSpan = DateInterval(start: now.addingTimeInterval(-(393 + 62) * day), end: now)
+                var actualCertainty: String?
+                var actualChecked: String?
+
+                let sut = InsightsView()
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedSentence) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualCertainty = try view.find(text: expectedCertainty).string()
+                        actualChecked = try view.find(text: expectedChecked).string()
+                    }
+                }
+
+                #expect(actualCertainty == expectedCertainty)
+                #expect(actualChecked == expectedChecked)
+                verify(healthService).healthSamples(in: .value(expectedSpan)).called(.once)
+            }
+        }
+    }
+
+    // The log, the history, the calendar and Health are read together: the history, the calendar and
+    // Health are asked while the log has yet to answer. When the screen goes away first, every read still
     // waiting is cancelled, and nothing is worked out from them.
     @Test func theReadsStartTogetherAndStopWhenTheScreenGoesAway() async throws {
         try await withMainSerialExecutor {
@@ -753,6 +937,22 @@ struct InsightsViewTests {
                     }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthAsked = SingleValueSubject<Void>()
+                let healthCancelled = SingleValueSubject<Void>()
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in
+                    let unanswered = SingleValueSubject<HealthSamples>()
+                    return DeferredTask {
+                        try? healthAsked.send()
+                        do {
+                            return try await unanswered.execute()
+                        } catch {
+                            try? healthCancelled.send()
+                            throw error
+                        }
+                    }.eraseToAnyUnitOfWork()
+                }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -769,14 +969,17 @@ struct InsightsViewTests {
                     try await logAsked.execute()
                     try await historyAsked.execute()
                     try await calendarAsked.execute()
+                    try await healthAsked.execute()
                 }
                 try await logCancelled.execute()
                 try await historyCancelled.execute()
                 try await calendarCancelled.execute()
+                try await healthCancelled.execute()
 
                 verify(migraineLog).entries(in: .any).called(.once)
                 verify(historyStore).entries(in: .any).called(.once)
                 verify(calendarService).load(in: .any, calendar: .any).called(.once)
+                verify(healthService).healthSamples(in: .any).called(.once)
                 verify(mainKind).kind.called(.never)
             }
         }
@@ -835,6 +1038,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -936,6 +1142,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -1022,6 +1231,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -1102,6 +1314,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -1185,6 +1400,9 @@ struct InsightsViewTests {
                     DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork()
                 }
                 Container.calendarService.register { calendarService }
+                let healthService = MockHealthService()
+                given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
                 Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)

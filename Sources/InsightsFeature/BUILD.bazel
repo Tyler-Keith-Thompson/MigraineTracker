@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The insights screen: for each kind of pain logged, or the one picked with large buttons, what tended to come before its episodes, each in one sentence of large text with its counts against ordinary days and how sure it is, in the person's units, how many things were checked and how many stood out, how often the person noted each trigger before them, until enough can be compared how many are logged, why some wait or can't be compared and when patterns can start, an early look at the latest episodes from the first one logged, and a note that these are patterns, not causes, nor medical advice.
+# The insights screen: for each kind of pain logged, or the one picked with large buttons, what tended to come before its episodes, the weather, the calendar and, once the person shares it, their Health data among what is checked, each in one sentence of large text with its counts against ordinary days and how sure it is, in the person's units, how many things were checked and how many stood out, how often the person noted each trigger before them, until enough can be compared how many are logged, why some wait or can't be compared and when patterns can start, an early look at the latest episodes from the first one logged, and a note that these are patterns, not causes, nor medical advice.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -15,6 +15,7 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/BarometerService",
         "//Sources/CalendarService",
+        "//Sources/HealthService",
         "//Sources/TrainingSetModule",
         "//Sources/PressureUnits",
         "//Sources/SummaryWriting",

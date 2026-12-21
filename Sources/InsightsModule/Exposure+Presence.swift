@@ -12,6 +12,7 @@ extension Exposure {
         case .location: travelPresence(in: features)
         case .calendar: schedulePresence(in: features)
         case .holidays: features.time?.isHoliday
+        case .health: healthPresence(in: features.health)
         }
     }
 
@@ -87,7 +88,43 @@ extension Exposure {
         }
     }
 
-    // Every case but the holiday has a threshold, and the holiday never reads this.
+    // A drink or a cup of coffee is in Health only when the person logs it, so a day without a log
+    // reads as none once they log at all (a usual value of their own), and has no answer otherwise.
+    // Whether an hour has an answer never turns on whether the event holds then, or the matched
+    // sets and the ordinary days would keep the hours with the event that the others lose: each
+    // answer rests on what the hour reads whatever its value (a night's sleep, a measurement, a
+    // day's steps) or on what came before its day (a usual value, the cycle's tracking). So a drink
+    // logged without a usual has no answer either, though it says the day held one.
+    private func healthPresence(in health: TrainingExample.HealthFeatures) -> Bool? {
+        let usual = health.baselines
+        return switch self {
+        case .shortSleep:
+            health.sleepHours.map { $0 < limit }
+        case .lowHeartRateVariability:
+            health.heartRateVariability.flatMap { level in usual.heartRateVariability.map { level.level <= $0 * share } }
+        case .highRestingHeartRate:
+            health.restingHeartRate.flatMap { level in usual.restingHeartRate.map { level.level >= $0 + limit } }
+        case .raisedWristTemperature:
+            health.wristTemperature.flatMap { level in usual.wristTemperature.map { level.level >= $0 + limit } }
+        case .alcoholicDrinks:
+            usual.alcoholicBeverages.map { _ in (health.alcoholicBeverages ?? 0) >= limit }
+        case .extraCaffeine:
+            usual.caffeine.map { (health.caffeine ?? 0) >= $0 + limit }
+        case .fewerSteps:
+            health.steps.flatMap { steps in usual.steps.map { steps <= $0 * share } }
+        case .menstrualFlow:
+            health.menstrualFlowToday
+        default:
+            nil
+        }
+    }
+
+    /// The share of the usual value a fall of ``threshold`` percent leaves.
+    private var share: Double {
+        1 - limit / 100
+    }
+
+    // Every case but the holiday and the flow has a threshold, and neither reads this.
     private var limit: Double {
         threshold ?? 0
     }

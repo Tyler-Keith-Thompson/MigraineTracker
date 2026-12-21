@@ -149,7 +149,9 @@ enum InsightsCopy {
         case .busyDay: "on days with \(threshold) hours or more booked in your calendar"
         case .dayBeforeBusyDay: "the day before \(threshold) hours or more booked in your calendar"
         case .publicHoliday: "on public holidays"
-        case .unhealthyAir, .fineParticles, .ozone, .pollen: "when \(occurrence(exposure, units: units))"
+        case .menstrualFlow: "on days of your period"
+        case .unhealthyAir, .fineParticles, .ozone, .pollen, .lowHeartRateVariability, .highRestingHeartRate, .raisedWristTemperature:
+            "when \(occurrence(exposure, units: units))"
         default: "after \(occurrence(exposure, units: units))"
         }
     }
@@ -227,6 +229,7 @@ enum InsightsCopy {
             ?? weatherOccurrence(exposure, threshold: threshold, units: units)
         case .airQuality: airOccurrence(exposure, threshold: threshold, units: units)
         case .location, .calendar, .holidays: contextOccurrence(exposure, threshold: threshold, units: units)
+        case .health: healthOccurrence(exposure, threshold: threshold, units: units)
         }
     }
 
@@ -275,6 +278,24 @@ enum InsightsCopy {
         case .busyDay: "the day had \(units.number(threshold)) hours or more booked in your calendar"
         case .dayBeforeBusyDay: "the next day had \(units.number(threshold)) hours or more booked in your calendar"
         case .publicHoliday: "it was a public holiday"
+        default: ""
+        }
+    }
+
+    // What the person's own body and habits did, against their usual where it says so, in the words
+    // Health uses. Nothing here says what to do about it: the note under the title sends them to
+    // their doctor.
+    /// Sleep, the heart, the drinks, the steps and the cycle, from Health.
+    private static func healthOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+        switch exposure {
+        case .shortSleep: "your last sleep lasted under \(units.number(threshold)) hours"
+        case .lowHeartRateVariability: "your heart rate variability was \(units.number(threshold))% or more below your usual"
+        case .highRestingHeartRate: "your resting heart rate was \(units.number(threshold)) beats a minute or more above your usual"
+        case .raisedWristTemperature: "your wrist temperature was \(units.temperatureChange(threshold)) or more above your usual"
+        case .alcoholicDrinks: "you had \(units.number(threshold)) or more alcoholic drinks in a day"
+        case .extraCaffeine: "you had \(units.number(threshold)) mg or more of caffeine above your usual in a day"
+        case .fewerSteps: "you took half your usual steps or fewer in a day"
+        case .menstrualFlow: "it was a day of your period"
         default: ""
         }
     }

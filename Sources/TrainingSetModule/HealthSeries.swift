@@ -14,6 +14,8 @@ struct HealthSeries {
     private let starts: [TimeInterval]
     /// The sum of the values before each index: `sums[i]` is the sum of `values[..<i]`.
     private let sums: [Double]
+    /// How long the longest sample runs from its start to the moment it counts from.
+    private let longestSample: TimeInterval
 
     /// The series of `samples`, each counting from its end when `countsFromEnd`, else from its
     /// start; a damaged sample is left out.
@@ -27,6 +29,7 @@ struct HealthSeries {
         values = kept.map(\.value)
         starts = kept.map(\.start)
         sums = kept.reduce(into: [0]) { sums, span in sums.append(sums[sums.count - 1] + span.value) }
+        longestSample = kept.map { $0.time - $0.start }.max() ?? 0
     }
 
     /// The samples that count from after `lower` and no later than `upper`.
@@ -69,11 +72,63 @@ struct HealthSeries {
         values[window].contains { $0 > 0 }
     }
 
-    /// How long `window`'s samples cover, overlaps counted once, each from no earlier than `lower`.
-    func coveredDuration(of window: Range<Int>, from lower: TimeInterval) -> TimeInterval? {
-        guard !window.isEmpty else { return nil }
+    // Sessions rather than the time asleep in the 24 hours up to the hour: a night recorded as one
+    // sample would be cut at the window's start, so an hour in the small hours, the night still under
+    // way, read as the few hours of the night before that fell inside it, short, while the same hour
+    // on a day a migraine woke the person read the whole night. The longest session rather than the
+    // latest, so a nap doesn't stand for the night. A session under way at the hour, one with a
+    // sample begun by the hour and not yet over, isn't over yet, as a prediction then would see, so
+    // it doesn't count and the hour reads the one before it, or nothing past `span`. Rejected: the
+    // latest session (a nap would stand for the night), a shortest length for a main sleep (a night
+    // cut short under it would read as no answer, so whether an hour had one would depend on how
+    // short the sleep was), and samples begun after the hour deciding whether a session is over
+    // (what came after the hour would count).
+    /// The longest time asleep in one session of the samples that ended in the `span` up to `time`,
+    /// or `nil` when none did; for a series whose samples count from their end, as the sleep's do.
+    ///
+    /// A session is a run of samples each less than `gap` after the ones before it, overlaps counted
+    /// once. It counts once it is over: every sample of it ended by `time`, and none begun by then
+    /// still runs.
+    ///
+    /// - Complexity: O(*k* log *k*) for the *k* samples it reads: those of the sessions that end in
+    ///   the `span` up to `time` or are under way then, and those that end within the longest
+    ///   sample's length after `time`.
+    func longestSession(endingWithin span: TimeInterval, before time: TimeInterval, joiningGapsUnder gap: TimeInterval) -> TimeInterval? {
+        let ended = Self.firstIndex(in: times) { $0 > time }
+        let underWayStart = (ended ..< Self.firstIndex(in: times) { $0 > time + longestSample })
+            .filter { starts[$0] <= time }
+            .map { starts[$0] }
+            .min()
+        // The samples the session under way at `time` holds are passed over.
+        var last = underWayStart.map { sessionStart(last: ended - 1, earliest: $0, gap: gap) - 1 } ?? ended - 1
+        var longest: TimeInterval?
+        while last >= 0, times[last] > time - span {
+            let first = sessionStart(last: last, earliest: starts[last], gap: gap)
+            let asleep = coveredDuration(of: first ..< last + 1)
+            longest = max(longest ?? asleep, asleep)
+            last = first - 1
+        }
+        return longest
+    }
+
+    /// The first index of the session whose latest sample is at `last` and which reaches back to
+    /// `earliest`: samples are taken back, latest first, while each ends less than `gap` before the
+    /// earliest start taken.
+    private func sessionStart(last: Int, earliest: TimeInterval, gap: TimeInterval) -> Int {
+        var first = last + 1
+        var reach = earliest
+        // The samples are by end, so once one ends too early, every one before it does too.
+        while first > 0, times[first - 1] > reach - gap {
+            first -= 1
+            reach = min(reach, starts[first])
+        }
+        return first
+    }
+
+    /// How long `window`'s samples cover, overlaps counted once.
+    private func coveredDuration(of window: Range<Int>) -> TimeInterval {
         let spans = window
-            .map { (start: max(starts[$0], lower), end: times[$0]) }
+            .map { (start: starts[$0], end: times[$0]) }
             .sorted { $0.start < $1.start }
         var covered: TimeInterval = 0
         var reach = -TimeInterval.infinity

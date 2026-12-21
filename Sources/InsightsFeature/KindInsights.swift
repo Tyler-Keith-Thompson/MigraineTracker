@@ -1,5 +1,6 @@
 import CalendarService
 import Foundation
+import HealthService
 import InsightsModule
 import MigraineLog
 import PressureHistory
@@ -25,8 +26,7 @@ struct KindInsights: Hashable, Sendable {
     ///   - history: The pressure history from the feature span before `hours` to their end.
     ///   - hours: The hours the episodes and their controls are read in, up to now.
     ///   - calendar: The person's calendar, whose days and weeks count.
-    ///   - calendarLoad: How busy each day of the person's calendar is, or `nil` unless they let the
-    ///     app read it.
+    ///   - shared: What the person lets the app read beyond the weather.
     /// - Throws: `CancellationError` when the task is cancelled before every kind is worked out.
     @concurrent
     static func analyzing(
@@ -34,7 +34,7 @@ struct KindInsights: Hashable, Sendable {
         history: [PressureHistoryEntry],
         hours: Range<Date>,
         calendar: Calendar,
-        calendarLoad: CalendarLoad?
+        shared: SharedData
     ) async throws(CancellationError) -> [KindInsights] {
         guard !entries.isEmpty else { return [] }
         // Only the hours the analysis reads matter, and the training set reads each from its own
@@ -46,7 +46,8 @@ struct KindInsights: Hashable, Sendable {
             hours: hours,
             calendar: calendar,
             holidays: PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent),
-            calendarLoad: calendarLoad
+            calendarLoad: shared.calendarLoad,
+            health: shared.health
         ).examples) ?? []
         let loggingStart = Insights.loggingStart(of: entries)
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
@@ -81,4 +82,14 @@ struct KindInsights: Hashable, Sendable {
     static func unlogged(_ kind: PainKind, calendar: Calendar, now: Date) throws(CancellationError) -> KindInsights {
         KindInsights(category: kind.category, insights: try Insights(examples: [], episodes: [], calendar: calendar, now: now))
     }
+}
+
+/// What the person lets the app read beyond the weather, which adds events to check: how busy their
+/// calendar is and their Health data.
+struct SharedData {
+    /// How busy each day of the person's calendar is, or `nil` unless they let the app read it.
+    let calendarLoad: CalendarLoad?
+    /// The Health data the person lets the app read, from the training set's look-back before the
+    /// hours, or none.
+    let health: HealthSamples
 }

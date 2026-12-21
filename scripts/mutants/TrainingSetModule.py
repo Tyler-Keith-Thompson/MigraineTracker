@@ -48,6 +48,7 @@ LT = "LocationTrack.swift"
 HS = "HealthSeries.swift"
 HL = "HealthLevels.swift"
 HF = "HealthFeatures.swift"
+HB = "HealthBaselines.swift"
 
 EXAMPLE_HOURS = "weather.hours\n            .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }\n            .sorted()"
 # The conditions' features of an hour, whole, so a mutant can swap two conditions of one unit,
@@ -308,10 +309,17 @@ MUTANTS = [
     Mutant("healthlatesthighest", HS, "return values[Self.firstIndex(in: times) { $0 >= time }]", "return values[last]", mode="stmt"),
     Mutant("healthlatestfirst", HS, "window.last", "window.first", nth=0),
     Mutant("healthpositiveincludeszero", HS, "values[window].contains { $0 > 0 }", "values[window].contains { $0 >= 0 }"),
-    Mutant("sleepnotclipped", HS, "(start: max(starts[$0], lower), end: times[$0])", "(start: starts[$0], end: times[$0])"),
     Mutant("sleepoverlapstwice", HS, "covered += span.end - max(span.start, reach)", "covered += span.end - span.start", mode="stmt"),
     Mutant("sleepunsorted", HS, "$0.start < $1.start", "$0.start > $1.start"),
     Mutant("sleepreachkept", HS, "reach = span.end", "reach = max(reach, span.start)", mode="stmt"),
+    # The main sleep: sessions of records less than 2 hours apart, the longest over within 18 hours.
+    Mutant("sleepunderwaycounts", HS, "underWayStart.map { sessionStart(last: ended - 1, earliest: $0, gap: gap) - 1 } ?? ended - 1", "ended - 1"),
+    Mutant("sleepbegunafterunderway", HS, "starts[$0] <= time", "true"),
+    Mutant("sleeplongestsamplezero", HS, "kept.map { $0.time - $0.start }.max() ?? 0", "0"),
+    Mutant("sleepgapclosed", HS, "times[first - 1] > reach - gap", "times[first - 1] >= reach - gap"),
+    Mutant("sleepreachlatest", HS, "reach = min(reach, starts[first])", "reach = starts[first]", mode="stmt"),
+    Mutant("sleepspanclosed", HS, "times[last] > time - span", "times[last] >= time - span"),
+    Mutant("sleeplatestsession", HS, "longest = max(longest ?? asleep, asleep)", "longest = longest ?? asleep", mode="stmt"),
     Mutant("periodrunsplitonnone", HS, "zip(times, values).filter { $0.1 > 0 }", "zip(times, values).filter { $0.1 >= 0 }"),
     Mutant("periodeveryflowastart", HS, "index == 0 || time - positive[index - 1] > gap ? time : nil", "time"),
     Mutant("periodgapclosed", HS, "time - positive[index - 1] > gap", "time - positive[index - 1] >= gap"),
@@ -355,9 +363,11 @@ MUTANTS = [
     Mutant("periodfirststart", HF, "periodStarts[after - 1]", "periodStarts[0]"),
     Mutant("flowdayutc", HF, "calendar.startOfDay(for: Date(timeIntervalSince1970: time))", "TrainingSet.gregorianInGMT.startOfDay(for: Date(timeIntervalSince1970: time))"),
     Mutant("flowmidnightleftout", HF, "flow.window(after: dayStart.nextDown, through: time)", "flow.window(after: dayStart, through: time)"),
-    Mutant("flowuntrackedfalse", HF, "return !today.isEmpty || tracked ? false : nil", "return false", mode="stmt"),
-    Mutant("flowuntrackedrecordnil", HF, "!today.isEmpty || tracked", "tracked"),
-    Mutant("flowtrackednil", HF, "daysSincePeriodStarted != nil", "false"),
+    # Whether the person keeps track, from the 60 days before the hour's day alone. Each holds a copy
+    # of the original first.
+    Mutant("flowuntrackedanswered", HF, "!flow.window(after: dayStart - periodSpanInDays * day, through: dayStart.nextDown).isEmpty", "true"),
+    Mutant("flowtrackedtoday", HF, "flow.window(after: dayStart - periodSpanInDays * day, through: dayStart.nextDown)", "flow.window(after: dayStart - periodSpanInDays * day, through: time)"),
+    Mutant("flowtrackspanclosed", HF, "dayStart - periodSpanInDays * day", "(dayStart - periodSpanInDays * day).nextDown", nth=1),
     Mutant("levelchangesigned", HF, "earlier.map { level - $0 }", "earlier.map { $0 - level }"),
     Mutant("levelchangesameday", HF, "series.window(after: time - 2 * day, through: time - day)", "series.window(after: time - 2 * day, through: time)"),
     Mutant("levelearliest", HF, "series.window(after: time - day, through: time)", "series.window(after: time - day, through: time - day / 2)"),
@@ -405,4 +415,20 @@ MUTANTS = [
     # The same old as asneededlatestdropped, found once in its else branch.
     Mutant("asneededlatestuptothehour", HF, "$0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd))", "$0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: time))"),
     Mutant("asneededspanweek", HF, "30 * day", "7 * day"),
+    # The baselines: the 30 days before the day up to the hour, a median of 7 or more.
+    Mutant("baselineincludeslastday", HB, "1 ... Self.days", "0 ... Self.days - 1"),
+    Mutant("baselinedays29", HB, "30", "29", nth=4),
+    Mutant("baselinefewest6", HB, "7", "6", nth=2),
+    Mutant("baselinefewestgt", HB, "values.count >= fewestDays", "values.count > fewestDays"),
+    Mutant("baselineevenupper", HB, "(sorted[middle - 1] + sorted[middle]) / 2", "sorted[middle]"),
+    Mutant("baselinemean", HB, "values.sorted()", "[Double](repeating: values.reduce(0, +) / Double(values.count), count: values.count)"),
+    Mutant("baselinelatestsum", HB, "series.latest(in: series.window(after: $0.after, through: $0.through))", "series.sum(of: series.window(after: $0.after, through: $0.through))"),
+    Mutant("baselinestepszero", HB, "Self.median(sums(.steps).compactMap(\\.self))", "Self.median(sums(.steps).map { $0 ?? 0 })"),
+    Mutant("baselineloggedskipsempty", HB, "days[...earliest].map { $0 ?? 0 }", "days[...earliest].compactMap(\\.self)"),
+    # The same text as baselineloggedskipsempty's, found again in its else branch.
+    Mutant("baselineloggedall", HB, "days[...earliest]", "days[...]", nth=1),
+    Mutant("baselinehrvreadsrhr", HB, "latest(.heartRateVariability)", "latest(.restingHeartRate)"),
+    Mutant("baselinewristreadsrhr", HB, "latest(.wristTemperature)", "latest(.restingHeartRate)"),
+    Mutant("baselinedrinksreadcaffeine", HB, "logged(.alcoholicBeverages)", "logged(.caffeine)"),
+    Mutant("baselinedropped", HF, "HealthBaselines(levels: levels, at: time)", "HealthBaselines()"),
 ]

@@ -19,7 +19,8 @@ import TrainingSetModule
 /// its week before falls before the person began logging, as no episode logged then doesn't mean none
 /// came; and,
 /// for each event, when either hour has no answer for it, as when it has no training example, being
-/// in the future or before the history.
+/// in the future or before the history, or when its weeks aren't ones the event compares: a flow day
+/// compares weeks 1 to 3 alone (``Exposure/controlWeeks``).
 struct CaseCrossover {
     // Four weeks each way: enough controls to compare with, close enough that the season and the
     // person's habits hold.
@@ -55,18 +56,18 @@ struct CaseCrossover {
             func isNearEpisode(_ control: Date) -> Bool {
                 starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion })
             }
-            let weeks = Self.controlWeeks.compactMap { weeks -> (before: Date, after: Date)? in
+            let weeks = Self.controlWeeks.compactMap { weeks -> ControlWeek? in
                 guard let before = calendar.date(byAdding: .day, value: 7 * -weeks, to: start),
                       let after = calendar.date(byAdding: .day, value: 7 * weeks, to: start) else {
                     return nil
                 }
-                return (before, after)
+                return ControlWeek(weeks: weeks, before: before, after: after)
             }
             let logged = weeks.filter { week in loggingStart.map { week.before >= $0 } ?? true }
             let free = logged.filter { !isNearEpisode($0.before) && !isNearEpisode($0.after) }
             let pairs = free.compactMap { week -> ControlPair? in
                 guard let before = Self.hour(of: week.before), let after = Self.hour(of: week.after) else { return nil }
-                return ControlPair(before: before, after: after, afterStart: week.after)
+                return ControlPair(weeks: week.weeks, before: before, after: after, afterStart: week.after)
             }
             return Episode(
                 hour: Self.hour(of: start),
@@ -127,13 +128,14 @@ struct CaseCrossover {
     }
 
     /// The matched set of each episode with an answer for `exposure`, and a pair of controls with
-    /// one at both hours.
+    /// one at both hours, of the weeks the event compares (``Exposure/controlWeeks``).
     func sets(for exposure: Exposure) -> [MatchedSet] {
-        episodes.compactMap { episode -> MatchedSet? in
+        let weeks = exposure.controlWeeks
+        return episodes.compactMap { episode -> MatchedSet? in
             guard let hour = episode.hour, let caseExposed = features[hour].flatMap(exposure.isPresent) else {
                 return nil
             }
-            let controls = episode.pairs.flatMap { pair -> [Bool] in
+            let controls = episode.pairs.filter { weeks.contains($0.weeks) }.flatMap { pair -> [Bool] in
                 guard let before = features[pair.before].flatMap(exposure.isPresent),
                       let after = features[pair.after].flatMap(exposure.isPresent) else {
                     return []
@@ -165,8 +167,21 @@ private struct Episode {
     let predatesLogging: Bool
 }
 
+/// The two control moments of one week's distance from an episode: its start moved that many weeks
+/// before and after it.
+private struct ControlWeek {
+    /// How many weeks before and after the episode.
+    let weeks: Int
+    /// The start moved that many weeks before.
+    let before: Date
+    /// The start moved that many weeks after.
+    let after: Date
+}
+
 /// The two control hours of one week's distance from an episode, as whole hours of UTC since 1970.
 private struct ControlPair {
+    /// How many weeks before and after the episode its hours fall.
+    let weeks: Int
     /// The hour that many weeks before the episode.
     let before: Int
     /// The hour that many weeks after it.

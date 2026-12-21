@@ -14,8 +14,10 @@ extension TrainingExample {
     /// Each is `nil` when Health holds nothing for it in the span it reads: when the person didn't
     /// let the app read that kind, or nothing recorded it. HealthKit never says which.
     public struct HealthFeatures: Hashable, Sendable {
-        /// Hours asleep in the records that ended in the 24 hours up to the hour, each counted from
-        /// no earlier than the 24 hours' start, overlapping records once.
+        /// Hours asleep in the person's main sleep before the hour: of the sessions of sleep that
+        /// ended in the 18 hours up to it, the longest. A session is a run of records each less than
+        /// 2 hours after the ones before it, overlapping records counted once, and counts once it is
+        /// over, so a night still under way at the hour doesn't; `nil` when none ended then.
         public let sleepHours: Double?
         /// The heart rate variability (SDNN), in milliseconds.
         public let heartRateVariability: HealthLevelFeatures?
@@ -42,9 +44,8 @@ extension TrainingExample {
         public let alcoholicBeverages: Double?
         /// The water in the 24 hours up to the hour, in milliliters.
         public let water: Double?
-        /// Whether a flow record started on the hour's day, up to the hour; `false` when none did
-        /// but the day holds a record of no flow or ``daysSincePeriodStarted`` is known, so the
-        /// person keeps track.
+        /// Whether a flow record started on the hour's day, up to the hour, once the person keeps
+        /// track: `nil` unless a record of flow or of none started in the 60 days before that day.
         public let menstrualFlowToday: Bool?
         /// The days from the start of the latest period that started by the hour, `nil` past 60. A
         /// period starts with a flow record more than two days after the flow record before it.
@@ -76,11 +77,16 @@ extension TrainingExample {
         /// earlier, to the hour, `nil` when none was taken in the 30 days that end the horizon
         /// before it or the doses weren't read.
         public let hoursSinceAsNeededDose: Double?
+        /// The person's usual heart rate variability, resting heart rate, wrist temperature, steps,
+        /// caffeine and drinks: the median over 30 rolling 24-hour spans before the 24 hours up to
+        /// the hour, which nothing in those 24 hours or after the hour moves; each `nil` without
+        /// enough spans.
+        public let baselines: HealthBaselines
 
         /// The Health features, as given, each `nil` unless given.
         ///
         /// - Parameters:
-        ///   - sleepHours: The hours asleep in the day before.
+        ///   - sleepHours: The hours asleep in the main sleep before the hour.
         ///   - heartRateVariability: The heart rate variability's features, in milliseconds.
         ///   - restingHeartRate: The resting heart rate's features, in beats a minute.
         ///   - respiratoryRate: The respiratory rate's features, in breaths a minute.
@@ -106,6 +112,8 @@ extension TrainingExample {
         ///   - asNeededDoses: The doses taken as needed in the 30 days before the horizon before.
         ///   - hoursSinceAsNeededDose: The hours since the latest dose taken as needed before the
         ///     horizon before.
+        ///   - baselines: The person's usual values over the 30 rolling 24-hour spans before the 24
+        ///     hours up to the hour.
         public init(
             sleepHours: Double? = nil,
             heartRateVariability: HealthLevelFeatures? = nil,
@@ -131,7 +139,8 @@ extension TrainingExample {
             scheduledDoses: Int? = nil,
             hoursSinceScheduledDose: Double? = nil,
             asNeededDoses: Int? = nil,
-            hoursSinceAsNeededDose: Double? = nil
+            hoursSinceAsNeededDose: Double? = nil,
+            baselines: HealthBaselines = HealthBaselines()
         ) {
             self.sleepHours = sleepHours
             self.heartRateVariability = heartRateVariability
@@ -158,6 +167,7 @@ extension TrainingExample {
             self.hoursSinceScheduledDose = hoursSinceScheduledDose
             self.asNeededDoses = asNeededDoses
             self.hoursSinceAsNeededDose = hoursSinceAsNeededDose
+            self.baselines = baselines
         }
 
         /// The features `levels` gives at `hour`, its day counted in `calendar`, the doses taken as
@@ -182,7 +192,7 @@ extension TrainingExample {
             let scheduled = levels.scheduledDoses
             let asNeeded = levels.asNeededDoses
             self.init(
-                sleepHours: levels[.sleep].coveredDuration(of: window(.sleep), from: dayBefore).map { $0 / HourlyLevels.secondsPerHour },
+                sleepHours: Self.sleepHours(levels[.sleep], at: time),
                 heartRateVariability: level(.heartRateVariability),
                 restingHeartRate: level(.restingHeartRate),
                 respiratoryRate: level(.respiratoryRate),
@@ -195,7 +205,7 @@ extension TrainingExample {
                 caffeine: levels[.caffeine].sum(of: window(.caffeine)),
                 alcoholicBeverages: levels[.alcoholicBeverages].sum(of: window(.alcoholicBeverages)),
                 water: levels[.water].sum(of: window(.water)),
-                menstrualFlowToday: Self.menstrualFlowToday(levels[.menstrualFlow], at: time, in: calendar, tracked: daysSincePeriodStarted != nil),
+                menstrualFlowToday: Self.menstrualFlowToday(levels[.menstrualFlow], at: time, in: calendar),
                 daysSincePeriodStarted: daysSincePeriodStarted,
                 stateOfMindValence: levels[.stateOfMind].latest(in: window(.stateOfMind)),
                 nausea: count(.nausea),
@@ -210,7 +220,8 @@ extension TrainingExample {
                 asNeededDoses: asNeeded.map { $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd).count },
                 hoursSinceAsNeededDose: asNeeded
                     .flatMap { $0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd)) }
-                    .map(hoursBefore)
+                    .map(hoursBefore),
+                baselines: HealthBaselines(levels: levels, at: time)
             )
         }
 
@@ -241,9 +252,31 @@ extension TrainingExample {
         /// days.
         private static let asNeededDoseSpan: TimeInterval = 30 * day
 
+        // One definition for the model and Insights' short sleep, so neither reads a night the other
+        // doesn't. 18 hours from the session's end reaches a night that ended in the morning from
+        // any hour up to the small hours after, and no further: an hour in the small hours with the
+        // person still asleep reads no night, rather than the night before last, which a migraine
+        // that woke them early would have cut short on the day it came. 2 hours joins a night broken
+        // by waking, and keeps a nap in the afternoon apart from it. Rejected: the time asleep in the
+        // 24 hours up to the hour (a night recorded as one sample was cut at the window's start, so
+        // an hour in the small hours read short), a day of the calendar (a night spans two).
+        /// How long after it ends a session of sleep is the one an hour reads: 18 hours.
+        private static let sleepSpan: TimeInterval = 18 * 60 * 60
+        /// The longest break between two records of sleep in one session, exclusive: 2 hours.
+        private static let sleepGap: TimeInterval = 2 * 60 * 60
+
+        /// The hours asleep in the main sleep `sleep` holds before `time`, or `nil` when none ended
+        /// in the ``sleepSpan`` up to it.
+        private static func sleepHours(_ sleep: HealthSeries, at time: TimeInterval) -> Double? {
+            sleep
+                .longestSession(endingWithin: sleepSpan, before: time, joiningGapsUnder: sleepGap)
+                .map { $0 / HourlyLevels.secondsPerHour }
+        }
+
         /// The seconds in a day.
         private static let day: TimeInterval = 24 * 60 * 60
-        /// How many days after a period started the days since it are known: 60.
+        /// How many days after a period started the days since it are known, and how far back a
+        /// flow record says the person keeps track: 60.
         private static let periodSpanInDays: Double = 60
 
         /// The days from the latest of `periodStarts` at or before `time`, or `nil` when none is
@@ -255,15 +288,20 @@ extension TrainingExample {
             return days <= periodSpanInDays ? days : nil
         }
 
-        /// Whether a flow record of `flow` started on `time`'s day in `calendar` by `time`; `false`
-        /// when none did but one of no flow did, or the person is `tracked`; `nil` otherwise.
-        private static func menstrualFlowToday(_ flow: HealthSeries, at time: TimeInterval, in calendar: Calendar, tracked: Bool) -> Bool? {
+        // Whether the person keeps track is read from the days before the hour's day alone. Read
+        // from today's records too, a flow day always had an answer and a day without flow only when
+        // the person kept track, so whether an hour had one depended on the flow it asks about
+        // (Insights' case-crossover pairs and ordinary days would keep flow days the others lose).
+        // Rejected: a period started in the 60 days up to the hour (today's flow starts one), a
+        // record of no flow today (only a day without flow has one).
+        /// Whether a flow record of `flow` started on `time`'s day in `calendar` by `time`, or `nil`
+        /// when no record of flow or of none started in the ``periodSpanInDays`` before that day.
+        private static func menstrualFlowToday(_ flow: HealthSeries, at time: TimeInterval, in calendar: Calendar) -> Bool? {
             let dayStart = calendar.startOfDay(for: Date(timeIntervalSince1970: time)).timeIntervalSince1970
-            let today = flow.window(after: dayStart.nextDown, through: time)
-            if flow.holdsPositive(today) {
-                return true
+            guard !flow.window(after: dayStart - periodSpanInDays * day, through: dayStart.nextDown).isEmpty else {
+                return nil
             }
-            return !today.isEmpty || tracked ? false : nil
+            return flow.holdsPositive(flow.window(after: dayStart.nextDown, through: time))
         }
     }
 

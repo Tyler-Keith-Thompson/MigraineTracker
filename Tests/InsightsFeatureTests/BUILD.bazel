@@ -22,6 +22,7 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/BarometerService",
         "//Sources/CalendarService",
+        "//Sources/HealthService",
         "//Sources/TrainingSetModule",
         "//Sources/PressureUnits",
         "@swiftpkg_afluent//:Afluent",

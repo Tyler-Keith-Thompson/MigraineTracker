@@ -54,6 +54,32 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     case dayBeforeBusyDay
     /// The day was a public holiday.
     case publicHoliday
+    // The Health events last, so the order of the others, which breaks ties, stays as it was.
+    // Each measurement against the person's own usual value (``/TrainingSetModule/TrainingExample/HealthBaselines``)
+    // rather than a fixed one: what is low for one person's heart rate variability is high for
+    // another's. Rejected: the exercise minutes (most people's usual day holds none, so a share of it
+    // says nothing, and the steps already say how active the day was) and the State of Mind's valence
+    // (logged by hand now and then, more often on a bad day than a good one, so whether a control
+    // hour has an answer would depend on the mood it records).
+    /// The person's main sleep before the hour, the longest session of sleep that ended in the 18
+    /// hours up to it, lasted under 6 hours.
+    case shortSleep
+    /// The heart rate variability stood 20% or more below the person's usual.
+    case lowHeartRateVariability
+    /// The resting heart rate stood 5 beats a minute or more above the person's usual.
+    case highRestingHeartRate
+    /// The wrist temperature during sleep stood 0.5 °C or more above the person's usual.
+    case raisedWristTemperature
+    /// The person had 3 or more alcoholic drinks in the 24 hours up to the hour; answered only once
+    /// they have a usual number of drinks, as a day without a log reads as none only then.
+    case alcoholicDrinks
+    /// The person had 200 mg or more of caffeine above their usual in the day before.
+    case extraCaffeine
+    /// The person took half their usual steps or fewer in the day before.
+    case fewerSteps
+    /// A menstrual flow record started on the day, by the hour, for a person who kept track in the
+    /// 60 days before it.
+    case menstrualFlow
 
     /// Where the event is read from.
     public enum Source: Hashable, Sendable {
@@ -70,6 +96,8 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
         case calendar
         /// The public holidays where the person is.
         case holidays
+        /// The Health data the person lets the app read.
+        case health
     }
 
     /// Where the event is read from.
@@ -88,6 +116,9 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
             .calendar
         case .publicHoliday:
             .holidays
+        case .shortSleep, .lowHeartRateVariability, .highRestingHeartRate, .raisedWristTemperature, .alcoholicDrinks, .extraCaffeine,
+             .fewerSteps, .menstrualFlow:
+            .health
         }
     }
 
@@ -95,8 +126,11 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     /// in: hectopascals for a pressure, degrees Celsius for a temperature's change, percentage
     /// points for the humidity's, kilometers an hour for the gusts, millimeters for the rain, the
     /// index for the air quality index, micrograms per cubic meter for a pollutant, grains per cubic
-    /// meter for pollen, hours for the solar time, meters for the height, and hours booked for the
-    /// calendar; `nil` for a holiday, which is or isn't one.
+    /// meter for pollen, hours for the solar time, meters for the height, hours booked for the
+    /// calendar, hours asleep, beats a minute above the usual for the resting heart rate, degrees
+    /// Celsius above the usual for the wrist temperature, drinks, milligrams above the usual for the
+    /// caffeine, and a percentage below the usual for the heart rate variability and the steps;
+    /// `nil` for a holiday or a flow day, which is or isn't one.
     public var threshold: Double? {
         switch self {
         case .weatherPressureFellOverDay, .weatherPressureRoseOverDay: 6
@@ -111,8 +145,28 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
         case .timeZoneShift: 2
         case .elevationChange: 500
         case .busyDay, .dayBeforeBusyDay: 6
-        case .publicHoliday: nil
+        case .publicHoliday, .menstrualFlow: nil
+        case .shortSleep: 6
+        case .lowHeartRateVariability: 20
+        case .highRestingHeartRate: 5
+        case .raisedWristTemperature: 0.5
+        case .alcoholicDrinks: 3
+        case .extraCaffeine: 200
+        case .fewerSteps: 50
         }
+    }
+
+    // A period comes about every 28 days, so an episode's controls 4 weeks either side of a flow day
+    // fall on flow days too, and those pairs, matched on the cycle as well as the weekday, would hide
+    // the very pattern the event looks for. Rejected: every week for it (a migraine on each first
+    // day of a period reads as no more often than its 4-week controls), controls a cycle and a half
+    // away (5 to 6 weeks, past the span over which the season and habits hold), and leaving the
+    // flow out (menstrual migraine is common enough to look for). A cycle far from 28 days still
+    // overmatches at 3 weeks only for a 21-day one, at the edge of what counts as regular.
+    /// The weeks before and after an episode whose pairs of controls compare it for the event: 1
+    /// through 4, or 1 through 3 for a flow day.
+    var controlWeeks: [Int] {
+        self == .menstrualFlow ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks
     }
 }
 

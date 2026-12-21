@@ -1,6 +1,7 @@
 // Property tests against a naive reference: every Health feature of every example by a scan of
-// every sample, the sleep's overlaps by testing each piece between two boundaries, and the periods
-// by comparing each flow start with all the others. Each test is self-contained; see
+// every sample, the sleep's sessions by merging the records begun by the hour in order of their
+// starts and its overlaps by testing each piece between two boundaries, and the periods by comparing
+// each flow start with all the others. Each test is self-contained; see
 // TrainingSetHealthTests.swift for the hand-worked cases.
 
 import BarometerService
@@ -140,9 +141,12 @@ struct TrainingSetHealthPropertyTests {
         let daysSince = periodStarts.filter { $0 <= hour }.max().map { (hour - $0) / day }.flatMap { $0 <= 60 ? $0 : nil }
         let dayStart = calendar.startOfDay(for: date).timeIntervalSince1970
         let today = valid(.menstrualFlow).filter { $0.start.timeIntervalSince1970 >= dayStart && $0.start.timeIntervalSince1970 <= hour }
-        let flowToday: Bool? = today.contains { $0.value > 0 } ? true : (!today.isEmpty || daysSince != nil ? false : nil)
+        let tracked = valid(.menstrualFlow).contains {
+            $0.start.timeIntervalSince1970 > dayStart - 60 * day && $0.start.timeIntervalSince1970 < dayStart
+        }
+        let flowToday: Bool? = tracked ? today.contains { $0.value > 0 } : nil
         return TrainingExample.HealthFeatures(
-            sleepHours: referenceSleep(within(.sleep, after: hour - day, through: hour), from: hour - day),
+            sleepHours: referenceSleep(valid(.sleep), at: hour),
             heartRateVariability: level(.heartRateVariability),
             restingHeartRate: level(.restingHeartRate),
             respiratoryRate: level(.respiratoryRate),
@@ -166,19 +170,41 @@ struct TrainingSetHealthPropertyTests {
         )
     }
 
-    /// The hours `asleep` covers from `lower` on: each piece between two of their boundaries counts
-    /// when any of them covers its middle.
-    private static func referenceSleep(_ asleep: [HealthSample], from lower: TimeInterval) -> Double? {
-        guard !asleep.isEmpty else { return nil }
-        let spans = asleep.map { (max($0.start.timeIntervalSince1970, lower), $0.end.timeIntervalSince1970) }
-        let boundaries = Set(spans.flatMap { [$0.0, $0.1] }).sorted()
+    /// The hours of the longest session of `asleep` over by `hour` that ended in the 18 hours up to
+    /// it: the records begun by `hour` in order of their starts, each joining the session before it
+    /// when it starts less than 2 hours after that session's latest end; a session is over when
+    /// every record of it ended by `hour`.
+    private static func referenceSleep(_ asleep: [HealthSample], at hour: TimeInterval) -> Double? {
+        let begun = asleep
+            .map { (start: $0.start.timeIntervalSince1970, end: $0.end.timeIntervalSince1970) }
+            .filter { $0.start <= hour }
+            .sorted { $0.start < $1.start }
+        var sessions: [[(start: TimeInterval, end: TimeInterval)]] = []
+        for record in begun {
+            if let last = sessions.last, let end = last.map(\.end).max(), record.start - end < 2 * 3_600 {
+                sessions[sessions.count - 1].append(record)
+            } else {
+                sessions.append([record])
+            }
+        }
+        let over = sessions.filter { session in
+            let end = session.map(\.end).max() ?? .infinity
+            return end <= hour && end > hour - 18 * 3_600
+        }
+        return over.map(covered).max().map { $0 / 3_600 }
+    }
+
+    /// How long `spans` cover: each piece between two of their boundaries counts when any of them
+    /// covers its middle.
+    private static func covered(_ spans: [(start: TimeInterval, end: TimeInterval)]) -> TimeInterval {
+        let boundaries = Set(spans.flatMap { [$0.start, $0.end] }).sorted()
         var covered: TimeInterval = 0
         for (from, to) in zip(boundaries, boundaries.dropFirst()) {
             let middle = (from + to) / 2
-            if spans.contains(where: { $0.0 <= middle && middle <= $0.1 }) {
+            if spans.contains(where: { $0.start <= middle && middle <= $0.end }) {
                 covered += to - from
             }
         }
-        return covered / 3_600
+        return covered
     }
 }
