@@ -20,6 +20,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // The words after a tap on "I have a migraine", with Undo under them while it shows, and after a
@@ -53,6 +54,7 @@ struct HomeViewMigraineLogSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog).append(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
@@ -148,6 +150,7 @@ struct HomeViewMigraineLogSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog)
@@ -252,6 +255,7 @@ struct HomeViewMigraineLogSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog).append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }

@@ -70,6 +70,15 @@ extension Color {
     public static let chartMarker = Color(light: 0xB3261E, dark: 0xFF8A80)
 }
 
+extension Color {
+    // A faint shade behind the part of a chart still to come, under the line and the secondary text,
+    // so the forecast reads apart from what was recorded by more than its dashes. The line on it
+    // passes WCAG's 3:1 for a graphic, 5.9:1 light and 6.1:1 dark, and the secondary text WCAG AA's
+    // 4.5:1, 5.6:1 light and 6.3:1 dark.
+    /// The span of a chart that holds a forecast.
+    public static let chartForecastSpan = Color(light: 0xEDEEF2, dark: 0x26282D)
+}
+
 // A shade for each other kind of pain the history marks, apart from the migraines' red, the line's
 // blue and each other, and each drawn with a symbol of its own, so a kind reads by more than its
 // color. As a graphic, and as text, on the screen's background each passes WCAG AA's 4.5:1, more

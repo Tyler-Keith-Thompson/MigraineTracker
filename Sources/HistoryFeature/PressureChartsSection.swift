@@ -44,12 +44,18 @@ struct PressureChartsSection<Adding: View>: View {
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
+    // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
+    // outside SwiftUI and leaves an @Environment property at the simulator's value, so a view test
+    // would read the readout's times in the Mac's time zone rather than the one it hosts the screen in.
+    /// The locale the readout's words and numbers are written in.
+    let locale: Locale
+    /// The calendar the readout's times are written in.
+    let calendar: Calendar
+    /// The time zone the readout's times are written in.
+    let timeZone: TimeZone
     /// What the screen shows for adding a migraine: the question of when it started, and what it
     /// says about the one added, with Undo.
     @ViewBuilder let adding: Adding
-    @Environment(\.locale) private var locale
-    @Environment(\.calendar) private var calendar
-    @Environment(\.timeZone) private var timeZone
     @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
     @Environment(\.deviceName) private var deviceName
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -110,7 +116,7 @@ struct PressureChartsSection<Adding: View>: View {
             // of them at once. Between: above the barometer's line, which a hand dragging along it
             // doesn't cover.
             SideColumnLayout(sideColumnWidth: showsReadoutBeside ? readoutWidth : nil, spacing: sectionSpacing) {
-                timeline(charts.weatherTimeline, lines)
+                timeline(charts.weatherTimeline, forecast: charts.forecastTimeline, lines)
                 Group {
                     readout(lines, selection: selection)
                     // Under the readout whose button opened it, where the person's eyes are, and
@@ -118,7 +124,7 @@ struct PressureChartsSection<Adding: View>: View {
                     adding
                 }
                 .inSideColumn()
-                timeline(charts.barometerTimeline, lines)
+                timeline(charts.barometerTimeline, forecast: nil, lines)
                 // Under the pressure's lines, which are what the screen is for; the same width of
                 // time and the same marks, so a migraine's mark reads across all five.
                 conditions(lines)
@@ -155,11 +161,13 @@ struct PressureChartsSection<Adding: View>: View {
         let formatter: MomentFormatter
     }
 
-    private func timeline(_ timeline: PressureTimeline, _ lines: Lines) -> some View {
+    // Every line spans the forecast's time too while one shows, so each lines up with the others.
+    private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines) -> some View {
         PressureTimelinePanel(
             timeline: timeline,
+            forecast: forecast,
             period: lines.charts.period,
-            interval: lines.charts.interval,
+            interval: lines.charts.shownInterval,
             marks: lines.marks,
             firstEntry: lines.firstEntry,
             selected: lines.moment,
@@ -174,7 +182,7 @@ struct PressureChartsSection<Adding: View>: View {
             ConditionTimelinePanel(
                 timeline: timeline,
                 period: lines.charts.period,
-                interval: lines.charts.interval,
+                interval: lines.charts.shownInterval,
                 marks: lines.marks,
                 firstEntry: lines.firstEntry,
                 selected: lines.moment,
@@ -194,7 +202,8 @@ struct PressureChartsSection<Adding: View>: View {
                 conditions: lines.charts.conditionTimelines.map(\.condition),
                 pulse: selection.pulse,
                 formatter: lines.formatter,
-                addMigraine: lines.moment.flatMap { moment in addMigraine.map { add in { add(moment) } } }
+                // Never at a moment still to come.
+                addMigraine: lines.moment.flatMap { moment in moment.isForecast ? nil : addMigraine.map { add in { add(moment) } } }
             ) {
                 scrub(.clear)
             }

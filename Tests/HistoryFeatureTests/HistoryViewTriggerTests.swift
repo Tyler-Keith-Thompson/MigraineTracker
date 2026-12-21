@@ -15,6 +15,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // What came before each entry in "Your log". See HistoryViewTests.swift for withMainSerialExecutor
@@ -43,6 +44,7 @@ struct HistoryViewTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -115,6 +117,7 @@ struct HistoryViewTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -214,6 +217,7 @@ struct HistoryViewTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -295,6 +299,7 @@ struct HistoryViewTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -398,6 +403,7 @@ struct HistoryViewTriggerTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

@@ -18,6 +18,7 @@ import PressureHistory
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -38,6 +39,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -105,6 +107,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -168,6 +171,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -248,6 +252,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -314,6 +319,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -373,6 +379,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -424,6 +431,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -490,6 +498,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -555,6 +564,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -636,6 +646,7 @@ struct HomeViewRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()

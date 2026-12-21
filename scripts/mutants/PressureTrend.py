@@ -16,6 +16,7 @@ TESTS = ["PressureTrendTests"]
 P = "PressureTendency.swift"
 M = "Moment.swift"
 T = "Trend.swift"
+O = "PressureOutlook.swift"
 
 CLOSEST = "($0.distance(to: target), $0.timestamp) < ($1.distance(to: target), $1.timestamp)"
 MEDIAN = "readings.map(\\.hectopascals).sorted().median"
@@ -59,4 +60,33 @@ MUTANTS = [
     Mutant("unknownissteady", T, "self = .unknown", "self = .steady", mode="stmt"),
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", M, "readings.removingSuperseded()", "Array(readings)"),
+    # The forecast's day ahead (MT-69): which readings count. The hour first, while "60 * 60"
+    # occurs only in the window's and its own (nth=1).
+    Mutant("outlooklasthourlonger", O, "60 * 60", "2 * 60 * 60", nth=1),
+    Mutant("outlookanysource", O, "forecast.filter { $0.source == .forecast }", "Array(forecast)"),
+    Mutant("outlookcountslatest", O, "$0.timestamp > start", "$0.timestamp >= start"),
+    # The day starts at the later of the reading and now (MT-69's review).
+    Mutant("outlookfromreading", O, "max(latest.timestamp, now)", "latest.timestamp"),
+    Mutant("outlookfromnow", O, "max(latest.timestamp, now)", "now"),
+    Mutant("outlookfromearlier", O, "max(latest.timestamp, now)", "min(latest.timestamp, now)"),
+    Mutant("outlookendexclusive", O, "$0.timestamp <= end", "$0.timestamp < end"),
+    Mutant("outlookdayshorter", O, "24 * 60 * 60", "23 * 60 * 60"),
+    Mutant("outlookdaylonger", O, "24 * 60 * 60", "25 * 60 * 60"),
+    Mutant("outlookunconverted", O, "latest.pressure.converted(to: .hectopascals).value", "latest.pressure.value"),
+    # The change: the furthest hour, the earlier of a tie, its size and direction.
+    Mutant("outlooknearest", O, "abs($0.hectopascals - base) < abs($1.hectopascals - base)", "abs($0.hectopascals - base) > abs($1.hectopascals - base)"),
+    Mutant("outlookrisesonly", O, "abs($0.hectopascals - base) < abs($1.hectopascals - base)", "$0.hectopascals - base < $1.hectopascals - base"),
+    Mutant("outlooktielater", O, "abs($0.hectopascals - base) < abs($1.hectopascals - base)", "abs($0.hectopascals - base) <= abs($1.hectopascals - base)"),
+    Mutant("outlooksignflipped", O, "change > 0 ? .rising(peak) : .falling(peak)", "change < 0 ? .rising(peak) : .falling(peak)"),
+    # The size, after the guard's abs(change) (nth=1).
+    Mutant("outlooksizesigned", O, "abs(change)", "change", nth=1),
+    Mutant("outlooktimeoflatest", O, "furthest.timestamp", "start"),
+    # Steady: the band and whether the forecast reaches the day's last hour.
+    Mutant("outlookbandinclusive", O, "abs(change) < Self.steadyBand", "abs(change) <= Self.steadyBand"),
+    Mutant("outlookbandnarrower", O, "2.0", "1.0"),
+    Mutant("outlookbandwider", O, "2.0", "3.0"),
+    Mutant("outlooksteadyunreached", O, "last.timestamp >= end.addingTimeInterval(-Self.hour)", "true"),
+    Mutant("outlooksteadystrict", O, "last.timestamp >= end.addingTimeInterval(-Self.hour)", "last.timestamp > end.addingTimeInterval(-Self.hour)"),
+    Mutant("outlookfirstaslast", O, "ahead.last", "ahead.first"),
+
 ]

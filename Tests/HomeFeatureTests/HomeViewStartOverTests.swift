@@ -18,6 +18,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -66,6 +67,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -167,6 +169,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -257,6 +260,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -339,6 +343,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -414,6 +419,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -480,6 +486,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -557,6 +564,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -661,6 +669,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -769,6 +778,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -851,6 +861,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -942,6 +953,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -1044,6 +1056,7 @@ struct HomeViewStartOverTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()

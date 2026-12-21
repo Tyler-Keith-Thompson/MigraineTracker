@@ -17,6 +17,7 @@ import PressureHistory
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -39,6 +40,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -102,6 +104,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -168,6 +171,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -234,6 +238,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -309,6 +314,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -378,6 +384,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -444,6 +451,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)
@@ -506,6 +514,7 @@ struct HomeViewPainKindTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 let healthService = MockHealthService()
                 given(healthService)

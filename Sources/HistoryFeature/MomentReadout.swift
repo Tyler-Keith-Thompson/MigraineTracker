@@ -9,7 +9,8 @@ import SwiftUI
 /// temperature and humidity there, the US Air Quality Index there with its EPA category, the
 /// entries the filter shows that started in it (once the log holds a kind other than a migraine, a
 /// line a kind after its symbol in its color), a button that adds a migraine there and one that
-/// clears the selection; or, with none selected, how to pick one, over the same rows with dashes
+/// clears the selection (in a moment still to come, the forecast's pressure, written as the
+/// forecast's, and no button to add a migraine); or, with none selected, how to pick one, over the same rows with dashes
 /// and both buttons off, so the charts don't move when a finger touches down.
 ///
 /// It plays a haptic each time the scrub's pulse changes: a light tick for a move into another
@@ -49,7 +50,7 @@ struct MomentReadout: View {
                 .foregroundStyle(Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(sources, id: \.self) { source in
-                row(source, reading: moment?.readings.first { $0.source == source })
+                row(source, reading: reading(of: source))
             }
             ForEach(conditions, id: \.self) { condition in
                 row(condition, reading: moment?.conditions.first { $0.condition == condition })
@@ -102,6 +103,16 @@ struct MomentReadout: View {
         }
     }
 
+    // A moment in the forecast holds the forecast's pressure, not the weather's, so the weather's row
+    // shows it, written as the forecast's.
+    /// What `source`'s row shows of the moment: its reading, or for the weather in a moment in the
+    /// forecast, the forecast's; `nil` while no moment is selected.
+    private func reading(of source: PressureSource) -> PressureMoment.Reading? {
+        guard let moment else { return nil }
+        let shown = source == .weather && moment.isForecast ? PressureSource.forecast : source
+        return moment.readings.first { $0.source == shown }
+    }
+
     private func row(_ source: PressureSource, reading: PressureMoment.Reading?) -> some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             Text(source.readoutTitle(barometerIsOnThisDevice: formatter.barometerIsOnThisDevice, deviceName: formatter.deviceName))
@@ -135,8 +146,11 @@ struct MomentReadout: View {
     // rather than gone while it can't add, for the same reason as Clear, and then outlined in the
     // secondary text's shade as Clear is, since the system's faded fill falls short of the contrast
     // text needs.
+    // Gone rather than off at a moment still to come, where a migraine can't have started.
     @ViewBuilder private var addButton: some View {
-        if let addMigraine {
+        if moment?.isForecast == true {
+            EmptyView()
+        } else if let addMigraine {
             Button(action: addMigraine) {
                 addLabel
             }

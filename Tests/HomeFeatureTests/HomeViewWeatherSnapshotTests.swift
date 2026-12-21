@@ -20,6 +20,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // The figure with both series, with the weather's alone, and with the barometer off, in light and
@@ -54,6 +55,7 @@ struct HomeViewWeatherSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -127,6 +129,7 @@ struct HomeViewWeatherSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -201,6 +204,7 @@ struct HomeViewWeatherSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()

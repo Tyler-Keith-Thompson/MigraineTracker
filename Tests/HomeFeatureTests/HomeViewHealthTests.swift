@@ -18,6 +18,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -48,6 +49,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -129,6 +131,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -207,6 +210,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -287,6 +291,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -388,6 +393,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -489,6 +495,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -553,6 +560,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -620,6 +628,7 @@ struct HomeViewHealthTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -700,6 +709,7 @@ struct HomeViewHealthTests {
                 given(historyStore).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()

@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Whether the air pressure is rising, steady or falling, worked out from the readings of the last three and twenty-four hours.
+# Whether the air pressure is rising, steady or falling, worked out from the readings of the last three and twenty-four hours, and the forecast's largest change over the next day, or that it stays steady.
 swift_library(
     name = "PressureTrend",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

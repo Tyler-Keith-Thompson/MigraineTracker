@@ -11,6 +11,14 @@ enum ShownPressure: Equatable, Sendable {
     /// The barometer's newest reading, shown until the weather source has given one.
     case barometer(PressureReading)
 
+    /// The weather source's reading shown, or `nil` while the barometer's shows alone.
+    var weather: PressureReading? {
+        switch self {
+        case .weather(let weather, barometer: _), .weatherWithMotionAccessOff(let weather): weather
+        case .barometer: nil
+        }
+    }
+
     // A device with no barometer (an iPad) says nothing of it: there is nothing the person can do,
     // and the weather's figure is the screen's whole answer there. Motion access the person can turn
     // back on, so that says why.

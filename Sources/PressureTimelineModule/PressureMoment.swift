@@ -25,6 +25,13 @@ public struct PressureMoment: Hashable, Sendable {
     public var feedback: Feedback {
         migraines.isEmpty && !isGapEdge ? .selection : .impact
     }
+
+    /// Whether the moment is in the forecast: the forecast's line
+    /// (``/BarometerService/PressureSource/forecast``) has a pressure in it. The forecast's line
+    /// starts where the weather's stops, so such a moment is still to come.
+    public var isForecast: Bool {
+        readings.contains { $0.source == .forecast && $0.pressure != nil }
+    }
 }
 
 extension PressureMoment {

@@ -18,6 +18,7 @@ import PressureHistory
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -41,6 +42,7 @@ struct HomeViewKindRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -121,6 +123,7 @@ struct HomeViewKindRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -193,6 +196,7 @@ struct HomeViewKindRiskTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()

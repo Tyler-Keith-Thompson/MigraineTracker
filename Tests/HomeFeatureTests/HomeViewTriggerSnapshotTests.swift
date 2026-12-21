@@ -20,6 +20,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // "Anything that came before it?" after a tap on "I have a migraine" and one on Stress, saved, in
@@ -50,6 +51,7 @@ struct HomeViewTriggerSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
             given(migraineLog)

@@ -4,7 +4,8 @@ import PressureTimelineModule
 import PressureUnits
 import SwiftUI
 
-/// One source's pressure over the history screen's period, as a line, with a dashed upright line at
+/// One source's pressure over the history screen's period, as a line, going on dashed over the
+/// forecast's hours in a shaded span labelled "Forecast" when it has a forecast, with a dashed upright line at
 /// the start of each entry logged in the period that the filter shows, in its kind's color, while
 /// the marks are shown, or, under the same title, a sentence saying the period holds no reading of
 /// the source.
@@ -21,9 +22,12 @@ import SwiftUI
 struct PressureTimelinePanel: View {
     /// The line to draw.
     let timeline: PressureTimeline
+    /// The forecast's line where this one stops, drawn dashed, or `nil` for a line with none.
+    let forecast: PressureTimeline?
     /// The period the line covers, which VoiceOver names.
     let period: HistoryPeriod
-    /// The span of time the period covered when it was read, which the chart spans.
+    /// The span of time the chart spans: the period's when it was read, and the forecast's past it
+    /// while one shows.
     let interval: DateInterval
     /// The entries of the period the chart marks; while they aren't known none is marked and
     /// VoiceOver says they can't be shown.
@@ -77,6 +81,7 @@ struct PressureTimelinePanel: View {
         let style = style
         return TimelineChart(
             segments: timeline.segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.pressure.value) } },
+            forecast: forecastPoints,
             valueTitle: "Pressure",
             axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
             spokenValue: { Measurement(value: $0, unit: unit).formatted(style).spoken },
@@ -98,10 +103,25 @@ struct PressureTimelinePanel: View {
         TimelineChart.adjust(direction, scrub: scrub)
     }
 
-    /// What the chart draws, in words under its title: the unit, and the marks while there are any.
+    // Joined to the line's last point when the forecast's first hour follows it, so the dashes go on
+    // from where the line stops rather than a gap after it.
+    /// The forecast's points as the chart draws them, from this line's last point when the forecast
+    /// follows on from it; none without a forecast.
+    private var forecastPoints: [TimelineChart.Point] {
+        let unit = timeline.unit.dimension
+        let points = (forecast?.segments ?? []).flatMap(\.points)
+        guard let first = points.first else { return [] }
+        let last = timeline.segments.last?.points.last
+        let joined = last.flatMap { $0.time.addingTimeInterval(timeline.bucketWidth) == first.time ? [$0] : nil } ?? []
+        return (joined + points).map { TimelineChart.Point(time: $0.time, value: $0.pressure.converted(to: unit).value) }
+    }
+
+    /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
+    /// the marks while there are any.
     private var caption: String {
         let unit = "Pressure in \(timeline.unit.dimension.symbol)"
-        return marks.caption.map { "\(unit). \($0)" } ?? unit
+        let forecast = forecastPoints.isEmpty ? unit : "\(unit). Dashed: the forecast"
+        return marks.caption.map { "\(forecast). \($0)" } ?? forecast
     }
 
     /// The times the chart spans, and how it writes them.
@@ -123,7 +143,8 @@ struct PressureTimelinePanel: View {
     }
 
     /// What VoiceOver says the chart shows: "From 29.80 to 30.12 inches of mercury. 3 migraines
-    /// marked.", "All at 29.92 inches of mercury. No migraines in this period.", "... Migraines
+    /// marked.", with the forecast's range after the line's while one shows ("… Then the forecast,
+    /// from 29.70 to 29.95 inches of mercury. …"), "All at 29.92 inches of mercury. No migraines in this period.", "... Migraines
     /// hidden.", or "... Migraines can't be shown right now." (with another kind logged, "...
     /// Headaches can't be shown right now." for the kind picked, or "... Your pain log can't be
     /// shown right now.")
@@ -136,14 +157,25 @@ struct PressureTimelinePanel: View {
         let pressures = lowest == highest
             ? "All at \(lowest.spoken)."
             : "From \(lowest.digits) to \(highest.spoken)."
-        return "\(pressures) \(marks.spoken(in: locale))"
+        let forecast = forecastPoints.isEmpty ? "" : " Then the forecast, \(forecastSpoken)."
+        return "\(pressures)\(forecast) \(marks.spoken(in: locale))"
+    }
+
+    /// The forecast's range in words, "from 29.70 to 29.95 inches of mercury", or "at 29.92 inches of
+    /// mercury" when it holds one pressure.
+    private var forecastSpoken: String {
+        let range = forecast?.pressureRange
+        guard let range else { return "" }
+        let lowest = range.lowerBound.formatted(style)
+        let highest = range.upperBound.formatted(style)
+        return lowest == highest ? "at \(lowest.spoken)" : "from \(lowest.digits) to \(highest.spoken)"
     }
 }
 
 extension PressureSource {
     // The histogram panel's titles, written again here rather than shared, since each panel's words
-    // are its own to change. Only this panel says when a source has nothing to chart. The history
-    // keeps no forecast, so no panel shows the forecast's words yet.
+    // are its own to change. Only this panel says when a source has nothing to chart. The forecast
+    // goes on the weather's panel, never one of its own, so no panel shows the forecast's words.
     // An iPhone's barometer keeps "phone", as people say it; any other device is named.
     /// The chart's title: "Weather, sea level", "Your phone's barometer" (on an iPad, "Your iPad's
     /// barometer"), or on a device with no barometer of its own, "Barometer, from your iPhone".

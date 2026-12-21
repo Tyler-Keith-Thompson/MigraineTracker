@@ -181,7 +181,6 @@
   },
   "fastmovedin": {
     "//Tests/PressureTrendTests:PressureTrendTests": [
-      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
       "PressureTendencyTests/aFallOf1Point5HectopascalsIsFalling()",
       "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
     ]
@@ -235,6 +234,178 @@
   "supersedednotremoved": {
     "//Tests/PressureTrendTests:PressureTrendTests": [
       "PressureTendencySupersededTests/anHoursSettledReadingCountsAndItsEstimateDoesNot(settledHectopascals:)"
+    ]
+  },
+  "outlooklasthourlonger": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookTests/aSteadyForecastStoppingJustShortOfAnHourBeforeTheDaysEndGivesNoOutlook()"
+    ]
+  },
+  "outlookanysource": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/readingsOfAnotherSourceDoNotCount()"
+    ]
+  },
+  "outlookcountslatest": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aForecastHourAtTheNewestReadingsOwnTimeDoesNotCount()"
+    ]
+  },
+  "outlookfromreading": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aForecastHourAtNowDoesNotCount()",
+      "PressureOutlookTests/aForecastHourBeforeNowDoesNotCountThoughItIsAfterTheReading()",
+      "PressureOutlookTests/theDayAheadRunsTwentyFourHoursFromNowWhenNowIsAfterTheReading()"
+    ]
+  },
+  "outlookfromnow": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/whenNowIsBeforeTheReadingTheDayStartsAtTheReading()"
+    ]
+  },
+  "outlookfromearlier": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aForecastHourAtNowDoesNotCount()",
+      "PressureOutlookTests/aForecastHourBeforeNowDoesNotCountThoughItIsAfterTheReading()",
+      "PressureOutlookTests/theDayAheadRunsTwentyFourHoursFromNowWhenNowIsAfterTheReading()",
+      "PressureOutlookTests/whenNowIsBeforeTheReadingTheDayStartsAtTheReading()"
+    ]
+  },
+  "outlookendexclusive": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeJustUnderTwoHectopascalsIsSteady()",
+      "PressureOutlookTests/aForecastHourAtTheNewestReadingsOwnTimeDoesNotCount()",
+      "PressureOutlookTests/aForecastHourExactlyTwentyFourHoursOnCounts()",
+      "PressureOutlookTests/aForecastHourPastTwentyFourHoursDoesNotCount()"
+    ]
+  },
+  "outlookdayshorter": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeJustUnderTwoHectopascalsIsSteady()",
+      "PressureOutlookTests/aForecastHourAtTheNewestReadingsOwnTimeDoesNotCount()",
+      "PressureOutlookTests/aForecastHourExactlyTwentyFourHoursOnCounts()",
+      "PressureOutlookTests/aForecastHourPastTwentyFourHoursDoesNotCount()",
+      "PressureOutlookTests/aSteadyForecastStoppingJustShortOfAnHourBeforeTheDaysEndGivesNoOutlook()"
+    ]
+  },
+  "outlookdaylonger": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aForecastHourPastTwentyFourHoursDoesNotCount()",
+      "PressureOutlookTests/aSteadyForecastReachingAnHourBeforeTheDaysEndIsSteady()"
+    ]
+  },
+  "outlookunconverted": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/aFlatForecastThroughTheDayIsSteady()",
+      "PressureOutlookTests/pressuresInOtherUnitsAreMeasuredInHectopascals()"
+    ]
+  },
+  "outlooknearest": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()",
+      "PressureOutlookTests/aFallLargerThanTheRiseIsTheChangeEvenWhenTheRiseComesFirst()",
+      "PressureOutlookTests/aForecastFallingToItsLowestTomorrowEveningIsFallingByThatMuchThen()",
+      "PressureOutlookTests/aForecastRisingToItsHighestIsRisingByThatMuchThen()"
+    ]
+  },
+  "outlookrisesonly": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()",
+      "PressureOutlookTests/aFallLargerThanTheRiseIsTheChangeEvenWhenTheRiseComesFirst()",
+      "PressureOutlookTests/aForecastFallingToItsLowestTomorrowEveningIsFallingByThatMuchThen()"
+    ]
+  },
+  "outlooktielater": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/ofARiseAndAFallEquallyFarTheEarlierIsTheChange()"
+    ]
+  },
+  "outlooksignflipped": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()",
+      "PressureOutlookTests/aFallLargerThanTheRiseIsTheChangeEvenWhenTheRiseComesFirst()",
+      "PressureOutlookTests/aForecastFallingToItsLowestTomorrowEveningIsFallingByThatMuchThen()",
+      "PressureOutlookTests/aForecastHourExactlyTwentyFourHoursOnCounts()",
+      "PressureOutlookTests/aForecastRisingToItsHighestIsRisingByThatMuchThen()",
+      "PressureOutlookTests/forecastReadingsOfOneHourCountAsTheirMedian()",
+      "PressureOutlookTests/ofARiseAndAFallEquallyFarTheEarlierIsTheChange()",
+      "PressureOutlookTests/oneForecastHourThatChangesIsTheChange()",
+      "PressureOutlookTests/pressuresInOtherUnitsAreMeasuredInHectopascals()"
+    ]
+  },
+  "outlooksizesigned": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()",
+      "PressureOutlookTests/aFallLargerThanTheRiseIsTheChangeEvenWhenTheRiseComesFirst()",
+      "PressureOutlookTests/aForecastFallingToItsLowestTomorrowEveningIsFallingByThatMuchThen()",
+      "PressureOutlookTests/aForecastHourExactlyTwentyFourHoursOnCounts()",
+      "PressureOutlookTests/forecastReadingsOfOneHourCountAsTheirMedian()",
+      "PressureOutlookTests/pressuresInOtherUnitsAreMeasuredInHectopascals()"
+    ]
+  },
+  "outlooktimeoflatest": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()",
+      "PressureOutlookTests/aFallLargerThanTheRiseIsTheChangeEvenWhenTheRiseComesFirst()",
+      "PressureOutlookTests/aForecastFallingToItsLowestTomorrowEveningIsFallingByThatMuchThen()",
+      "PressureOutlookTests/aForecastHourExactlyTwentyFourHoursOnCounts()",
+      "PressureOutlookTests/aForecastRisingToItsHighestIsRisingByThatMuchThen()",
+      "PressureOutlookTests/forecastReadingsOfOneHourCountAsTheirMedian()",
+      "PressureOutlookTests/ofARiseAndAFallEquallyFarTheEarlierIsTheChange()",
+      "PressureOutlookTests/oneForecastHourThatChangesIsTheChange()",
+      "PressureOutlookTests/pressuresInOtherUnitsAreMeasuredInHectopascals()"
+    ]
+  },
+  "outlookbandinclusive": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()"
+    ]
+  },
+  "outlookbandnarrower": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeJustUnderTwoHectopascalsIsSteady()",
+      "PressureOutlookTests/aForecastWithinTwoHectopascalsThroughTheDayIsSteady()"
+    ]
+  },
+  "outlookbandwider": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()"
+    ]
+  },
+  "outlooksteadyunreached": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
+      "PressureOutlookTests/aSteadyForecastStoppingJustShortOfAnHourBeforeTheDaysEndGivesNoOutlook()",
+      "PressureOutlookTests/oneSteadyForecastHourGivesNoOutlookAsItDoesNotReachTheDaysEnd()"
+    ]
+  },
+  "outlooksteadystrict": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookTests/aSteadyForecastReachingAnHourBeforeTheDaysEndIsSteady()"
+    ]
+  },
+  "outlookfirstaslast": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "PressureOutlookPropertyTests/aFlatForecastThroughTheDayIsSteady()",
+      "PressureOutlookTests/aChangeJustUnderTwoHectopascalsIsSteady()",
+      "PressureOutlookTests/aForecastWithinTwoHectopascalsThroughTheDayIsSteady()"
     ]
   }
 }

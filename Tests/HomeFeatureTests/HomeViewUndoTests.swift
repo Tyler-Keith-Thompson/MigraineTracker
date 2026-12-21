@@ -17,6 +17,7 @@ import PressureHistory
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -40,6 +41,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -118,6 +120,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -223,6 +226,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -295,6 +299,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -371,6 +376,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -444,6 +450,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -548,6 +555,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -644,6 +652,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 let healthService = MockHealthService()
                 given(healthService)
@@ -728,6 +737,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { migraineLog }
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -793,6 +803,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
                 let healthService = MockHealthService()
@@ -878,6 +889,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
                 // screen reads no time to write the migraines before it with, and the clock's first time is the
@@ -960,6 +972,7 @@ struct HomeViewUndoTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
                 // screen reads no time to write the migraines before it with, and the clock's first time is the

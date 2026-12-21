@@ -4,7 +4,8 @@ import PressureTimelineModule
 import SwiftUI
 
 /// One line over the history screen's period, as the pressure and the weather conditions' panels
-/// draw it: the line's runs, a dashed upright line at the start of each entry marked, in its kind's
+/// draw it: the line's runs, the forecast's dashed after them in a shaded span labelled "Forecast"
+/// when there is one, a dashed upright line at the start of each entry marked, in its kind's
 /// color with its kind's symbol over it once the marks hold a kind other than a migraine, and a
 /// solid one at the moment selected on the screen's lines.
 ///
@@ -16,6 +17,9 @@ import SwiftUI
 struct TimelineChart: View {
     /// The line's runs of points, oldest first, each joined by one stroke.
     let segments: [[Point]]
+    /// The forecast's points after the line, oldest first, joined by one dashed stroke; none for a
+    /// line without a forecast.
+    var forecast: [Point] = []
     /// What the line measures, as the Audio Graph's vertical axis names it: "Pressure".
     let valueTitle: String
     /// How the vertical axis writes a value.
@@ -54,6 +58,10 @@ struct TimelineChart: View {
 
     var body: some View {
         Chart {
+            // First, so the shade lies under the lines and marks drawn after it.
+            if let start = forecast.first?.time {
+                forecastSpan(from: start)
+            }
             ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                 // A series per segment, so the line stops at each gap rather than crossing it.
                 ForEach(segment, id: \.time) { point in
@@ -70,6 +78,17 @@ struct TimelineChart: View {
                     PointMark(x: .value("Time", point.time), y: .value(valueTitle, point.value))
                         .foregroundStyle(Color.chartLine)
                 }
+            }
+            // A series of its own after the line's, dashed in the line's color, so it reads as the same
+            // pressure going on, and apart from what was recorded by more than the shade.
+            ForEach(forecast, id: \.time) { point in
+                LineMark(
+                    x: .value("Time", point.time),
+                    y: .value(valueTitle, point.value),
+                    series: .value("Stretch", segments.count)
+                )
+                .foregroundStyle(Color.chartLine)
+                .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
             }
             ForEach(Array(marks.marked.enumerated()), id: \.offset) { _, entry in
                 let style = PainMarkStyle(entry.kind.category)
@@ -142,7 +161,7 @@ struct TimelineChart: View {
         // On the chart, where VoiceOver steps to a moment, so a person adds a migraine there without
         // first finding the readout's button; offered only while a moment is selected.
         .accessibilityActions {
-            if let selected, let addMigraine {
+            if let selected, !selected.isForecast, let addMigraine {
                 Button("Add a migraine here") {
                     addMigraine(selected)
                 }
@@ -150,6 +169,24 @@ struct TimelineChart: View {
         }
         .accessibilityChartDescriptor(self)
         .accessibilityIdentifier(identifier)
+    }
+
+    // Labelled in the shade's top corner but at the accessibility sizes, where the word would be wider
+    // than the span; the caption over the chart says it there.
+    /// The span from `start` to the chart's end, shaded as the forecast's.
+    @ChartContentBuilder private func forecastSpan(from start: Date) -> some ChartContent {
+        let shade = RectangleMark(xStart: .value("Time", start), xEnd: .value("Time", span.domain.upperBound))
+            .foregroundStyle(Color.chartForecastSpan)
+        if dynamicTypeSize.isAccessibilitySize {
+            shade
+        } else {
+            shade.annotation(position: .overlay, alignment: .topLeading, spacing: 4) {
+                Text("Forecast")
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.textSecondary)
+                    .padding(4)
+            }
+        }
     }
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
@@ -191,8 +228,8 @@ extension TimelineChart: @MainActor AXChartDescriptorRepresentable {
     /// The chart as an Audio Graph: time across, the value up, and the line's points as one series.
     func makeChartDescriptor() -> AXChartDescriptor {
         let points = segments.flatMap(\.self)
-        let times = points.map(\.time.timeIntervalSinceReferenceDate)
-        let values = points.map(\.value)
+        let times = (points + forecast).map(\.time.timeIntervalSinceReferenceDate)
+        let values = (points + forecast).map(\.value)
         let timeStyle = span.timeStyle
         let xAxis = AXNumericDataAxisDescriptor(
             title: "Time",
@@ -210,7 +247,12 @@ extension TimelineChart: @MainActor AXChartDescriptorRepresentable {
         let series = AXDataSeriesDescriptor(
             name: name,
             isContinuous: true,
-            dataPoints: zip(times, values).map { AXDataPoint(x: $0, y: $1) }
+            dataPoints: points.map { AXDataPoint(x: $0.time.timeIntervalSinceReferenceDate, y: $0.value) }
+        )
+        let forecastSeries = AXDataSeriesDescriptor(
+            name: "Forecast",
+            isContinuous: true,
+            dataPoints: forecast.map { AXDataPoint(x: $0.time.timeIntervalSinceReferenceDate, y: $0.value) }
         )
         return AXChartDescriptor(
             title: "\(name) over time, \(period.span)",
@@ -218,7 +260,7 @@ extension TimelineChart: @MainActor AXChartDescriptorRepresentable {
             xAxis: xAxis,
             yAxis: yAxis,
             additionalAxes: [],
-            series: [series]
+            series: forecast.isEmpty ? [series] : [series, forecastSeries]
         )
     }
 }

@@ -18,6 +18,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 @testable import PressureUnits
 
@@ -64,6 +65,7 @@ struct HomeViewCatchUpTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -150,6 +152,7 @@ struct HomeViewCatchUpTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()

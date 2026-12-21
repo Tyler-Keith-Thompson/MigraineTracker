@@ -20,6 +20,7 @@ S = "TimelineScrub.swift"
 B = "BackdatedStart.swift"
 C = "ConditionTimeline.swift"
 P = "TimedPoint.swift"
+F = "PressureTimeline+Forecast.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -81,8 +82,8 @@ MUTANTS = [
     Mutant(
         "changeanywidth",
         M,
-        "width <= Self.threeHours ? series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) } : nil",
-        "series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) }",
+        "width <= Self.threeHours ? series.pressure(in: earlier, continuing: weather) : nil",
+        "series.pressure(in: earlier, continuing: weather)",
     ),
     Mutant("changestrict", M, "width <= Self.threeHours", "width < Self.threeHours"),
     Mutant("changereversed", M, "now - $0", "$0 - now"),
@@ -175,4 +176,21 @@ MUTANTS = [
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", T, "entries.removingSuperseded()", "Array(entries)"),
     Mutant("conditionsupersedednotremoved", C, "entries.removingSuperseded()", "Array(entries)"),
+    # The forecast's line where the weather's stops, and its moments (MT-69).
+    Mutant("forecastoverlapsweather", F, "$0.time.addingTimeInterval(weather.bucketWidth)", "$0.time"),
+    Mutant("forecastskipsbucket", F, "$0.time.addingTimeInterval(weather.bucketWidth)", "$0.time.addingTimeInterval(2 * weather.bucketWidth)"),
+    Mutant("forecaststartexclusive", F, "start <= $0.timestamp", "start < $0.timestamp"),
+    Mutant("forecastendinclusive", F, "$0.timestamp < end", "$0.timestamp <= end"),
+    Mutant("forecastnoweathernothing", F, "Date.distantPast", "end"),
+    Mutant("forecastfromfirstsegment", F, "weather.segments.last", "weather.segments.first"),
+    # Not from the bucket holding now or before it (MT-69's review).
+    Mutant("forecastignoresnow", F, "max(afterWeather, afterNow)", "afterWeather"),
+    Mutant("forecastignoresweather", F, "max(afterWeather, afterNow)", "afterNow"),
+    Mutant("forecasttakesnowsbucket", F, "(nowBucket + 1) * width", "nowBucket * width"),
+    Mutant("forecastnowroundedup", F, "(now.timeIntervalSinceReferenceDate / width).rounded(.down)", "(now.timeIntervalSinceReferenceDate / width).rounded(.up)"),
+    Mutant("forecastchangefromnothing", M, "self.series.first { $0.source == .weather }", "Series?.none"),
+    Mutant("everyserieschangefromweather", M, "source == .forecast", "true"),
+    Mutant("forecastchangeunconverted", M, "Measurement(value: mean, unit: weather.unit).converted(to: unit)", "Measurement(value: mean, unit: unit)"),
+    Mutant("forecastmomentwithoutpressure", O, "$0.source == .forecast && $0.pressure != nil", "$0.source == .forecast"),
+    Mutant("anymomentforecast", O, "$0.source == .forecast && $0.pressure != nil", "$0.pressure != nil"),
 ]

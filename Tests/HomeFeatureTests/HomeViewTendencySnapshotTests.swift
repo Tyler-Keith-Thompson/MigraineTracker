@@ -20,6 +20,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // The trend under the pressure, in light and dark, at the smallest text size and the largest
@@ -60,6 +61,7 @@ struct HomeViewTendencySnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()

@@ -23,6 +23,7 @@ import Testing
 import UIKit
 import UsageAnalytics
 import ViewInspector
+import WeatherHistory
 @testable import RootFeature
 
 // The bar under the home screen on an iPad, in a regular width, light and dark, at the smallest text
@@ -53,6 +54,7 @@ struct RootViewIPadSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()

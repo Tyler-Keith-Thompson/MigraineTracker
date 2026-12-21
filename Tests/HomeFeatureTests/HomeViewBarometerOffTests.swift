@@ -18,6 +18,7 @@ import PressureUnits
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // The barometer's readings end before their first, as they do on a device with no barometer (an
@@ -43,6 +44,7 @@ struct HomeViewBarometerOffTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -122,6 +124,7 @@ struct HomeViewBarometerOffTests {
                 }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -194,6 +197,7 @@ struct HomeViewBarometerOffTests {
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -277,6 +281,7 @@ struct HomeViewBarometerOffTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.register { MockMigraineLogStore() }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()

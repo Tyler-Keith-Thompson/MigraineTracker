@@ -16,6 +16,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // Entries of four kinds, each named in its row beside its kind's symbol, marked on the lines in its
@@ -90,6 +91,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
@@ -208,6 +210,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
@@ -292,9 +295,9 @@ struct HistoryViewPainKindSnapshotTests {
             given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { entries }.eraseToAnyUnitOfWork() }
             // Six hours of the weather, which make the moments hours, and the barometer's last half
             // hour.
-            let weather = (1 ... 6).map { hour in
+            let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                 PressureReading(
-                    pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                    pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                     timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                     source: .weather,
                     conditions: WeatherConditions(
@@ -331,6 +334,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }

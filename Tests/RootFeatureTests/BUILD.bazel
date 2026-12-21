@@ -29,6 +29,7 @@ swift_library(
         "//Sources/MigraineRiskService",
         "//Sources/HealthService",
         "//Sources/LocationService",
+        "//Sources/WeatherHistory",
         "//Sources/PressureUnits",
         "//Sources/HistoryBackfill",
         "@swiftpkg_afluent//:Afluent",

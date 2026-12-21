@@ -49,6 +49,20 @@ enum HistoryPeriod: CaseIterable, Hashable {
         return DateInterval(start: min(start, now), end: now)
     }
 
+    // A day ahead for a day, as the forecast's hours read one by one at a day's width; three for a
+    // week, the stretch a front takes to come through, still about a third of the chart, so the
+    // week behind keeps most of the width. Month and All show none: at their widths a few days of
+    // dashes would sit in a sliver at the edge, and their points are wider than the forecast's hours.
+    /// How far past now the period's charts show the forecast: a day for ``day``, three for
+    /// ``week``, and `nil`, none, for ``month`` and ``all``.
+    var forecastSpan: TimeInterval? {
+        switch self {
+        case .day: 24 * 60 * 60
+        case .week: 3 * 24 * 60 * 60
+        case .month, .all: nil
+        }
+    }
+
     /// The calendar component the period counts back one of, or `nil` for the whole history.
     private var component: Calendar.Component? {
         switch self {

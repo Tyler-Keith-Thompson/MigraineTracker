@@ -780,5 +780,98 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "TimelineSupersededTests/aConditionLineDrawsAnHoursSettledReadingAndNotItsEstimate(settledCelsius:)"
     ]
+  },
+  "forecastoverlapsweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsLineStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "forecastskipsbucket": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsLineStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "forecaststartexclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsLineStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "forecastendinclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsLineStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "forecastnoweathernothing": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsPressuresAreInTheUnitAskedFor()",
+      "ForecastTimelineTests/withNoWeatherTheForecastsLineHoldsEveryHourBeforeTheEnd()"
+    ]
+  },
+  "forecastfromfirstsegment": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()"
+    ]
+  },
+  "forecastignoresnow": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "forecastignoresweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/theForecastsLineStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "forecasttakesnowsbucket": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "forecastnowroundedup": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ForecastTimelineTests/nowJustBeforeTheHourStartsTheForecastAtThatHour()",
+      "ForecastTimelineTests/theForecastsPressuresAreInTheUnitAskedFor()",
+      "ForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()",
+      "ForecastTimelineTests/withNoWeatherTheForecastsLineHoldsEveryHourBeforeTheEnd()"
+    ]
+  },
+  "forecastchangefromnothing": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsForecastTests/aForecastsChangeFromTheWeatherIsInTheForecastsUnit()",
+      "PressureMomentsForecastTests/aMomentInTheForecastIsTheForecastsWithItsChangeFromTheWeatherThreeHoursBefore()"
+    ]
+  },
+  "everyserieschangefromweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsForecastTests/anotherLinesChangeIsNeverReadFromTheWeather()",
+      "PressureMomentsPropertyTests/anyTimelinesMatchTheReference()"
+    ]
+  },
+  "forecastchangeunconverted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsForecastTests/aForecastsChangeFromTheWeatherIsInTheForecastsUnit()"
+    ]
+  },
+  "forecastmomentwithoutpressure": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsForecastTests/aMomentOfTheWeathersIsNotInTheForecast()"
+    ]
+  },
+  "anymomentforecast": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "PressureMomentsForecastTests/aMomentOfTheWeathersIsNotInTheForecast()",
+      "PressureMomentsForecastTests/anotherLinesChangeIsNeverReadFromTheWeather()"
+    ]
   }
 }

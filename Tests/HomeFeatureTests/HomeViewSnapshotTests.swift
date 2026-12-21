@@ -20,6 +20,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // Every state in light and dark, at the smallest text size and the largest accessibility one. Each
@@ -39,6 +40,7 @@ struct HomeViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { MockLocationService() }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -117,6 +119,7 @@ struct HomeViewSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -197,6 +200,7 @@ struct HomeViewSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -266,6 +270,7 @@ struct HomeViewSnapshotTests {
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -343,6 +348,7 @@ struct HomeViewSnapshotTests {
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { MockLocationService() }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()

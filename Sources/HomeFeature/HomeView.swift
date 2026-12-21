@@ -15,7 +15,7 @@ import PressureTrend
 import PressureUnits
 import SwiftUI
 import TriggerFeature
-import UIKit
+import WeatherHistory
 
 /// The home screen: the air pressure now, in very large type and the person's unit, with the time
 /// it was read, and under it whether the pressure is rising, steady or falling.
@@ -30,6 +30,10 @@ import UIKit
 /// twenty-four, from the weather source's sea-level readings in the history alone, never from the
 /// barometer, which moves with the person's altitude. Until the history holds weather readings from
 /// about three hours before the newest reading, the screen says so instead.
+///
+/// Under the trend, in large type, is the forecast's day ahead from the newest weather reading, read
+/// at its place, over its hours after now by the log's clock: "Falling 0.20 inHg by 6:00 PM tomorrow"
+/// or "Steady for the next day". Nothing shows without a place, or when it fails or takes over ten seconds.
 ///
 /// The unit is the one the person picked in Settings, read again each time the screen appears.
 ///
@@ -90,7 +94,9 @@ public struct HomeView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
-    @ConstructorInjected(Container.homeClock) private var undoClock: AnyClock<Duration>
+    // The screen's clock: how long Undo shows, and how long the forecast is waited for.
+    @ConstructorInjected(Container.homeClock) private var homeClock: AnyClock<Duration>
+    @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.dataKeySharing) private var keySharing: DataKeySharing
@@ -101,6 +107,8 @@ public struct HomeView: View {
     @State private var riskModel = MigraineRiskModel()
     // Apart from `state` and `logState`: it shows over whatever the barometer and the log are doing.
     @State private var startOver = StartOverModel()
+    // Apart from `state`, which the barometer changes each second: read for its weather reading.
+    @State private var forecast = HomeForecast.none
     // An input to how a reading renders rather than a state of its own. The preference isn't
     // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
@@ -126,7 +134,6 @@ public struct HomeView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.deviceName) private var deviceName
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
@@ -135,7 +142,8 @@ public struct HomeView: View {
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
-    /// kept yet, home clock, migraine risk service, main kind preference and key sharing.
+    /// kept yet, home clock, migraine risk service, main kind preference, key sharing and weather
+    /// forecast.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -232,6 +240,14 @@ public struct HomeView: View {
         .task(id: logState) {
             await advance(from: logState)
         }
+        // Read again for each weather reading the fill stores (every 15 minutes at most), rather
+        // than on a timer of its own; never kept in the history, which holds what was.
+        .task(id: state.weather) {
+            guard let latest = state.weather else { return }
+            let read = await HomeForecast.reading(for: latest, from: forecastService, clock: homeClock)
+            guard !Task.isCancelled else { return }
+            forecast = read
+        }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it.
         .onDisappear {
@@ -254,23 +270,16 @@ public struct HomeView: View {
             VStack(spacing: sectionSpacing) {
                 ShownPressureView(shown: shown, unit: unit, locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
+                if let latest = shown.weather, let ahead = forecast.dayAhead(from: latest, clock: clock) {
+                    PressureOutlookView(
+                        label: PressureOutlookLabel(ahead.outlook, now: ahead.now, in: unit, locale: locale, calendar: calendar, timeZone: timeZone)
+                    )
+                }
             }
         case .waitingForWeather:
             PressureMessage(title: "Waiting for the weather", detail: "The pressure from the weather service shows here shortly.")
         case .notAuthorized:
-            VStack(spacing: sectionSpacing) {
-                PressureMessage(
-                    title: "Motion access is off",
-                    detail: "Turn on Motion & Fitness in Settings to read the barometer."
-                )
-                Button("Open Settings") {
-                    openSettings()
-                }
-                .accessibilityLabel("Open Settings to turn on Motion & Fitness")
-                .font(.titleBold)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            }
+            MotionAccessMessage(spacing: sectionSpacing)
         }
     }
 
@@ -347,7 +356,7 @@ public struct HomeView: View {
     /// Does what `logState` waits on: the save or the removal a tap started, Undo's time, or the copy
     /// to Health once the migraine is kept; then shows what it ended in.
     private func advance(from logState: MigraineLogState) async {
-        let outcome = await logState.outcome(log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock)
+        let outcome = await logState.outcome(log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: homeClock)
         guard let result = outcome else { return }
         answer(result, to: logState)
     }
@@ -375,9 +384,7 @@ public struct HomeView: View {
             AccessibilityNotification.Announcement(words).post()
         }
     }
-}
 
-extension HomeView {
     /// Logs pain of `kind` starting now, keeping the entry Undo was offered for as this one replaces it.
     private func log(_ kind: PainKind) {
         if case .logged(let previous) = logState {
@@ -389,11 +396,5 @@ extension HomeView {
     /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.
     private var timeOfDay: Date.FormatStyle {
         Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
-    }
-
-    private func openSettings() {
-        if let settings = URL(string: UIApplication.openSettingsURLString) {
-            openURL(settings)
-        }
     }
 }

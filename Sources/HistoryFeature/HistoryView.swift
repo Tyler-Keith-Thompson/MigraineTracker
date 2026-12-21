@@ -6,12 +6,12 @@ import DesignSystem
 import HealthService
 import MigraineLog
 import MigraineLogging
-import os
 import PressureHistory
 import PressureTimelineModule
 import PressureUnits
 import SwiftUI
 import TriggerFeature
+import WeatherHistory
 
 /// The history screen: the air pressure over a period the person picks with each migraine marked,
 /// how often it stood at each level, and every migraine the person has logged, newest first.
@@ -80,7 +80,6 @@ import TriggerFeature
 /// With nothing logged yet, the screen says how to log a migraine; when the log can't be read, or a
 /// migraine couldn't be deleted, it says so in plain words.
 public struct HistoryView: View {
-    nonisolated private static let logger = Logger(subsystem: "HistoryFeature", category: "HistoryView")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
@@ -89,7 +88,9 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
+    // The screen's clock: how long Undo shows, and how long the forecast is waited for.
     @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
+    @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
@@ -158,7 +159,10 @@ public struct HistoryView: View {
                     logHoldsOtherKinds: state.holdsOtherKinds,
                     showsMigraines: $showsMigraines,
                     scrub: scrub,
-                    addMigraine: migraineAdder
+                    addMigraine: migraineAdder,
+                    locale: locale,
+                    calendar: calendar,
+                    timeZone: timeZone
                 ) {
                     adding.panel
                 }
@@ -312,29 +316,32 @@ public struct HistoryView: View {
 
     // Up to now by the log's clock, which the migraines are dated by too. The charts keep showing the
     // last period's until the new one's are ready.
-    /// Reads the entries of `period` from the history and charts them in the person's units.
+    /// Reads the entries of `period` from the history and charts them in the person's units, then,
+    /// for a period that shows one, the forecast.
     private func loadPressure(over period: HistoryPeriod) async {
-        let unit = unitPreference.unit
-        let temperatureUnit = temperaturePreference.unit
         let interval = period.interval(endingAt: clock.now, in: calendar)
-        let newState: PressureState
-        do {
-            let entries = try await historyStore.entries(in: interval).execute()
-            let charts = await PressureCharts.charting(entries, over: period, in: interval, unit: unit, temperatureUnit: temperatureUnit)
-            newState = .loaded(charts, TimelineScrub())
-        } catch is CancellationError {
-            return
-        } catch let error as PressureHistoryError {
-            // Payload-free, so it names the failure and carries nothing the phone recorded.
-            Self.logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .public)")
-            newState = .failed
-        } catch {
-            // The store throws nothing else, but an error of unknown shape could carry a value.
-            Self.logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .private)")
-            newState = .failed
-        }
-        guard !Task.isCancelled else { return }
+        let newState = await PressureState.reading(
+            period,
+            in: interval,
+            from: historyStore,
+            unit: unitPreference.unit,
+            temperatureUnit: temperaturePreference.unit
+        )
+        guard let newState, !Task.isCancelled else { return }
         pressure = newState
+        await showForecast(from: interval.end)
+    }
+
+    // After the charts rather than with them, so the history shows at once and a slow forecast holds
+    // nothing back; a moment selected meanwhile stays. Never kept in the history, which holds what
+    // was, not what may be.
+    /// Reads the forecast from `now` and draws it on the charts showing, when their period shows one
+    /// and they still show.
+    private func showForecast(from now: Date) async {
+        guard case .loaded(let charts, _) = pressure, charts.period.forecastSpan != nil else { return }
+        let forecast = await HistoryForecast.readings(at: charts.place, from: now, service: forecastService, clock: undoClock)
+        guard !Task.isCancelled, case .loaded(let current, let selection) = pressure, current == charts else { return }
+        pressure = .loaded(charts.showing(forecast: forecast), selection)
     }
 
     // The one place a selection changes after the charts load, which come with none.

@@ -16,6 +16,7 @@ import SwiftUI
 import Synchronization
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // See HistoryViewTests.swift for withMainSerialExecutor and the inspection polls.
@@ -89,6 +90,7 @@ struct HistoryViewCatchUpTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -231,6 +233,7 @@ struct HistoryViewCatchUpTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -374,6 +377,7 @@ struct HistoryViewCatchUpTests {
                 Container.migraineLogClock.register { clock }
                 // Never advanced, so Undo's time never runs out.
                 Container.historyClock.register { AnyClock(undoClock) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

@@ -16,6 +16,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // "Your log" with one entry that says what came before it and the toggles open in the row of the
@@ -59,6 +60,7 @@ struct HistoryViewTriggerSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }

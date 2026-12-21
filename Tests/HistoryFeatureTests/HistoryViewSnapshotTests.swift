@@ -16,6 +16,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // Light and dark, at the smallest text size and the largest accessibility one. Each sets the color
@@ -90,6 +91,7 @@ struct HistoryViewSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
@@ -204,6 +206,7 @@ struct HistoryViewSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
@@ -335,6 +338,7 @@ struct HistoryViewSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
@@ -420,6 +424,7 @@ struct HistoryViewSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }

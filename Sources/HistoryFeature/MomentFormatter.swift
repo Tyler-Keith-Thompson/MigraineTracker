@@ -48,12 +48,14 @@ struct MomentFormatter {
         return (interval.start ..< interval.end).formatted(style)
     }
 
-    /// A source's pressure in the moment with its unit, "1013 hPa", or "No reading".
+    /// A source's pressure in the moment with its unit, "1013 hPa", the forecast's after the word,
+    /// "Forecast: 1013 hPa", or "No reading".
     func pressure(of reading: PressureMoment.Reading) -> String {
         guard let pressure = reading.pressure?.formatted(pressureStyle) else {
             return "No reading"
         }
-        return "\(pressure.digits) \(pressure.symbol)"
+        let written = "\(pressure.digits) \(pressure.symbol)"
+        return reading.source == .forecast ? "Forecast: \(written)" : written
     }
 
     /// A source's change over the three hours before the moment: "Change over 3 hours: +1.2 hPa",
@@ -109,12 +111,25 @@ struct MomentFormatter {
         "\(filter.title(logHoldsOtherKinds: logHoldsOtherKinds)): —"
     }
 
+    // In a moment still to come the forecast's pressure stands in the weather's place, which has
+    // none there, said first as the readout shows it, and elsewhere the forecast, which has none
+    // either, goes unsaid.
     /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
     /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
     /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. US Air
-    /// Quality Index 42, good. No migraine started."
+    /// Quality Index 42, good. No migraine started.", or in a moment in the forecast, "… Forecast
+    /// sea-level pressure 1009 hectopascals, change over 3 hours -2.1 hectopascals. Phone barometer
+    /// pressure, no reading. …"
     func spoken(_ moment: PressureMoment) -> String {
-        let readings = moment.readings.map { reading in
+        let forecast = moment.readings.first { $0.source == .forecast }
+        let said = moment.readings.compactMap { reading in
+            switch reading.source {
+            case .weather: moment.isForecast ? forecast : reading
+            case .forecast: nil
+            case .barometer: reading
+            }
+        }
+        let readings = said.map { reading in
             let name = reading.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)
             guard let pressure = reading.pressure?.formatted(pressureStyle) else {
                 return "\(name), no reading."
@@ -150,7 +165,8 @@ struct MomentFormatter {
 
 extension PressureSource {
     // The panels' names, written again here rather than shared, since each view's words are its own
-    // to change. The history keeps no forecast, so the readout never shows the forecast's words yet.
+    // to change. A moment in the forecast shows its pressure in the weather's row, under the
+    // weather's title, so the readout never titles a row the forecast's.
     // An iPhone's barometer keeps "phone", as people say it; any other device is named.
     /// The source as the readout titles it: "Weather, sea level", "Your phone's barometer" (on an
     /// iPad, "Your iPad's barometer"), or on a device with no barometer of its own, "Barometer, from

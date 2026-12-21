@@ -15,6 +15,7 @@ import Synchronization
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // What the readout and the lines say of the pain logged once the log holds another kind than a
@@ -41,9 +42,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather
                     )
@@ -74,6 +75,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -132,9 +134,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather
                     )
@@ -165,6 +167,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -243,9 +246,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather
                     )
@@ -292,6 +295,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -374,9 +378,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather
                     )
@@ -423,6 +427,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -511,9 +516,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather
                     )
@@ -560,6 +565,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -625,9 +631,9 @@ struct HistoryViewPainKindWordsTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
+                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
                     PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
                         timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
                         source: .weather,
                         conditions: WeatherConditions(
@@ -661,6 +667,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

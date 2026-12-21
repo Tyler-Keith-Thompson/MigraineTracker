@@ -14,6 +14,7 @@ import PressureUnits
 import SwiftUI
 import Testing
 import ViewInspector
+import WeatherHistory
 @testable import HistoryFeature
 
 // Entries of every kind in the history: the list names each one's kind, its Delete button says it to
@@ -36,6 +37,7 @@ struct HistoryViewPainKindTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -142,6 +144,7 @@ struct HistoryViewPainKindTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

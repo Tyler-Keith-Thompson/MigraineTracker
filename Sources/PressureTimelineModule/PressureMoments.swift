@@ -13,7 +13,9 @@ import Foundation
 /// of its points that start in it, each standing for the same stretch of time, so it is the average
 /// over the time the moment held a reading. Its change over three hours is that pressure less the
 /// one in the moment three hours earlier (which needn't be a moment of the grid); a moment longer
-/// than three hours has none, since it would overlap the one it is measured from.
+/// than three hours has none, since it would overlap the one it is measured from. The forecast's
+/// line (``/BarometerService/PressureSource/forecast``) continues the weather's, so where it has no
+/// point three hours earlier, its change is measured from the weather's pressure then.
 ///
 /// ```swift
 /// let moments = PressureMoments(timelines: [weather, barometer], migraines: starts)
@@ -70,11 +72,12 @@ public struct PressureMoments: Sendable {
         let start = min(max(date, span.start), span.end - width).bucketStart(width: width)
         let interval = DateInterval(start: start, duration: width)
         let earlier = DateInterval(start: start - Self.threeHours, duration: width)
+        let weather = self.series.first { $0.source == .weather }
         return PressureMoment(
             interval: interval,
             readings: series.map { series in
                 let pressure = series.line.mean(in: interval).map { Measurement(value: $0, unit: series.unit) }
-                let before = width <= Self.threeHours ? series.line.mean(in: earlier).map { Measurement(value: $0, unit: series.unit) } : nil
+                let before = width <= Self.threeHours ? series.pressure(in: earlier, continuing: weather) : nil
                 return PressureMoment.Reading(
                     source: series.source,
                     pressure: pressure,
@@ -106,6 +109,21 @@ extension PressureMoments {
             source = timeline.source
             unit = timeline.unit.dimension
             line = Line(timeline.segments.map(\.points)) { $0.pressure.value }
+        }
+
+        // The forecast's first hours have no forecast three hours before them, as its line starts
+        // where the weather's stops; the weather's pressure then is what they changed from.
+        /// The mean pressure of the points that start in `interval`, in this series' unit; for the
+        /// forecast, the `weather` series' there when the forecast has none. `nil` when neither has
+        /// a point there.
+        func pressure(in interval: DateInterval, continuing weather: Series?) -> Measurement<UnitPressure>? {
+            if let mean = line.mean(in: interval) {
+                return Measurement(value: mean, unit: unit)
+            }
+            guard source == .forecast, let weather, let mean = weather.line.mean(in: interval) else {
+                return nil
+            }
+            return Measurement(value: mean, unit: weather.unit).converted(to: unit)
         }
     }
 

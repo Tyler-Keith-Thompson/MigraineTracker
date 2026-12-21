@@ -21,6 +21,7 @@ import SwiftUI
 import Testing
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import HomeFeature
 
 // The migraine risk under the trend, in light and dark, at the smallest text size and the largest
@@ -61,6 +62,7 @@ struct HomeViewRiskSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -169,6 +171,7 @@ struct HomeViewRiskSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -287,6 +290,7 @@ struct HomeViewRiskSnapshotTests {
                 DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
             }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()

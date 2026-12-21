@@ -24,6 +24,7 @@ import Testing
 import UIKit
 import UsageAnalytics
 import ViewInspector
+import WeatherHistory
 @testable import RootFeature
 
 // The bar under each of its three screens, in light and dark, at the smallest text size and the
@@ -55,6 +56,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -143,6 +145,7 @@ struct RootViewSnapshotTests {
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             // The history screen reads the log and the pressure history as it appears and is held
             // at both, so it is drawn the same every time: its own tests draw what it shows once they
             // are read.
@@ -259,6 +262,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
@@ -359,6 +363,7 @@ struct RootViewSnapshotTests {
             given(historyStore).entries(in: .any).willProduce { _ in SingleValueSubject<[PressureHistoryEntry]>().eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { locationService }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
             // The log never answers, so the screen stays on its first state. A screen shown inside
             // the root view has state ViewInspector can't read, so the root can't wait for a later
             // one; InsightsFeature's own snapshots pin those.
