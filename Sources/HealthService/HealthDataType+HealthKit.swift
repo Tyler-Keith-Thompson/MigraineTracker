@@ -115,4 +115,52 @@ extension HealthSample {
         self.init(start: sample.startDate, end: sample.endDate, value: sample.valence)
     }
 }
+
+extension StoredMedicationDose {
+    /// The dose event HealthKit's `event` records: its medication, its start, what the person
+    /// logged and how, and the time its reminder was set for.
+    ///
+    /// - Parameter event: The dose event HealthKit gave back.
+    init(_ event: HKMedicationDoseEvent) {
+        self.init(
+            medication: MedicationConceptIdentifier(event.medicationConceptIdentifier),
+            date: event.startDate,
+            logStatus: LogStatus(event.logStatus),
+            scheduleType: MedicationDose.ScheduleType(event.scheduleType),
+            scheduledDate: event.scheduledDate
+        )
+    }
+}
+
+extension StoredMedicationDose.LogStatus {
+    /// The status HealthKit's `status` means; one a later SDK adds counts as not logged, so it is
+    /// never read as taken.
+    ///
+    /// - Parameter status: HealthKit's log status.
+    package init(_ status: HKMedicationDoseEvent.LogStatus) {
+        switch status {
+        case .notInteracted: self = .notInteracted
+        case .notificationNotSent: self = .notificationNotSent
+        case .snoozed: self = .snoozed
+        case .taken: self = .taken
+        case .skipped: self = .skipped
+        case .notLogged: self = .notLogged
+        @unknown default: self = .notLogged
+        }
+    }
+}
+
+extension MedicationDose.ScheduleType {
+    /// The schedule type HealthKit's `type` means; one a later SDK adds counts as as needed, the
+    /// group the features read most warily.
+    ///
+    /// - Parameter type: HealthKit's schedule type.
+    package init(_ type: HKMedicationDoseEvent.ScheduleType) {
+        switch type {
+        case .asNeeded: self = .asNeeded
+        case .schedule: self = .schedule
+        @unknown default: self = .asNeeded
+        }
+    }
+}
 #endif

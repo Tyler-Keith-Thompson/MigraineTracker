@@ -59,6 +59,11 @@ struct HealthSeries {
         return values[Self.firstIndex(in: times) { $0 >= time }]
     }
 
+    /// The moment `window`'s latest sample counts from, or `nil` when it holds none.
+    func latestTime(in window: Range<Int>) -> TimeInterval? {
+        window.last.map { times[$0] }
+    }
+
     /// Whether any of `window`'s values is above 0.
     func holdsPositive(_ window: Range<Int>) -> Bool {
         values[window].contains { $0 > 0 }

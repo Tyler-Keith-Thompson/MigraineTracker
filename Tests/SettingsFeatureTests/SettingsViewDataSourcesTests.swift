@@ -52,6 +52,7 @@ struct SettingsViewDataSourcesTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedTexts = [
                     "Data sources",

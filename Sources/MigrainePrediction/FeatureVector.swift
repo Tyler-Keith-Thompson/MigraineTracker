@@ -26,13 +26,15 @@ import TrainingSetModule
 /// three (how far the solar time shifted over 24 and over 72 hours, in hours either way, and the
 /// ground's height's change over 24 hours, in meters, up positive); and the calendar, six (the hours
 /// booked, the timed events and the all-day events of the hour's day, then the next day's), each
-/// day's three `nil` when it wasn't read. After the context comes Health, twenty-six numbers, each
+/// day's three `nil` when it wasn't read. After the context comes Health, thirty numbers, each
 /// `nil` when Health holds nothing for it: the hours asleep; the heart rate variability, the resting
 /// heart rate, the respiratory rate, the blood oxygen and the wrist temperature, two numbers each
 /// (the level and its change over 24 hours); the steps, the minutes of exercise, the sound level,
 /// the minutes in daylight, the caffeine, the alcoholic drinks and the water; whether a flow record
-/// started that day (1 or 0) and the days since the period started; the mood's valence; and the
-/// counts of nausea, dizziness, fatigue, appetite changes and mood changes.
+/// started that day (1 or 0) and the days since the period started; the mood's valence; the
+/// counts of nausea, dizziness, fatigue, appetite changes and mood changes; and last the medication
+/// doses: those taken from a reminder over the day and the hours since the last, then those taken
+/// as needed over the 30 days before the day and the hours since the last of them.
 struct FeatureVector: Hashable, Sendable {
     /// How many numbers the pressure gives: each series' level and five changes.
     static let pressureCount = 2 * seriesCount
@@ -47,8 +49,8 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers the context gives: the time's, the daylight's, the travel's and the
     /// calendar's.
     static let contextCount = timeCount + daylightCount + travelCount + 2 * dayLoadCount
-    /// How many numbers Health gives: its five levels' two each, and sixteen more.
-    static let healthCount = 5 * healthLevelCount + healthOtherCount
+    /// How many numbers Health gives: its five levels' two each, sixteen more, and the doses'.
+    static let healthCount = 5 * healthLevelCount + healthOtherCount + medicationCount
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
@@ -75,6 +77,9 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers Health gives beside its levels: the sleep, seven amounts over the day, the
     /// flow and the days since the period started, the mood and five symptoms.
     private static let healthOtherCount = 16
+    /// How many numbers the medication doses give: a count and the hours since the last, for the
+    /// doses from a reminder and for those taken as needed.
+    private static let medicationCount = 4
 
     /// The numbers, each `nil` when it is missing.
     let values: [Double?]
@@ -194,7 +199,8 @@ extension TrainingExample.HealthFeatures {
         let amounts: [Double?] = [steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]
         let cycleAndMood: [Double?] = [menstrualFlowToday?.number, daysSincePeriodStarted, stateOfMindValence]
         let symptoms: [Double?] = [nausea, dizziness, fatigue, appetiteChanges, moodChanges].map { $0.map(Double.init) }
-        return sleep + levels + amounts + cycleAndMood + symptoms
+        let doses: [Double?] = [scheduledDoses.map(Double.init), hoursSinceScheduledDose, asNeededDoses.map(Double.init), hoursSinceAsNeededDose]
+        return sleep + levels + amounts + cycleAndMood + symptoms + doses
     }
 }
 

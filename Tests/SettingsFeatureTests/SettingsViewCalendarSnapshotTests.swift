@@ -56,6 +56,15 @@ struct SettingsViewCalendarSnapshotTests {
                     throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
@@ -122,6 +131,15 @@ struct SettingsViewCalendarSnapshotTests {
                     throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
@@ -182,6 +200,15 @@ struct SettingsViewCalendarSnapshotTests {
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
                     // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
                     withExtendedLifetime(keptOpen) { }

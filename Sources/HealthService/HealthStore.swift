@@ -7,7 +7,8 @@ import Mockable
 ///
 /// The headache calls are about the headache type alone, the one type the app asks to write. The
 /// feature calls are about the kinds of data the app only reads for its predictions
-/// (``HealthDataType``), asked for together in one sheet.
+/// (``HealthDataType``), asked for together in one sheet. The medication calls are about the doses
+/// of the medications the person picks in a sheet of their own, which the app only reads.
 @Mockable
 package protocol HealthStore: Sendable {
     /// Whether the device keeps Health data at all; an iPad without the Health app, and a Mac,
@@ -86,6 +87,31 @@ package protocol HealthStore: Sendable {
     ///   ``HealthServiceError/unavailable`` when the device keeps no Health data, or
     ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't read them.
     func samples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample]
+
+    /// Asks the person, with HealthKit's own sheet, which of the medications they keep in Health
+    /// the app may read the doses of. The sheet shows each time, so the person can change which.
+    ///
+    /// - Throws: ``HealthServiceError/unavailable`` when the device keeps no Health data, or
+    ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask.
+    func requestMedicationAuthorization() async throws
+
+    /// The medications the person lets the app read the doses of, each once.
+    ///
+    /// - Returns: The medications, in no set order; none when the person picked none or was never
+    ///   asked, as HealthKit gives only the ones they picked.
+    /// - Throws: ``HealthServiceError/notAuthorized`` when HealthKit refuses the read for want of
+    ///   access, ``HealthServiceError/unavailable`` when the device keeps no Health data, or
+    ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't read them.
+    func medications() async throws -> [MedicationConceptIdentifier]
+
+    /// The dose events logged within `interval`, whatever the person logged about each.
+    ///
+    /// - Parameter interval: The span of time to read.
+    /// - Returns: The dose events, in no set order.
+    /// - Throws: ``HealthServiceError/notAuthorized`` when HealthKit refuses the read for want of
+    ///   access, ``HealthServiceError/unavailable`` when the device keeps no Health data, or
+    ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't read them.
+    func medicationDoses(in interval: DateInterval) async throws -> [StoredMedicationDose]
 }
 
 extension Container {

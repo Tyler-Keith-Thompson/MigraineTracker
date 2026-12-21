@@ -1667,5 +1667,133 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
     ]
+  },
+  "dosesgroupsignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()"
+    ]
+  },
+  "dosesfromtheirend": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "dosesasneededasscheduled": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "dosesnotreadasnone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetHealthTests/aRecordOfNoFlowTodayIsNoFlowAndFlowAfterTheHourIsNotYetKnown()",
+      "TrainingSetHealthTests/aSampleThatIsNotAFiniteNumberOrEndsBeforeItStartsDoesNotCount()",
+      "TrainingSetHealthTests/eachAmountOfTheDayIsItsOwnKindsSum()",
+      "TrainingSetHealthTests/eachLevelIsItsOwnKinds()",
+      "TrainingSetHealthTests/eachSymptomIsCountedOverTheDayFromWhenItStarted()",
+      "TrainingSetHealthTests/flowRecordedTodayBeforeTheHourIsFlowTodayAndStartsAPeriodAfterAGap()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedCountFromTheFirstFlowAfterAGapAndTodayHasNoFlowYet()",
+      "TrainingSetHealthTests/theDaysSinceThePeriodStartedReachSixtyAndNoFurther()",
+      "TrainingSetHealthTests/withNoHealthSamplesEveryHealthFeatureIsMissingAndTheExamplesAreThePressuresAlone()",
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/withTheDosesNotReadEveryDoseFeatureIsMissing()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
+      "TrainingSetTests/oneReadingGivesOneExampleWithNoChanges()"
+    ]
+  },
+  "latesttimefirst": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "scheduledcountdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "scheduledcounttwodays": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()"
+    ]
+  },
+  "scheduledlatestinday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()"
+    ]
+  },
+  "scheduledspanforever": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()"
+    ]
+  },
+  "scheduledspanoneday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()"
+    ]
+  },
+  "dosehoursinseconds": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theHoursSinceADoseFromARemindersReachBackUnder72Hours()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "asneededguardaday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/aDoseTakenAsNeededInsideALongerHorizonBeforeTheHourIsNotCounted()"
+    ]
+  },
+  "asneededcountdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "asneededuptothehour": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()"
+    ]
+  },
+  "asneededlatestdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()",
+      "TrainingSetMedicationTests/theLatestDoseOfEachGroupGivesItsHours()"
+    ]
+  },
+  "asneededlatestuptothehour": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/aDoseTakenAsNeededInTheDayBeforeTheHourIsNotCounted()",
+      "TrainingSetMedicationTests/aDoseTakenAsNeededInsideALongerHorizonBeforeTheHourIsNotCounted()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()"
+    ]
+  },
+  "asneededspanweek": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMedicationPropertyTests/theDoseFeaturesAreAScanOfEveryDoseTakenByTheHour()",
+      "TrainingSetMedicationTests/theDosesFromARemindersCountOverTheDayUpToTheHourAndThoseAsNeededOverTheMonthBeforeThat()"
+    ]
   }
 }

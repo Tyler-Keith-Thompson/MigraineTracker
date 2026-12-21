@@ -68,6 +68,7 @@ struct SettingsViewAnalyticsTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedWhat = "Notes how you use Headfront: which screens you open, whether you finished the "
                     + "introduction, the units you pick, and whether you turn on sync. Never your migraines or other pain, "
@@ -141,6 +142,7 @@ struct SettingsViewAnalyticsTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedWords = "On. For now the notes stay on this iPhone. They're never sold or shared."
                 var actualWords: String?
@@ -201,6 +203,7 @@ struct SettingsViewAnalyticsTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var valueAfterOn: String?
                 var valueAfterOff: String?
@@ -265,6 +268,7 @@ struct SettingsViewAnalyticsTests {
                     Container.deviceSync.register { deviceSync }
                     let healthService = MockHealthService()
                     given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     Container.healthService.register { healthService }
 
                     let sut = SettingsView()
@@ -319,6 +323,7 @@ struct SettingsViewAnalyticsTests {
                     Container.deviceSync.register { deviceSync }
                     let healthService = MockHealthService()
                     given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     Container.healthService.register { healthService }
                     given(deviceSync).setEnabled(.any).willProduce { _ in DeferredTask { SyncStatus.off }.eraseToAnyUnitOfWork() }
 

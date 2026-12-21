@@ -79,11 +79,15 @@ import PressureHistory
 ///   heart rate, the respiratory rate, the blood oxygen and the wrist temperature (each its latest
 ///   value and its change from the day before), the steps, the exercise, the noise, the daylight, the
 ///   caffeine, the alcohol and the water, each over the 24 hours up to the hour, whether a flow
-///   record started that day and the days since the period started, the latest mood, and how often
-///   the person noted nausea, dizziness, fatigue, a change in appetite or in mood. A measurement
-///   counts once it ended and a record of a day or a moment once it started, so no sample after
-///   the hour counts. A value that isn't a finite number, or a sample that ends before it starts,
-///   is damaged and doesn't count.
+///   record started that day and the days since the period started, the latest mood, how often
+///   the person noted nausea, dizziness, fatigue, a change in appetite or in mood, and the doses
+///   taken of the medications they share: those from a reminder over the 24 hours up to the hour
+///   and the hours since the last, and those taken as needed over the 30 days that end
+///   ``horizonInHours`` before the hour and the hours since the last of them, as a dose taken as
+///   needed so often marks an attack already starting. The counts are 0 when the doses were read
+///   and none fell in their span, and missing when they weren't read. A measurement counts once it ended and a record of a day,
+///   a moment or a dose once it started, so no sample after the hour counts. A value that isn't a
+///   finite number, or a sample that ends before it starts, is damaged and doesn't count.
 ///
 /// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
 /// outside -500 through 9,000 meters, is damaged and doesn't count.
@@ -201,7 +205,7 @@ public struct TrainingSet: Hashable, Sendable {
                         daylight: track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) },
                         travel: TrainingExample.TravelFeatures(track: track, at: hour),
                         schedule: TrainingExample.ScheduleFeatures(date, in: calendar, load: calendarLoad),
-                        health: TrainingExample.HealthFeatures(levels: healthLevels, at: hour, in: calendar)
+                        health: TrainingExample.HealthFeatures(levels: healthLevels, at: hour, horizon: horizon, in: calendar)
                     ),
                     label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 )

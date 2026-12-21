@@ -59,6 +59,15 @@ struct SettingsViewHealthSnapshotTests {
                     return HealthFeatureAccess.notRequested
                 }.eraseToAnyUnitOfWork()
             }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
 
@@ -129,6 +138,15 @@ struct SettingsViewHealthSnapshotTests {
                 DeferredTask {
                     try? checked.send()
                     return HealthFeatureAccess.requested
+                }.eraseToAnyUnitOfWork()
+            }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
             Container.healthService.register { healthService }
@@ -208,6 +226,15 @@ struct SettingsViewHealthSnapshotTests {
                 }
                 .requestFeatureAuthorization().willProduce {
                     DeferredTask { () throws in throw HealthServiceError.cannotAuthorize }.eraseToAnyUnitOfWork()
+                }
+                // The medications' check never answers; SettingsViewMedicationSnapshotTests pins its answers.
+                .medicationAccess().willProduce {
+                    DeferredTask { () async throws -> MedicationAccess in
+                        let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                        for await _ in never { }
+                        withExtendedLifetime(keptOpen) { }
+                        throw CancellationError()
+                    }.eraseToAnyUnitOfWork()
                 }
             Container.healthService.register { healthService }
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700

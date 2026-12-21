@@ -9,7 +9,7 @@ extension TrainingExample {
     // most hours; the latest in the day before stands for the level instead.
     /// What the Health data the person shares says before an hour: their sleep, their heart and
     /// breathing at rest, their activity, the noise and daylight around them, their cycle, what they
-    /// drank, their mood and their symptoms.
+    /// drank, their mood, their symptoms and the doses they took of the medications they share.
     ///
     /// Each is `nil` when Health holds nothing for it in the span it reads: when the person didn't
     /// let the app read that kind, or nothing recorded it. HealthKit never says which.
@@ -62,6 +62,20 @@ extension TrainingExample {
         public let appetiteChanges: Int?
         /// The changes in mood the person noted in the 24 hours up to the hour.
         public let moodChanges: Int?
+        /// The doses taken from a reminder of a medication's schedule in the 24 hours up to the
+        /// hour: 0 when the doses were read and none was taken then, `nil` when they weren't read.
+        public let scheduledDoses: Int?
+        /// The hours from the latest dose taken from a reminder to the hour, `nil` when none was
+        /// taken in the 72 hours up to it or the doses weren't read.
+        public let hoursSinceScheduledDose: Double?
+        /// The doses taken as needed in the 30 days that end the label's horizon
+        /// (``TrainingSet/horizonInHours``) before the hour: 0 when the doses were read and none was
+        /// taken then, `nil` when they weren't read.
+        public let asNeededDoses: Int?
+        /// The hours from the latest dose taken as needed, the label's horizon before the hour or
+        /// earlier, to the hour, `nil` when none was taken in the 30 days that end the horizon
+        /// before it or the doses weren't read.
+        public let hoursSinceAsNeededDose: Double?
 
         /// The Health features, as given, each `nil` unless given.
         ///
@@ -87,6 +101,11 @@ extension TrainingExample {
         ///   - fatigue: The fatigue noted in the day before.
         ///   - appetiteChanges: The changes in appetite noted in the day before.
         ///   - moodChanges: The changes in mood noted in the day before.
+        ///   - scheduledDoses: The doses taken from a reminder in the day before.
+        ///   - hoursSinceScheduledDose: The hours since the latest dose taken from a reminder.
+        ///   - asNeededDoses: The doses taken as needed in the 30 days before the horizon before.
+        ///   - hoursSinceAsNeededDose: The hours since the latest dose taken as needed before the
+        ///     horizon before.
         public init(
             sleepHours: Double? = nil,
             heartRateVariability: HealthLevelFeatures? = nil,
@@ -108,7 +127,11 @@ extension TrainingExample {
             dizziness: Int? = nil,
             fatigue: Int? = nil,
             appetiteChanges: Int? = nil,
-            moodChanges: Int? = nil
+            moodChanges: Int? = nil,
+            scheduledDoses: Int? = nil,
+            hoursSinceScheduledDose: Double? = nil,
+            asNeededDoses: Int? = nil,
+            hoursSinceAsNeededDose: Double? = nil
         ) {
             self.sleepHours = sleepHours
             self.heartRateVariability = heartRateVariability
@@ -131,10 +154,15 @@ extension TrainingExample {
             self.fatigue = fatigue
             self.appetiteChanges = appetiteChanges
             self.moodChanges = moodChanges
+            self.scheduledDoses = scheduledDoses
+            self.hoursSinceScheduledDose = hoursSinceScheduledDose
+            self.asNeededDoses = asNeededDoses
+            self.hoursSinceAsNeededDose = hoursSinceAsNeededDose
         }
 
-        /// The features `levels` gives at `hour`, its day counted in `calendar`.
-        init(levels: HealthLevels, at hour: Int, in calendar: Calendar) {
+        /// The features `levels` gives at `hour`, its day counted in `calendar`, the doses taken as
+        /// needed read only up to `horizon` seconds, the label's horizon, before it.
+        init(levels: HealthLevels, at hour: Int, horizon: TimeInterval, in calendar: Calendar) {
             let time = HourlyLevels.time(ofHour: hour)
             let dayBefore = time - Self.day
             func window(_ type: HealthDataType) -> Range<Int> {
@@ -146,7 +174,13 @@ extension TrainingExample {
             func count(_ type: HealthDataType) -> Int? {
                 levels[type].count(of: window(type))
             }
+            func hoursBefore(_ doseTime: TimeInterval) -> Double {
+                (time - doseTime) / HourlyLevels.secondsPerHour
+            }
             let daysSincePeriodStarted = Self.daysSincePeriodStarted(levels.periodStarts, at: time)
+            let asNeededEnd = time - horizon
+            let scheduled = levels.scheduledDoses
+            let asNeeded = levels.asNeededDoses
             self.init(
                 sleepHours: levels[.sleep].coveredDuration(of: window(.sleep), from: dayBefore).map { $0 / HourlyLevels.secondsPerHour },
                 heartRateVariability: level(.heartRateVariability),
@@ -168,9 +202,44 @@ extension TrainingExample {
                 dizziness: count(.dizziness),
                 fatigue: count(.fatigue),
                 appetiteChanges: count(.appetiteChanges),
-                moodChanges: count(.moodChanges)
+                moodChanges: count(.moodChanges),
+                scheduledDoses: scheduled.map { $0.window(after: dayBefore, through: time).count },
+                hoursSinceScheduledDose: scheduled
+                    .flatMap { $0.latestTime(in: $0.window(after: time - Self.scheduledDoseSpan, through: time)) }
+                    .map(hoursBefore),
+                asNeededDoses: asNeeded.map { $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd).count },
+                hoursSinceAsNeededDose: asNeeded
+                    .flatMap { $0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd)) }
+                    .map(hoursBefore)
             )
         }
+
+        // HealthKit gives a medication no class (its concept holds a name, a form such as a tablet,
+        // and codings such as RxNorm's), so the doses are grouped by how the person logged them,
+        // which every dose carries: from a reminder of a schedule, as a preventive is taken, or as
+        // needed, as a pain reliever or a triptan is. Two groups whatever the person takes, so the
+        // feature set's width never depends on their medicines. Rejected: one group of every dose
+        // (a daily preventive would drown the rare dose for an attack), a group per medication (the
+        // width would follow the person's list), classes from RxNorm codes (a table of drugs to keep,
+        // and nothing for a name the person typed).
+        //
+        // A dose taken as needed is often taken because an attack is starting, before it is logged,
+        // so a dose in the hours before a logged start would tell the model of the migraine itself.
+        // The as-needed doses are read only up to the label's horizon before the hour, so a dose
+        // counted is always more than the horizon before any start the hour's label covers, as a
+        // count over the 30 days before that (how often the person needs them) and how long ago the
+        // last was. Rejected: a fixed day (a longer horizon's label would cover a dose it counts).
+        // Counts are 0 once the doses were read, so a person who shares medications and took none is
+        // told apart from one who shares none. A dose from a reminder comes when the schedule says, not when pain
+        // does, so its doses count up to the hour. Rejected: as-needed doses up to the hour (the
+        // label's own attack), leaving as-needed doses out (frequent use over weeks is what comes
+        // before medication overuse headache). The features join the other Health data in the full
+        // set alone, past 30 migraines, so few migraines never fit them.
+        /// How far back a dose from a reminder is looked for: 72 hours.
+        private static let scheduledDoseSpan: TimeInterval = 3 * day
+        /// How long before the day before the hour the doses taken as needed are counted over: 30
+        /// days.
+        private static let asNeededDoseSpan: TimeInterval = 30 * day
 
         /// The seconds in a day.
         private static let day: TimeInterval = 24 * 60 * 60

@@ -48,7 +48,7 @@ struct FeatureVectorTests {
             ),
             barometer: nil
         )
-        let expected = [22, 122]
+        let expected = [22, 126]
 
         let actual = [FeatureSet.pressure, .pressureAndConditions].map { FeatureVector(features, set: $0).values.count }
 
@@ -95,7 +95,7 @@ struct FeatureVectorTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let missing = [Double?](repeating: nil, count: 4)
         let expectedWithConditions: [Double?] = pressure + four(10) + four(20) + missing + four(40) + four(50) + four(60) + four(70)
-            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19 + 26)
+            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19 + 30)
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -141,7 +141,7 @@ struct FeatureVectorTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let conditions = [Double?](repeating: nil, count: 33)
         let expectedWithConditions: [Double?] = pressure + conditions + two(1) + two(2) + two(3) + two(4) + two(5) + [nil, nil]
-            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19 + 26)
+            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19 + 30)
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -151,7 +151,7 @@ struct FeatureVectorTests {
         #expect(actualPressure == expectedPressure)
     }
 
-    // The context's nineteen numbers sit after the air's 22 and before Health's 26: the time (a Saturday at 06:00,
+    // The context's nineteen numbers sit after the air's 22 and before Health's 30: the time (a Saturday at 06:00,
     // not a holiday), the daylight (a polar day: no sunrise or sunset), the travel (a shift of 5
     // hours west in a day, 9 east in three, by their size; 600 m down in a day) and the calendar (the
     // day's load, the next day's missing); the pressure alone leaves them all out.
@@ -174,7 +174,7 @@ struct FeatureVectorTests {
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let weatherAndAir = [Double?](repeating: nil, count: 33 + 22)
         let expectedWithConditions: [Double?] = pressure + weatherAndAir + [1, 0, -0.75, 0.5, 1, 0] + [24, nil, nil, 1] + [5, 9, -600]
-            + [3.5, 4, 1] + [nil, nil, nil] + [Double?](repeating: nil, count: 26)
+            + [3.5, 4, 1] + [nil, nil, nil] + [Double?](repeating: nil, count: 30)
         let expectedPressure = pressure
 
         let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
@@ -184,12 +184,13 @@ struct FeatureVectorTests {
         #expect(actualPressure == expectedPressure)
     }
 
-    // Health's twenty-six numbers sit last, after the context's 19: the hours asleep; the heart rate
+    // Health's thirty numbers sit last, after the context's 19: the hours asleep; the heart rate
     // variability, the resting heart rate, the respiratory rate, the blood oxygen and the wrist
     // temperature, each its level and change; the seven amounts of the day; the flow (1 or 0) and the
-    // days since the period started; the mood; and the five symptoms' counts. The pressure alone
-    // leaves them all out.
-    @Test func healthTakesTheLastTwentySixColumnsInItsOrder() {
+    // days since the period started; the mood; the five symptoms' counts; and the doses, from a
+    // reminder and as needed, each a count and the hours since the last. The pressure alone leaves
+    // them all out.
+    @Test func healthTakesTheLastThirtyColumnsInItsOrder() {
         let features = TrainingExample.Features(
             weather: .init(
                 level: 1_000,
@@ -221,7 +222,11 @@ struct FeatureVectorTests {
                 dizziness: nil,
                 fatigue: 2,
                 appetiteChanges: nil,
-                moodChanges: 3
+                moodChanges: 3,
+                scheduledDoses: 2,
+                hoursSinceScheduledDose: 4.5,
+                asNeededDoses: nil,
+                hoursSinceAsNeededDose: 30
             )
         )
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
@@ -232,6 +237,7 @@ struct FeatureVectorTests {
             + [8_000, 30, 65, nil, 190, 2, 1_500]
             + [0, 12.5, -0.5]
             + [1, nil, 2, nil, 3]
+            + [2, 4.5, nil, 30]
         let expectedWithConditions = pressure + beforeHealth + travel + calendar + health
         let expectedPressure = pressure
 

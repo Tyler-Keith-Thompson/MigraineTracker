@@ -72,6 +72,15 @@ struct RootViewSnapshotTests {
                     throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -188,6 +197,15 @@ struct RootViewSnapshotTests {
                     throw CancellationError()
                 }.eraseToAnyUnitOfWork()
             }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -272,6 +290,15 @@ struct RootViewSnapshotTests {
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
                     // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
                     withExtendedLifetime(keptOpen) { }
@@ -378,6 +405,15 @@ struct RootViewSnapshotTests {
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
                     // Open until the section's task is cancelled, which ends the wait.
+                    let (never, keptOpen) = AsyncStream<Never>.makeStream()
+                    for await _ in never { }
+                    withExtendedLifetime(keptOpen) { }
+                    throw CancellationError()
+                }.eraseToAnyUnitOfWork()
+            }
+            // The medications' check never answers either; SettingsViewMedicationSnapshotTests pins its answers.
+            given(healthService).medicationAccess().willProduce {
+                DeferredTask { () async throws -> MedicationAccess in
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
                     withExtendedLifetime(keptOpen) { }

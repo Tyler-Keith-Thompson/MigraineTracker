@@ -18,6 +18,7 @@ struct HealthServiceSamplesTests {
             let sleep = [HealthSample(start: Date(timeIntervalSince1970: 1_797_310_000), end: Date(timeIntervalSince1970: 1_797_330_000), value: 1)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willProduce { type, _ in
                 switch type {
                 case .steps: steps
@@ -45,6 +46,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(status)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([HealthSample(start: .distantPast, end: .distantPast, value: 1)])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -64,6 +66,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([HealthSample(start: .distantPast, end: .distantPast, value: 1)])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -87,6 +90,7 @@ struct HealthServiceSamplesTests {
             let water = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 250)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willProduce { type, _ in
                 switch type {
                 case .caffeine: throw HealthServiceError.notAuthorized
@@ -113,6 +117,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willProduce { type, _ in
                 guard type != .restingHeartRate else { throw Unknown() }
                 return []
@@ -142,6 +147,7 @@ struct HealthServiceSamplesTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willProduce { type, _ in
                 guard type != .water else { throw HealthServiceError.unavailable }
                 return steps
@@ -163,6 +169,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(HealthServiceError.unavailable)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([HealthSample(start: .distantPast, end: .distantPast, value: 1)])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -182,6 +189,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(HealthServiceError.notAuthorized)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([HealthSample(start: .distantPast, end: .distantPast, value: 1)])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -203,6 +211,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(storeError)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -227,6 +236,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willThrow(storeError)
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -252,6 +262,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willProduce { _, _ in
                 withUnsafeCurrentTask { $0?.cancel() }
                 return []
@@ -280,6 +291,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(Unknown())
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willReturn([])
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
@@ -304,6 +316,7 @@ struct HealthServiceSamplesTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).medications().willReturn([])
             given(store).samples(of: .any, in: .any).willThrow(CancellationError())
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))

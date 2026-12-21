@@ -9,7 +9,8 @@ import Mockable
 /// The person's migraines and headaches in Apple Health: each one written as a headache with its time
 /// and severity, removed when it is deleted, and the headaches other apps logged there read back;
 /// and the Health data the predictions may learn from (``HealthDataType``), read once the person
-/// was asked. Other kinds of pain are never written to Health or removed from it.
+/// was asked, with the doses taken of the medications they pick. Other kinds of pain are never
+/// written to Health or removed from it, and neither is a medication or a dose.
 ///
 /// Everything here is optional. On a device without Health data, or when the person says no, each
 /// call throws or reads nothing, and the migraine log on the device works the same.
@@ -99,21 +100,46 @@ public protocol HealthService: Sendable {
     ///   app whether it may read.
     func requestFeatureAuthorization() -> any AsynchronousUnitOfWork<Void>
 
-    /// The samples of every ``HealthDataType`` that overlap `interval`, as work that runs when it is
-    /// executed.
+    /// The samples of every ``HealthDataType`` that overlap `interval`, and the doses taken then of
+    /// the medications the person shares, as work that runs when it is executed.
     ///
-    /// Health is read only once the person has been asked (``featureAccess()`` says
-    /// ``HealthFeatureAccess/requested``); until then, and on a device without Health data, the
-    /// samples are empty and HealthKit is asked nothing. A kind the person refused has no samples,
-    /// as HealthKit gives none and never says why, and a restriction that keeps the app from Health
-    /// empties them all. Each kind is read in turn, and a cancellation stops the reads before the
-    /// next kind.
+    /// The kinds are read only once the person has been asked (``featureAccess()`` says
+    /// ``HealthFeatureAccess/requested``); until then their samples are empty and HealthKit is asked
+    /// for none. A kind the person refused has no samples, as HealthKit gives none and never says
+    /// why. The doses are read only of the medications the person picked
+    /// (``requestMedicationAuthorization()``), and only those logged as taken: a dose skipped, a
+    /// reminder unanswered or snoozed and a log undone are left out, and of the events logged for
+    /// one reminder only the latest counts. ``HealthSamples/medicationDoses`` is `nil` when the
+    /// doses weren't read: the person shares no medication, or HealthKit couldn't read them, which
+    /// leaves the kinds as read. On a device without Health data, and under a restriction that
+    /// keeps the app from Health, there are no samples and no doses. Each kind is read in turn,
+    /// then the medications, and a cancellation stops the reads before the next.
     ///
     /// - Parameter interval: The span of time to read.
-    /// - Returns: Work that yields the samples, and throws ``HealthServiceError/cannotRead`` when
-    ///   HealthKit couldn't say whether the person was asked or couldn't read a kind, or
-    ///   `CancellationError` when it was cancelled.
+    /// - Returns: Work that yields the samples and doses, and throws
+    ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't say whether the person was asked
+    ///   or couldn't read a kind, or `CancellationError` when it was cancelled.
     func healthSamples(in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples>
+
+    /// Which of their medications the person lets the app read the doses of, as work that runs when
+    /// it is executed.
+    ///
+    /// - Returns: Work that yields ``MedicationAccess/unavailable`` when the device keeps no Health
+    ///   data or a restriction keeps the app from it, ``MedicationAccess/shared(count:)`` with how
+    ///   many medications the person picked, and ``MedicationAccess/noneShared`` when they picked
+    ///   none or weren't asked yet; it throws ``HealthServiceError/cannotRead`` when HealthKit
+    ///   couldn't read them, or `CancellationError` when it was cancelled.
+    func medicationAccess() -> any AsynchronousUnitOfWork<MedicationAccess>
+
+    /// Asks the person, with HealthKit's own sheet, which of their medications the app may read the
+    /// doses of for its predictions, as work that runs when it is executed. The sheet shows each
+    /// time, so the person can change which. The app never writes a medication or a dose.
+    ///
+    /// - Returns: Work that ends once the person has answered, and throws
+    ///   ``HealthServiceError/unavailable`` when the device keeps no Health data,
+    ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask, or `CancellationError`
+    ///   when it was cancelled. ``medicationAccess()`` says what the person picked.
+    func requestMedicationAuthorization() -> any AsynchronousUnitOfWork<Void>
 }
 
 struct _HealthService: HealthService {
@@ -223,7 +249,9 @@ struct _HealthService: HealthService {
             guard store.isHealthDataAvailable else { return HealthSamples() }
             // As for the check above, the read throws its own error for any other of the store's.
             do {
-                return try await store.featureSamples(in: interval)
+                let samples = try await store.featureSamples(in: interval)
+                try Task.checkCancellation()
+                return HealthSamples(samples, medicationDoses: try await Self.medicationDoses(in: interval, from: store))
             } catch HealthServiceError.unavailable {
                 // A restriction HealthKit tells only once asked: no Health data, as without the store.
                 return HealthSamples()
@@ -242,21 +270,21 @@ extension HealthStore {
     // before each kind as a store that doesn't check it would read every kind.
     /// The samples of every kind in `interval`, none until the person was asked, and what the store
     /// throws otherwise.
-    fileprivate func featureSamples(in interval: DateInterval) async throws -> HealthSamples {
+    fileprivate func featureSamples(in interval: DateInterval) async throws -> [HealthDataType: [HealthSample]] {
         let status: HealthRequestStatus
         do {
             status = try await featureRequestStatus()
         } catch HealthServiceError.notAuthorized {
             // Not asked yet, as featureAccess() reads it.
-            return HealthSamples()
+            return [:]
         }
-        guard status == .unnecessary else { return HealthSamples() }
+        guard status == .unnecessary else { return [:] }
         var samples: [HealthDataType: [HealthSample]] = [:]
         for type in HealthDataType.allCases {
             try Task.checkCancellation()
             samples[type] = try await featureSamples(of: type, in: interval)
         }
-        return HealthSamples(samples)
+        return samples
     }
 }
 
@@ -286,7 +314,7 @@ extension HealthStore {
 extension HealthServiceError {
     /// The result of `body`, with what it throws translated: the store's own errors and
     /// cancellation as they are, anything else as `fallback`.
-    fileprivate static func translating<T>(
+    static func translating<T>(
         otherwise fallback: HealthServiceError,
         _ body: () async throws -> T
     ) async throws -> T {

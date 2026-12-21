@@ -343,6 +343,8 @@ MUTANTS = [
     # Health's columns, last and in their order.
     Mutant("healthleftout", V, "features.health.values", "Self.missing(Self.healthCount)"),
     Mutant("healthlevelchangedropped", V, "[$0?.level, $0?.twentyFourHourChange]", "[$0?.level, $0?.level]"),
+    Mutant("dosesleftout", V, "symptoms + doses", "symptoms + [nil, nil, nil, nil]"),
+    Mutant("dosesswapped", V, "[scheduledDoses.map(Double.init), hoursSinceScheduledDose, asNeededDoses.map(Double.init), hoursSinceAsNeededDose]", "[asNeededDoses.map(Double.init), hoursSinceAsNeededDose, scheduledDoses.map(Double.init), hoursSinceScheduledDose]"),
     Mutant("restingasvariability", V, "[heartRateVariability, restingHeartRate, respiratoryRate, oxygenSaturation, wristTemperature]", "[heartRateVariability, heartRateVariability, respiratoryRate, oxygenSaturation, wristTemperature]"),
     Mutant("stepsasexercise", V, "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]", "[exerciseMinutes, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]"),
     Mutant("waterascaffeine", V, "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, water]", "[steps, exerciseMinutes, environmentalAudioExposure, daylightMinutes, caffeine, alcoholicBeverages, caffeine]"),

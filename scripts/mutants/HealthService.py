@@ -13,7 +13,8 @@
 # builds for HealthKit and reads back (HKCategorySample.headache, NSPredicate.headaches(startedIn:)
 # and headaches(syncIdentifier:), StoredHeadache(_:sourceBundleIdentifier:app:), and for the
 # features HealthDataType.objectType, NSPredicate.samples(overlapping:), HealthSample(_:of:) over a
-# category sample and HealthSample(_:) over a state of mind) is pinned by
+# category sample and HealthSample(_:) over a state of mind, and for the medications
+# StoredMedicationDose.LogStatus(_:) and MedicationDose.ScheduleType(_:) over HealthKit's) is pinned by
 # HealthKitTranslationTests, which run in the simulator alone (HealthServiceTestsSimulator), and a
 # simulator target's mutants are never cached (PT-174), so every `just mutate` would rebuild and
 # rerun them all; they aren't planted. The same holds for HealthServiceError.translating(healthKitError:
@@ -30,6 +31,7 @@ TESTS = ["HealthServiceTests"]
 S = "HealthService.swift"
 H = "_HealthStore.swift"
 HS = "HealthSamples.swift"
+M = "HealthService+Medications.swift"
 
 MUTANTS = [
     # Whether to ask.
@@ -113,20 +115,20 @@ MUTANTS = [
     Mutant("featureasknothing", S, "                try await store.requestFeatureAuthorization()", "", mode="stmt", nth=1),
     # Reading them.
     Mutant("samplesreadwithoutdata", S, "guard store.isHealthDataAvailable else { return HealthSamples() }", "", mode="stmt"),
-    Mutant("samplesreadunasked", S, "guard status == .unnecessary else { return HealthSamples() }", "", mode="stmt"),
+    Mutant("samplesreadunasked", S, "guard status == .unnecessary else { return [:] }", "", mode="stmt"),
     Mutant("sampleslastkindonly", S, "HealthDataType.allCases", "Array(HealthDataType.allCases.suffix(1))"),
     Mutant("sampleskindsswapped", S, "            samples[type] = try await featureSamples(of: type, in: interval)", "            samples[HealthDataType.allCases.first ?? type] = try await featureSamples(of: type, in: interval)", mode="stmt"),
     # The original, in the else branch: sampleskindsswapped's new text holds the first copy.
     Mutant("samplesintervalwidened", S, "try await featureSamples(of: type, in: interval)", "try await featureSamples(of: type, in: DateInterval(start: interval.start, duration: interval.duration + 1))", nth=1),
-    Mutant("samplesnotcancelledbetweenkinds", S, "            try Task.checkCancellation()", "", mode="stmt"),
+    # The second copy: healthSamples(in:) checks for cancellation before the medications first.
+    Mutant("samplesnotcancelledbetweenkinds", S, "            try Task.checkCancellation()", "", mode="stmt", nth=1),
     # The store's own answers while reading them.
     Mutant("samplesrestrictionthrows", S, "                return HealthSamples()", "                throw HealthServiceError.unavailable", mode="stmt"),
     # The second copy: featureothererrorkept's new text holds the first.
     Mutant("samplesothererrorkept", S, "                throw HealthServiceError.cannotRead", "                throw HealthServiceError.cannotAuthorize", mode="stmt", nth=1),
     # The second copy: featurecancellationfails' else branch holds the first.
     Mutant("samplescancellationfails", S, "                throw CancellationError()", "                throw HealthServiceError.cannotRead", mode="stmt", nth=1),
-    # The second copy: the first is samplesrestrictionthrows' else branch, whose line holds it.
-    Mutant("samplesunaskedthrows", S, "            return HealthSamples()", "            throw HealthServiceError.notAuthorized", mode="stmt", nth=1),
+    Mutant("samplesunaskedthrows", S, "            return [:]", "            throw HealthServiceError.notAuthorized", mode="stmt"),
     # The second copy: the first is inside the headache read's "                return []".
     Mutant("refusedkindthrows", S, "            return []", "            throw HealthServiceError.notAuthorized", mode="stmt", nth=1),
     # Samples of no kind kept as none.
@@ -134,4 +136,60 @@ MUTANTS = [
     # The stand-in store's feature calls.
     Mutant("standinfeaturestatussilent", H, "        throw HealthServiceError.unavailable", "        return .unnecessary", mode="stmt", nth=5),
     Mutant("standinsamplesnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=7),
+
+    # Which medications the person shares.
+    Mutant("medsunavailableread", M, "guard store.isHealthDataAvailable else { return .unavailable }", "", mode="stmt"),
+    Mutant("medsrestrictionthrows", M, "                return .unavailable", "                throw HealthServiceError.unavailable", mode="stmt"),
+    Mutant("medsnoneasshared", M, "medications.isEmpty ? .noneShared : .shared(count: medications.count)", ".shared(count: medications.count)"),
+    # The original, in the else branch: medsnoneasshared's new text holds the first copy.
+    Mutant("medscountoff", M, "medications.count", "medications.count + 1", nth=1),
+    Mutant("medsothererrorkept", M, "                throw HealthServiceError.cannotRead", "                throw HealthServiceError.cannotAuthorize", mode="stmt"),
+    Mutant("medscancellationfails", M, "                throw CancellationError()", "                throw HealthServiceError.cannotRead", mode="stmt"),
+    Mutant("medscancelledfailurecannotread", M, "                try Task.checkCancellation()", "", mode="stmt"),
+    # Asking for them.
+    Mutant("medsaskwithoutdata", M, "            guard store.isHealthDataAvailable else { throw HealthServiceError.unavailable }", "", mode="stmt"),
+    Mutant("medsaskfallbackread", M, "HealthServiceError.translating(otherwise: .cannotAuthorize) {\n                try await store.requestMedicationAuthorization()\n            }", "HealthServiceError.translating(otherwise: .cannotRead) {\n                try await store.requestMedicationAuthorization()\n            }"),
+    # After medsaskfallbackread, whose new text holds this one's old first.
+    Mutant("medsasknothing", M, "                try await store.requestMedicationAuthorization()", "", mode="stmt", nth=1),
+    # Reading the doses.
+    Mutant("dosesdropped", S, "HealthSamples(samples, medicationDoses: try await Self.medicationDoses(in: interval, from: store))", "HealthSamples(samples)"),
+    Mutant("dosesnotcancelledafterkinds", S, "                try Task.checkCancellation()", "", mode="stmt"),
+    # The checks in order: the access check's, the failed read's, then the one after the medications
+    # (each `old` a tail of the longer-indented ones before it). Not planted: the failed read's check
+    # (nth=1), which only keeps a cancellation from being logged as a failure: the doses then come
+    # back as nil, and Afluent's execute() of a cancelled task throws CancellationError whatever its
+    # body returns, so no caller can tell, and tests don't pin logs.
+    Mutant("dosesnotcancelledaftermeds", M, "        try Task.checkCancellation()", "", mode="stmt", nth=2),
+    # Doses that weren't read: an empty list rather than none, then read anyway.
+    Mutant("dosesnonesharedasread", M, "        guard !medications.isEmpty else { return nil }", "        guard !medications.isEmpty else { return [] }", mode="stmt"),
+    Mutant("dosesreadwithnoneshared", M, "        guard !medications.isEmpty else { return nil }", "", mode="stmt"),
+    # A failed dose read: thrown, losing the kinds; a restriction kept apart from it.
+    Mutant("dosesfailurethrows", M, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt", nth=0),
+    # The failed read's `return nil` comes first in the file (its copy in dosesfailurethrows' else
+    # branch), then the doses' refusal; before the mutants below add more. Refused doses as an
+    # empty list rather than none; a throw there would be equivalent, as a failed read leaves the
+    # doses out the same way.
+    Mutant("dosesunaskedempty", M, "            return nil", "            return [MedicationDose]()", mode="stmt", nth=1),
+    # medsrestrictionthrows' new text holds the first copy.
+    Mutant("dosesrestrictionkeepskinds", M, "            throw HealthServiceError.unavailable", "            return nil", mode="stmt", nth=1),
+    Mutant("dosescancellationleftout", M, "            throw CancellationError()", "            return nil", mode="stmt", nth=1),
+    # Of a reminder's events, the latest alone.
+    Mutant("dosesslotsignored", M, "doses\n            .latestOfEachScheduledDose", "doses"),
+    Mutant("dosesslotearlierkept", M, "!dose.supersedes(self[kept])", "false"),
+    Mutant("dosesslotearliest", M, "return date > other.date", "return date < other.date", mode="stmt"),
+    Mutant("dosesslottietaken", M, "logStatus != .taken && other.logStatus == .taken", "false"),
+    Mutant("dosesslotasneeded", M, "dose.scheduleType == .schedule", "dose.scheduleType == .asNeeded"),
+    Mutant("dosesslotanymedication", M, "self.medication = dose.medication", "self.medication = MedicationConceptIdentifier(0)", mode="stmt"),
+    Mutant("dosesslotanytime", M, "self.scheduledDate = scheduledDate", "self.scheduledDate = .distantPast", mode="stmt"),
+    Mutant("dosesnottakenkept", M, "$0.logStatus == .taken", "true"),
+    Mutant("dosesunsharedkept", M, "medications.contains($0.medication)", "true"),
+    Mutant("dosesdate", M, "MedicationDose(date: $0.date, scheduleType: $0.scheduleType)", "MedicationDose(date: interval.start, scheduleType: $0.scheduleType)"),
+    Mutant("dosesscheduletype", M, "MedicationDose(date: $0.date, scheduleType: $0.scheduleType)", "MedicationDose(date: $0.date, scheduleType: .asNeeded)"),
+    Mutant("medsunaskedthrows", M, "            return []", "            throw HealthServiceError.notAuthorized", mode="stmt"),
+    Mutant("dosesonlyempty", HS, "samples.isEmpty && (medicationDoses ?? []).isEmpty", "samples.isEmpty"),
+    Mutant("medicationidentifiersalike", "MedicationConceptIdentifier.swift", "(other as? Self) == self", "true"),
+    # The stand-in store's medication calls.
+    Mutant("standinmedsasksilent", H, "        throw HealthServiceError.unavailable", "", mode="stmt", nth=8),
+    Mutant("standinmedsnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=9),
+    Mutant("standindosesnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=10),
 ]

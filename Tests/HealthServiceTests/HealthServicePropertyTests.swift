@@ -94,6 +94,7 @@ struct HealthServicePropertyTests {
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
                 given(store).featureRequestStatus().willReturn(.unnecessary)
+                given(store).medications().willReturn([])
                 given(store).samples(of: .any, in: .any).willProduce { type, _ in
                     guard !refusedKinds.contains(type) else { throw HealthServiceError.notAuthorized }
                     return storedSamples[type] ?? []
@@ -104,6 +105,53 @@ struct HealthServicePropertyTests {
                 let actual = try await sut.healthSamples(in: interval).execute()
 
                 #expect(actual == expected, "seed \(seed)")
+            }
+        }
+    }
+
+    // The reference: the doses logged as taken of the medications shared, as the store gives them,
+    // whatever else it gives.
+    @Test("The doses read are those taken of the shared medications", .tags(.randomized))
+    func dosesReadMatchTheReference() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let names = ["propranolol", "topiramate", "ibuprofen", "sumatriptan", "rimegepant"]
+            let statuses = StoredMedicationDose.LogStatus.allCases
+            let scheduleTypes = MedicationDose.ScheduleType.allCases
+            let shared = names.filter { _ in generator.bernoulli(0.5) }
+            var stored: [StoredMedicationDose] = []
+            for _ in 0 ..< generator.integer(in: 0 ... 20) {
+                stored.append(StoredMedicationDose(
+                    medication: MedicationConceptIdentifier(names[generator.integer(in: 0 ..< names.count)]),
+                    date: Date(timeIntervalSince1970: TimeInterval(1_797_300_000 + generator.integer(in: 0 ... 100_000))),
+                    logStatus: statuses[generator.integer(in: 0 ..< statuses.count)],
+                    scheduleType: scheduleTypes[generator.integer(in: 0 ..< scheduleTypes.count)]
+                ))
+            }
+            let sharedMedications = shared.map { MedicationConceptIdentifier($0) }
+            let storedDoses = stored
+            var expected: [MedicationDose] = []
+            for dose in storedDoses where dose.logStatus == .taken && sharedMedications.contains(dose.medication) {
+                expected.append(MedicationDose(date: dose.date, scheduleType: dose.scheduleType))
+            }
+            // Not read at all while no medication is shared.
+            let expectedDoses: [MedicationDose]? = sharedMedications.isEmpty ? nil : expected
+            let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
+
+            try await withTestContainer {
+                Container.healthService.useProduction()
+                let store = MockHealthStore()
+                given(store).isHealthDataAvailable.willReturn(true)
+                given(store).featureRequestStatus().willReturn(.shouldRequest)
+                given(store).medications().willReturn(sharedMedications)
+                given(store).medicationDoses(in: .any).willReturn(storedDoses)
+                Container.healthServiceStore.register { store }
+
+                let sut = Container.healthService()
+                let actual = try await sut.healthSamples(in: interval).execute().medicationDoses
+
+                #expect(actual == expectedDoses, "seed \(seed)")
             }
         }
     }

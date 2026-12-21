@@ -387,5 +387,215 @@
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthStoreTests/everyCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
     ]
+  },
+  "medsunavailableread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/withoutHealthDataTheMedicationsAreUnavailableAndHealthKitIsNotConsulted()"
+    ]
+  },
+  "medsrestrictionthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/aRestrictionHealthKitTellsOnceAskedMakesTheMedicationsUnavailable()"
+    ]
+  },
+  "medsnoneasshared": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/medicationsHealthKitRefusesForWantOfAccessAreNoneShared()",
+      "HealthServiceMedicationAccessTests/noMedicationSharedIsNoneShared()"
+    ]
+  },
+  "medscountoff": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/oneSharedMedicationIsSharedWithACountOfOne()",
+      "HealthServiceMedicationAccessTests/theAccessCountsEachMedicationThePersonSharesOnce()"
+    ]
+  },
+  "medsothererrorkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/anyOtherErrorOfTheStoresForTheMedicationsThrowsCannotRead(storeError:)",
+      "HealthServiceMedicationAccessTests/medicationsHealthKitCannotReadForAnUnknownReasonThrowCannotRead()"
+    ]
+  },
+  "medscancellationfails": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/anAccessCheckCancelledInHealthKitThrowsCancellationError()"
+    ]
+  },
+  "medscancelledfailurecannotread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/anAccessCheckWhoseTaskIsCancelledDuringTheReadThrowsCancellationErrorNotCannotRead()"
+    ]
+  },
+  "medsaskwithoutdata": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/askingWithoutHealthDataThrowsUnavailableAndShowsNothing()"
+    ]
+  },
+  "medsaskfallbackread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/askingThatFailsForAnUnknownReasonThrowsCannotAuthorize()"
+    ]
+  },
+  "medsasknothing": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/askingCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceMedicationAccessTests/askingShowsHealthKitsMedicationSheetOnce()",
+      "HealthServiceMedicationAccessTests/askingThatFailsForAnUnknownReasonThrowsCannotAuthorize()",
+      "HealthServiceMedicationAccessTests/theStoresErrorsInAskingAreThrownAsTheyAre(storeError:)"
+    ]
+  },
+  "dosesdropped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServiceMedicationDoseTests/aDoseReadCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheMedicationsReadsNoDosesAndThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/medicationsTheStoreSaysAreUnavailableEmptyEverything()",
+      "HealthServiceMedicationDoseTests/theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds()",
+      "HealthServiceMedicationDoseTests/theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "dosesnotcancelledafterkinds": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheKindsReadsNoMedicationsAndThrowsCancellationError()"
+    ]
+  },
+  "dosesnotcancelledaftermeds": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheMedicationsReadsNoDosesAndThrowsCancellationError()"
+    ]
+  },
+  "dosesnonesharedasread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/medicationsHealthKitRefusesForWantOfAccessGiveNoDosesAndTheKindsStillComeBack()",
+      "HealthServiceMedicationDoseTests/withNoMedicationSharedNoDoseIsReadAndNoneComeBack()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()",
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/aStoreThatSaysThePersonWasNotAskedGivesNoSamplesAndReadsNoKind()",
+      "HealthServiceSamplesTests/beforeThePersonIsAskedTheSamplesAreEmptyAndNoKindIsRead(status:)",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
+    ]
+  },
+  "dosesfailurethrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()"
+    ]
+  },
+  "dosesunaskedempty": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/dosesHealthKitRefusesForWantOfAccessAreNone()"
+    ]
+  },
+  "dosesrestrictionkeepskinds": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/medicationsTheStoreSaysAreUnavailableEmptyEverything()"
+    ]
+  },
+  "dosescancellationleftout": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseReadCancelledInHealthKitThrowsCancellationError()"
+    ]
+  },
+  "dosesslotsignored": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount()",
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesslotearlierkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesslotearliest": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesslottietaken": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount()"
+    ]
+  },
+  "dosesslotasneeded": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount()",
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesslotanymedication": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesslotanytime": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()"
+    ]
+  },
+  "dosesnottakenkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "dosesunsharedkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "dosesdate": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServiceMedicationDoseTests/theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds()",
+      "HealthServiceMedicationDoseTests/theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "dosesscheduletype": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServiceMedicationDoseTests/theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds()",
+      "HealthServiceMedicationDoseTests/theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "medsunaskedthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationAccessTests/medicationsHealthKitRefusesForWantOfAccessAreNoneShared()"
+    ]
+  },
+  "dosesonlyempty": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/samplesHoldingOnlyADoseAreNotEmpty()"
+    ]
+  },
+  "medicationidentifiersalike": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/identifiersWrappingEqualValuesAreEqualAndOthersAreNot()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()"
+    ]
+  },
+  "standinmedsasksilent": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyMedicationCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
+  },
+  "standinmedsnone": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyMedicationCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
+  },
+  "standindosesnone": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthStoreTests/everyMedicationCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
+    ]
   }
 }

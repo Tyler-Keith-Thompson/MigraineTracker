@@ -306,7 +306,7 @@ MUTANTS = [
     Mutant("healthmeanasum", HS, "$0 / Double(window.count)", "$0"),
     Mutant("healthcountemptyzero", HS, "window.isEmpty ? nil : window.count", "window.count"),
     Mutant("healthlatesthighest", HS, "return values[Self.firstIndex(in: times) { $0 >= time }]", "return values[last]", mode="stmt"),
-    Mutant("healthlatestfirst", HS, "window.last", "window.first"),
+    Mutant("healthlatestfirst", HS, "window.last", "window.first", nth=0),
     Mutant("healthpositiveincludeszero", HS, "values[window].contains { $0 > 0 }", "values[window].contains { $0 >= 0 }"),
     Mutant("sleepnotclipped", HS, "(start: max(starts[$0], lower), end: times[$0])", "(start: starts[$0], end: times[$0])"),
     Mutant("sleepoverlapstwice", HS, "covered += span.end - max(span.start, reach)", "covered += span.end - span.start", mode="stmt"),
@@ -381,4 +381,28 @@ MUTANTS = [
     Mutant("lowoftemperature", FF, "LowAhead(levels: ahead.pressure, after: hour)", "LowAhead(levels: ahead.temperature, after: hour)"),
     Mutant("forecastsourceunchecked", FF, "forecast.filter { $0.source == .forecast }", "forecast"),
     Mutant("forecasttemperatureashumidity", FF, "forecastConditions[.temperature]", "forecastConditions[.relativeHumidity]"),
+
+    # Medication doses: each group's series (HealthLevels.swift).
+    Mutant("dosesgroupsignored", HL, "$0.scheduleType == scheduleType", "true"),
+    Mutant("dosesfromtheirend", HL, "HealthSample(start: $0.date, end: $0.date, value: 1)", "HealthSample(start: $0.date.addingTimeInterval(-3600), end: $0.date, value: 1)"),
+    Mutant("dosesasneededasscheduled", HL, "HealthSeries(doses: $0, of: .asNeeded)", "HealthSeries(doses: $0, of: .schedule)"),
+    # Doses not read read as none taken: counts of 0 where they should be missing.
+    Mutant("dosesnotreadasnone", HL, "samples.medicationDoses.map { HealthSeries(doses: $0, of: .schedule) }", "Optional(HealthSeries(doses: samples.medicationDoses ?? [], of: .schedule))"),
+    Mutant("latesttimefirst", HS, "window.last.map { times[$0] }", "window.first.map { times[$0] }"),
+    # Each dose feature's window (HealthFeatures.swift). A mutant whose old another one holds comes
+    # first, so the other finds its old once, in this one's else branch.
+    Mutant("scheduledcountdropped", HF, "scheduled.map { $0.window(after: dayBefore, through: time).count }", "nil"),
+    Mutant("scheduledcounttwodays", HF, "$0.window(after: dayBefore, through: time).count", "$0.window(after: dayBefore - Self.day, through: time).count"),
+    Mutant("scheduledlatestinday", HF, "$0.window(after: time - Self.scheduledDoseSpan, through: time)", "$0.window(after: dayBefore, through: time)"),
+    Mutant("scheduledspanforever", HF, "time - Self.scheduledDoseSpan", "-Double.greatestFiniteMagnitude"),
+    Mutant("scheduledspanoneday", HF, "3 * day", "1 * day"),
+    Mutant("dosehoursinseconds", HF, "(time - doseTime) / HourlyLevels.secondsPerHour", "(time - doseTime)"),
+    # The as-needed doses' guard: a day whatever the horizon, or none at all.
+    Mutant("asneededguardaday", HF, "time - horizon", "dayBefore"),
+    Mutant("asneededcountdropped", HF, "asNeeded.map { $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd).count }", "nil"),
+    Mutant("asneededuptothehour", HF, "$0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd).count", "$0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: time).count"),
+    Mutant("asneededlatestdropped", HF, "$0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd))", "nil"),
+    # The same old as asneededlatestdropped, found once in its else branch.
+    Mutant("asneededlatestuptothehour", HF, "$0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd))", "$0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: time))"),
+    Mutant("asneededspanweek", HF, "30 * day", "7 * day"),
 ]

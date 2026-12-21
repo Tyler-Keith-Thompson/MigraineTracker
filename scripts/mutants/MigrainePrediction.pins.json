@@ -441,7 +441,6 @@
       "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
       "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()",
       "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
       "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()",
       "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()",
       "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
@@ -490,7 +489,6 @@
       "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
       "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()",
       "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
       "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()",
       "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()",
       "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
@@ -1173,7 +1171,6 @@
   "booleaninverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "FeatureVectorTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
       "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
@@ -1195,47 +1192,59 @@
   },
   "healthleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()",
+      "MigrainePredictorMedicationTests/dosesThatVaryAreFittedAndChangeTheRisk()"
     ]
   },
   "healthlevelchangedropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+    ]
+  },
+  "dosesleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()",
+      "MigrainePredictorMedicationTests/dosesThatVaryAreFittedAndChangeTheRisk()"
+    ]
+  },
+  "dosesswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "restingasvariability": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "stepsasexercise": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "waterascaffeine": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "valenceasdays": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "flowinverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "symptomsreordered": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "sleepdropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
     ]
   },
   "matchingdropsmatch": {

@@ -1,0 +1,124 @@
+import Afluent
+import BarometerService
+import CalendarService
+import Clocks
+import DependencyInjection
+import Foundation
+import HealthService
+import LocationService
+import MigraineLog
+import MigrainePrediction
+import Mockable
+import PressureHistory
+import Testing
+import TrainingSetModule
+import WeatherHistory
+@testable import MigraineRiskService
+
+// The medication doses' part in the risk: the real Health service over a mocked Health store, and
+// the real history, migraine log and model store, kept in memory. Thirty migraines, so the model
+// weighs Health with the conditions. Times count from 2026-12-16 00:00 UTC.
+@Suite(.timeLimit(.minutes(1)))
+struct MigraineRiskServiceMedicationTests {
+    // A dose from a reminder each morning, one skipped every fifth, and a dose as needed half an hour
+    // after each migraine started, of the one medication shared; doses of another the person doesn't
+    // share are left out by the service, so the model is the one fitted to the doses taken of it.
+    @Test func theModelLearnsFromTheDosesTakenOfTheSharedMedication() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            let shared = MedicationConceptIdentifier("propranolol")
+            let rescue = MedicationConceptIdentifier("sumatriptan")
+            let notShared = MedicationConceptIdentifier("ibuprofen")
+            let mornings = (0 ..< 75).map { (day: Int) -> StoredMedicationDose in
+                StoredMedicationDose(
+                    medication: shared,
+                    date: midnight.addingTimeInterval(Double(day * 24 + 8) * 3_600),
+                    logStatus: day % 5 == 4 ? .skipped : .taken,
+                    scheduleType: .schedule
+                )
+            }
+            let asNeeded = starts.map { start in
+                StoredMedicationDose(medication: rescue, date: start.addingTimeInterval(1_800), logStatus: .taken, scheduleType: .asNeeded)
+            }
+            let unshared = (0 ..< 75).map { (day: Int) -> StoredMedicationDose in
+                StoredMedicationDose(
+                    medication: notShared,
+                    date: midnight.addingTimeInterval(Double(day * 24 + 20) * 3_600),
+                    logStatus: .taken,
+                    scheduleType: .asNeeded
+                )
+            }
+            let stored = mornings + asNeeded + unshared
+            let store = MockHealthStore()
+            given(store)
+                .isHealthDataAvailable.willReturn(true)
+                .featureRequestStatus().willReturn(.shouldRequest)
+                .medications().willReturn([shared, rescue])
+                .medicationDoses(in: .any).willProduce { interval in stored.filter { interval.contains($0.date) } }
+            Container.healthService.useProduction()
+            Container.healthServiceStore.register { store }
+            let calendarService = MockCalendarService()
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let taken = (mornings + asNeeded)
+                .filter { $0.logStatus == .taken }
+                .map { MedicationDose(date: $0.date, scheduleType: $0.scheduleType) }
+            let entries = readings.map(PressureHistoryEntry.reading)
+            let withDoses = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, health: HealthSamples(medicationDoses: taken))
+            let withoutDoses = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours)
+            let expected = MigrainePredictor(examples: withDoses.examples, migrainesLogged: 30, loggingStart: starts[0])
+            let notExpected = MigrainePredictor(examples: withoutDoses.examples, migrainesLogged: 30, loggingStart: starts[0])
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            let assessments = await risks.next()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(actual?.predictor == expected)
+            #expect(expected != notExpected)
+            #expect(assessments?.assessment(of: PainKind.migraine.category).level != nil)
+            verify(store).samples(of: .any, in: .any).called(.never)
+        }
+    }
+}

@@ -345,6 +345,48 @@ struct HealthKitTranslationTests {
         #expect(actual == expected)
     }
 
+    @Test(arguments: [
+        (HKMedicationDoseEvent.LogStatus.notInteracted, StoredMedicationDose.LogStatus.notInteracted),
+        (.notificationNotSent, .notificationNotSent),
+        (.snoozed, .snoozed),
+        (.taken, .taken),
+        (.skipped, .skipped),
+        (.notLogged, .notLogged)
+    ])
+    func eachLogStatusOfHealthKitsIsTheStoresOwn(status: HKMedicationDoseEvent.LogStatus, expected: StoredMedicationDose.LogStatus) {
+        let actual = StoredMedicationDose.LogStatus(status)
+
+        #expect(actual == expected)
+    }
+
+    @Test func aLogStatusALaterSDKAddsIsNotTaken() throws {
+        let unknown = try #require(HKMedicationDoseEvent.LogStatus(rawValue: 999))
+        let expected = StoredMedicationDose.LogStatus.notLogged
+
+        let actual = StoredMedicationDose.LogStatus(unknown)
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        (HKMedicationDoseEvent.ScheduleType.asNeeded, MedicationDose.ScheduleType.asNeeded),
+        (.schedule, .schedule)
+    ])
+    func eachScheduleTypeOfHealthKitsIsTheDosesOwn(type: HKMedicationDoseEvent.ScheduleType, expected: MedicationDose.ScheduleType) {
+        let actual = MedicationDose.ScheduleType(type)
+
+        #expect(actual == expected)
+    }
+
+    @Test func aScheduleTypeALaterSDKAddsIsAsNeeded() throws {
+        let unknown = try #require(HKMedicationDoseEvent.ScheduleType(rawValue: 999))
+        let expected = MedicationDose.ScheduleType.asNeeded
+
+        let actual = MedicationDose.ScheduleType(unknown)
+
+        #expect(actual == expected)
+    }
+
     @Test func anotherFoundationErrorIsTheFallback() {
         let error = CocoaError(.fileReadNoSuchFile)
         let expected = HealthServiceError.cannotSave

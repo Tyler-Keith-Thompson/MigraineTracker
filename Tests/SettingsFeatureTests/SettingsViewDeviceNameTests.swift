@@ -68,6 +68,7 @@ struct SettingsViewDeviceNameTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var actualWords: String?
 
@@ -111,6 +112,7 @@ struct SettingsViewDeviceNameTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedCalendarWhy = "Headfront can learn whether busy days come before your pain. "
                     + "It reads only how busy each day is, on this iPad, and never what's on it."

@@ -125,6 +125,35 @@ struct _HealthStore: HealthStore {
         }
     }
 
+    // Medications are authorized one by one in a sheet of their own (requestPerObjectReadAuthorization),
+    // never in the feature sheet's set, and their doses come with them: HealthKit lets the app read
+    // the dose events of the medications the person picks and of no other.
+    func requestMedicationAuthorization() async throws {
+        try await translating(otherwise: .cannotAuthorize) {
+            try await store.requestPerObjectReadAuthorization(for: HKObjectType.userAnnotatedMedicationType(), predicate: nil)
+        }
+    }
+
+    func medications() async throws -> [MedicationConceptIdentifier] {
+        try await translating(otherwise: .cannotRead) {
+            try await HKUserAnnotatedMedicationQueryDescriptor().result(for: store).map { medication in
+                MedicationConceptIdentifier(medication.medication.identifier)
+            }
+        }
+    }
+
+    func medicationDoses(in interval: DateInterval) async throws -> [StoredMedicationDose] {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.sample(type: HKObjectType.medicationDoseEventType(), predicate: NSPredicate.samples(overlapping: interval))],
+            sortDescriptors: []
+        )
+        return try await translating(otherwise: .cannotRead) {
+            try await descriptor.result(for: store).compactMap { sample in
+                (sample as? HKMedicationDoseEvent).map(StoredMedicationDose.init)
+            }
+        }
+    }
+
     /// Every kind the predictions may read, asked for together.
     private static let featureTypes = Set(HealthDataType.allCases.map(\.objectType))
 
@@ -329,6 +358,18 @@ struct _HealthStore: HealthStore {
     }
 
     func samples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample] {
+        throw HealthServiceError.unavailable
+    }
+
+    func requestMedicationAuthorization() async throws {
+        throw HealthServiceError.unavailable
+    }
+
+    func medications() async throws -> [MedicationConceptIdentifier] {
+        throw HealthServiceError.unavailable
+    }
+
+    func medicationDoses(in interval: DateInterval) async throws -> [StoredMedicationDose] {
         throw HealthServiceError.unavailable
     }
 }

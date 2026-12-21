@@ -20,7 +20,7 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// How many migraines the person logs before the model is fitted.
     public static let migrainesNeeded = 1
 
-    // Thirty: the conditions, the air, the context and Health add a hundred features to the
+    // Thirty: the conditions, the air, the context and Health add a hundred and four features to the
     // pressure's twenty-two, and fitted to a few migraines, which any weather's hours before them
     // can tell apart from the rest, the many columns let chance weather stand out even under their
     // tight priors. Thirty migraines give about 720 hours before one, and the chance pattern of a

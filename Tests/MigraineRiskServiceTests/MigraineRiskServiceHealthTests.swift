@@ -405,8 +405,9 @@ struct MigraineRiskServiceHealthTests {
         }
     }
 
-    // The real Health service over a store the person was never asked about: the risk is worked out
-    // as it was without Health, and HealthKit is never asked for a sample.
+    // The real Health service over a store the person was never asked about and shares no medication
+    // with: the risk is worked out as it was without Health, and HealthKit is never asked for a
+    // sample or a dose.
     @Test func beforeThePersonIsAskedForHealthNoKindIsReadAndTheRiskWorksAsWithout() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
@@ -430,6 +431,7 @@ struct MigraineRiskServiceHealthTests {
                 .isHealthDataAvailable.willReturn(true)
                 .featureRequestStatus().willReturn(.shouldRequest)
                 .samples(of: .any, in: .any).willReturn([])
+                .medications().willReturn([])
             Container.healthServiceStore.register { store }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
@@ -475,6 +477,7 @@ struct MigraineRiskServiceHealthTests {
             #expect(actual?.predictor == expected)
             #expect(assessment?.assessment(of: PainKind.migraine.category).level != nil)
             verify(store).samples(of: .any, in: .any).called(.never)
+            verify(store).medicationDoses(in: .any).called(.never)
         }
     }
 }

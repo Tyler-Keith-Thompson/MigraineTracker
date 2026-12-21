@@ -14,8 +14,8 @@ public enum FeatureSet: String, CaseIterable, Hashable, Sendable, Codable {
     /// and 24 hours, the precipitation's hour and totals over those hours, each air quality value's
     /// level and change over 24 hours, the context beyond the weather (the time of day and week and
     /// the holidays, the daylight, the travel and the calendar's load), and the Health data the person
-    /// shares (sleep, heart, breathing, activity, noise, daylight, cycle, drinks, mood and symptoms):
-    /// a hundred and twenty-two numbers.
+    /// shares (sleep, heart, breathing, activity, noise, daylight, cycle, drinks, mood, symptoms and
+    /// the doses of the medications they share): a hundred and twenty-six numbers.
     case pressureAndConditions
 
     /// How many numbers an hour's features give in this set.

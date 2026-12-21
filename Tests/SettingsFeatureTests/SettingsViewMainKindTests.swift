@@ -61,6 +61,7 @@ struct SettingsViewMainKindTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let rows = ["Migraine", "Headache", "Joint pain", "Back pain", expectedSelected.hasPrefix("Other:") ? expectedSelected : "Other"]
                 var actualSelected: [String] = []
@@ -115,6 +116,7 @@ struct SettingsViewMainKindTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var rowSelected: Bool?
 
@@ -163,6 +165,7 @@ struct SettingsViewMainKindTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
 
                 let sut = SettingsView()
@@ -210,6 +213,7 @@ struct SettingsViewMainKindTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedKind = PainKind.other(name: try PainName("Sinus pain"))
                 var otherSelected: Bool?
@@ -271,6 +275,7 @@ struct SettingsViewMainKindTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var actualProblem: String?
 

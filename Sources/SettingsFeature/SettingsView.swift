@@ -15,7 +15,7 @@ import UsageAnalytics
 /// The settings screen: the unit every pressure in the app shows in and the unit every temperature
 /// shows in, each picked from two large rows, the person's main kind of pain, picked from a large row
 /// for each kind, the offer to read how busy the person's calendar is, the offer to learn from their
-/// Health data, the switch that syncs the log
+/// Health data and the doses of their medications, the switch that syncs the log
 /// and history with the person's other devices, two large buttons, one that shows the onboarding
 /// again and one that lists the studies it cites, and last the credit for the weather and air
 /// quality data, with a link to each source and to their licence.
@@ -36,6 +36,10 @@ import UsageAnalytics
 /// "Use your Health data for predictions" asks the person, with HealthKit's sheet, to let the app read
 /// their sleep, heart, activity, cycle, drinks, mood and a few symptoms, each kind allowed or refused
 /// on its own; the section then says Headfront uses what they share, as HealthKit never says which.
+///
+/// "Use your medications for predictions" shows HealthKit's sheet of the person's medications, where
+/// they pick which ones the app may read the doses of; the section then says how many they share,
+/// and "Change which medications" shows the sheet again.
 ///
 /// "Tell me when the forecast looks like my migraine days" is a switch, off until the person turns it
 /// on, which then asks to allow notifications; a notification goes out at most once a day for each
@@ -75,6 +79,7 @@ public struct SettingsView: View {
     // the section, whose own state ViewInspector can't read.
     @State private var calendarStep: CalendarStep
     @State private var healthStep = HealthStep.checking // Health's, here for the same reason.
+    @State private var medicationStep = MedicationStep.checking // The medications', here for the same reason.
     @State private var syncStep: SyncStep // The sync's, here for the same reason.
     @State private var analyticsGranted: Bool // Usage analytics', here for the same reason.
     @State private var matchStep: MatchNotificationStep // The forecast notification's, here for the same reason.
@@ -176,6 +181,8 @@ public struct SettingsView: View {
                 CalendarSection(step: $calendarStep, calendarService: calendarService)
                 // Beside the calendar, as both are what the app may learn from beyond the weather.
                 HealthSection(step: $healthStep, healthService: healthService)
+                // Under Health, as the doses come from it, through a sheet of their own.
+                MedicationSection(step: $medicationStep, healthService: healthService)
                 // After what the predictions learn from, as it tells of what they find.
                 MatchNotificationSection(step: $matchStep, preference: matchNotification, mainKind: mainKind)
                 // After the calendar, as both say what the app reads and where it goes.
@@ -375,26 +382,6 @@ extension InvalidPainName {
         switch self {
         case .empty: "Type a name first."
         case .tooLong: "That name is too long. Try a shorter one."
-        }
-    }
-}
-
-extension PressureUnit {
-    /// The unit's name, as its row writes it before the symbol and VoiceOver says it.
-    fileprivate var name: String {
-        switch self {
-        case .inchesOfMercury: "Inches of mercury"
-        case .hectopascals: "Hectopascals"
-        }
-    }
-}
-
-extension TemperatureUnit {
-    /// The unit's name, as its row writes it before the symbol and VoiceOver says it.
-    fileprivate var name: String {
-        switch self {
-        case .fahrenheit: "Fahrenheit"
-        case .celsius: "Celsius"
         }
     }
 }

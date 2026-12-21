@@ -55,6 +55,7 @@ struct SettingsViewHealthTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedWhy = "Headfront can learn whether your sleep, heart, activity, cycle and mood come before your pain. "
                     + "It reads them from the Health app on this iPhone and keeps nothing."
@@ -118,6 +119,7 @@ struct SettingsViewHealthTests {
                         return try await answer.execute()
                     }.eraseToAnyUnitOfWork()
                 }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var buttonDisabled: Bool?
 
@@ -165,6 +167,7 @@ struct SettingsViewHealthTests {
                 let healthService = MockHealthService()
                 given(healthService)
                     .featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    .medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     .requestFeatureAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let words = "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
@@ -226,6 +229,7 @@ struct SettingsViewHealthTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let words = "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
                 var buttonGone: Bool?
@@ -276,6 +280,7 @@ struct SettingsViewHealthTests {
                 Container.deviceSync.register { deviceSync }
                 let healthService = MockHealthService()
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.unavailable }.eraseToAnyUnitOfWork() }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let words = "This device keeps no Health data."
                 var buttonGone: Bool?
@@ -329,6 +334,7 @@ struct SettingsViewHealthTests {
                 given(healthService).featureAccess().willProduce {
                     DeferredTask { () throws -> HealthFeatureAccess in throw HealthServiceError.cannotAuthorize }.eraseToAnyUnitOfWork()
                 }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var buttonDisabled: Bool?
 
@@ -382,6 +388,7 @@ struct SettingsViewHealthTests {
                 let healthService = MockHealthService()
                 given(healthService)
                     .featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    .medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     .requestFeatureAuthorization().willProduce {
                         DeferredTask { () throws in throw HealthServiceError.cannotAuthorize }.eraseToAnyUnitOfWork()
                     }
@@ -454,6 +461,7 @@ struct SettingsViewHealthTests {
                 let healthService = MockHealthService()
                 given(healthService)
                     .featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    .medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     .requestFeatureAuthorization().willProduce {
                         DeferredTask { () throws in throw HealthServiceError.unavailable }.eraseToAnyUnitOfWork()
                     }
@@ -522,6 +530,7 @@ struct SettingsViewHealthTests {
                 let healthService = MockHealthService()
                 given(healthService)
                     .featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
+                    .medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                     .requestFeatureAuthorization().willProduce {
                         let ask = asks.withLock { asks in
                             asks += 1
@@ -616,6 +625,7 @@ struct SettingsViewHealthTests {
                         return try await unanswered.execute()
                     }.eraseToAnyUnitOfWork()
                 }
+                given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 var buttonDisabled: Bool?
 

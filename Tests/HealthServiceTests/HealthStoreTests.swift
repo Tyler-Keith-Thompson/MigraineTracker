@@ -56,17 +56,19 @@ struct HealthStoreTests {
         }
     }
 
-    @Test func theProductionServiceWithoutHealthDataReadsNoSamplesAndRefusesToAsk() async throws {
+    @Test func theProductionServiceWithoutHealthDataReadsNoSamplesOrMedicationsAndRefusesToAsk() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
             Container.healthServiceStore.useProduction()
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
             let expectedAccess = HealthFeatureAccess.unavailable
+            let expectedMedicationAccess = MedicationAccess.unavailable
             let expectedSamples = HealthSamples()
             let expectedAsk = HealthServiceError.unavailable
 
             let sut = Container.healthService()
             let actualAccess = try await sut.featureAccess().execute()
+            let actualMedicationAccess = try await sut.medicationAccess().execute()
             let actualSamples = try await sut.healthSamples(in: interval).execute()
             var actualAsk: HealthServiceError?
             do {
@@ -74,10 +76,18 @@ struct HealthStoreTests {
             } catch {
                 actualAsk = error as? HealthServiceError
             }
+            var actualMedicationAsk: HealthServiceError?
+            do {
+                try await sut.requestMedicationAuthorization().execute()
+            } catch {
+                actualMedicationAsk = error as? HealthServiceError
+            }
 
             #expect(actualAccess == expectedAccess)
+            #expect(actualMedicationAccess == expectedMedicationAccess)
             #expect(actualSamples == expectedSamples)
             #expect(actualAsk == expectedAsk)
+            #expect(actualMedicationAsk == expectedAsk)
         }
     }
 
@@ -104,6 +114,22 @@ struct HealthStoreTests {
             do { _ = try await sut.featureRequestStatus() } catch { actual.append(error as? HealthServiceError) }
             do { try await sut.requestFeatureAuthorization() } catch { actual.append(error as? HealthServiceError) }
             do { _ = try await sut.samples(of: .sleep, in: interval) } catch { actual.append(error as? HealthServiceError) }
+
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func everyMedicationCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable() async {
+        await withTestContainer {
+            Container.healthServiceStore.useProduction()
+            let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
+            let expected = [HealthServiceError?](repeating: .unavailable, count: 3)
+
+            let sut = Container.healthServiceStore()
+            var actual: [HealthServiceError?] = []
+            do { try await sut.requestMedicationAuthorization() } catch { actual.append(error as? HealthServiceError) }
+            do { _ = try await sut.medications() } catch { actual.append(error as? HealthServiceError) }
+            do { _ = try await sut.medicationDoses(in: interval) } catch { actual.append(error as? HealthServiceError) }
 
             #expect(actual == expected)
         }
