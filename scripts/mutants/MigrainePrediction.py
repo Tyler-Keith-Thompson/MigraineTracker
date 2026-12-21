@@ -5,7 +5,18 @@
 # Every mutant must be caught; one that survives needs a test, or a note here saying why it is
 # equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): none.
+# Known equivalent mutants (they survive by design): none yet; any found are noted beside them.
+#
+# Not planted: WindowFeature.isAhead's table (a case moved between its lists doesn't build under the
+# schemata, as a case label can't take a switch); theFeaturesAheadAreTheNextHoursAndTheLow pins every
+# feature's answer. Nor the line search's isFinite dropped: NaN is never >= anything, a log posterior is
+# never +inf, and a -inf one passes `>=` only from a start already at -inf, from which the full Newton
+# step lands finite (the prior's own pull), so no input tells the two apart; the check stays as the
+# rule's statement. Nor a failed line search taking its last, smallest step anyway: with finite
+# weights it fails only to rounding at the mode, where a millionth of a step moves nothing a test can
+# see, and with a step that isn't finite (a Hessian that doesn't factor, so not at the weights either)
+# both throw notFinite. Nor a day missing a feature compared anyway (distance's `guard let` binds, so a stmt
+# mutant there wouldn't build); anOrdinaryDayMissingAFeatureNowHoldsIsNotCompared pins it.
 #
 # MigrainePrediction.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
@@ -15,15 +26,21 @@ import re
 
 TESTS = ["MigrainePredictionTests"]
 
-L = "LogisticRegression.swift"
+B = "BayesianLogisticRegression.swift"
+LP = "LaplacePosterior.swift"
+CF = "CholeskyFactor.swift"
+FP = "FeaturePrior.swift"
 S = "StandardScaler.swift"
 V = "FeatureVector.swift"
-C = "LogisticRegression+Codable.swift"
+C = "BayesianLogisticRegression+Codable.swift"
 K = "RiskLevel.swift"
+RC = "RiskCertainty.swift"
 M = "MigraineRisk.swift"
 A = "HighRiskAlert.swift"
 P = "MigrainePredictor.swift"
 RA = "RiskAssessments.swift"
+MM = "MigraineMatch.swift"
+WF = "WindowFeature.swift"
 
 # The weather's conditions in the vector's order, whole, so a mutant can swap two of them.
 CONDITIONS = (
@@ -40,42 +57,56 @@ def swapped(text, first, second):
 
 
 MUTANTS = [
-    # Fitting. Each mutant keeps its `old` beside its `new`, so a later one on the same text picks
-    # the original copy with `nth=`.
-    Mutant("emptyaccepted", L, "guard !examples.isEmpty else { throw .noExamples }", "", mode="stmt"),
-    Mutant("toofewaccepted", L, "guard positives >= Double(Self.minimumMigraineHours) else { throw .tooFewMigraineHours }", "", mode="stmt"),
-    Mutant("minimumstrict", L, "positives >= Double(Self.minimumMigraineHours)", "positives > Double(Self.minimumMigraineHours)"),
-    # The fourth 24 in the file, after three in doc comments: a minimum as wide as a row with the
-    # conditions.
-    Mutant("minimumwidth", L, "24", "90", nth=3),
-    Mutant("notfiniteaccepted", L, "guard vectors.allSatisfy(\\.isFinite) else { throw .notFinite }", "", mode="stmt"),
+    # Fitting.
+    Mutant("toofewaccepted", B, "guard examples.count >= Self.minimumHours else { throw .tooFewHours }", "", mode="stmt"),
+    Mutant("minimumstrict", B, "examples.count >= Self.minimumHours", "examples.count > Self.minimumHours"),
+    Mutant("onelabelnoneaccepted", B, "positives > 0", "positives >= 0"),
+    Mutant("onelabelallaccepted", B, "positives < Double(labels.count)", "positives <= Double(labels.count)"),
+    Mutant("notfiniteaccepted", B, "guard vectors.allSatisfy(\\.isFinite) else { throw .notFinite }", "", mode="stmt"),
     Mutant("missingasnotfinite", V, "$0?.isFinite ?? true", "$0?.isFinite ?? false"),
-    Mutant("onelabelnoneaccepted", L, "positives > 0", "positives >= 0"),
-    Mutant("onelabelallaccepted", L, "positives < Double(labels.count)", "positives <= Double(labels.count)"),
-    Mutant("labelsflipped", L, "$0.label ? 1.0 : 0.0", "$0.label ? 0.0 : 1.0"),
-    Mutant("noshuffle", L, "generator.shuffle(&order)", "", mode="stmt"),
-    Mutant("seedignored", L, "Xoshiro256StarStar(seed: seed)", "Xoshiro256StarStar(seed: 0)"),
-    Mutant("ratefixed", L, "Self.initialLearningRate / Double(epoch + 1)", "Self.initialLearningRate"),
-    Mutant("oneepoch", L, "0 ..< Self.epochs", "0 ..< 1"),
-    Mutant(
-        "ascent", L,
-        "weights[column] -= rate * (gradient * row[column] + Self.regularization * weights[column])",
-        "weights[column] += rate * (gradient * row[column] + Self.regularization * weights[column])",
-        mode="stmt",
-    ),
-    Mutant("noregularization", L, "gradient * row[column] + Self.regularization * weights[column]", "gradient * row[column]", nth=1),
-    Mutant("biasfrozen", L, "bias -= rate * gradient", "", mode="stmt"),
-    Mutant("noclassweights", L, "(labels[index] == 1 ? labelWeights.positive : labelWeights.negative) * error", "error"),
-    Mutant(
-        "classweightsswapped", L,
-        "labels[index] == 1 ? labelWeights.positive : labelWeights.negative",
-        "labels[index] == 1 ? labelWeights.negative : labelWeights.positive",
-    ),
-    Mutant("biasdropped", L, "row.indices.reduce(bias) { $0 + weights[$1] * row[$1] }", "row.indices.reduce(0) { $0 + weights[$1] * row[$1] }"),
-    Mutant("featuresetignored", L, "FeatureVector($0.features, set: featureSet)", "FeatureVector($0.features, set: .pressure)"),
-    Mutant("predictsotherfeatures", L, "FeatureVector(features, set: featureSet)", "FeatureVector(features, set: .pressureAndConditions)"),
-    Mutant("sigmoidnegated", L, "1 / (1 + Fdlibm.exp(-score))", "1 / (1 + Fdlibm.exp(score))"),
-    Mutant("sigmoidlowbranch", L, "exponential / (1 + exponential)", "1 / (1 + exponential)"),
+    Mutant("labelsflipped", B, "$0.label ? 1.0 : 0.0", "$0.label ? 0.0 : 1.0"),
+    Mutant("untempered", B, "Self.observationWeight", "1"),
+    Mutant("allcolumnsfitted", B, "full.indices.filter { varies[$0] }", "Array(full.indices)"),
+    Mutant("nointercept", B, "[1]", "[0]"),
+    Mutant("usualfirsthour", B, "usual.reduce(0, +) / Double(usual.count)", "usual[0]"),
+    Mutant("featuresetignored", B, "FeatureVector($0.features, set: featureSet)", "FeatureVector($0.features, set: .pressure)"),
+    Mutant("predictsotherfeatures", B, "FeatureVector(features, set: featureSet)", "FeatureVector(features, set: .pressureAndConditions)"),
+    # The predictive risk.
+    Mutant("noprobit", B, "mean / (1 + Double.pi * variance / 8).squareRoot()", "mean"),
+    Mutant("intervalnarrower", B, "1.2815515655446004", "1.0"),
+    Mutant("varianceasdeviation", B, "variance.squareRoot()", "variance"),
+    Mutant("intervalnovariance", B, "LogisticFunction.value(at: mean - intervalQuantile * deviation)", "LogisticFunction.value(at: mean)"),
+    # The priors.
+    Mutant("informedpriorsignored", FP, "column < count ? informed[column] ?? uninformed : uninformed", "uninformed"),
+    # The table's means of -0.1 are the columns 2, 5, 14 and 15 in that order: the weather's 24-hour
+    # fall is the second, the low ahead the fourth.
+    Mutant("pressurefallpriorflipped", FP, "-0.1", "0.1", nth=1),
+    Mutant("lowaheadpriorflipped", FP, "-0.1", "0.1", nth=3),
+    Mutant("interceptpriornarrow", FP, "FeaturePrior(mean: 0, deviation: 10)", "FeaturePrior(mean: 0, deviation: 0.25)"),
+    # The first 0.25, the declaration's; interceptpriornarrow's replacement, after it, holds the other.
+    Mutant("uninformedwider", FP, "0.25", "1.0", nth=0),
+    Mutant("precisionnotsquared", FP, "1 / (deviation * deviation)", "1 / deviation"),
+    # Newton's method and the Laplace approximation.
+    Mutant("oneiteration", LP, "0 ..< Self.maximumIterations", "0 ..< 1"),
+    Mutant("priorgradientsign", LP, "-precisions[$0] * (weights[$0] - means[$0])", "precisions[$0] * (weights[$0] - means[$0])"),
+    Mutant("residualflipped", LP, "weight * (labels[index] - probability)", "weight * (probability - labels[index])"),
+    Mutant("curvatureunweighted", LP, "weight * probability * (1 - probability)", "probability * (1 - probability)"),
+    Mutant("priornotincurvature", LP, "hessian[index * width + index] += precisions[index]", "", mode="stmt"),
+    Mutant("sigmoidnegated", LP, "1 / (1 + Fdlibm.exp(-score))", "1 / (1 + Fdlibm.exp(score))"),
+    Mutant("sigmoidlowbranch", LP, "exponential / (1 + exponential)", "1 / (1 + exponential)"),
+    # The line search: a step kept only when the log posterior is finite and doesn't fall, and a fit
+    # that isn't finite refused.
+    Mutant("linesearchacceptsworse", LP, "nextValue >= value", "true"),
+    Mutant("modenotchecked", LP, "weights.allSatisfy(\\.isFinite)", "true"),
+    Mutant("precisionnotchecked", LP, "precision.isValid", "true"),
+    Mutant("dotfirstdropped", LP, "indices.reduce(0) { $0 + self[$1] * other[$1] }", "indices.dropFirst().reduce(0) { $0 + self[$1] * other[$1] }"),
+    # The Cholesky factor.
+    Mutant("choleskynosubtraction", CF, "sum -= factor[rowStart + inner] * factor[columnStart + inner]", "", mode="stmt"),
+    Mutant("forwardnodivision", CF, "result[row] = sum / factor[rowStart + row]", "result[row] = sum", mode="stmt"),
+    Mutant("backnolater", CF, "sum -= factor[later * (later + 1) / 2 + row] * result[later]", "", mode="stmt"),
+    Mutant("quadraticnotsquared", CF, "$0 + $1 * $1", "$0 + $1"),
+    Mutant("validzerodiagonal", CF, "packed[$0 * ($0 + 1) / 2 + $0] > 0", "packed[$0 * ($0 + 1) / 2 + $0] >= 0"),
+    Mutant("validinfinite", CF, "packed.allSatisfy(\\.isFinite)", "true"),
     # Scaling and missing values.
     Mutant(
         "missingasone", S,
@@ -134,50 +165,162 @@ MUTANTS = [
     Mutant("meanscountunchecked", C, "means.count == count", "true"),
     Mutant("deviationscountunchecked", C, "deviations.count == count", "true"),
     Mutant("variescountunchecked", C, "varies.count == 2 * count", "true"),
+    Mutant("weightscountunchecked", C, "weights.count == width", "true"),
+    Mutant("precisioncountunchecked", C, "packed.count == width * (width + 1) / 2", "true"),
     # The second throw, of a set whose numbers don't fit it; the first, of no set, after it.
     Mutant("countmismatchascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt", nth=1),
     Mutant("nosetascorrupt", C, "throw FeatureCountMismatch()", "throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: \"\"))", mode="stmt", nth=0),
-    Mutant("weightscountunchecked", C, "weights.count == 2 * count", "true"),
+    Mutant("infinityaccepted", C, "(means + weights).allSatisfy(\\.isFinite)", "true"),
+    Mutant("zerodeviationaccepted", C, "$0.isFinite && $0 > 0", "$0.isFinite"),
+    Mutant("invalidfactoraccepted", C, "precision.isValid", "true"),
+    Mutant("usualzeroaccepted", C, "usualProbability > 0", "usualProbability >= 0"),
+    Mutant("usualoneaccepted", C, "usualProbability < 1", "usualProbability <= 1"),
     Mutant("featuresetencodedwrong", C, "try container.encode(featureSet.rawValue, forKey: .featureSet)", "try container.encode(\"pressure\", forKey: .featureSet)", mode="stmt"),
     Mutant("variesencodedwrong", C, "try container.encode(scaler.varies, forKey: .varies)", "try container.encode(scaler.varies.map { _ in true }, forKey: .varies)", mode="stmt"),
-    Mutant("infinityaccepted", C, "(means + weights + [bias]).allSatisfy(\\.isFinite)", "true"),
-    Mutant("zerodeviationaccepted", C, "$0.isFinite && $0 > 0", "$0.isFinite"),
-    Mutant("biasencodedwrong", C, "try container.encode(bias, forKey: .bias)", "try container.encode(0.0, forKey: .bias)", mode="stmt"),
-    # Levels.
-    Mutant("highcutlower", K, "probability >= Self.highFrom", "probability > Self.moderateFrom"),
-    Mutant("highcutstrict", K, "probability >= Self.highFrom", "probability > Self.highFrom"),
-    Mutant("moderatecutstrict", K, "probability >= Self.moderateFrom", "probability > Self.moderateFrom"),
+    Mutant("precisionencodedwrong", C, "try container.encode(precision.packed, forKey: .precision)", "try container.encode(precision.packed.map { $0 * 2 }, forKey: .precision)", mode="stmt"),
+    Mutant("usualencodedwrong", C, "try container.encode(usualProbability, forKey: .usualProbability)", "try container.encode(0.5, forKey: .usualProbability)", mode="stmt"),
+    # Levels, against the usual odds.
+    Mutant("highcutlower", K, "ratio >= Self.highFromOddsRatio", "ratio >= Self.moderateFromOddsRatio"),
+    Mutant("highcutstrict", K, "ratio >= Self.highFromOddsRatio", "ratio > Self.highFromOddsRatio"),
+    Mutant("moderatecutstrict", K, "ratio >= Self.moderateFromOddsRatio", "ratio > Self.moderateFromOddsRatio", nth=1),
+    # A usual chance of 1 left unchecked is equivalent: its odds are infinite, so every ratio is 0 or
+    # not a number, and low either way.
+    Mutant("usualzerounchecked", K, "usualProbability > 0", "usualProbability >= 0"),
+    Mutant("oddsasprobability", K, "(probability / (1 - probability)) / (usualProbability / (1 - usualProbability))", "probability / usualProbability"),
+    # Certainty, from the interval's spread of odds.
+    Mutant("strongwider", RC, "3.0", "4.0"),
+    Mutant("somewider", RC, "6.0", "7.0"),
+    Mutant("earlywider", RC, "12.0", "13.0"),
+    Mutant("earlycutinclusive", RC, "spread > Self.earlySpread", "spread >= Self.earlySpread"),
+    Mutant("somecutinclusive", RC, "spread > Self.someSpread", "spread >= Self.someSpread"),
+    Mutant("strongcutinclusive", RC, "spread > Self.strongSpread", "spread >= Self.strongSpread"),
+    Mutant("nanspreadsure", RC, "!spread.isFinite", "false"),
+    Mutant("certaintyorderreversed", RC, "allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0", "allCases.firstIndex(of: lhs) ?? 0 > allCases.firstIndex(of: rhs) ?? 0"),
     # The once-a-day rule.
     Mutant("alertanylevel", A, "level == .high", "true"),
     Mutant("alertwhilehigh", A, "lastLevel != .high", "true"),
     Mutant("alertnointerval", A, "return now.timeIntervalSince(lastSent) >= Self.minimumInterval", "return true", mode="stmt"),
     Mutant("alertintervalstrict", A, "now.timeIntervalSince(lastSent) >= Self.minimumInterval", "now.timeIntervalSince(lastSent) > Self.minimumInterval"),
+    # Before alertsentforgotten and matchsentforgotten, whose old text sits inside these: each new
+    # spells that text with `self.`, so the file holds one copy of it still.
+    Mutant(
+        "riskrecordlosesmatch", A,
+        "        HighRiskAlert(lastLevel: level, lastSent: sent ? now : lastSent, lastMatched: lastMatched, lastMatchSent: lastMatchSent)",
+        "        HighRiskAlert(lastLevel: level, lastSent: sent ? now : self.lastSent)",
+        mode="stmt",
+    ),
+    Mutant(
+        "matchedforgotten", A,
+        "        HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)",
+        "        HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: lastMatched, lastMatchSent: sent ? now : self.lastMatchSent)",
+        mode="stmt",
+    ),
+    Mutant(
+        "matchrecordloseslevel", A,
+        "HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)",
+        "HighRiskAlert(lastLevel: nil, lastSent: self.lastSent, lastMatched: matched, lastMatchSent: sent ? now : self.lastMatchSent)",
+    ),
     Mutant("alertsentforgotten", A, "sent ? now : lastSent", "lastSent"),
     Mutant("alertsentalways", A, "sent ? now : lastSent", "now"),
+    # The match's alert, kept in the same record.
+    Mutant("matchalertunmatched", A, "guard matched, lastMatched != true else { return false }", "guard lastMatched != true else { return false }", mode="stmt"),
+    Mutant("matchalertwhilematched", A, "guard matched, lastMatched != true else { return false }", "guard matched else { return false }", mode="stmt"),
+    # Before matchalertintervalstrict, whose old text sits inside these: matchalertnevernone's new
+    # spells it with distance(to:).
+    Mutant("matchalertnointerval", A, "lastMatchSent.map { now.timeIntervalSince($0) >= Self.minimumInterval } ?? true", "true"),
+    Mutant("matchalertnevernone", A, "lastMatchSent.map { now.timeIntervalSince($0) >= Self.minimumInterval } ?? true", "lastMatchSent.map { $0.distance(to: now) >= Self.minimumInterval } ?? false"),
+    Mutant("matchalertintervalstrict", A, "now.timeIntervalSince($0) >= Self.minimumInterval", "now.timeIntervalSince($0) > Self.minimumInterval"),
+    Mutant("matchsentforgotten", A, "sent ? now : lastMatchSent", "lastMatchSent"),
+    Mutant("matchsentalways", A, "sent ? now : lastMatchSent", "now"),
     # The predictor.
-    Mutant("fittedfromfour", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
-    Mutant("fittedfromsix", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),
+    Mutant("fittedfromnone", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
+    Mutant("fittedfromtwo", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),
     # The statements first, as the expressions after them wrap the text they name; the second's text
     # is then the first's replacement too, and the original comes after it.
     Mutant("toofewmigrainesashours", P, "self = .insufficientData(.migraines(remaining: Self.migrainesNeeded - migrainesLogged))", "self = .insufficientData(.migraineHours)", mode="stmt"),
     Mutant("toofewhoursasmigraines", P, "self = .insufficientData(.migraineHours)", "self = .insufficientData(.migraines(remaining: 0))", mode="stmt", nth=1),
-    Mutant("remainingall", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded"),
-    Mutant("remainingoffbyone", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded - migrainesLogged - 1"),
-    Mutant("predictorseedignored", P, "LogisticRegression(fitting: examples, featureSet: featureSet, seed: seed)", "LogisticRegression(fitting: examples, featureSet: featureSet)"),
+    Mutant("remainingall", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded + 1"),
     Mutant("conditionsfrom29", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged >= Self.conditionFeaturesMigraines - 1"),
     Mutant("conditionsfrom31", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged > Self.conditionFeaturesMigraines", nth=1),
     Mutant("conditionsfromthefirstfit", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "true", nth=1),
     Mutant("conditionsnever", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "false", nth=1),
-    Mutant("probabilitylevelignored", M, "RiskLevel(probability: probability)", ".low"),
+    # The hours before the person began logging.
+    Mutant("loggingstartignored", P, "$0.label || $0.hour >= loggingStart", "true"),
+    Mutant("positivesbeforestartdropped", P, "$0.label || $0.hour >= loggingStart", "$0.hour >= loggingStart"),
+    Mutant("loggingstartstrict", P, "$0.label || $0.hour >= loggingStart", "$0.label || $0.hour > loggingStart"),
+    Mutant("trainableunused", P, "Self.trainable(examples, loggingStart: loggingStart)", "Array(examples)"),
+    # A first day of logging told apart from too few hours.
+    Mutant("toorecentashours", P, "self = .insufficientData(.loggingTooRecent)", "self = .insufficientData(.migraineHours)", mode="stmt"),
+    Mutant("toorecentneverempty", P, "!trainable.isEmpty", "true"),
+    # The first $0.label in the file, loggingIsTooRecent's; trainable's come after it.
+    Mutant("toorecentanylabel", P, "$0.label", "true", nth=0),
+    Mutant("toorecentdayinclusive", P, "$0.hour < dayAfterStart", "$0.hour <= dayAfterStart"),
+    Mutant("toorecentnoday", P, "loggingStart.addingTimeInterval(TimeInterval(TrainingSet.defaultHorizonInHours) * 60 * 60)", "Date.distantFuture"),
+    # A risk's parts.
+    Mutant("levelignored", M, "RiskLevel(probability: median, usualProbability: usualProbability)", ".low"),
+    Mutant("usualignored", M, "RiskLevel(probability: median, usualProbability: usualProbability)", "RiskLevel(probability: median, usualProbability: 0.5)"),
+    Mutant("levelfrommean", M, "RiskLevel(probability: median, usualProbability: usualProbability)", "RiskLevel(probability: probability, usualProbability: usualProbability)"),
+    Mutant("mediandropped", M, "self.median = median", "self.median = probability", mode="stmt"),
+    # The second copy, the original: intervalnovariance's replacement, earlier in the file, holds the first.
+    Mutant("medianasmean", B, "LogisticFunction.value(at: mean)", "probability", nth=1),
+    Mutant("certaintyignored", M, "RiskCertainty(interval: interval)", ".strongPattern"),
     Mutant("probabilitydropped", M, "self.probability = probability", "self.probability = 0", mode="stmt"),
     # Each kind's assessment.
     Mutant("unloggedkindunavailable", RA, "assessments[kind] ?? .insufficientData(.migraines(remaining: MigrainePredictor.migrainesNeeded))", "assessments[kind] ?? .unavailable"),
-    Mutant("unloggedkindwantsone", RA, "MigrainePredictor.migrainesNeeded", "1"),
-    Mutant("unreadablelognodata", RA, "RiskAssessment.unavailable", "RiskAssessment.insufficientData(.migraines(remaining: 5))"),
+    Mutant("unloggedkindwantsfive", RA, "MigrainePredictor.migrainesNeeded", "5"),
+    Mutant("unreadablelognodata", RA, "RiskAssessment.unavailable", "RiskAssessment.insufficientData(.migraines(remaining: 1))"),
+    # The window match.
+    Mutant("fewerordinarydays", MM, "distances.count >= MigraineMatch.fewestOrdinaryDays", "distances.count >= 1"),
+    Mutant("closersharewider", MM, "0.05", "0.1"),
+    Mutant(
+        "closershareinclusive", MM,
+        "Double(closerOrdinaryDays) < MigraineMatch.closerShare / Double(episodesCompared) * Double(ordinaryDays)",
+        "Double(closerOrdinaryDays) <= MigraineMatch.closerShare / Double(episodesCompared) * Double(ordinaryDays)",
+    ),
+    # The second copy, the original: closershareinclusive's replacement holds the first.
+    Mutant("nobonferroni", MM, "MigraineMatch.closerShare / Double(episodesCompared)", "MigraineMatch.closerShare", nth=1),
+    Mutant("judgedalone", MM, "episodes.map { $0.judged(among: episodes.count) }", "episodes"),
+    Mutant("judgedamongone", MM, "max(1, count)", "1"),
+    Mutant("sharedwithoutnow", MM, "values[$0] != nil && now[$0] != nil && spreads[$0] != nil", "values[$0] != nil && spreads[$0] != nil"),
+    Mutant("comparesforecastalways", MM, "episodes.contains { $0.features.contains(where: \\.isAhead) }", "true"),
+    Mutant("comparesforecastnever", MM, "$0.features.contains(where: \\.isAhead)", "false"),
+    Mutant("tiesnotcloser", MM, "$0 <= distance", "$0 < distance"),
+    Mutant("distancenotmean", MM, "(squares / Double(indices.count)).squareRoot()", "squares.squareRoot()"),
+    Mutant("notstandardised", MM, "(one - other) / spread.deviation", "one - other"),
+    Mutant("fewersharedfeatures", MM, "shared.count >= MigraineMatch.fewestSharedFeatures", "shared.count >= 2"),
+    Mutant("spreadoftwo", MM, "guard values.count >= MigraineMatch.fewestOrdinaryDays else { return nil }", "", mode="stmt"),
+    Mutant("beforeloggingordinary", MM, "guard first >= firstHour, last <= nowHour else { return false }", "guard last <= nowHour else { return false }", mode="stmt"),
+    Mutant("afternowordinary", MM, "guard first >= firstHour, last <= nowHour else { return false }", "guard first >= firstHour else { return false }", mode="stmt"),
+    Mutant(
+        "neareranepisodeordinary", MM,
+        "window.contains(start) || abs(start - window.lowerBound) < 86_400 || abs(start - window.upperBound) < 86_400",
+        "window.contains(start)",
+    ),
+    Mutant("loggingstartrounded", MM, "(loggingStart.timeIntervalSince1970 / 3_600).rounded(.up)", "(loggingStart.timeIntervalSince1970 / 3_600).rounded(.down) - 24"),
+    # The fourth 90 in the file, after three in doc comments.
+    Mutant("lookbackshorter", MM, "90", "30", nth=3),
+    Mutant("nodaysafter", MM, "max(0, Int((now.timeIntervalSince(start) / 86_400).rounded(.up)))", "0"),
+    Mutant("driverweak", MM, "agreement >= Self.threshold", "agreement >= 0"),
+    Mutant("driversfarapart", MM, "abs(nowScore - episodeScore) <= Self.threshold", "true"),
+    Mutant("driveragreementfarther", MM, "min(abs(nowScore), abs(episodeScore))", "max(abs(nowScore), abs(episodeScore))"),
+    Mutant("driversweakestfirst", MM, "($1.element.agreement, $0.offset) < ($0.element.agreement, $1.offset)", "($0.element.agreement, $0.offset) < ($1.element.agreement, $1.offset)"),
+    Mutant("matchesunfiltered", MM, "episodes.filter(\\.isMatch)", "episodes"),
+    Mutant("driversofnomatch", MM, "isMatch ? candidates : []", "candidates"),
+    Mutant("lowlevelaschange", WF, "weather.level + $0.change", "$0.change"),
+    Mutant("temperaturenextaslast", WF, "\\.forecast.temperature?.sixHourChange", "\\.conditions.temperature?.sixHourChange"),
+    Mutant("humiditynextastemperature", WF, "\\.forecast.relativeHumidity?.twentyFourHourChange", "\\.forecast.temperature?.twentyFourHourChange"),
+    Mutant("lookupwrongfeature", WF, "Self.keyPaths[self]", "Self.keyPaths[.pressureLowLevel]"),
+    # What follows the hour (FeatureVector.swift, FeatureSet.swift).
+    Mutant("forecastpressureleftout", V, "(forecast.pressure?.values ?? Self.missing(Self.aheadCount))", "Self.missing(Self.aheadCount)"),
+    Mutant("lowleftout", V, "[forecast.pressureLow?.change]", "[Double?.none]"),
+    Mutant("forecastconditionsswapped", V, "(forecast.temperature?.values ?? Self.missing(Self.aheadCount))", "(forecast.relativeHumidity?.values ?? Self.missing(Self.aheadCount))"),
+    Mutant("aheadchangesswapped", V, "[sixHourChange, twelveHourChange, twentyFourHourChange]", "[twelveHourChange, sixHourChange, twentyFourHourChange]"),
+    # The first, the pressure set's.
+    Mutant("forecastwidthnotcounted", "FeatureSet.swift", "FeatureVector.pressureCount + FeatureVector.forecastCount", "FeatureVector.pressureCount", nth=0),
     Mutant("airqualityleftout", V, "features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }", "Self.missing(22)"),
     Mutant("airqualitylevelandchangeswapped", V, "[level, twentyFourHourChange]", "[twentyFourHourChange, level]"),
     Mutant("airqualityfewer", V, "11 * airQualityValueCount", "10 * airQualityValueCount"),
-    Mutant("airqualitywidthnotcounted", "FeatureSet.swift", "FeatureVector.pressureCount + FeatureVector.conditionsCount + FeatureVector.airQualityCount", "FeatureVector.pressureCount + FeatureVector.conditionsCount"),
+    Mutant("airqualitywidthnotcounted", "FeatureSet.swift", "FeatureVector.conditionsCount + FeatureVector.airQualityCount", "FeatureVector.conditionsCount"),
     Mutant(
         "pm10ozoneswapped",
         V,
@@ -208,4 +351,12 @@ MUTANTS = [
     Mutant("flowinverted", V, "menstrualFlowToday?.number", "menstrualFlowToday.map { $0 ? 0 : 1 }", nth=1),
     Mutant("symptomsreordered", V, "[nausea, dizziness, fatigue, appetiteChanges, moodChanges]", "[dizziness, nausea, fatigue, appetiteChanges, moodChanges]"),
     Mutant("sleepdropped", V, "[sleepHours]", "[Double?.none]"),
+    # The match given to a risk.
+    Mutant(
+        "matchingdropsmatch", M,
+        "        MigraineRisk(\n            probability: probability,\n            median: median,\n            interval: interval,\n            usualProbability: usualProbability,\n            migrainesLogged: migrainesLogged,\n            match: match\n        )",
+        "        MigraineRisk(\n            probability: probability,\n            median: median,\n            interval: interval,\n            usualProbability: usualProbability,\n            migrainesLogged: migrainesLogged\n        )",
+        mode="stmt",
+    ),
+    Mutant("matchesofcomparisondropped", MM, "comparison.matches", "[EpisodeMatch]()"),
 ]

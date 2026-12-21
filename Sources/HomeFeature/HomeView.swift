@@ -162,7 +162,7 @@ public struct HomeView: View {
                         PressureAndRisk(spacing: sectionSpacing) {
                             content
                         } risk: {
-                            riskModel.view(mainKind: mainKind)
+                            riskModel.view(mainKind: mainKind, unit: unit, locale: locale)
                         }
                         if dynamicTypeSize.isAccessibilitySize {
                             otherKindButton

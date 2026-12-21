@@ -76,11 +76,9 @@
   },
   "insufficientasnoweather": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged()",
       "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
       "MigraineRiskServiceTests/aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord()",
-      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()"
+      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()"
     ]
   },
   "failureasnoweather": {
@@ -95,8 +93,6 @@
   },
   "everykindseesall": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/aKindWhoseRecordCannotBeReadKeepsNoModelOfAnyKind()",
-      "MigraineRiskServiceKindTests/aKindWithExactlyFiveEntriesHasARiskWhileAnotherWithFourWaits()",
       "MigraineRiskServiceKindTests/eachKindIsAssessedFromItsOwnEntriesAlone()",
       "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
       "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()"
@@ -125,8 +121,7 @@
   },
   "countmismatchfails": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
-      "StoredMigraineModelTests/aModelKeptBeforeTheFeatureSetsReadsWithoutItsPredictorAndKeepsItsAlertRecord(features:)"
+      "StoredMigraineModelTests/aModelOfAnotherWidthReadsWithoutItsPredictorAndKeepsItsAlertRecord()"
     ]
   },
   "unknownpredictorfails": {
@@ -136,7 +131,17 @@
   },
   "countchangeignored": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceTests/aModelKeptForFewerMigrainesIsFittedAgain()"
+      "MigraineRiskServiceTests/theThirtiethMigraineFitsTheModelAgainWithTheConditions()"
+    ]
+  },
+  "staleaskingreused": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceTests/aKeptPredictorAskingForMigrainesAlreadyLoggedIsFittedAgain()"
+    ]
+  },
+  "staleaskingfromtwo": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceTests/aKeptPredictorAskingForMigrainesAlreadyLoggedIsFittedAgain()"
     ]
   },
   "neverreused": {
@@ -146,12 +151,7 @@
   },
   "unfittedatfive": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowAndNoneRememberedNotifiesNothingAndKeepsNothing()",
-      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell()",
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
-      "MigraineRiskServiceTests/aHistoryThatCannotBeReadMakesTheRiskUnavailable()",
-      "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
-      "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
+      "MigraineRiskServiceForecastTests/oneMigraineLoggedIsEnoughForARisk()"
     ]
   },
   "trainedthroughnow": {
@@ -207,7 +207,6 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowAndNoneRememberedNotifiesNothingAndKeepsNothing()",
       "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell()",
-      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged()",
       "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind()",
       "MigraineRiskServiceKindStoreTests/aKindWhoseRecordIsUnknownHoldsBackEveryKindsNotification()",
       "MigraineRiskServiceKindTests/aKindWhoseRecordCannotBeReadKeepsNoModelOfAnyKind()"
@@ -232,7 +231,6 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowAndNoneRememberedNotifiesNothingAndKeepsNothing()",
       "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell()",
-      "MigraineRiskServiceAlertRecordTests/aRecordThatCannotBeReadForNowIsNotReplacedWhileTooFewMigrainesAreLogged()",
       "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind()",
       "MigraineRiskServiceKindStoreTests/aKindWhoseRecordIsUnknownHoldsBackEveryKindsNotification()",
       "MigraineRiskServiceKindTests/aKindWhoseRecordCannotBeReadKeepsNoModelOfAnyKind()"
@@ -265,7 +263,6 @@
       "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
       "MigraineRiskServiceTests/theThirtiethMigraineFitsTheModelAgainWithTheConditions()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
@@ -292,7 +289,6 @@
       "MigraineRiskServiceKindTests/eachKindIsAssessedFromItsOwnEntriesAlone()",
       "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
       "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
@@ -315,7 +311,6 @@
       "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()",
       "MigraineRiskServiceTests/noWeatherReadingInTheLastThreeHoursLeavesNoRiskToTell()",
       "MigraineRiskServiceTests/theThirtiethMigraineFitsTheModelAgainWithTheConditions()",
-      "MigraineRiskServiceTests/withFewerThanFiveMigrainesThereIsNoRiskOnlyHowManyMoreAreNeededAndNoNotification()",
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
@@ -332,6 +327,13 @@
   "notifiesofmigraine": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()"
+    ]
+  },
+  "matchnotrecorded": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/aPersonWhoRefusedNotificationsGetsTheMatchAndNoNotification()",
+      "MigraineRiskServiceMatchTests/aSecondMatchTheSameDaySendsNone()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOnAMatchSendsOneAndRecordsIt()"
     ]
   },
   "sentnotrecorded": {
@@ -518,6 +520,110 @@
   "healthnolookback": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceHealthTests/withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack()"
+    ]
+  },
+  "forecastleftout": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastTests/aCancelledForecastStopsTheRisk()",
+      "MigraineRiskServiceForecastTests/theForecastAtTheLastKnownPlaceIsReadIntoTheRisk()"
+    ]
+  },
+  "forecastfromlater": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastTests/theForecastAtTheLastKnownPlaceIsReadIntoTheRisk()"
+    ]
+  },
+  "forecastfailurefails": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastTests/aForecastThatFailsIsLeftOutAndTheRiskIsStillTold(error:)"
+    ]
+  },
+  "forecastcancellationleftout": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastTests/aCancelledForecastStopsTheRisk()"
+    ]
+  },
+  "matchnoepisodes": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/aPersonWhoRefusedNotificationsGetsTheMatchAndNoNotification()",
+      "MigraineRiskServiceMatchTests/aSecondMatchTheSameDaySendsNone()",
+      "MigraineRiskServiceMatchTests/anOrdinaryDayAroundNowComparesBothEpisodesAndMatchesNeither()",
+      "MigraineRiskServiceMatchTests/theRiskCarriesAMatchWithBothEpisodesWhenTheFrontAroundNowIsTheirs()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOffAMatchSendsNone()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOnAMatchSendsOneAndRecordsIt()"
+    ]
+  },
+  "matchwithoutnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind()",
+      "MigraineRiskServiceMatchTests/aPersonWhoRefusedNotificationsGetsTheMatchAndNoNotification()",
+      "MigraineRiskServiceMatchTests/aSecondMatchTheSameDaySendsNone()",
+      "MigraineRiskServiceMatchTests/anOrdinaryDayAroundNowComparesBothEpisodesAndMatchesNeither()",
+      "MigraineRiskServiceMatchTests/theRiskCarriesAMatchWithBothEpisodesWhenTheFrontAroundNowIsTheirs()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOffAMatchSendsNone()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOnAMatchSendsOneAndRecordsIt()",
+      "MigraineRiskServiceTests/aModelKeptForThisHourAndTheseMigrainesIsNotFittedAgain()"
+    ]
+  },
+  "matchalertwithoutpreference": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/theRiskCarriesAMatchWithBothEpisodesWhenTheFrontAroundNowIsTheirs()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOffAMatchSendsNone()"
+    ]
+  },
+  "matchoffkeepsrecord": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceMatchTests/theRiskCarriesAMatchWithBothEpisodesWhenTheFrontAroundNowIsTheirs()",
+      "MigraineRiskServiceMatchTests/turningTheMatchNotificationOffAndOnTellsOfAMatchAlreadyShowing()",
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOffAMatchSendsNone()",
+      "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
+      "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
+    ]
+  },
+  "matchalertnotdue": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/aSecondMatchTheSameDaySendsNone()"
+    ]
+  },
+  "matchsentnotrecorded": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/withTheMatchNotificationOnAMatchSendsOneAndRecordsIt()"
+    ]
+  },
+  "matchsamekindasrisk": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationForecastMatchTests/theMatchsNotificationNeverReplacesTheHighRisks()",
+      "LocalNotificationForecastMatchTests/theNotificationNamesTheKindWhoseDaysTheForecastLooksLike()"
+    ]
+  },
+  "matchtitlewrong": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationForecastMatchTests/theNotificationNamesTheKindWhoseDaysTheForecastLooksLike()"
+    ]
+  },
+  "matchbodywrong": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationForecastMatchTests/theNotificationNamesTheKindWhoseDaysTheForecastLooksLike()"
+    ]
+  },
+  "turnonkeptafter": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MatchNotificationPreferenceTests/thePickIsKeptAtOnceAndOnlyTheQuestionWaitsForTheWork()",
+      "MatchNotificationPreferenceTests/workCancelledBeforeItRunsStillKeepsThePick()"
+    ]
+  },
+  "turnoffnotkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MatchNotificationPreferenceTests/turningItOffKeepsItOff()"
+    ]
+  },
+  "preferenceonbydefault": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MatchNotificationPreferenceTests/theNotificationIsOffUntilThePersonTurnsItOn()"
     ]
   }
 }

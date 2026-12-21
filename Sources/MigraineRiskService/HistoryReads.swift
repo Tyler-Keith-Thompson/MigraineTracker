@@ -1,9 +1,15 @@
+import Afluent
+import BarometerService
 import CalendarService
+import Clocks
 import Foundation
 import HealthService
+import LocationService
+import MigrainePrediction
 import os
 import PressureHistory
 import TrainingSetModule
+import WeatherHistory
 
 // A value read once a risk, and fed through `inout`: the job reads the history for the first kind
 // that needs it and gives the same answer, or the same failure, to the rest.
@@ -15,8 +21,20 @@ import TrainingSetModule
 // as a read that fails for now, as before the first unlock, would leave it out for the hour.
 // Rejected: failing the risk, which would leave the person with none while Health can't be read.
 // A cancellation is no failure to read: it stops the risk, as the calendar's does.
+// The forecast is read with the recent hours, at the last place the weather fill knows, and a
+// failure leaves it out the same way: the risk is still worked out, its hours ahead missing, as
+// the model was fitted with indicators for them. Rejected: failing the risk, which would leave the
+// person with none whenever the network is down, though the history alone still tells one.
+// The forecast is given `forecastTimeout` and no longer: the risk runs in a job of the service's
+// queue that no caller can cancel, so a request that hangs on a slow network would hold Home's
+// first risk, and a background refresh past the time the system gives it, as the fill awaits the
+// risk. Ten seconds: an answer that slow is rare and the forecast is optional; a timeout throws
+// WeatherHistoryError.transportFailed, which is left out like any failure. Rejected: a timeout on
+// the whole risk (the history alone still tells one), and a shorter wait (a phone on a weak signal
+// often takes a few seconds).
 /// The history's two reads for the risks of now: the year a model is fitted to, and the hours its
-/// features are read from; and the calendar's load and the Health data for each.
+/// features are read from, with the forecast after them; the calendar's load and the Health data for
+/// each; and the examples the weather around now is matched against the episodes' with.
 struct HistoryReads {
     private static let logger = Logger(subsystem: "MigraineRiskService", category: "HistoryReads")
     /// The history read, the service's own.
@@ -25,6 +43,12 @@ struct HistoryReads {
     let calendarService: CalendarService
     /// The person's Health data, the service's own.
     let healthService: HealthService
+    /// Where the person last was, the service's own.
+    let locationService: LocationService
+    /// The weather source's forecast, the service's own.
+    let forecastService: WeatherForecastService
+    /// The clock the forecast's wait is timed on, the service's own.
+    let clock: AnyClock<Duration>
     /// The time the risks are worked out for.
     let now: Date
     /// The calendar and time zone the person's days are counted in.
@@ -34,17 +58,32 @@ struct HistoryReads {
     private var trainingEntries: Result<[PressureHistoryEntry], any Error>?
     private var trainingLoad: Result<CalendarLoad?, any Error>?
     private var trainingHealth: Result<HealthSamples?, any Error>?
-    private var features: Result<TrainingExample.Features?, any Error>?
+    private var recent: Result<TrainingExample?, any Error>?
+    private var matchExamples: Result<[TrainingExample], any Error>?
 
     // The person's calendar and its region, taken as each risk is worked out, so with the
     // autoupdating calendar a move to another time zone or region counts from the next risk on.
-    /// The reads of `history`, `calendarService` and `healthService` for the risks at `now`, the
-    /// days counted in `calendar` and the holidays its locale's region keeps, if known; nothing is
-    /// read until asked for.
-    init(history: PressureHistoryStore, calendarService: CalendarService, healthService: HealthService, now: Date, calendar: Calendar) {
+    /// The reads of `history`, `calendarService`, `healthService` and the forecast of
+    /// `forecastService` at the place `locationService` last knew, waited for on `clock`, for the
+    /// risks at `now`, the days
+    /// counted in `calendar` and the holidays its locale's region keeps, if known; nothing is read
+    /// until asked for.
+    init(
+        history: PressureHistoryStore,
+        calendarService: CalendarService,
+        healthService: HealthService,
+        locationService: LocationService,
+        forecastService: WeatherForecastService,
+        clock: AnyClock<Duration>,
+        now: Date,
+        calendar: Calendar
+    ) {
         self.history = history
         self.calendarService = calendarService
         self.healthService = healthService
+        self.locationService = locationService
+        self.forecastService = forecastService
+        self.clock = clock
         self.now = now
         self.calendar = calendar
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
@@ -117,10 +156,14 @@ struct HistoryReads {
         return try read.get()
     }
 
-    /// The history a model of `hours` is fitted to, the feature span before them included.
+    /// The history a model of `hours` is fitted to, the feature span before them and the day after
+    /// them, which the last hours' features read what followed from, included.
     private mutating func training(hours: Range<Date>) async throws -> [PressureHistoryEntry] {
         if let trainingEntries { return try trainingEntries.get() }
-        let span = DateInterval(start: hours.lowerBound.addingTimeInterval(-_MigraineRiskService.featureSpan), end: hours.upperBound)
+        let span = DateInterval(
+            start: hours.lowerBound.addingTimeInterval(-_MigraineRiskService.featureSpan),
+            end: hours.upperBound.addingTimeInterval(TimeInterval(TrainingExample.LowAhead.hours) * 60 * 60)
+        )
         let read: Result<[PressureHistoryEntry], any Error>
         do {
             read = .success(try await history.entries(in: span).execute())
@@ -131,30 +174,108 @@ struct HistoryReads {
         return try read.get()
     }
 
-    /// The features of the newest whole hour in the three hours up to now with a weather reading, or
-    /// `nil` when none has one.
-    mutating func recentFeatures() async throws -> TrainingExample.Features? {
-        if let features { return try features.get() }
-        let read: Result<TrainingExample.Features?, any Error>
+    /// The example of the newest whole hour in the three hours up to now with a weather reading, its
+    /// hours ahead read from the forecast, or `nil` when none has one.
+    mutating func recentExample() async throws -> TrainingExample? {
+        if let recent { return try recent.get() }
+        let read: Result<TrainingExample?, any Error>
         do {
             let span = DateInterval(start: now.addingTimeInterval(-_MigraineRiskService.featureSpan), end: now)
             let recent = try await history.entries(in: span).execute()
             let hours = now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now.addingTimeInterval(1)
             let load = try await calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()
             let health = try await Self.healthSamples(of: hours, from: healthService) ?? HealthSamples()
-            read = .success(try TrainingSet(
+            let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
+            let examples = try TrainingSet(
                 entries: recent,
                 migraineStarts: [],
                 hours: hours,
                 calendar: calendar,
                 holidays: holidays,
                 calendarLoad: load,
-                health: health
-            ).examples.last?.features)
+                health: health,
+                forecast: forecast
+            ).examples
+            read = .success(examples.last)
         } catch {
             read = .failure(error)
         }
-        features = read
+        self.recent = read
+        return try read.get()
+    }
+
+    /// How long the forecast is waited for before the risk is worked out without it.
+    static let forecastTimeout = Duration.seconds(10)
+
+    /// The weather source's forecast from `now` at the place `locationService` last knew, or none
+    /// when it knows no place, the forecast can't be read, or it doesn't answer within
+    /// `forecastTimeout` on `clock`.
+    ///
+    /// - Throws: `CancellationError` alone, when the read was cancelled.
+    fileprivate static func forecast(
+        at now: Date,
+        locationService: LocationService,
+        forecastService: WeatherForecastService,
+        clock: AnyClock<Duration>
+    ) async throws -> [PressureReading] {
+        do {
+            guard let place = try await locationService.lastKnownLocation().execute() else {
+                logger.notice("No place is known for the forecast, so the risk is worked out without it")
+                return []
+            }
+            // Built for this call, so the timeout cancels this request alone.
+            return try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)
+                .timeout(forecastTimeout, clock: clock, customError: WeatherHistoryError.transportFailed)
+                .execute()
+                .readings
+        } catch {
+            // Only a CancellationError counts: the risk runs in a job of the service's queue, which
+            // runs to its end whatever its caller does, so the task itself is never cancelled here.
+            guard !(error is CancellationError) else {
+                logger.debug("Reading the forecast for the risk was cancelled")
+                throw CancellationError()
+            }
+            // A WeatherHistoryError, payload-free, or nothing else.
+            logger.notice("Reading the forecast for the risk failed, so it is left out: \(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    // The weather alone, without the calendar or Health, which a match never reads: so working it out
+    // each time costs a build of the training set from the history the fit reads, and no other read.
+    // From the logging's start, before which there is no ordinary day and no episode.
+    /// How the weather around now compares with the windows of the episodes that started at
+    /// `episodeStarts`, by the examples of `hours`, the span a model is fitted to, from
+    /// `loggingStart` on.
+    mutating func match(episodeStarts: [Date], hours: Range<Date>, loggingStart: Date) async throws -> MigraineMatch {
+        guard let now = try await recentExample() else { return .cannotCompareYet }
+        return MigraineMatch(
+            examples: try await matchExamples(hours: hours, loggingStart: loggingStart),
+            episodeStarts: episodeStarts,
+            now: now,
+            loggingStart: loggingStart,
+            calendar: calendar
+        )
+    }
+
+    /// The examples of `hours` from the whole hour before `loggingStart` on, with the weather alone,
+    /// built once.
+    private mutating func matchExamples(hours: Range<Date>, loggingStart: Date) async throws -> [TrainingExample] {
+        if let matchExamples { return try matchExamples.get() }
+        let read: Result<[TrainingExample], any Error>
+        do {
+            let first = min(max(hours.lowerBound, _MigraineRiskService.wholeHour(before: loggingStart)), hours.upperBound)
+            read = .success(try TrainingSet(
+                entries: try await training(hours: hours),
+                migraineStarts: [],
+                hours: first ..< hours.upperBound,
+                calendar: calendar,
+                holidays: holidays
+            ).examples)
+        } catch {
+            read = .failure(error)
+        }
+        matchExamples = read
         return try read.get()
     }
 }

@@ -1,15 +1,18 @@
 import Afluent
 import BarometerService
 import CalendarService
+import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import PressureHistory
 import Testing
 import TrainingSetModule
+import WeatherHistory
 @testable import MigraineRiskService
 
 // The calendar's part in the risk: the real history, migraine log and model store, kept in memory,
@@ -22,6 +25,15 @@ struct MigraineRiskServiceCalendarTests {
     @Test func withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
             gregorian.locale = Locale(identifier: "en_GB")
@@ -72,22 +84,23 @@ struct MigraineRiskServiceCalendarTests {
                 calendarLoad: load
             )
             let withoutLoad = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
-            let expected = MigrainePredictor(examples: withLoad.examples, migrainesLogged: 30)
-            let notExpected = MigrainePredictor(examples: withoutLoad.examples, migrainesLogged: 30)
+            let expected = MigrainePredictor(examples: withLoad.examples, migrainesLogged: 30, loggingStart: starts[0])
+            let notExpected = MigrainePredictor(examples: withoutLoad.examples, migrainesLogged: 30, loggingStart: starts[0])
             let expectedTrainingDays = DateInterval(start: hours.lowerBound, end: hours.upperBound.addingTimeInterval(24 * 3_600))
             // The risk's own hour reads the calendar too: the three hours up to now and the day after.
             let expectedRecentDays = DateInterval(start: now.addingTimeInterval(-3 * 3_600), end: now.addingTimeInterval(1 + 24 * 3_600))
+            // The history up to now, as the service reads it, so nothing follows the hour.
             let features = try #require(try TrainingSet(
-                entries: readings.map(PressureHistoryEntry.reading),
+                entries: readings.map(PressureHistoryEntry.reading).filter { $0.timestamp <= now },
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now,
                 calendarLoad: load
             ).examples.last?.features)
-            guard case .logisticRegression(let expectedModel) = expected else {
+            guard case .bayesianLogisticRegression(let expectedModel) = expected else {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return
             }
-            let expectedRisk = RiskAssessment.risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 30))
+            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -107,6 +120,15 @@ struct MigraineRiskServiceCalendarTests {
     @Test func refusingTheCalendarLeavesTheRiskWorkingAndReadsNoEvent() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
             gregorian.locale = Locale(identifier: "en_GB")
@@ -150,7 +172,7 @@ struct MigraineRiskServiceCalendarTests {
                 migraineStarts: starts,
                 hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             )
-            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -171,6 +193,15 @@ struct MigraineRiskServiceCalendarTests {
     @Test func inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = try #require(TimeZone(identifier: "America/New_York"))
             gregorian.locale = Locale(identifier: "en_US")
@@ -192,7 +223,9 @@ struct MigraineRiskServiceCalendarTests {
                     pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
                     timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
                     source: .weather,
-                    location: hour > lastHour - 48 ? Coordinate(latitude: 51.51, longitude: -0.13) : Coordinate(latitude: 40.71, longitude: -74.01),
+                    location: hour > lastHour - 48
+                        ? BarometerService::Coordinate(latitude: 51.51, longitude: -0.13)
+                        : BarometerService::Coordinate(latitude: 40.71, longitude: -74.01),
                     conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
                 )
             }
@@ -221,19 +254,20 @@ struct MigraineRiskServiceCalendarTests {
             )
             let withoutHolidays = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, calendar: newYork)
             let inGMT = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, holidays: .unitedStatesFederal)
-            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30)
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
+            // The history up to now, as the service reads it, so nothing follows the hour.
             let features = try #require(try TrainingSet(
-                entries: entries,
+                entries: entries.filter { $0.timestamp <= now },
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now,
                 calendar: newYork,
                 holidays: .unitedStatesFederal
             ).examples.last?.features)
-            guard case .logisticRegression(let expectedModel) = expected else {
+            guard case .bayesianLogisticRegression(let expectedModel) = expected else {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return
             }
-            let expectedRisk = RiskAssessment.risk(MigraineRisk(probability: expectedModel.probability(of: features), migrainesLogged: 30))
+            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30))
             let expectedShift = 73.88 / 15
 
             let sut = Container.migraineRiskService()
@@ -242,8 +276,8 @@ struct MigraineRiskServiceCalendarTests {
             let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
 
             #expect(actual?.predictor == expected)
-            #expect(expected != MigrainePredictor(examples: withoutHolidays.examples, migrainesLogged: 30))
-            #expect(expected != MigrainePredictor(examples: inGMT.examples, migrainesLogged: 30))
+            #expect(expected != MigrainePredictor(examples: withoutHolidays.examples, migrainesLogged: 30, loggingStart: starts[0]))
+            #expect(expected != MigrainePredictor(examples: inGMT.examples, migrainesLogged: 30, loggingStart: starts[0]))
             #expect(abs((features.travel.timeZoneShiftOverThreeDays ?? 0) - expectedShift) < 1e-9)
             #expect(assessments?.assessment(of: PainKind.migraine.category) == expectedRisk)
         }

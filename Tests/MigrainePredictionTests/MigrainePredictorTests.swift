@@ -1,12 +1,16 @@
 import Foundation
+import Generators
+import MigraineTrackerTestSupport
+import PropertyBased
+import Sampling
 import Testing
 import TrainingSetModule
 @testable import MigrainePrediction
 
 @Suite
 struct MigrainePredictorTests {
-    @Test func withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded() {
-        let examples = (0 ..< 240).map { hour in
+    @Test func withNoMigraineLoggedNoModelIsFittedThoughTheExamplesCouldFitOne() {
+        let examples = (0 ..< 240).map { (hour: Int) -> TrainingExample in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                 features: .init(
@@ -25,13 +29,13 @@ struct MigrainePredictorTests {
         }
         let expected = MigrainePredictor.insufficientData(.migraines(remaining: 1))
 
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 4)
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 0, loggingStart: Date(timeIntervalSince1970: 0))
 
         #expect(actual == expected)
     }
 
-    @Test func withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides() throws {
-        let examples = (0 ..< 240).map { hour in
+    @Test func fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides() throws {
+        let examples = (0 ..< 240).map { (hour: Int) -> TrainingExample in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                 features: .init(
@@ -45,88 +49,15 @@ struct MigrainePredictorTests {
                     ),
                     barometer: nil
                 ),
-                label: hour % 6 == 5
+                label: hour >= 40 && hour < 64
             )
         }
-        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: .pressure, seed: 52))
+        let start = Date(timeIntervalSince1970: 64 * 3_600)
+        let expected = MigrainePredictor.bayesianLogisticRegression(
+            try BayesianLogisticRegression(fitting: MigrainePredictor.trainable(examples, loggingStart: start), featureSet: .pressure)
+        )
 
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
-
-        #expect(actual == expected)
-    }
-
-    // Each of the person's devices fits its own model from the same synced history rather than
-    // receive one: the fit's seed and fdlibm's exponential make the two the same bits. Ten days of
-    // hours, one in six before a migraine after a fall, the barometer's missing in one hour of three
-    // (an iPad has none of its own, but holds the iPhone's synced readings).
-    @Test func twoFitsOverTheSameExamplesGiveBitIdenticalModelsAndTheSameRisk() throws {
-        func features(at hour: Int) -> TrainingExample.Features {
-            let change = -Double(hour % 6) * 0.75
-            return TrainingExample.Features(
-                weather: .init(
-                    level: 1_000 + Double(hour % 11) * 1.25,
-                    rateOfChange: change / 3,
-                    threeHourChange: change,
-                    sixHourChange: hour % 5 == 0 ? nil : change * 1.5,
-                    twelveHourChange: change * 2,
-                    twentyFourHourChange: change * 2.5
-                ),
-                barometer: hour % 3 == 0 ? nil : .init(
-                    level: 840 + Double(hour % 13) * 0.5,
-                    rateOfChange: change / 4,
-                    threeHourChange: change * 0.75,
-                    sixHourChange: nil,
-                    twelveHourChange: change * 1.75,
-                    twentyFourHourChange: nil
-                )
-            )
-        }
-        let examples = (0 ..< 240).map { hour in
-            TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(at: hour), label: hour % 6 == 5)
-        }
-        func model(_ predictor: MigrainePredictor) -> LogisticRegression? {
-            guard case .logisticRegression(let model) = predictor else { return nil }
-            return model
-        }
-        let now = features(at: 245)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let expected = MigrainePredictor(examples: examples, migrainesLogged: 12)
-        let expectedModel = try #require(model(expected))
-        let expectedRisk = MigraineRisk(probability: expectedModel.probability(of: now), migrainesLogged: 12)
-
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 12)
-
-        let actualModel = try #require(model(actual))
-        let actualRisk = MigraineRisk(probability: actualModel.probability(of: now), migrainesLogged: 12)
-        #expect(try encoder.encode(actual) == encoder.encode(expected))
-        #expect(actualModel.weights.map(\.bitPattern) == expectedModel.weights.map(\.bitPattern))
-        #expect(actualModel.bias.bitPattern == expectedModel.bias.bitPattern)
-        #expect(actualRisk.probability.bitPattern == expectedRisk.probability.bitPattern)
-        #expect(actualRisk.level == expectedRisk.level)
-    }
-
-    @Test func theModelIsFittedWithTheSeedGiven() throws {
-        let examples = (0 ..< 240).map { hour in
-            TrainingExample(
-                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
-                features: .init(
-                    weather: .init(
-                        level: 1_010,
-                        rateOfChange: 0,
-                        threeHourChange: -Double(hour % 6),
-                        sixHourChange: nil,
-                        twelveHourChange: nil,
-                        twentyFourHourChange: nil
-                    ),
-                    barometer: nil
-                ),
-                label: hour % 6 == 5
-            )
-        }
-        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: .pressure, seed: 7))
-
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 5, seed: 7)
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: start)
 
         #expect(actual == expected)
     }
@@ -135,44 +66,44 @@ struct MigrainePredictorTests {
     // alone, and from 30 the conditions too.
     @Test(arguments: [(29, FeatureSet.pressure), (30, .pressureAndConditions), (31, .pressureAndConditions)])
     func theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged: Int, featureSet: FeatureSet) throws {
-        func features(at hour: Int) -> TrainingExample.Features {
-            let humidity = TrainingExample.ConditionFeatures(
-                threeHourChange: Double(hour % 5),
-                sixHourChange: nil,
-                twelveHourChange: nil,
-                twentyFourHourChange: nil
-            )
-            return TrainingExample.Features(
-                weather: .init(
-                    level: 1_010,
-                    rateOfChange: 0,
-                    threeHourChange: -Double(hour % 6),
-                    sixHourChange: nil,
-                    twelveHourChange: nil,
-                    twentyFourHourChange: nil
+        let examples = (0 ..< 240).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: TrainingExample.Features(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: 0,
+                        threeHourChange: -Double(hour % 6),
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil,
+                    conditions: .init(relativeHumidity: .init(
+                        threeHourChange: Double(hour % 5),
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ))
                 ),
-                barometer: nil,
-                conditions: .init(relativeHumidity: humidity)
+                label: hour % 6 == 5
             )
         }
-        let examples = (0 ..< 240).map { hour in
-            TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(at: hour), label: hour % 6 == 5)
-        }
-        let expected = MigrainePredictor.logisticRegression(try LogisticRegression(fitting: examples, featureSet: featureSet, seed: 52))
+        let expected = MigrainePredictor.bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples, featureSet: featureSet))
 
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged)
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged, loggingStart: Date(timeIntervalSince1970: 0))
 
         #expect(actual == expected)
     }
 
-    @Test func aModelThatCannotBeFittedForWantOfHoursBeforeAMigraineSaysSo() {
-        let examples = (0 ..< 48).map { hour in
+    @Test func noHourBeforeAMigraineFitsNoModelAndSaysSo() {
+        let examples = (0 ..< 48).map { (hour: Int) -> TrainingExample in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                 features: .init(
                     weather: .init(
                         level: 1_010,
-                        rateOfChange: 0,
+                        rateOfChange: Double(hour % 3),
                         threeHourChange: nil,
                         sixHourChange: nil,
                         twelveHourChange: nil,
@@ -185,14 +116,267 @@ struct MigrainePredictorTests {
         }
         let expected = MigrainePredictor.insufficientData(.migraineHours)
 
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 12)
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 12, loggingStart: Date(timeIntervalSince1970: 0))
 
         #expect(actual == expected)
     }
 
-    // Five migraines, but the history holds only 23 hours before them: too few to fit to.
-    @Test func fewerThanADayOfHoursBeforeMigrainesFitsNoModel() {
-        let examples = (0 ..< 240).map { hour in
+    // A week of hours, but the person began logging at the last of them: the 22 hours a migraine
+    // followed and that last one make 23 to fit to, too few.
+    @Test func fewerThanADayOfTrainableHoursFitsNoModel() {
+        let examples = (0 ..< 168).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: Double(hour % 3),
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: hour >= 10 && hour < 32
+            )
+        }
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: Date(timeIntervalSince1970: 167 * 3_600))
+
+        #expect(actual == expected)
+    }
+
+    // The person's first entry is a migraine at hour 100, logged 20 hours ago: the hours fitted end
+    // a day before now, at hour 96, so the only trainable ones are the 20 the migraine followed, and
+    // no hour since logging began has had a day without one after it. The wait is for a day of
+    // logging, not for hours of weather.
+    @Test func aFirstMigraineLoggedUnderADayAgoAsTheFirstEntryWaitsForADayOfLogging() {
+        let examples = (0 ..< 96).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: Double(hour % 3),
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: hour >= 76
+            )
+        }
+        let expected = MigrainePredictor.insufficientData(.loggingTooRecent)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: Date(timeIntervalSince1970: 100 * 3_600))
+
+        #expect(actual == expected)
+    }
+
+    // A headache at hour 90 began the logging and a migraine followed at 100; the hours fitted end at
+    // 100. All 24 before the migraine are trainable and every one is followed by it: a day of hours,
+    // but of one label, and none a day past the start.
+    @Test func aDayOfHoursAllBeforeTheMigraineSinceLoggingBeganWaitsForADayOfLogging() {
+        let examples = (0 ..< 100).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: Double(hour % 3),
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: hour >= 76
+            )
+        }
+        let expected = MigrainePredictor.insufficientData(.loggingTooRecent)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: Date(timeIntervalSince1970: 90 * 3_600))
+
+        #expect(actual == expected)
+    }
+
+    // Migraines every day since logging began three days ago: no hour is without one after it, but
+    // the hours reach two days past the start, so it isn't the logging that is too new.
+    @Test func hoursAllBeforeMigrainesReachingADayPastTheStartStillWantHours() {
+        let examples = (0 ..< 72).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: Double(hour % 3),
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: true
+            )
+        }
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 3, loggingStart: Date(timeIntervalSince1970: 0))
+
+        #expect(actual == expected)
+    }
+
+    // Every hour from the logging's start through exactly a day after it, each before a migraine:
+    // the last is a day past the start, when an hour without one could be, so it is hours that are
+    // missing, not a day of logging.
+    @Test func hoursBeforeMigrainesReachingExactlyADayPastTheStartWantHours() {
+        let examples = (0 ... 24).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: Double(hour % 3),
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: true
+            )
+        }
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: Date(timeIntervalSince1970: 0))
+
+        #expect(actual == expected)
+    }
+
+    @Test func noExamplesFitNoModel() {
+        let examples: [TrainingExample] = []
+        let expected = MigrainePredictor.insufficientData(.migraineHours)
+
+        let actual = MigrainePredictor(examples: examples, migrainesLogged: 5, loggingStart: Date(timeIntervalSince1970: 0))
+
+        #expect(actual == expected)
+    }
+
+    // An hour before the person began logging is no negative: unlabelled, it is left out, while the
+    // hours a logged entry followed stay, and every hour from the start on, the start's own included.
+    @Test func aMigraineFreeHourBeforeTheLoggingsStartIsNeverATrainingExample() {
+        let examples = (0 ..< 6).map { (hour: Int) -> TrainingExample in
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: nil,
+                        threeHourChange: nil,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: hour == 1 || hour == 2
+            )
+        }
+        let expectedHours = [1, 2, 3, 4, 5]
+
+        let actual = MigrainePredictor.trainable(examples, loggingStart: Date(timeIntervalSince1970: 3 * 3_600))
+
+        #expect(actual.map { Int($0.hour.timeIntervalSince1970 / 3_600) } == expectedHours)
+    }
+
+    // The fit sees only the trainable examples: hours before the start that would teach it a fall is
+    // harmless change nothing.
+    @Test func theHoursBeforeTheLoggingsStartChangeNothingOfTheModel() throws {
+        func example(_ hour: Int, change: Double, label: Bool) -> TrainingExample {
+            TrainingExample(
+                hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                features: .init(
+                    weather: .init(
+                        level: 1_010,
+                        rateOfChange: 0,
+                        threeHourChange: change,
+                        sixHourChange: nil,
+                        twelveHourChange: nil,
+                        twentyFourHourChange: nil
+                    ),
+                    barometer: nil
+                ),
+                label: label
+            )
+        }
+        let logged = (200 ..< 400).map { example($0, change: -Double($0 % 6), label: $0 % 6 == 5) }
+        let before = (0 ..< 200).map { example($0, change: -5, label: false) }
+        let start = Date(timeIntervalSince1970: 200 * 3_600)
+        let expected = MigrainePredictor(examples: logged, migrainesLogged: 30, loggingStart: start)
+
+        let actual = MigrainePredictor(examples: before + logged, migrainesLogged: 30, loggingStart: start)
+
+        #expect(actual == expected)
+        #expect(actual != MigrainePredictor(examples: before + logged, migrainesLogged: 30, loggingStart: Date(timeIntervalSince1970: 0)))
+    }
+
+    // Against a naive reference: a loop keeping each example labelled true or from the start on.
+    @Test("The trainable examples are the reference's", .tags(.randomized))
+    func theTrainableExamplesAreTheReferences() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 100, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let examples = (0 ..< generator.integer(in: 0 ... 50)).map { (hour: Int) -> TrainingExample in
+                TrainingExample(
+                    hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                    features: .init(
+                        weather: .init(
+                            level: 1_010,
+                            rateOfChange: nil,
+                            threeHourChange: nil,
+                            sixHourChange: nil,
+                            twelveHourChange: nil,
+                            twentyFourHourChange: nil
+                        ),
+                        barometer: nil
+                    ),
+                    label: generator.bernoulli(0.3)
+                )
+            }
+            let start = Date(timeIntervalSince1970: Double(generator.integer(in: -3_600 ... 60 * 3_600)))
+            var expected: [TrainingExample] = []
+            for example in examples where example.label || example.hour >= start {
+                expected.append(example)
+            }
+
+            let actual = MigrainePredictor.trainable(examples, loggingStart: start)
+
+            #expect(actual == expected, "seed \(seed)")
+        }
+    }
+
+    // A property against a naive reference: with no migraine the predictor asks for one, and from
+    // one, with no examples to fit to, for the hours.
+    @Test func thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo() {
+        let examples: [TrainingExample] = []
+        let expected = (0 ... 40).map { count in
+            count < 1 ? MigrainePredictor.insufficientData(.migraines(remaining: 1)) : .insufficientData(.migraineHours)
+        }
+
+        let actual = (0 ... 40).map { MigrainePredictor(examples: examples, migrainesLogged: $0, loggingStart: Date(timeIntervalSince1970: 0)) }
+
+        #expect(actual == expected)
+    }
+
+    @Test func aStoredPredictorDecodesToTheSamePredictor() throws {
+        let examples = (0 ..< 96).map { (hour: Int) -> TrainingExample in
             TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                 features: .init(
@@ -206,102 +390,14 @@ struct MigrainePredictorTests {
                     ),
                     barometer: nil
                 ),
-                label: hour < 23
+                label: hour % 6 == 5
             )
         }
-        let expected = MigrainePredictor.insufficientData(.migraineHours)
-
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
-
-        #expect(actual == expected)
-    }
-
-    @Test func noExamplesFitNoModel() {
-        let examples: [TrainingExample] = []
-        let expected = MigrainePredictor.insufficientData(.migraineHours)
-
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: 5)
-
-        #expect(actual == expected)
-    }
-
-    // No migraines at all, the boundaries either side of none and of the five needed.
-    @Test(arguments: [(0, 5), (1, 4), (3, 2), (4, 1)])
-    func withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged: Int, remaining: Int) {
-        let examples: [TrainingExample] = []
-        let expected = MigrainePredictor.insufficientData(.migraines(remaining: remaining))
-
-        let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged)
-
-        #expect(actual == expected)
-    }
-
-    // A property against a naive reference: below five migraines the predictor always asks for the
-    // rest, and from five, with no examples to fit to, always for the hours before them.
-    @Test func thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo() {
-        let examples: [TrainingExample] = []
-        let expected = (0 ... 40).map { count in
-            count < 5 ? MigrainePredictor.insufficientData(.migraines(remaining: 5 - count)) : .insufficientData(.migraineHours)
-        }
-
-        let actual = (0 ... 40).map { MigrainePredictor(examples: examples, migrainesLogged: $0) }
-
-        #expect(actual == expected)
-    }
-
-    // A weight of -1 on the three-hour change, scaled by 1 around 0: a fall of ln 3 hPa gives three
-    // quarters, a high risk, and no change a half, a moderate one.
-    @Test func theModelsRiskIsTheLevelOfItsProbability() {
-        var weights = [Double](repeating: 0, count: 24)
-        weights[2] = -1
-        let model = LogisticRegression(
-            featureSet: .pressure,
-            scaler: StandardScaler(
-                means: Array(repeating: 0, count: 12),
-                deviations: Array(repeating: 1, count: 12),
-                varies: Array(repeating: true, count: 24)
-            ),
-            weights: weights,
-            bias: 0
-        )
-        let falling = TrainingExample.Features(
-            weather: .init(
-                level: 0,
-                rateOfChange: nil,
-                threeHourChange: -log(3) - 1e-9,
-                sixHourChange: nil,
-                twelveHourChange: nil,
-                twentyFourHourChange: nil
-            ),
-            barometer: nil
-        )
-        let steady = TrainingExample.Features(
-            weather: .init(level: 0, rateOfChange: nil, threeHourChange: 0, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil),
-            barometer: nil
-        )
-        let expected: [RiskLevel] = [.high, .moderate]
-
-        let actual = [falling, steady].map { MigraineRisk(probability: model.probability(of: $0), migrainesLogged: 9).level }
-
-        #expect(actual == expected)
-    }
-
-    @Test func aStoredPredictorDecodesToTheSamePredictor() throws {
-        var weights = [Double](repeating: 0, count: 224)
-        weights[5] = -0.75
         let expected = [
-            MigrainePredictor.insufficientData(.migraines(remaining: 3)),
+            MigrainePredictor.insufficientData(.migraines(remaining: 1)),
             .insufficientData(.migraineHours),
-            .logisticRegression(LogisticRegression(
-                featureSet: .pressureAndConditions,
-                scaler: StandardScaler(
-                    means: Array(repeating: 2, count: 112),
-                    deviations: Array(repeating: 3, count: 112),
-                    varies: (0 ..< 224).map { $0 % 3 != 0 }
-                ),
-                weights: weights,
-                bias: -1.5
-            ))
+            .insufficientData(.loggingTooRecent),
+            .bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples, featureSet: .pressure))
         ]
 
         let actual = try JSONDecoder().decode([MigrainePredictor].self, from: JSONEncoder().encode(expected))
@@ -309,8 +405,21 @@ struct MigrainePredictorTests {
         #expect(actual == expected)
     }
 
+    // The model an earlier version kept, under a case this one doesn't have, doesn't decode as this
+    // one's: the risk service reads it without its predictor and fits again.
+    @Test func aPredictorOfTheEarlierModelThrowsATypeMismatch() throws {
+        let stored = Data(#"{"logisticRegression":{"_0":{"bias":0}}}"#.utf8)
+
+        #expect {
+            try JSONDecoder().decode(MigrainePredictor.self, from: stored)
+        } throws: { error in
+            guard case DecodingError.typeMismatch(let type, _) = error else { return false }
+            return type == MigrainePredictor.self
+        }
+    }
+
     @Test func anAssessmentsLevelIsItsRisksOrNone() {
-        let risk = MigraineRisk(probability: 0.6, migrainesLogged: 5)
+        let risk = MigraineRisk(probability: 0.6, median: 0.6, interval: 0.6 ... 0.6, usualProbability: 0.4, migrainesLogged: 5)
         let expected: [RiskLevel?] = [.moderate, nil, nil, nil, nil]
 
         let actual = [
@@ -322,28 +431,5 @@ struct MigrainePredictorTests {
         ].map(\.level)
 
         #expect(actual == expected)
-    }
-}
-
-@Suite
-struct MigraineRiskTests {
-    // Each cut point and either side of it.
-    @Test func aRisksLevelIsTheLevelItsProbabilityFallsIn() {
-        let probabilities = [0, 0.4999, 0.5, 0.7499, 0.75, 1]
-        let expected: [RiskLevel] = [.low, .low, .moderate, .moderate, .high, .high]
-
-        let actual = probabilities.map { MigraineRisk(probability: $0, migrainesLogged: 6).level }
-
-        #expect(actual == expected)
-    }
-
-    @Test func aRiskKeepsItsProbabilityAndTheMigrainesLogged() {
-        let expectedProbability = 0.625
-        let expectedMigraines = 11
-
-        let actual = MigraineRisk(probability: 0.625, migrainesLogged: 11)
-
-        #expect(actual.probability == expectedProbability)
-        #expect(actual.migrainesLogged == expectedMigraines)
     }
 }

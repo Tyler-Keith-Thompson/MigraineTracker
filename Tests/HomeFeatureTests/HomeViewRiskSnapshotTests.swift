@@ -11,7 +11,7 @@ import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
-import MigrainePrediction
+@testable import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import PressureHistory
@@ -73,7 +73,13 @@ struct HomeViewRiskSnapshotTests {
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
-                    continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+                    continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                        probability: 0.9,
+                        median: 0.9,
+                        interval: 0.9 ... 0.9,
+                        usualProbability: 0.4,
+                        migrainesLogged: 6
+                    ))]))
                     continuation.finish()
                 }
             }
@@ -176,9 +182,21 @@ struct HomeViewRiskSnapshotTests {
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
                     continuation.yield(.assessed([
-                        PainKind.jointPain(nil).category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 9)),
+                        PainKind.jointPain(nil).category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 9
+                        )),
                         PainKind.migraine.category: .insufficientData(.migraines(remaining: 2)),
-                        PainKind.headache.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 7))
+                        PainKind.headache.category: .risk(MigraineRisk(
+                            probability: 0.6,
+                            median: 0.6,
+                            interval: 0.6 ... 0.6,
+                            usualProbability: 0.4,
+                            migrainesLogged: 7
+                        ))
                     ]))
                     continuation.finish()
                 }
@@ -341,22 +359,86 @@ struct HomeViewRiskSnapshotTests {
 
     // The risk on its own, at the width it has on an iPhone 13 and the height it needs, so the largest
     // text size shows all of it rather than what fits above the fold.
+    // The owner's case among them: two migraines, a front ahead that looks like both their days, and
+    // an interval too wide to say more (MigraineMatchSentenceTests builds the same match).
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func theRiskInEachState(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+        func row(_ values: [WindowFeature: Double]) -> [Double?] { WindowFeature.allCases.map { values[$0] } }
+        let days = [
+            row([.pressureChangeNext12Hours: 1, .pressureLowNext24Hours: -1, .temperatureChangeNext6Hours: 1]),
+            row([.pressureChangeNext12Hours: -1, .pressureLowNext24Hours: -3, .temperatureChangeNext6Hours: -1]),
+            row([.pressureChangeNext12Hours: 2, .pressureLowNext24Hours: -2, .temperatureChangeNext6Hours: 0.5]),
+            row([.pressureChangeNext12Hours: -2, .pressureLowNext24Hours: 0, .temperatureChangeNext6Hours: -0.5])
+        ]
+        let front = row([.pressureChangeNext12Hours: -7.2, .pressureLowNext24Hours: -12, .temperatureChangeNext6Hours: -5])
+        let episode = row([.pressureChangeNext12Hours: -7, .pressureLowNext24Hours: -11.5, .temperatureChangeNext6Hours: -4.8])
+        let rising = row([.pressureChangeNext12Hours: 3, .pressureLowNext24Hours: 0, .temperatureChangeNext6Hours: 2])
+        let matched = try [1_797_300_000.0, 1_797_000_000].map { start in
+            try #require(EpisodeMatch(start: Date(timeIntervalSince1970: start), values: episode, now: front, ordinaryDays: days))
+        }
+        let unmatched = try [1_797_300_000.0, 1_797_000_000].map { start in
+            try #require(EpisodeMatch(start: Date(timeIntervalSince1970: start), values: episode, now: rising, ordinaryDays: days))
+        }
         let states: [String: MigraineRiskView] = [
+            "forecastMatchTooEarly": MigraineRiskView(
+                label: MigraineRiskLabel(
+                    MigraineRisk(
+                        probability: 0.3,
+                        median: 0.3,
+                        interval: 0.05 ... 0.6,
+                        usualProbability: 0.1,
+                        migrainesLogged: 2,
+                        match: .compared(MatchComparison(episodes: matched))
+                    ),
+                    of: .migraine,
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
+            "nothingMatches": MigraineRiskView(
+                label: MigraineRiskLabel(
+                    MigraineRisk(
+                        probability: 0.08,
+                        median: 0.08,
+                        interval: 0.02 ... 0.2,
+                        usualProbability: 0.1,
+                        migrainesLogged: 2,
+                        match: .compared(MatchComparison(episodes: unmatched))
+                    ),
+                    of: .migraine,
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
+                others: [],
+                kind: .migraine,
+                offer: .none
+            ) {},
             "highWithOffer": MigraineRiskView(
-                label: MigraineRiskLabel(MigraineRisk(probability: 0.9, migrainesLogged: 6), of: .migraine),
+                label: MigraineRiskLabel(
+                    MigraineRisk(probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 6),
+                    of: .migraine,
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
                 others: [],
                 kind: .migraine,
                 offer: .shown
             ) {},
             "model": MigraineRiskView(
-                label: MigraineRiskLabel(MigraineRisk(probability: 0.2, migrainesLogged: 8), of: .migraine),
+                label: MigraineRiskLabel(
+                    MigraineRisk(probability: 0.2, median: 0.2, interval: 0.2 ... 0.2, usualProbability: 0.4, migrainesLogged: 8),
+                    of: .migraine,
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
                 others: [],
                 kind: .migraine,
                 offer: .none
             ) {},
-            "oneMoreMigraine": MigraineRiskView(
+            "firstMigraine": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1), of: .migraine),
                 others: [],
                 kind: .migraine,
@@ -381,10 +463,18 @@ struct HomeViewRiskSnapshotTests {
                 offer: .none
             ) {},
             "jointPainWithOtherKinds": MigraineRiskView(
-                label: MigraineRiskLabel(MigraineRisk(probability: 0.9, migrainesLogged: 9), of: .jointPain(nil)),
+                label: MigraineRiskLabel(
+                    MigraineRisk(probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 9),
+                    of: .jointPain(nil),
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
                 others: [
                     KindRiskLabel(.insufficientData(.migraines(remaining: 2)), of: .migraine),
-                    KindRiskLabel(.risk(MigraineRisk(probability: 0.6, migrainesLogged: 7)), of: .headache),
+                    KindRiskLabel(
+                        .risk(MigraineRisk(probability: 0.6, median: 0.6, interval: 0.6 ... 0.6, usualProbability: 0.4, migrainesLogged: 7)),
+                        of: .headache
+                    ),
                     KindRiskLabel(.insufficientData(.migraineHours), of: .backPain)
                 ],
                 kind: .jointPain(nil),

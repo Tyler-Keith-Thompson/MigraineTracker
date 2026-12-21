@@ -10,7 +10,7 @@ import Testing
 @Suite
 struct RiskAssessmentsTests {
     @Test func aKindAssessedGivesItsOwnAssessment() {
-        let risk = RiskAssessment.risk(MigraineRisk(probability: 0.8, migrainesLogged: 7))
+        let risk = RiskAssessment.risk(MigraineRisk(probability: 0.8, median: 0.8, interval: 0.8 ... 0.8, usualProbability: 0.4, migrainesLogged: 7))
         let sut = RiskAssessments<String>.assessed(["headache": risk, "migraine": .noRecentWeather])
 
         let actual = sut.assessment(of: "headache")
@@ -18,18 +18,18 @@ struct RiskAssessmentsTests {
         #expect(actual == risk)
     }
 
-    @Test func aKindNeverLoggedNeedsFiveEntries() {
+    @Test func aKindNeverLoggedNeedsOneEntry() {
         let sut = RiskAssessments<String>.assessed(["headache": .noRecentWeather])
-        let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+        let expected = RiskAssessment.insufficientData(.migraines(remaining: 1))
 
         let actual = sut.assessment(of: "migraine")
 
         #expect(actual == expected)
     }
 
-    @Test func noKindsAssessedLeavesEveryKindNeedingFive() {
+    @Test func noKindsAssessedLeavesEveryKindNeedingOne() {
         let sut = RiskAssessments<String>.assessed([:])
-        let expected = RiskAssessment.insufficientData(.migraines(remaining: 5))
+        let expected = RiskAssessment.insufficientData(.migraines(remaining: 1))
 
         let actual = sut.assessment(of: "migraine")
 
@@ -55,7 +55,7 @@ struct RiskAssessmentsTests {
         #expect(actual == expected)
     }
 
-    // Against a naive reference: a lookup in the dictionary, five to go where it holds nothing.
+    // Against a naive reference: a lookup in the dictionary, one to go where it holds nothing.
     @Test("Each kind's assessment is the reference's lookup", .tags(.randomized))
     func eachKindsAssessmentIsTheReferencesLookup() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -63,14 +63,14 @@ struct RiskAssessmentsTests {
             var generator = Xoshiro256StarStar(seed: seed)
             let choices: [RiskAssessment] = [
                 .noRecentWeather, .unavailable, .insufficientData(.migraineHours), .insufficientData(.migraines(remaining: 2)),
-                .risk(MigraineRisk(probability: 0.9, migrainesLogged: 5))
+                .risk(MigraineRisk(probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 5))
             ]
             var assessed: [Int: RiskAssessment] = [:]
             for kind in 0 ..< 6 where generator.bernoulli(0.5) {
                 assessed[kind] = choices[generator.integer(in: 0 ... choices.count - 1)]
             }
             let sut = RiskAssessments<Int>.assessed(assessed)
-            let expected = (0 ..< 6).map { assessed[$0] ?? .insufficientData(.migraines(remaining: 5)) }
+            let expected = (0 ..< 6).map { assessed[$0] ?? .insufficientData(.migraines(remaining: 1)) }
 
             let actual = (0 ..< 6).map { sut.assessment(of: $0) }
 

@@ -18,6 +18,7 @@ swift_library(
         "//Sources/CalendarService",
         "//Sources/HealthService",
         "//Sources/CloudSync",
+        "//Sources/MigraineRiskService",
         "//Sources/SettingsFeature",
         "//Sources/DesignSystem",
         "//Sources/PressureUnits",

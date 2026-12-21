@@ -29,6 +29,15 @@ import PressureHistory
 /// pressure at the earlier hour; the barometer's features are all missing when it has none at the
 /// hour itself. Nothing missing is filled in.
 ///
+/// **What follows** each hour (``TrainingExample/ForecastFeatures``): the weather's pressure, its
+/// temperature and its relative humidity 6, 12 and 24 hours after the hour less their value at it,
+/// and the lowest pressure of the 24 hours after, less the hour's, with how many hours after it
+/// comes. They are read from the history where it holds the later hour, and from the forecast's
+/// readings given where it doesn't, so the example of the hour of now carries what the forecast
+/// says of the day ahead, and an example of a past hour what the weather did. A change is missing
+/// when neither gives the later hour, and the low when either misses one of the 24 hours. They are
+/// weather alone, which a forecast knows as well, so they say nothing of the label.
+///
 /// Beside the pressure come the weather source's other conditions
 /// (``TrainingExample/WeatherConditionsFeatures``), each read from the weather readings that carry it
 /// as the pressure is, in fixed units: the temperature, the dew point and the apparent temperature
@@ -115,7 +124,8 @@ public struct TrainingSet: Hashable, Sendable {
     ///
     /// - Parameters:
     ///   - entries: The history's entries from both sources, in any order, from at least a day before
-    ///     `hours` so the first examples have their 24-hour changes and totals.
+    ///     `hours` so the first examples have their 24-hour changes and totals, and to a day after
+    ///     them so the last have the hours that follow.
     ///   - migraineStarts: When each logged migraine started, in any order.
     ///   - hours: The hours to make examples for: every whole hour from its lower bound up to, not
     ///     including, its upper bound.
@@ -130,6 +140,10 @@ public struct TrainingSet: Hashable, Sendable {
     ///     `nil` when they haven't let the app read it; `nil` unless given.
     ///   - health: The Health data the person lets the app read, from ``healthLookBack`` before
     ///     `hours` so the first examples have their periods; none unless given.
+    ///   - forecast: The weather source's forecast for the hours the history doesn't hold yet, its
+    ///     readings those whose source is ``/BarometerService/PressureSource/forecast`` (any other
+    ///     is passed over), in any order; it gives no example of its own, only the hours after the
+    ///     examples that the history doesn't hold. None unless given.
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
     /// - Complexity: O(*n* + *e* log *e* + *m* log *m* + *s* log *s*) for *n* entries, the *e* hours
     ///   with a weather reading, *m* migraine starts and *s* Health samples; each example reads the
@@ -143,7 +157,8 @@ public struct TrainingSet: Hashable, Sendable {
         calendar: Calendar = TrainingSet.gregorianInGMT,
         holidays: PublicHolidays? = nil,
         calendarLoad: CalendarLoad? = nil,
-        health: HealthSamples = HealthSamples()
+        health: HealthSamples = HealthSamples(),
+        forecast: [PressureReading] = []
     ) throws(NonPositiveHorizon) {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
@@ -154,6 +169,7 @@ public struct TrainingSet: Hashable, Sendable {
         let barometer = HourlyLevels(samples: samples.filter { $0.source == .barometer }.map(\.timedValue), tolerance: Self.barometerTolerance)
         let conditions = ConditionLevels(readings: entries.compactMap(\.conditionsReading), tolerance: Self.weatherTolerance)
         let airQuality = AirQualityLevels(readings: entries.compactMap(\.airQualityReading), tolerance: Self.weatherTolerance)
+        let ahead = WeatherAhead(weather: weather, conditions: conditions, forecast: forecast, tolerance: Self.weatherTolerance)
         let track = LocationTrack(entries: entries, tolerance: Self.weatherTolerance)
         let healthLevels = HealthLevels(health)
         let starts = migraineStarts.map(\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()
@@ -179,6 +195,7 @@ public struct TrainingSet: Hashable, Sendable {
                         weather: weatherFeatures,
                         barometer: TrainingExample.SeriesFeatures(levels: barometer, at: hour),
                         conditions: TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour),
+                        forecast: TrainingExample.ForecastFeatures(ahead, after: hour),
                         airQuality: TrainingExample.AirQualityFeatures(levels: airQuality, at: hour),
                         time: TrainingExample.TimeFeatures(date, in: calendar, holidays: holidays),
                         daylight: track[hour].map { TrainingExample.DaylightFeatures(at: date, location: $0, in: calendar) },

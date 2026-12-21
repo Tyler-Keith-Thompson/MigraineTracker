@@ -7,7 +7,9 @@ import Testing
 @Suite
 struct KindRiskLabelTests {
     @Test func aRiskIsItsLevelAndKindBesideItsSymbol() {
-        let assessment = RiskAssessment.risk(MigraineRisk(probability: 0.8, migrainesLogged: 7))
+        let assessment = RiskAssessment.risk(MigraineRisk(
+            probability: 0.8, median: 0.8, interval: 0.8 ... 0.8, usualProbability: 0.4, migrainesLogged: 7
+        ))
         let expectedSymbol: String? = "exclamationmark.triangle.fill"
         let expectedText = "High headache risk"
         let expectedAccessibilityLabel = "High headache risk for the next 24 hours."
@@ -20,12 +22,14 @@ struct KindRiskLabelTests {
     }
 
     @Test(arguments: [
-        (PainKind.migraine, 1, "Log 1 more migraine to see your migraine risk."),
+        (PainKind.migraine, 1, "Log your first migraine to see your migraine risk."),
         (.headache, 4, "Log 4 more headaches to see your headache risk."),
         (.jointPain(nil), 5, "Log 5 more episodes of joint pain to see your joint pain risk."),
-        (.backPain, 1, "Log 1 more episode of back pain to see your back pain risk.")
+        (.backPain, 1, "Log your first episode of back pain to see your back pain risk."),
+        (.backPain, 2, "Log 2 more episodes of back pain to see your back pain risk.")
     ])
-    func tooFewEntriesSaysHowManyMoreOfTheKindToLog(kind: PainKind, remaining: Int, expected: String) {
+    // One to go is the first, as a model fits from the first entry on.
+    func tooFewEntriesSaysToLogTheFirstOrHowManyMoreOfTheKind(kind: PainKind, remaining: Int, expected: String) {
         let actual = KindRiskLabel(.insufficientData(.migraines(remaining: remaining)), of: kind)
 
         #expect(actual.text == expected)
@@ -39,6 +43,17 @@ struct KindRiskLabelTests {
         let actual = KindRiskLabel(.insufficientData(.migraineHours), of: .backPain)
 
         #expect(actual.text == expected)
+        #expect(actual.symbolName == nil)
+    }
+
+    // The first entry was logged under a day ago: the wait is for a day of logging.
+    @Test func loggingBegunUnderADayAgoSaysTheRiskShowsADayAfter() {
+        let expected = "Your headache risk shows a day after you started logging."
+
+        let actual = KindRiskLabel(.insufficientData(.loggingTooRecent), of: .headache)
+
+        #expect(actual.text == expected)
+        #expect(actual.accessibilityLabel == expected)
         #expect(actual.symbolName == nil)
     }
 

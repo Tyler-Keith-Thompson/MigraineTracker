@@ -550,7 +550,13 @@ struct PressureReportSenderTests {
             let running = Task { await sut.run(after: stored, risks: risks) }
             var reports = sent.makeAsyncIterator()
             var actual = [await reports.next()]
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.9,
+                median: 0.9,
+                interval: 0.9 ... 0.9,
+                usualProbability: 0.4,
+                migrainesLogged: 6
+            ))]))
             actual.append(await reports.next())
             try await Container.pressureHistoryStore().append([second]).execute()
             fills.send([second])
@@ -604,7 +610,13 @@ struct PressureReportSenderTests {
             let running = Task { await sut.run(after: stored, risks: risks) }
             var reports = sent.makeAsyncIterator()
             var actual = [await reports.next()]
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 5))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.9,
+                median: 0.9,
+                interval: 0.9 ... 0.9,
+                usualProbability: 0.4,
+                migrainesLogged: 5
+            ))]))
             actual.append(await reports.next())
             risk.yield(.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 1))]))
             actual.append(await reports.next())
@@ -657,10 +669,22 @@ struct PressureReportSenderTests {
             let running = Task { await sut.run(after: stored, risks: risks) }
             var reports = sent.makeAsyncIterator()
             var actual = [await reports.next()]
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.9,
+                median: 0.9,
+                interval: 0.9 ... 0.9,
+                usualProbability: 0.4,
+                migrainesLogged: 6
+            ))]))
             actual.append(await reports.next())
             risk.yield(.unavailable)
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 6))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.6,
+                median: 0.6,
+                interval: 0.6 ... 0.6,
+                usualProbability: 0.4,
+                migrainesLogged: 6
+            ))]))
             actual.append(await reports.next())
             fills.send(completion: .finished)
             await running.value
@@ -703,11 +727,19 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let low = RiskAssessments<PainKind.Category>.assessed([
-                PainKind.migraine.category: .risk(MigraineRisk(probability: 0.2, migrainesLogged: 6))
+                PainKind.migraine.category: .risk(MigraineRisk(
+                    probability: 0.2, median: 0.2, interval: 0.2 ... 0.2, usualProbability: 0.4, migrainesLogged: 6
+                ))
             ])
             risk.yield(low)
             risk.yield(low)
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.25, migrainesLogged: 7))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.25,
+                median: 0.25,
+                interval: 0.25 ... 0.25,
+                usualProbability: 0.4,
+                migrainesLogged: 7
+            ))]))
             risk.finish()
             let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .low)
                 .applicationContext
@@ -829,8 +861,16 @@ struct PressureReportSenderTests {
             var reports = sent.makeAsyncIterator()
             var actual = [await reports.next()]
             risk.yield(.assessed([
-                PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)),
-                PainKind.jointPain(.hips).category: .risk(MigraineRisk(probability: 0.1, migrainesLogged: 8))
+                PainKind.migraine.category: .risk(MigraineRisk(
+                    probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 6
+                )),
+                PainKind.jointPain(.hips).category: .risk(MigraineRisk(
+                    probability: 0.1,
+                    median: 0.1,
+                    interval: 0.1 ... 0.1,
+                    usualProbability: 0.4,
+                    migrainesLogged: 8
+                ))
             ]))
             actual.append(await reports.next())
             Container.mainPainKindPreference().setKind(.jointPain(.knees))
@@ -882,7 +922,13 @@ struct PressureReportSenderTests {
             let running = Task { await sut.run(after: stored, risks: risks) }
             var reports = sent.makeAsyncIterator()
             var actual = [await reports.next()]
-            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+            risk.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                probability: 0.9,
+                median: 0.9,
+                interval: 0.9 ... 0.9,
+                usualProbability: 0.4,
+                migrainesLogged: 6
+            ))]))
             actual.append(await reports.next())
             risk.yield(.assessed([:]))
             actual.append(await reports.next())
@@ -954,13 +1000,21 @@ struct PressureReportSenderTests {
             var readsMade = read.makeAsyncIterator()
             _ = await readsMade.next()
             risk.yield(.assessed([
-                PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6)),
-                PainKind.headache.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))
+                PainKind.migraine.category: .risk(MigraineRisk(
+                    probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 6
+                )),
+                PainKind.headache.category: .risk(MigraineRisk(
+                    probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 6
+                ))
             ]))
             _ = await readsMade.next()
             risk.yield(.assessed([
-                PainKind.migraine.category: .risk(MigraineRisk(probability: 0.1, migrainesLogged: 6)),
-                PainKind.headache.category: .risk(MigraineRisk(probability: 0.1, migrainesLogged: 6))
+                PainKind.migraine.category: .risk(MigraineRisk(
+                    probability: 0.1, median: 0.1, interval: 0.1 ... 0.1, usualProbability: 0.4, migrainesLogged: 6
+                )),
+                PainKind.headache.category: .risk(MigraineRisk(
+                    probability: 0.1, median: 0.1, interval: 0.1 ... 0.1, usualProbability: 0.4, migrainesLogged: 6
+                ))
             ]))
             _ = await readsMade.next()
             risk.yield(.unavailable)

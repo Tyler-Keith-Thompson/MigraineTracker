@@ -8,6 +8,7 @@ import Foundation
 import HealthService
 import LocationService
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SwiftUI
@@ -39,6 +40,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let mainKind = MockMainPainKindPreference()
@@ -83,6 +87,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -136,6 +143,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
                 let mainKind = MockMainPainKindPreference()
@@ -188,6 +198,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 given(unitPreference).setUnit(.any).willReturn()
@@ -245,6 +258,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -286,6 +302,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -331,6 +350,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -394,6 +416,9 @@ struct SettingsViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

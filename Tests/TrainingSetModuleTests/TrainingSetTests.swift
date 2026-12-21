@@ -75,6 +75,7 @@ struct TrainingSetTests {
                     twentyFourHourChange: nil
                 ),
                 barometer: nil,
+                forecast: .init(pressure: .init(sixHourChange: nil, twelveHourChange: -4, twentyFourHourChange: -9)),
                 time: time(hourOfDay: 0, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(12), features: .init(
@@ -87,6 +88,7 @@ struct TrainingSetTests {
                     twentyFourHourChange: nil
                 ),
                 barometer: nil,
+                forecast: .init(pressure: .init(sixHourChange: -1.5, twelveHourChange: -5, twentyFourHourChange: nil)),
                 time: time(hourOfDay: 12, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(18), features: .init(
@@ -106,6 +108,7 @@ struct TrainingSetTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 ),
+                forecast: .init(pressure: .init(sixHourChange: -3.5, twelveHourChange: nil, twentyFourHourChange: nil)),
                 time: time(hourOfDay: 18, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(21), features: .init(
@@ -118,6 +121,7 @@ struct TrainingSetTests {
                     twentyFourHourChange: nil
                 ),
                 barometer: nil,
+                forecast: .init(pressure: .init(sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)),
                 time: time(hourOfDay: 21, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(23), features: .init(
@@ -137,6 +141,7 @@ struct TrainingSetTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 ),
+                forecast: .init(pressure: .init(sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)),
                 time: time(hourOfDay: 23, weekday: 3)
             ), label: true),
             TrainingExample(hour: hour(24), features: .init(
@@ -156,6 +161,7 @@ struct TrainingSetTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 ),
+                forecast: .init(pressure: .init(sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)),
                 time: time(hourOfDay: 0, weekday: 4)
             ), label: false)
         ]
@@ -256,6 +262,7 @@ struct TrainingSetTests {
                 twentyFourHourChange: nil
             ),
             barometer: nil,
+            forecast: .init(pressure: .init(sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)),
             // Midnight of a Wednesday in GMT.
             time: TrainingExample.TimeFeatures(
                 hourSine: 0,

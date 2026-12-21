@@ -6,7 +6,11 @@ import TrainingSetModule
 ///
 /// The order is the weather series' pressure level and its changes over 1, 3, 6, 12 and 24 hours,
 /// then the barometer's, the same six, all in hectopascals; the barometer's are all `nil` for an
-/// hour it has no pressure at. With the conditions, the weather source's come next, four numbers
+/// hour it has no pressure at. Then come what follows the hour, ten numbers: the weather's pressure
+/// change over the next 6, 12 and 24 hours and its lowest pressure of the next 24 less the hour's,
+/// in hectopascals, then the temperature's changes over the next 6, 12 and 24 hours (degrees
+/// Celsius) and the relative humidity's (percent), each `nil` when neither the history nor the
+/// forecast gives it. With the conditions, the weather source's come next, four numbers
 /// each: the temperature, the dew point, the apparent temperature (degrees Celsius), the relative
 /// humidity, the cloud cover (percent), the wind speed and the gusts (kilometers an hour), each its
 /// changes over 3, 6, 12 and 24 hours; and last the precipitation (millimeters), five numbers, the
@@ -32,6 +36,9 @@ import TrainingSetModule
 struct FeatureVector: Hashable, Sendable {
     /// How many numbers the pressure gives: each series' level and five changes.
     static let pressureCount = 2 * seriesCount
+    /// How many numbers what follows the hour gives: the pressure's three changes and its low, and
+    /// the temperature's and the humidity's three changes each.
+    static let forecastCount = 4 + 2 * aheadCount
     /// How many numbers the weather's other conditions give: four changes each, and the
     /// precipitation's hour and four totals.
     static let conditionsCount = 7 * changeCount + precipitationCount
@@ -45,6 +52,8 @@ struct FeatureVector: Hashable, Sendable {
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
+    /// How many numbers a quantity's changes ahead give: over 6, 12 and 24 hours.
+    private static let aheadCount = 3
     /// How many numbers a condition gives: its four changes.
     private static let changeCount = 4
     /// How many numbers the precipitation gives: its hour and four totals.
@@ -72,7 +81,11 @@ struct FeatureVector: Hashable, Sendable {
 
     /// The vector of `features`' numbers in `set`.
     init(_ features: TrainingExample.Features, set: FeatureSet) {
+        let forecast = features.forecast
         let pressure = features.weather.values + (features.barometer?.values ?? Self.missing(Self.seriesCount))
+            + (forecast.pressure?.values ?? Self.missing(Self.aheadCount)) + [forecast.pressureLow?.change]
+            + (forecast.temperature?.values ?? Self.missing(Self.aheadCount))
+            + (forecast.relativeHumidity?.values ?? Self.missing(Self.aheadCount))
         switch set {
         case .pressure:
             values = pressure
@@ -108,6 +121,13 @@ extension TrainingExample.SeriesFeatures {
     /// The series' level and changes, in the vector's order.
     fileprivate var values: [Double?] {
         [level, rateOfChange, threeHourChange, sixHourChange, twelveHourChange, twentyFourHourChange]
+    }
+}
+
+extension TrainingExample.ChangesAhead {
+    /// The changes ahead, in the vector's order.
+    fileprivate var values: [Double?] {
+        [sixHourChange, twelveHourChange, twentyFourHourChange]
     }
 }
 

@@ -11,7 +11,7 @@ import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
-import MigrainePrediction
+@testable import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import PressureHistory
@@ -96,7 +96,7 @@ struct HomeViewRiskTests {
         }
     }
 
-    @Test func aRiskTheModelDecidesSaysItWasLearnedFromTheMigrainesLogged() async throws {
+    @Test func aRiskTheModelDecidesSaysHowSureItIsFromTheMigrainesLogged() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -124,7 +124,13 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 6))]))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.6,
+                            median: 0.6,
+                            interval: 0.6 ... 0.6,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ))]))
                         continuation.finish()
                     }
                 }
@@ -132,7 +138,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 let expectedTitle = "Moderate migraine risk"
-                let expectedBasis = "Learned from the 6 migraines you've logged."
+                let expectedBasis = "How sure: strong pattern, from 6 migraines."
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -147,6 +153,86 @@ struct HomeViewRiskTests {
                     try await sut.inspection.inspect { view in
                         let risk = try view.find(viewWithAccessibilityIdentifier: "migraineRisk")
                         _ = try risk.find(text: expectedBasis)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func underTheRiskTheMatchSaysWhichMigraineDaysTheForecastLooksLikeAndHowSureItIs() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                func row(_ values: [WindowFeature: Double]) -> [Double?] { WindowFeature.allCases.map { values[$0] } }
+                let days = [
+                    row([.pressureChangeNext12Hours: 1, .pressureLowNext24Hours: -1, .temperatureChangeNext6Hours: 1]),
+                    row([.pressureChangeNext12Hours: -1, .pressureLowNext24Hours: -3, .temperatureChangeNext6Hours: -1]),
+                    row([.pressureChangeNext12Hours: 2, .pressureLowNext24Hours: -2, .temperatureChangeNext6Hours: 0.5]),
+                    row([.pressureChangeNext12Hours: -2, .pressureLowNext24Hours: 0, .temperatureChangeNext6Hours: -0.5])
+                ]
+                let front = row([.pressureChangeNext12Hours: -7.2, .pressureLowNext24Hours: -12, .temperatureChangeNext6Hours: -5])
+                let episode = row([.pressureChangeNext12Hours: -7, .pressureLowNext24Hours: -11.5, .temperatureChangeNext6Hours: -4.8])
+                let matched = try [1_797_300_000.0, 1_797_000_000].map { start in
+                    try #require(EpisodeMatch(start: Date(timeIntervalSince1970: start), values: episode, now: front, ordinaryDays: days))
+                }
+                let match = MigraineMatch.compared(MatchComparison(episodes: matched))
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce {
+                    AsyncStream { continuation in
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.35,
+                            median: 0.35,
+                            interval: 0.05 ... 0.6,
+                            usualProbability: 0.1,
+                            migrainesLogged: 2,
+                            match: match
+                        ))]))
+                        continuation.finish()
+                    }
+                }
+                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                let expectedTitle = "High migraine risk"
+                let expectedMatch = "The forecast looks like the days of your 2 migraines: pressure falling 0.35 inHg to a low within a day, "
+                    + "temperature dropping over the next 6 hours, pressure falling 0.21 inHg over the next 12 hours."
+                let expectedCertainty = "How sure: too early to tell; 2 migraines are not a pattern yet."
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    _ = try await started.execute()
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedTitle) }) != nil,
+                        timeout: .seconds(5)
+                    )
+
+                    try await sut.inspection.inspect { view in
+                        let risk = try view.find(viewWithAccessibilityIdentifier: "migraineRisk")
+                        _ = try risk.find(text: expectedMatch)
+                        _ = try risk.find(text: expectedCertainty)
                     }
                 }
             }
@@ -181,14 +267,22 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ))]))
                         continuation.finish()
                     }
                 }
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
-                let expected = "High migraine risk for the next 24 hours. Learned from the 6 migraines you've logged."
+                let expected = "High migraine risk for the next 24 hours. "
+                    + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
+                    + "How sure: strong pattern, from 6 migraines."
                 var actual: String?
 
                 let sut = HomeView()
@@ -349,7 +443,13 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ))]))
                         continuation.finish()
                     }
                 }
@@ -409,7 +509,13 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ))]))
                         continuation.finish()
                     }
                 }
@@ -468,7 +574,13 @@ struct HomeViewRiskTests {
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
-                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 6))]))
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ))]))
                         continuation.finish()
                     }
                 }

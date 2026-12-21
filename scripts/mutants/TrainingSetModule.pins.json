@@ -1571,5 +1571,101 @@
       "TrainingSetSupersededTests/ofTwoEstimatesTheLaterGivesTheHoursPressure()",
       "TrainingSetSupersededTests/supersededEstimatesChangeNoExample()"
     ]
+  },
+  "aheadsixattwelve": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()"
+    ]
+  },
+  "aheadsigned": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()"
+    ]
+  },
+  "aheadtwentythree": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()",
+      "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
+      "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()"
+    ]
+  },
+  "lowlasttie": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()"
+    ]
+  },
+  "lowhalfday": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()",
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "lowincludesnow": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()"
+    ]
+  },
+  "lowaslevel": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()",
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "lowhoursoffbyone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()",
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "forecastoverhistory": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "forecastignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "humidityastemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
+  },
+  "lowoftemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/theLowIsTheFirstLowestOfEveryHourOfTheDayAfter()",
+      "TrainingSetForecastTests/whatFollowsAPastHourComesFromTheHistory()",
+      "TrainingSetForecastTests/whatFollowsEachHourIsTheReferences()"
+    ]
+  },
+  "forecastsourceunchecked": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/aForecastReadingOfAnotherSourceIsPassedOver()"
+    ]
+  },
+  "forecasttemperatureashumidity": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastTests/whatFollowsTheHourOfNowComesFromTheForecastWhereTheHistoryEnds()"
+    ]
   }
 }

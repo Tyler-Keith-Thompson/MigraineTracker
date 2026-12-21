@@ -44,6 +44,9 @@ struct RootViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -115,6 +118,9 @@ struct RootViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -187,6 +193,9 @@ struct RootViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let started = SingleValueSubject<Void>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -270,6 +279,9 @@ struct RootViewTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                let matchNotification = MockMatchNotificationPreference()
+                given(matchNotification).isOn.willReturn(false)
+                Container.matchNotificationPreference.register { matchNotification }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)

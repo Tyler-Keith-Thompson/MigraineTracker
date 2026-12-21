@@ -2,6 +2,7 @@ import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
 import Observation
+import PressureUnits
 import SwiftUI
 
 // A class the home screen holds rather than state of its own: ViewInspector reads a view's `@State`
@@ -12,8 +13,9 @@ import SwiftUI
 /// What the home screen's risk shows: the latest risks of each kind the service worked out, and where
 /// the offer to notify the person of a high risk stands.
 ///
-/// The risk of the person's main kind of pain shows in large type; until they have logged five of it
-/// there is no risk, and the section says how many more to log. Under it, a smaller line for each
+/// The risk of the person's main kind of pain shows in large type, with how the weather around now
+/// compares with their episodes' under it; until they have logged their first there is no risk, and
+/// the section says to log it. Under it, a smaller line for each
 /// other kind they have logged gives its level, or how many more of it to log. Under the first risk
 /// shown of any kind, while the person hasn't been asked, a button offers a notification when a risk
 /// turns high. The system asks once it is tapped, and the offer goes whatever the answer: refusing
@@ -34,9 +36,12 @@ final class MigraineRiskModel {
     /// The risk of `mainKind`, or what it waits for, with a line for each other kind logged under
     /// it, or nothing while the first risks are worked out.
     ///
-    /// - Parameter mainKind: The kind the person logs most, whose risk shows in large type.
+    /// - Parameters:
+    ///   - mainKind: The kind the person logs most, whose risk shows in large type.
+    ///   - unit: The unit pressures show in.
+    ///   - locale: The language and region the numbers are written for.
     /// - Returns: The view of the risks, with the offer under them while it shows.
-    func view(mainKind: PainKind) -> MigraineRiskView? {
+    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale) -> MigraineRiskView? {
         guard case .assessed(let assessments) = state else { return nil }
         let main = mainKind.category
         let others = assessments.byKind
@@ -44,7 +49,7 @@ final class MigraineRiskModel {
             .sorted { $0.key < $1.key }
             .map { KindRiskLabel($0.value, of: $0.key.kind) }
         return MigraineRiskView(
-            label: MigraineRiskLabel(assessments.assessment(of: main), of: main.kind),
+            label: MigraineRiskLabel(assessments.assessment(of: main), of: main.kind, unit: unit, locale: locale),
             others: others,
             kind: main.kind,
             offer: shownOffer

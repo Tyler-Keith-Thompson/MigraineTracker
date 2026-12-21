@@ -38,6 +38,7 @@ W = "WeatherConditionsFeatures.swift"
 AV = "AirQualityVariable.swift"
 AF = "AirQualityFeatures.swift"
 SD = "SolarDay.swift"
+FF = "ForecastFeatures.swift"
 PH = "PublicHolidays.swift"
 TF = "TimeFeatures.swift"
 DF = "DaylightFeatures.swift"
@@ -134,11 +135,11 @@ MUTANTS = [
     Mutant("noconditions", T, "TrainingExample.WeatherConditionsFeatures(levels: conditions, at: hour)", "TrainingExample.WeatherConditionsFeatures()"),
     Mutant("conditionstolerance", T, "Self.weatherTolerance", "Self.barometerTolerance", nth=1),
     Mutant("conditionsanysource", C, "reading.source == .weather", "true"),
-    Mutant("conditionsdamageddates", C, "Sample.dates.contains(reading.timestamp.timeIntervalSince1970)", "true"),
+    Mutant("conditionsdamageddates", C, "Sample.dates.contains(timestamp.timeIntervalSince1970)", "true"),
     Mutant(
         "conditionsdatesfloor", C,
-        "Sample.dates.contains(reading.timestamp.timeIntervalSince1970)",
-        "(Sample.dates.lowerBound - 1 ... Sample.dates.upperBound).contains(reading.timestamp.timeIntervalSince1970)",
+        "Sample.dates.contains(timestamp.timeIntervalSince1970)",
+        "(Sample.dates.lowerBound - 1 ... Sample.dates.upperBound).contains(timestamp.timeIntervalSince1970)",
     ),
     Mutant("implausibleaccepted", C, "value.flatMap { plausible.contains($0) ? $0 : nil }", "value"),
     Mutant("temperatureceiling", C, "-100 ... 100", "-100 ... 101"),
@@ -364,4 +365,20 @@ MUTANTS = [
     Mutant("healthignored", T, "HealthLevels(health)", "HealthLevels(HealthSamples())"),
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", T, "entries.removingSuperseded()", "Array(entries)"),
+    # What follows each hour (ForecastFeatures.swift).
+    Mutant("aheadsixattwelve", FF, "levels[hour + 6].map { $0 - level }", "levels[hour + 12].map { $0 - level }"),
+    # The second, the twelve-hour change's own; aheadsixattwelve's replacement holds the first.
+    Mutant("aheadsigned", FF, "levels[hour + 12].map { $0 - level }", "levels[hour + 12].map { level - $0 }", nth=1),
+    Mutant("aheadtwentythree", FF, "hour + 24", "hour + 23"),
+    Mutant("lowlasttie", FF, "later < lowLevel", "later <= lowLevel"),
+    Mutant("lowhalfday", FF, "1 ... Self.hours", "1 ... 12"),
+    Mutant("lowincludesnow", FF, "1 ... Self.hours", "0 ... Self.hours"),
+    Mutant("lowaslevel", FF, "lowLevel - level", "lowLevel"),
+    Mutant("lowhoursoffbyone", FF, "hoursToLow = offset", "hoursToLow = offset - 1", mode="stmt"),
+    Mutant("forecastoverhistory", FF, "history[hour] ?? forecast[hour]", "forecast[hour] ?? history[hour]"),
+    Mutant("forecastignored", FF, "history[hour] ?? forecast[hour]", "history[hour]"),
+    Mutant("humidityastemperature", FF, "ChangesAhead(levels: ahead.humidity, after: hour)", "ChangesAhead(levels: ahead.temperature, after: hour)"),
+    Mutant("lowoftemperature", FF, "LowAhead(levels: ahead.pressure, after: hour)", "LowAhead(levels: ahead.temperature, after: hour)"),
+    Mutant("forecastsourceunchecked", FF, "forecast.filter { $0.source == .forecast }", "forecast"),
+    Mutant("forecasttemperatureashumidity", FF, "forecastConditions[.temperature]", "forecastConditions[.relativeHumidity]"),
 ]

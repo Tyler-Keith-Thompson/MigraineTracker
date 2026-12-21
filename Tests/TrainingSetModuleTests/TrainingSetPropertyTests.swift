@@ -134,6 +134,25 @@ private struct ReferenceExamples {
                 twentyFourHourChange: level(source, at: hour - 24).map { now - $0 }
             )
         }
+        // What follows the hour, from the weather's levels after it: the changes to 6, 12 and 24
+        // hours on, and the lowest of the 24 hours after, the first such, once every one is known.
+        func ahead(at hour: Int, now: Double) -> TrainingExample.ForecastFeatures {
+            let laters = (1 ... 24).map { level(.weather, at: hour + $0) }
+            var low: TrainingExample.LowAhead?
+            if laters.allSatisfy({ $0 != nil }) {
+                let values = laters.compactMap(\.self)
+                let lowest = values.min() ?? now
+                low = TrainingExample.LowAhead(change: lowest - now, hoursToLow: (values.firstIndex(of: lowest) ?? 0) + 1)
+            }
+            return TrainingExample.ForecastFeatures(
+                pressure: .init(
+                    sixHourChange: laters[5].map { $0 - now },
+                    twelveHourChange: laters[11].map { $0 - now },
+                    twentyFourHourChange: laters[23].map { $0 - now }
+                ),
+                pressureLow: low
+            )
+        }
         var hour = Self.ceilingDivision(lowerBound, 3_600)
         while hour * 3_600 < upperBound {
             defer { hour += 1 }
@@ -141,7 +160,12 @@ private struct ReferenceExamples {
             let time = hour * 3_600
             examples.append(TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(time)),
-                features: TrainingExample.Features(weather: weather, barometer: features(.barometer, at: hour), time: Self.gmtTime(at: time)),
+                features: TrainingExample.Features(
+                    weather: weather,
+                    barometer: features(.barometer, at: hour),
+                    forecast: ahead(at: hour, now: weather.level),
+                    time: Self.gmtTime(at: time)
+                ),
                 label: starts.contains { $0 > time && $0 <= time + horizonInHours * 3_600 }
             ))
         }

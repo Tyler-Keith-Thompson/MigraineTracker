@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# How likely a migraine is in the next 24 hours: a logistic regression fitted on the device to the person's own training examples, the pressure until thirty migraines are logged and the weather's conditions, the air quality and the context beyond the weather (the time, the daylight, travel and the calendar's load) and the Health data the person shares too from then, with a fixed seed, its features standardized, the ones missing marked rather than guessed and the ones that never varied left out of each prediction, the risk level its probability falls in, no risk at all until five migraines are logged and the history holds enough hours before them, saying which it waits for, and the rule that alerts at most once a day when the risk turns high.
+# How likely a migraine is in the next 24 hours, from the first migraine logged: a Bayesian logistic regression fitted on the device to the person's own training examples from when they began logging (an hour before that only when a migraine followed it), with weak priors from the studies on pressure falls, temperature drops and humidity rises, its mode found by Newton's method and its spread by the Laplace approximation, the pressure and the forecast's day ahead until thirty migraines are logged and the weather's conditions, the air quality, the context beyond the weather and the Health data the person shares too from then, its features standardized, the ones missing marked rather than guessed and the ones that never varied left out; the risk, its 80% interval and how sure it is in words, its level against the person's usual chance, no risk at all before the first migraine; whether the weather around now looks like the weather around the person's episodes more than their ordinary days at the same hour do, and what drove it; and the rule that alerts at most once a day when the risk turns high.
 swift_library(
     name = "MigrainePrediction",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -11,8 +11,6 @@ swift_library(
     deps = [
         "//Sources/CalendarService",
         "//Sources/TrainingSetModule",
-        "@swiftpkg_swiftprng//:Generators",
-        "@swiftpkg_swiftprng//:Sampling",
         "@swiftpkg_swiftprng//:Distributions",
     ],
     visibility = ["//visibility:public"],

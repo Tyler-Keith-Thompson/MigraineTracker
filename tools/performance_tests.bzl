@@ -4,4 +4,5 @@
 # Performance/, which the root BUILD.bazel cannot find from the directory layout alone.
 PERFORMANCE_TEST_PACKAGES = [
     "Tests/InsightsModuleTests",
+    "Tests/MigrainePredictionTests",
 ]

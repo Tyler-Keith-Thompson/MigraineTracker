@@ -15,16 +15,17 @@ struct UnrelatedWeatherTests {
     // the same migraines on every platform. Each series wanders as weather does, each hour's value
     // most of the last one's plus a uniform step, and the migraines start at hours drawn apart from
     // it. The predictor is fitted to the first days and asked about the 30 after, which it never saw;
-    // at 5 migraines it weighs the pressure alone, at 30 the conditions too.
+    // below 30 migraines it weighs the pressure and what follows it, at 30 the conditions too. One
+    // and two migraines in a week are where a person starts, and where a model that counts each
+    // hour as a whole observation called about one hour in ten high.
     //
     // The bound is on the mean over ten seeds, as a few migraines can fall where any weather would
     // single them out, and one seed's share is heavy-tailed. Five percent: the predictor as it is
-    // gives about 3% at 5 migraines and under 2% at 30, while one weighing the conditions from 5
-    // migraines gives about 13%, which it must catch.
+    // calls none of these hours high.
     @Test(
         "A model of weather unrelated to the migraines calls little of the weather after it high",
         .tags(.randomized),
-        arguments: [(migraines: 5, days: 60), (migraines: 30, days: 180)]
+        arguments: [(migraines: 1, days: 7), (migraines: 2, days: 7), (migraines: 1, days: 60), (migraines: 5, days: 60), (migraines: 30, days: 180)]
     )
     func aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines: Int, days: Int) async {
         @Sendable func shareCalledHigh(seed: UInt64) -> Double {
@@ -93,7 +94,7 @@ struct UnrelatedWeatherTests {
                     )
                 )
             }
-            let examples = (0 ..< days * 24).map { hour in
+            let examples = (0 ..< days * 24).map { (hour: Int) -> TrainingExample in
                 TrainingExample(
                     hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                     features: features(at: hour),
@@ -102,11 +103,16 @@ struct UnrelatedWeatherTests {
             }
             // A model that doesn't fit gives no risk, which this test means to measure: every hour
             // counts as high then, so it fails the bound.
-            guard case .logisticRegression(let model) = MigrainePredictor(examples: examples, migrainesLogged: migraines) else {
+            guard case .bayesianLogisticRegression(let model) = MigrainePredictor(
+                examples: examples,
+                migrainesLogged: migraines,
+                loggingStart: Date(timeIntervalSince1970: 0)
+            ) else {
                 return 1
             }
-            let heldOut = (days * 24 ..< hours).map { RiskLevel(probability: model.probability(of: features(at: $0))) }
-            return Double(heldOut.filter { $0 == .high }.count) / Double(heldOut.count)
+            let heldOut = (days * 24 ..< hours).map { model.risk(of: features(at: $0), migrainesLogged: migraines) }
+            let high = Double(heldOut.filter { $0.level == .high }.count) / Double(heldOut.count)
+            return high
         }
         let seeds: ClosedRange<UInt64> = 1 ... 10
         let bound = 0.05

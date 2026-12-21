@@ -1,122 +1,205 @@
 {
-  "emptyaccepted": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/noExamplesThrowsNoExamples()"
-    ]
-  },
   "toofewaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/fewerThanADayOfHoursBeforeAMigraineThrowTooFewMigraineHours()"
+      "BayesianLogisticRegressionTests/fewerThanADayOfHoursThrowsTooFewHours()",
+      "MigrainePredictorTests/fewerThanADayOfTrainableHoursFitsNoModel()"
     ]
   },
   "minimumstrict": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aDayOfHoursBeforeAMigraineFits()",
-      "LogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(number:)",
-      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
-    ]
-  },
-  "minimumwidth": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aDayOfHoursBeforeAMigraineFits()",
-      "LogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(number:)",
-      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()",
-      "LogisticRegressionTests/aModelOfMigrainesAfterRainLearnsFromTheConditions()",
-      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
-      "LogisticRegressionTests/theSameExamplesAndSeedGiveTheSameModel()",
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
-    ]
-  },
-  "notfiniteaccepted": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(number:)"
-    ]
-  },
-  "missingasnotfinite": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aDayOfHoursBeforeAMigraineFits()",
-      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()",
-      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
-      "LogisticRegressionTests/theSameExamplesAndSeedGiveTheSameModel()",
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
+      "BayesianLogisticRegressionTests/aDayOfHoursFits()"
     ]
   },
   "onelabelnoneaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/examplesNoneBeforeAMigraineThrowOneLabel()"
+      "BayesianLogisticRegressionTests/examplesOfOneLabelThrowOneLabel(label:)"
     ]
   },
   "onelabelallaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/examplesAllBeforeAMigraineThrowOneLabel()",
-      "LogisticRegressionTests/oneExampleThrowsOneLabel()"
+      "BayesianLogisticRegressionTests/examplesOfOneLabelThrowOneLabel(label:)"
+    ]
+  },
+  "notfiniteaccepted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/aFeatureThatIsNotFiniteThrowsNotFinite(value:)"
+    ]
+  },
+  "missingasnotfinite": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelDecodesToTheSameModel()",
+      "BayesianLogisticRegressionTests/aDayOfHoursFits()",
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/oneMigraineInAWeekCallsNoHourHigh()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/theSameExamplesGiveTheSameModel()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "BayesianLogisticRegressionTests/withWeatherUnrelatedToTheMigrainesThePriorsLeanAFallAboveARiseAndNoFurtherThanModerate()",
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/theHoursBeforeTheLoggingsStartChangeNothingOfTheModel()",
+      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)",
+      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
     ]
   },
   "labelsflipped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/oneMigraineInAWeekCallsNoHourHigh()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()"
     ]
   },
-  "noshuffle": {
+  "untempered": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theSameExamplesAndSeedGiveTheSameModel()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/oneMigraineInAWeekCallsNoHourHigh()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
     ]
   },
-  "seedignored": {
+  "nointercept": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theSameExamplesAndSeedGiveTheSameModel()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()"
     ]
   },
-  "ratefixed": {
+  "usualfirsthour": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()"
     ]
   },
-  "oneepoch": {
+  "noprobit": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()"
     ]
   },
-  "ascent": {
+  "intervalnarrower": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aModelOfMigrainesAfterFallsGivesAFallAHighRiskAndSteadyPressureALowOne()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()"
     ]
   },
-  "noregularization": {
+  "varianceasdeviation": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)"
     ]
   },
-  "biasfrozen": {
+  "intervalnovariance": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()"
     ]
   },
-  "noclassweights": {
+  "informedpriorsignored": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()"
     ]
   },
-  "classweightsswapped": {
+  "pressurefallpriorflipped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeaturePriorTests/thePressureSetsPriorsLeanOnlyTheFallsAndTheirSigns()",
+      "FeaturePriorTests/theWidestSetAlsoLeansTheConditionsPastChanges()"
     ]
   },
-  "biasdropped": {
+  "lowaheadpriorflipped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeaturePriorTests/thePressureSetsPriorsLeanOnlyTheFallsAndTheirSigns()",
+      "FeaturePriorTests/theWidestSetAlsoLeansTheConditionsPastChanges()"
+    ]
+  },
+  "interceptpriornarrow": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()"
+    ]
+  },
+  "uninformedwider": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()"
+    ]
+  },
+  "precisionnotsquared": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()"
+    ]
+  },
+  "oneiteration": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()"
+    ]
+  },
+  "priorgradientsign": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/aStepThatLowersTheLogPosteriorIsHalved()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()"
+    ]
+  },
+  "residualflipped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/aStepThatLowersTheLogPosteriorIsHalved()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()"
+    ]
+  },
+  "curvatureunweighted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()"
+    ]
+  },
+  "priornotincurvature": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelDecodesToTheSameModel()",
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfTheConditionsDecodesToTheSameModel()",
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/oneMigraineInAWeekCallsNoHourHigh()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/theSameExamplesGiveTheSameModel()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "BayesianLogisticRegressionTests/withWeatherUnrelatedToTheMigrainesThePriorsLeanAFallAboveARiseAndNoFurtherThanModerate()",
+      "LaplacePosteriorPropertyTests/aFitStartedAtItsModeStaysThere()",
+      "LaplacePosteriorPropertyTests/aStepThatLowersTheLogPosteriorIsHalved()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
     ]
   },
   "sigmoidnegated": {
@@ -136,146 +219,238 @@
       "LogisticRegressionTests/theLogisticFunctionIsAHalfAtZeroAndStaysBetweenZeroAndOne()"
     ]
   },
+  "linesearchacceptsworse": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LaplacePosteriorPropertyTests/aStepThatLowersTheLogPosteriorIsHalved()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()"
+    ]
+  },
+  "modenotchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LaplacePosteriorPropertyTests/aFitLeftAtInfiniteWeightsThrowsNotFinite()"
+    ]
+  },
+  "precisionnotchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "LaplacePosteriorPropertyTests/aPrecisionThatOverflowsThrowsNotFinite()",
+      "LaplacePosteriorPropertyTests/aRowNoFiniteWeightsCanScoreThrowsNotFinite()"
+    ]
+  },
+  "dotfirstdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "LaplacePosteriorPropertyTests/aStepThatLowersTheLogPosteriorIsHalved()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()"
+    ]
+  },
+  "choleskynosubtraction": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "CholeskyFactorTests/aTwoByTwoMatrixFactorsByHand()",
+      "CholeskyFactorTests/solvingMatchesGaussJordan()"
+    ]
+  },
+  "forwardnodivision": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "CholeskyFactorTests/aTwoByTwoMatrixFactorsByHand()",
+      "CholeskyFactorTests/solvingMatchesGaussJordan()",
+      "LaplacePosteriorPropertyTests/aFitStartedAtItsModeStaysThere()",
+      "LaplacePosteriorPropertyTests/newtonsModeIsTheBruteForceOptimum()",
+      "LaplacePosteriorPropertyTests/theModeDoesNotDependOnWhereTheFitStarts()",
+      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
+    ]
+  },
+  "backnolater": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "CholeskyFactorTests/aTwoByTwoMatrixFactorsByHand()",
+      "CholeskyFactorTests/solvingMatchesGaussJordan()"
+    ]
+  },
+  "validzerodiagonal": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)",
+      "CholeskyFactorTests/aFactorWithADiagonalOfZeroOrOfTheWrongSizeIsNotValid()"
+    ]
+  },
+  "validinfinite": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)",
+      "CholeskyFactorTests/aFactorWithADiagonalOfZeroOrOfTheWrongSizeIsNotValid()"
+    ]
+  },
   "missingasone": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()"
     ]
   },
   "notcentred": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "notscaled": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "indicatorflipped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "emptymeannonzero": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "emptydeviationzero": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelDecodesToTheSameModel()",
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "zerodeviationkept": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()",
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
+      "BayesianLogisticRegressionTests/aDayOfHoursFits()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/theHoursBeforeTheLoggingsStartChangeNothingOfTheModel()",
+      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)",
+      "StandardScalerTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()",
+      "StandardScalerTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "roundingdeviationkept": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()"
+      "StandardScalerTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()",
+      "StandardScalerTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()"
     ]
   },
   "epsilonabsolute": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()"
+      "StandardScalerTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()"
     ]
   },
   "epsilonnofloor": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()",
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()"
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/theHoursBeforeTheLoggingsStartChangeNothingOfTheModel()",
+      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)",
+      "StandardScalerTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()"
     ]
   },
   "notclamped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
     ]
   },
   "limitwider": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
     ]
   },
   "clampnoceiling": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
     ]
   },
   "clampnofloor": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()"
     ]
   },
   "constantvaluesvary": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()",
-      "LogisticRegressionTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "StandardScalerTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "constantindicatorsvary": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aNumberThatNeverVariedKeepsAWeightOfZero()",
-      "LogisticRegressionTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
-      "LogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "indicatorofnonevaries": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aNumberThatNeverVariedKeepsAWeightOfZero()",
-      "LogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "indicatorofallvaries": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "variesunapplied": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()",
-      "LogisticRegressionTests/aNumberThatNeverVariedKeepsAWeightOfZero()",
-      "LogisticRegressionTests/aStoredModelInAPropertyListDecodes()",
-      "LogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "StandardScalerTests/aFeatureThatVariesByRoundingAloneDoesNotVaryAndScalesToZero()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "sampledeviation": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "StandardScalerTests/aDeviationBelowABillionthOfTheMeanOrOfOneIsNoSpread()",
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "barometerasweather": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/onlyTheNumbersThatVariedAreFitted()",
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()",
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()",
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()",
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "precipitationleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "precipitationasgusts": {
@@ -287,110 +462,205 @@
   },
   "humiditycloudcoverswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "windgustsswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "dewpointastemperature": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "conditionchangesswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "precipitationtotalsswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/theModelFittedWithSeed52IsTheSameBitsOnEveryPlatform()"
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()"
     ]
   },
   "levelleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/aMissingBarometerCountsThroughItsIndicatorAndIsNeverGuessed()",
-      "LogisticRegressionTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()",
+      "FeatureVectorTests/eachConditionTakesItsOwnColumnsAfterThePressure()",
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()",
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()",
+      "StandardScalerTests/aScaledNumberIsHeldToFiveDeviationsEitherSide()",
+      "StandardScalerTests/theScalerCentersEachFeatureOnTheExamplesThatHaveItAndMarksTheMissingOnes()"
     ]
   },
   "meanscountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
   "deviationscountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
   "variescountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
-    ]
-  },
-  "countmismatchascorrupt": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
-    ]
-  },
-  "nosetascorrupt": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
   "weightscountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
-  "featuresetencodedwrong": {
+  "precisioncountunchecked": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
-  "variesencodedwrong": {
+  "countmismatchascorrupt": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
-      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
+    ]
+  },
+  "nosetascorrupt": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored:)"
     ]
   },
   "infinityaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelWithAValueThatIsNotFiniteDoesNotDecode(key:)"
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)"
     ]
   },
   "zerodeviationaccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelWithADeviationOfZeroDoesNotDecode()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)"
     ]
   },
-  "biasencodedwrong": {
+  "invalidfactoraccepted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/aStoredModelDecodesToTheSameModel()",
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)"
+    ]
+  },
+  "usualzeroaccepted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)"
+    ]
+  },
+  "usualoneaccepted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelThatCannotWeighFeaturesDoesNotDecode(broken:)"
+    ]
+  },
+  "featuresetencodedwrong": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelOfTheConditionsDecodesToTheSameModel()"
+    ]
+  },
+  "variesencodedwrong": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()"
+    ]
+  },
+  "precisionencodedwrong": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelDecodesToTheSameModel()",
+      "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()"
+    ]
+  },
+  "usualencodedwrong": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelDecodesToTheSameModel()",
       "MigrainePredictorTests/aStoredPredictorDecodesToTheSamePredictor()"
     ]
   },
   "highcutlower": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "RiskLevelTests/aProbabilityJustBelowThreeQuartersIsModerate()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "MigrainePredictorTests/anAssessmentsLevelIsItsRisksOrNone()",
+      "RiskLevelTests/oddsJustBelowFourTimesTheUsualAreModerate()",
+      "RiskLevelTests/oddsOfExactlyACutPointAreTheHigherLevel(probability:usual:expected:expectedBelow:)",
+      "RiskLevelTests/oddsOfTwiceTheUsualAreModerate()",
+      "RiskLevelTests/theLevelIsTheReferences()"
     ]
   },
   "highcutstrict": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "RiskLevelTests/aProbabilityOfThreeQuartersIsHigh()"
+      "MigraineRiskTests/aRisksLevelAndCertaintyComeFromItsProbabilityUsualChanceAndInterval()",
+      "RiskLevelTests/oddsOfExactlyACutPointAreTheHigherLevel(probability:usual:expected:expectedBelow:)"
     ]
   },
   "moderatecutstrict": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theModelsRiskIsTheLevelOfItsProbability()",
-      "RiskLevelTests/aProbabilityOfAHalfIsModerate()"
+      "RiskLevelTests/oddsOfExactlyACutPointAreTheHigherLevel(probability:usual:expected:expectedBelow:)"
+    ]
+  },
+  "usualzerounchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskLevelTests/aProbabilityOrUsualChanceThatGivesNoRatioIsLow(probability:usual:)"
+    ]
+  },
+  "oddsasprobability": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "MigrainePredictorTests/anAssessmentsLevelIsItsRisksOrNone()",
+      "MigraineRiskTests/aRisksLevelAndCertaintyComeFromItsProbabilityUsualChanceAndInterval()",
+      "RiskLevelTests/oddsJustBelowFourTimesTheUsualAreModerate()",
+      "RiskLevelTests/oddsOfExactlyACutPointAreTheHigherLevel(probability:usual:expected:expectedBelow:)",
+      "RiskLevelTests/oddsOfFourTimesTheUsualAreHigh()",
+      "RiskLevelTests/oddsOfTwiceTheUsualAreModerate()",
+      "RiskLevelTests/theLevelIsTheReferences()"
+    ]
+  },
+  "strongwider": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)",
+      "RiskCertaintyTests/theIntervalsRangeOfOddsSaysHowSure(spread:expected:)"
+    ]
+  },
+  "somewider": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)",
+      "RiskCertaintyTests/theIntervalsRangeOfOddsSaysHowSure(spread:expected:)"
+    ]
+  },
+  "earlywider": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)",
+      "RiskCertaintyTests/theIntervalsRangeOfOddsSaysHowSure(spread:expected:)"
+    ]
+  },
+  "earlycutinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)"
+    ]
+  },
+  "somecutinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)"
+    ]
+  },
+  "strongcutinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)"
+    ]
+  },
+  "nanspreadsure": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/anIntervalTouchingNoChanceOrCertaintyIsTooEarlyToTell(interval:)"
+    ]
+  },
+  "certaintyorderreversed": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskCertaintyTests/theWordsRunFromTheLeastSureToTheMost()"
     ]
   },
   "alertanylevel": {
@@ -414,6 +684,22 @@
       "HighRiskAlertTests/aRiskThatTurnsHighADayAfterTheLastAlertIsDue()"
     ]
   },
+  "riskrecordlosesmatch": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingALevelKeepsTheMatchRecord()"
+    ]
+  },
+  "matchedforgotten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingAMatchNotSentKeepsTheLastMatchAlertsTime()",
+      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+    ]
+  },
+  "matchrecordloseslevel": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+    ]
+  },
   "alertsentforgotten": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "HighRiskAlertTests/recordingAnAlertSentKeepsTheLevelAndTheTime()"
@@ -424,55 +710,73 @@
       "HighRiskAlertTests/recordingWithNoAlertSentKeepsTheLastAlertsTime()"
     ]
   },
-  "fittedfromfour": {
+  "matchalertunmatched": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
-      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
-      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
+      "HighRiskAlertTests/noMatchIsNeverDue()"
     ]
   },
-  "fittedfromsix": {
+  "matchalertwhilematched": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/fewerThanADayOfHoursBeforeMigrainesFitsNoModel()",
-      "MigrainePredictorTests/noExamplesFitNoModel()",
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()",
+      "HighRiskAlertTests/aMatchThatStaysTrueIsNotDue()"
+    ]
+  },
+  "matchalertnointerval": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/aMatchASecondUnderADayAfterTheLastAlertIsNotDue()",
+      "HighRiskAlertTests/aMatchAlertSentAfterNowCountsAsWithinTheDay()"
+    ]
+  },
+  "matchalertnevernone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/aHighRiskAlertJustSentHoldsBackNoMatch()",
+      "HighRiskAlertTests/aMatchThatTurnsTrueIsDue()",
+      "HighRiskAlertTests/theFirstMatchIsDue()"
+    ]
+  },
+  "matchalertintervalstrict": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/aMatchADayAfterTheLastAlertIsDue()"
+    ]
+  },
+  "matchsentforgotten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+    ]
+  },
+  "matchsentalways": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingAMatchNotSentKeepsTheLastMatchAlertsTime()"
+    ]
+  },
+  "fittedfromnone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo()",
+      "MigrainePredictorTests/withNoMigraineLoggedNoModelIsFittedThoughTheExamplesCouldFitOne()"
+    ]
+  },
+  "fittedfromtwo": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/fewerThanADayOfTrainableHoursFitsNoModel()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo()",
       "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
     ]
   },
   "toofewmigrainesashours": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
-      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
-      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
+      "MigrainePredictorTests/thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo()",
+      "MigrainePredictorTests/withNoMigraineLoggedNoModelIsFittedThoughTheExamplesCouldFitOne()"
     ]
   },
   "toofewhoursasmigraines": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/aModelThatCannotBeFittedForWantOfHoursBeforeAMigraineSaysSo()",
-      "MigrainePredictorTests/fewerThanADayOfHoursBeforeMigrainesFitsNoModel()",
-      "MigrainePredictorTests/noExamplesFitNoModel()",
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()"
+      "MigrainePredictorTests/noExamplesFitNoModel()"
     ]
   },
   "remainingall": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
-      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
-      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
-    ]
-  },
-  "remainingoffbyone": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/thePredictorWantsMigrainesBelowFiveAndHoursFromFiveWithNothingToFitTo()",
-      "MigrainePredictorTests/withFewerThanFiveMigrainesThePredictorSaysHowManyMoreAreNeeded(migrainesLogged:remaining:)",
-      "MigrainePredictorTests/withFourMigrainesLoggedNoModelIsFittedThoughTheExamplesCouldFitOneAndOneMoreIsNeeded()"
-    ]
-  },
-  "predictorseedignored": {
-    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()"
+      "MigrainePredictorTests/thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo()",
+      "MigrainePredictorTests/withNoMigraineLoggedNoModelIsFittedThoughTheExamplesCouldFitOne()"
     ]
   },
   "conditionsfrom29": {
@@ -487,10 +791,7 @@
   },
   "conditionsfromthefirstfit": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theModelIsFittedWithTheSeedGiven()",
-      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)",
-      "MigrainePredictorTests/withFiveMigrainesLoggedTheModelFittedWithTheSeedDecides()",
-      "UnrelatedWeatherTests/aModelOfUnrelatedWeatherCallsLittleOfItHigh(migraines:days:)"
+      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)"
     ]
   },
   "conditionsnever": {
@@ -498,28 +799,122 @@
       "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)"
     ]
   },
-  "probabilitylevelignored": {
+  "loggingstartignored": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigrainePredictorTests/theModelsRiskIsTheLevelOfItsProbability()"
+      "MigrainePredictorTests/aMigraineFreeHourBeforeTheLoggingsStartIsNeverATrainingExample()",
+      "MigrainePredictorTests/fewerThanADayOfTrainableHoursFitsNoModel()",
+      "MigrainePredictorTests/theHoursBeforeTheLoggingsStartChangeNothingOfTheModel()",
+      "MigrainePredictorTests/theTrainableExamplesAreTheReferences()"
+    ]
+  },
+  "positivesbeforestartdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/aMigraineFreeHourBeforeTheLoggingsStartIsNeverATrainingExample()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/theTrainableExamplesAreTheReferences()"
+    ]
+  },
+  "loggingstartstrict": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/aMigraineFreeHourBeforeTheLoggingsStartIsNeverATrainingExample()",
+      "MigrainePredictorTests/theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged:featureSet:)"
+    ]
+  },
+  "trainableunused": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/fewerThanADayOfTrainableHoursFitsNoModel()",
+      "MigrainePredictorTests/fromTheFirstMigraineTheModelOfTheTrainableExamplesDecides()",
+      "MigrainePredictorTests/theHoursBeforeTheLoggingsStartChangeNothingOfTheModel()"
+    ]
+  },
+  "toorecentashours": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/aDayOfHoursAllBeforeTheMigraineSinceLoggingBeganWaitsForADayOfLogging()",
+      "MigrainePredictorTests/aFirstMigraineLoggedUnderADayAgoAsTheFirstEntryWaitsForADayOfLogging()"
+    ]
+  },
+  "toorecentneverempty": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/noExamplesFitNoModel()",
+      "MigrainePredictorTests/thePredictorWantsAMigraineAndThenHoursWithNothingToFitTo()"
+    ]
+  },
+  "toorecentanylabel": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/fewerThanADayOfTrainableHoursFitsNoModel()"
+    ]
+  },
+  "toorecentdayinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/hoursBeforeMigrainesReachingExactlyADayPastTheStartWantHours()"
+    ]
+  },
+  "toorecentnoday": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorTests/hoursAllBeforeMigrainesReachingADayPastTheStartStillWantHours()"
+    ]
+  },
+  "levelignored": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "MigrainePredictorTests/anAssessmentsLevelIsItsRisksOrNone()",
+      "MigraineRiskTests/aRisksLevelAndCertaintyComeFromItsProbabilityUsualChanceAndInterval()"
+    ]
+  },
+  "usualignored": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "MigrainePredictorTests/anAssessmentsLevelIsItsRisksOrNone()",
+      "MigraineRiskTests/aRisksLevelAndCertaintyComeFromItsProbabilityUsualChanceAndInterval()"
+    ]
+  },
+  "levelfrommean": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "UnfamiliarWeatherTests/weatherFiveDeviationsOutThatThePriorsCallProtectiveIsLowNotModerate()"
+    ]
+  },
+  "mediandropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineRiskTests/aRisksLevelReadsItsMedianNotItsMean()"
+    ]
+  },
+  "medianasmean": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "UnfamiliarWeatherTests/weatherFiveDeviationsOutThatThePriorsCallProtectiveIsLowNotModerate()"
+    ]
+  },
+  "certaintyignored": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/moreMigrainesAfterFrontsMakeTheRiskAtAFallSurer(migraines:expectedCertainty:expectedLevel:)",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "MigraineRiskTests/aRiskKeepsWhatItWasGiven()"
     ]
   },
   "probabilitydropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineRiskTests/aRiskKeepsItsProbabilityAndTheMigrainesLogged()"
+      "BayesianLogisticRegressionCodableTests/aStoredModelInAPropertyListDecodes()",
+      "BayesianLogisticRegressionTests/featuresTheTrainingNeverSawDoNotMoveThePrediction()",
+      "BayesianLogisticRegressionTests/oneMigraineInAWeekCallsNoHourHigh()",
+      "BayesianLogisticRegressionTests/twoMigrainesInAWeekGiveASensibleRiskThatIsTooEarlyToTell()",
+      "BayesianLogisticRegressionTests/withNothingVaryingTheInterceptAloneIsFittedToThePersonsRate()",
+      "BayesianLogisticRegressionTests/withWeatherUnrelatedToTheMigrainesThePriorsLeanAFallAboveARiseAndNoFurtherThanModerate()",
+      "MigraineRiskTests/aRiskKeepsWhatItWasGiven()"
     ]
   },
   "unloggedkindunavailable": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "RiskAssessmentsTests/aKindNeverLoggedNeedsFiveEntries()",
-      "RiskAssessmentsTests/eachKindsAssessmentIsTheReferencesLookup()",
-      "RiskAssessmentsTests/noKindsAssessedLeavesEveryKindNeedingFive()"
+      "RiskAssessmentsTests/eachKindsAssessmentIsTheReferencesLookup()"
     ]
   },
-  "unloggedkindwantsone": {
+  "unloggedkindwantsfive": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "RiskAssessmentsTests/aKindNeverLoggedNeedsFiveEntries()",
+      "RiskAssessmentsTests/aKindNeverLoggedNeedsOneEntry()",
       "RiskAssessmentsTests/eachKindsAssessmentIsTheReferencesLookup()",
-      "RiskAssessmentsTests/noKindsAssessedLeavesEveryKindNeedingFive()"
+      "RiskAssessmentsTests/noKindsAssessedLeavesEveryKindNeedingOne()"
     ]
   },
   "unreadablelognodata": {
@@ -527,119 +922,330 @@
       "RiskAssessmentsTests/whenTheLogCannotBeReadEveryKindIsUnavailableAndNoneIsAssessed()"
     ]
   },
+  "fewerordinarydays": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/anEpisodeWithFewerThanThreeOrdinaryDaysWithADistanceIsNotCompared()"
+    ]
+  },
+  "closersharewider": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/theMatchIsTheSortedReferencesRank()"
+    ]
+  },
+  "closershareinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/oneCloserDayMatchesOnlyUnderTheShare(ordinaryDays:expected:)"
+    ]
+  },
+  "nobonferroni": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/amongTenEpisodesAOneInTwentyDayNoLongerMatches()"
+    ]
+  },
+  "judgedalone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/amongTenEpisodesAOneInTwentyDayNoLongerMatches()"
+    ]
+  },
+  "judgedamongone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/amongTenEpisodesAOneInTwentyDayNoLongerMatches()"
+    ]
+  },
+  "sharedwithoutnow": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/withoutTheForecastEveryDistanceIsOverTheLastDayAlone()"
+    ]
+  },
+  "comparesforecastalways": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/withoutTheForecastEveryDistanceIsOverTheLastDayAlone()"
+    ]
+  },
+  "comparesforecastnever": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aComparisonOverTheDayAheadComparesTheForecast()"
+    ]
+  },
+  "tiesnotcloser": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/anOrdinaryDayExactlyAsCloseAsNowCountsAsCloser()"
+    ]
+  },
+  "distancenotmean": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aComparisonNeedsThreeFeaturesNowTheEpisodeAndTheSpreadAllHold()",
+      "MigraineMatchTests/aDistanceIsOverTheFeaturesAskedForAndNeedsThemAll()"
+    ]
+  },
+  "notstandardised": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aComparisonNeedsThreeFeaturesNowTheEpisodeAndTheSpreadAllHold()",
+      "MigraineMatchTests/aDistanceIsOverTheFeaturesAskedForAndNeedsThemAll()",
+      "MigraineMatchTests/theMatchIsTheSortedReferencesRank()"
+    ]
+  },
+  "fewersharedfeatures": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aComparisonNeedsThreeFeaturesNowTheEpisodeAndTheSpreadAllHold()"
+    ]
+  },
+  "spreadoftwo": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aSpreadNeedsThreeValues()"
+    ]
+  },
+  "beforeloggingordinary": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()",
+      "MigraineMatchTests/withTooFewOrdinaryDaysSinceTheLoggingsStartTheMatchCannotCompareYet()"
+    ]
+  },
+  "afternowordinary": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "neareranepisodeordinary": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()"
+    ]
+  },
+  "loggingstartrounded": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "lookbackshorter": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()"
+    ]
+  },
+  "nodaysafter": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
+      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "driverweak": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDriverIsANumberBothWindowsHoldFarFromOrdinaryOnTheSameSide()"
+    ]
+  },
+  "driversfarapart": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDriverIsANumberBothWindowsHoldFarFromOrdinaryOnTheSameSide()"
+    ]
+  },
+  "driveragreementfarther": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDriverIsANumberBothWindowsHoldFarFromOrdinaryOnTheSameSide()"
+    ]
+  },
+  "driversweakestfirst": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()"
+    ]
+  },
+  "matchesunfiltered": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/nowLookingUnlikeAnEpisodeIsComparedAndDoesNotMatch()"
+    ]
+  },
+  "driversofnomatch": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/anEpisodeThatDoesNotMatchHasNoDrivers()"
+    ]
+  },
+  "lowlevelaschange": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/eachWindowFeatureReadsItsOwnNumber()"
+    ]
+  },
+  "temperaturenextaslast": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/eachWindowFeatureReadsItsOwnNumber()"
+    ]
+  },
+  "humiditynextastemperature": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/eachWindowFeatureReadsItsOwnNumber()"
+    ]
+  },
+  "lookupwrongfeature": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
+      "MigraineMatchTests/eachWindowFeatureReadsItsOwnNumber()",
+      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()",
+      "MigraineMatchTests/nowLookingUnlikeAnEpisodeIsComparedAndDoesNotMatch()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "forecastpressureleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "BayesianLogisticRegressionTests/theModelIsTheSameBitsOnEveryPlatform()",
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()"
+    ]
+  },
+  "lowleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()"
+    ]
+  },
+  "forecastconditionsswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()"
+    ]
+  },
+  "aheadchangesswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet()"
+    ]
+  },
   "airqualityleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+      "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
     ]
   },
   "airqualitylevelandchangeswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+      "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+    ]
+  },
+  "airqualityfewer": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/eachSetGivesTheNumbersItsCountSays()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()"
+    ]
+  },
+  "airqualitywidthnotcounted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/eachSetGivesTheNumbersItsCountSays()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()"
     ]
   },
   "pm10ozoneswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+      "FeatureVectorTests/eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions()"
+    ]
+  },
+  "contextwidthnotcounted": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/eachSetGivesTheNumbersItsCountSays()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()"
+    ]
+  },
+  "contextoneday": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/eachSetGivesTheNumbersItsCountSays()",
+      "StandardScalerTests/aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries()"
     ]
   },
   "travelleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "shiftsigned": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "elevationsize": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "tomorrowastoday": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "alldayastimed": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "booleaninverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
+      "FeatureVectorTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()",
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "hourcosinedropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
+      "FeatureVectorTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()",
+      "FeatureVectorTests/theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize()"
     ]
   },
   "unknownholidayasnone": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
+      "FeatureVectorTests/anUnknownHolidayIsMissingAndTheRestOfTheTimeIsThere()"
     ]
   },
   "sunriseassunset": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()"
+      "FeatureVectorTests/theDaylightTakesItsFourColumnsInItsOrder()"
     ]
   },
   "healthleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "healthlevelchangedropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "restingasvariability": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "stepsasexercise": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "waterascaffeine": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "valenceasdays": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "flowinverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "symptomsreordered": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
     ]
   },
   "sleepdropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "LogisticRegressionPropertyTests/anyExamplesMatchTheReference()",
-      "LogisticRegressionTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesTheLastTwentySixColumnsInItsOrder()"
+    ]
+  },
+  "matchingdropsmatch": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineRiskTests/matchingKeepsTheRiskAndGivesItTheMatch()"
+    ]
+  },
+  "matchesofcomparisondropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineRiskTests/matchingKeepsTheRiskAndGivesItTheMatch()"
     ]
   }
 }

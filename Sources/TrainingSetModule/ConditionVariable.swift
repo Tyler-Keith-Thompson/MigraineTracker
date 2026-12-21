@@ -81,16 +81,24 @@ struct ConditionsReading {
     let conditions: WeatherConditions
 }
 
+extension PressureReading {
+    /// The reading's conditions, or `nil` when it has none or its date is damaged.
+    var conditionsReading: ConditionsReading? {
+        guard let conditions, Sample.dates.contains(timestamp.timeIntervalSince1970) else {
+            return nil
+        }
+        return ConditionsReading(time: timestamp.timeIntervalSince1970, conditions: conditions)
+    }
+}
+
 extension PressureHistoryEntry {
     // Only readings carry conditions: the history sums up only the barometer's hours.
     /// The conditions of a weather reading that has them, or `nil` for any other entry and for a
     /// reading whose date is damaged.
     var conditionsReading: ConditionsReading? {
-        guard case .reading(let reading) = self, reading.source == .weather, let conditions = reading.conditions,
-              Sample.dates.contains(reading.timestamp.timeIntervalSince1970)
-        else {
+        guard case .reading(let reading) = self, reading.source == .weather else {
             return nil
         }
-        return ConditionsReading(time: reading.timestamp.timeIntervalSince1970, conditions: conditions)
+        return reading.conditionsReading
     }
 }

@@ -1,7 +1,8 @@
 extension TrainingExample {
     // The series stay apart (charter D1): whether this person's migraines follow the weather's fronts
     // or the changes where they are, altitude included, is for the model to learn from their data.
-    /// The features of one hour: the weather source's pressure and its other conditions, the air
+    /// The features of one hour: the weather source's pressure and its other conditions, how its
+    /// weather goes on after the hour, the air
     /// quality source's air, the barometer's pressure when it recorded at the hour, and the context
     /// beyond the weather: the time of day and week, the daylight, the person's travel, how busy
     /// their calendar is, and what the Health data they share says.
@@ -13,6 +14,9 @@ extension TrainingExample {
         public let barometer: SeriesFeatures?
         /// The weather source's other conditions at the hour, each missing when it has no value then.
         public let conditions: WeatherConditionsFeatures
+        /// How the weather source's pressure, temperature and humidity go on after the hour: what
+        /// the history holds after it, or the forecast for the hours it doesn't hold yet.
+        public let forecast: ForecastFeatures
         /// The air quality source's air at the hour, each value missing when it has none then.
         public let airQuality: AirQualityFeatures
         /// Where the hour falls in the person's day and week; a training set always gives it, and
@@ -30,12 +34,14 @@ extension TrainingExample {
         /// let the app read it and Health holds it.
         public let health: HealthFeatures
 
-        /// The features of both series, the weather's conditions, the air, the context and Health.
+        /// The features of both series, the weather's conditions and the hours after, the air, the
+        /// context and Health.
         ///
         /// - Parameters:
         ///   - weather: The weather source's pressure features.
         ///   - barometer: The barometer's features, or `nil` when it has no pressure at the hour.
         ///   - conditions: The weather source's other conditions; every one missing unless given.
+        ///   - forecast: How the weather goes on after the hour; every one missing unless given.
         ///   - airQuality: The air quality source's air; every value missing unless given.
         ///   - time: Where the hour falls in the day and week, or `nil`, unless given.
         ///   - daylight: The daylight, or `nil`, unless given.
@@ -46,6 +52,7 @@ extension TrainingExample {
             weather: SeriesFeatures,
             barometer: SeriesFeatures?,
             conditions: WeatherConditionsFeatures = WeatherConditionsFeatures(),
+            forecast: ForecastFeatures = ForecastFeatures(),
             airQuality: AirQualityFeatures = AirQualityFeatures(),
             time: TimeFeatures? = nil,
             daylight: DaylightFeatures? = nil,
@@ -56,6 +63,7 @@ extension TrainingExample {
             self.weather = weather
             self.barometer = barometer
             self.conditions = conditions
+            self.forecast = forecast
             self.airQuality = airQuality
             self.time = time
             self.daylight = daylight

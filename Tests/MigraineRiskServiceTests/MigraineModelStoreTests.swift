@@ -107,26 +107,28 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let weight = -2.75
         let mean = 1_013.25
-        var weights = [Double](repeating: 0.5, count: 224)
+        var weights = [Double](repeating: 0.5, count: 245)
         weights[2] = weight
         let model = StoredMigraineModel(
-            predictor: .logisticRegression(try JSONDecoder().decode(
-                LogisticRegression.self,
+            predictor: .bayesianLogisticRegression(try JSONDecoder().decode(
+                BayesianLogisticRegression.self,
                 from: JSONSerialization.data(withJSONObject: [
                     "featureSet": "pressureAndConditions",
-                    "means": [mean] + [Double](repeating: 0.25, count: 111),
-                    "deviations": [Double](repeating: 1.5, count: 112),
-                    "varies": [Bool](repeating: true, count: 224),
+                    "means": [mean] + [Double](repeating: 0.25, count: 121),
+                    "deviations": [Double](repeating: 1.5, count: 122),
+                    "varies": [Bool](repeating: true, count: 244),
                     "weights": weights,
-                    "bias": -0.125
+                    "precision": (0 ..< 245).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+                    "usualProbability": 0.125
                 ])
             )),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
             migrainesLogged: 7,
             alert: HighRiskAlert()
         )
-        let known = [
-            Data("2.75".utf8), Data("1013.25".utf8), Data("means".utf8), Data("weights".utf8), Data("logisticRegression".utf8),
+        let known: [Data] = [
+            Data("2.75".utf8), Data("1013.25".utf8), Data("means".utf8), Data("weights".utf8),
+            Data("bayesianLogisticRegression".utf8), Data("precision".utf8),
             withUnsafeBytes(of: weight.bitPattern.bigEndian) { Data($0) }, withUnsafeBytes(of: weight.bitPattern.littleEndian) { Data($0) },
             withUnsafeBytes(of: mean.bitPattern.bigEndian) { Data($0) }, withUnsafeBytes(of: mean.bitPattern.littleEndian) { Data($0) }
         ]

@@ -4,6 +4,7 @@ import DependencyInjection
 import DesignSystem
 import HealthService
 import MigraineLog
+import MigraineRiskService
 import OnboardingFeature
 import PressureUnits
 import SwiftUI
@@ -36,6 +37,10 @@ import UsageAnalytics
 /// their sleep, heart, activity, cycle, drinks, mood and a few symptoms, each kind allowed or refused
 /// on its own; the section then says Headfront uses what they share, as HealthKit never says which.
 ///
+/// "Tell me when the forecast looks like my migraine days" is a switch, off until the person turns it
+/// on, which then asks to allow notifications; a notification goes out at most once a day for each
+/// kind of pain they log, when the weather comes to look like that kind's days.
+///
 /// "Sync with your other devices" is a switch, on until the person turns it off, over where syncing
 /// stands in words, which follow each pass that ends while the screen shows.
 ///
@@ -50,6 +55,7 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
     @ConstructorInjected(Container.analyticsClient) private var analytics: AnalyticsClient
+    @ConstructorInjected(Container.matchNotificationPreference) private var matchNotification: MatchNotificationPreference
     @Environment(\.tracker) private var tracker
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
@@ -71,6 +77,7 @@ public struct SettingsView: View {
     @State private var healthStep = HealthStep.checking // Health's, here for the same reason.
     @State private var syncStep: SyncStep // The sync's, here for the same reason.
     @State private var analyticsGranted: Bool // Usage analytics', here for the same reason.
+    @State private var matchStep: MatchNotificationStep // The forecast notification's, here for the same reason.
     // The gaps and the rows' height grow with the text; the side margin stays fixed, since a
     // margin that grew would squeeze the largest text sizes into a narrow column.
     private let margin: CGFloat = 24
@@ -85,8 +92,8 @@ public struct SettingsView: View {
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference, the calendar service, the Health service, the device sync and the usage
-    /// analytics from the current container.
+    /// preference, the calendar service, the Health service, the device sync, the usage analytics
+    /// and the forecast notification's preference from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -98,6 +105,7 @@ public struct SettingsView: View {
         _calendarStep = State(initialValue: CalendarStep(_calendarService.wrappedValue.access))
         _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
         _analyticsGranted = State(initialValue: _analytics.wrappedValue.isGranted)
+        _matchStep = State(initialValue: MatchNotificationStep(isOn: _matchNotification.wrappedValue.isOn))
     }
 
     public var body: some View {
@@ -168,6 +176,8 @@ public struct SettingsView: View {
                 CalendarSection(step: $calendarStep, calendarService: calendarService)
                 // Beside the calendar, as both are what the app may learn from beyond the weather.
                 HealthSection(step: $healthStep, healthService: healthService)
+                // After what the predictions learn from, as it tells of what they find.
+                MatchNotificationSection(step: $matchStep, preference: matchNotification, mainKind: mainKind)
                 // After the calendar, as both say what the app reads and where it goes.
                 SyncSection(step: $syncStep, deviceSync: deviceSync)
                 // Last of the switches, as it is the one that serves Headfront rather than the person.

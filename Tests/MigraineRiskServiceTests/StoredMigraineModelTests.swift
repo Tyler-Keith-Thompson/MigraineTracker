@@ -18,14 +18,18 @@ struct StoredMigraineModelTests {
     func aModelKeptBeforeTheFeatureSetsReadsWithoutItsPredictorAndKeepsItsAlertRecord(features: Int) throws {
         let alert = HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
         let current = StoredMigraineModel(
-            predictor: .logisticRegression(try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressureAndConditions",
-                "means": [Double](repeating: 0.25, count: 112),
-                "deviations": [Double](repeating: 1.5, count: 112),
-                "varies": [Bool](repeating: true, count: 224),
-                "weights": [Double](repeating: 0.5, count: 224),
-                "bias": -0.125
-            ]))),
+            predictor: .bayesianLogisticRegression(try JSONDecoder().decode(
+                BayesianLogisticRegression.self,
+                from: JSONSerialization.data(withJSONObject: [
+                    "featureSet": "pressureAndConditions",
+                    "means": [Double](repeating: 0.25, count: 122),
+                    "deviations": [Double](repeating: 1.5, count: 122),
+                    "varies": [Bool](repeating: true, count: 244),
+                    "weights": [Double](repeating: 0.5, count: 245),
+                    "precision": (0 ..< 245).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+                    "usualProbability": 0.125
+                ])
+            )),
             trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
             migrainesLogged: 7,
             alert: alert
@@ -59,19 +63,52 @@ struct StoredMigraineModelTests {
             alert: HighRiskAlert()
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
-        stored["predictor"] = ["logisticRegression": ["_0": [
+        stored["predictor"] = ["bayesianLogisticRegression": ["_0": [
             "featureSet": "pressure",
-            "means": [Double](repeating: 0.25, count: 12),
-            "deviations": [Double](repeating: 1.5, count: 11) + [0],
-            "varies": [Bool](repeating: true, count: 24),
-            "weights": [Double](repeating: 0.5, count: 24),
-            "bias": -0.125
+            "means": [Double](repeating: 0.25, count: 22),
+            "deviations": [Double](repeating: 1.5, count: 21) + [0],
+            "varies": [Bool](repeating: true, count: 44),
+            "weights": [Double](repeating: 0.5, count: 45),
+            "precision": (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+            "usualProbability": 0.125
         ]]]
         let data = try JSONSerialization.data(withJSONObject: stored)
 
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(StoredMigraineModel.self, from: data)
         }
+    }
+
+    // The model the version before kept, fitted by gradient descent to the pressure's twelve
+    // features, reads without its predictor, so the service fits the Bayesian one and the alert
+    // record carries over.
+    @Test func aModelKeptByGradientDescentReadsWithoutItsPredictorAndKeepsItsAlertRecord() throws {
+        let alert = HighRiskAlert(lastLevel: .high, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+        let current = StoredMigraineModel(
+            predictor: .insufficientData(.migraineHours),
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 6,
+            alert: alert
+        )
+        var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
+        stored["predictor"] = ["logisticRegression": ["_0": [
+            "featureSet": "pressure",
+            "means": [Double](repeating: 0.25, count: 12),
+            "deviations": [Double](repeating: 1.5, count: 12),
+            "varies": [Bool](repeating: true, count: 24),
+            "weights": [Double](repeating: 0.5, count: 24),
+            "bias": -0.125
+        ]]]
+        let expected = StoredMigraineModel(
+            predictor: nil,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 6,
+            alert: alert
+        )
+
+        let actual = try JSONDecoder().decode(StoredMigraineModel.self, from: JSONSerialization.data(withJSONObject: stored))
+
+        #expect(actual == expected)
     }
 
     // An earlier version kept the general rule that stood in until five migraines were logged; it
@@ -121,6 +158,33 @@ struct StoredMigraineModelTests {
         )
 
         let actual = try JSONDecoder().decode(StoredMigraineModel.self, from: JSONEncoder().encode(expected))
+
+        #expect(actual == expected)
+    }
+
+    // A model of the pressure's features at a width this version no longer fits is refused, so it
+    // reads without its predictor, to be fitted again, and keeps the rest.
+    @Test func aModelOfAnotherWidthReadsWithoutItsPredictorAndKeepsItsAlertRecord() throws {
+        let alert = HighRiskAlert(lastLevel: .moderate, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
+        let current = StoredMigraineModel(
+            predictor: nil,
+            trainedThrough: Date(timeIntervalSince1970: 1_797_379_200),
+            migrainesLogged: 2,
+            alert: alert
+        )
+        var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
+        stored["predictor"] = ["bayesianLogisticRegression": ["_0": [
+            "featureSet": "pressure",
+            "means": [Double](repeating: 0, count: 12),
+            "deviations": [Double](repeating: 1, count: 12),
+            "varies": [Bool](repeating: true, count: 24),
+            "weights": [Double](repeating: 0.1, count: 25),
+            "precision": (0 ..< 25).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } },
+            "usualProbability": 0.1
+        ] as [String: Any]]]
+        let expected = current
+
+        let actual = try JSONDecoder().decode(StoredMigraineModel.self, from: JSONSerialization.data(withJSONObject: stored))
 
         #expect(actual == expected)
     }

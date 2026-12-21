@@ -1,15 +1,18 @@
 import Afluent
 import BarometerService
 import CalendarService
+import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import PressureHistory
 import Testing
 import TrainingSetModule
+import WeatherHistory
 @testable import MigraineRiskService
 
 // The risk service against the real history, migraine log and model store, kept in memory, with the
@@ -17,11 +20,20 @@ import TrainingSetModule
 // kind's entries alone. Times count from 2026-12-16 00:00 UTC.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineRiskServiceKindTests {
-    // Four migraines and one entry of each other kind: each kind is assessed by its own count, and
-    // each model kept says how many of its kind were logged.
+    // Four migraines and one entry of each other kind, and one reading, too few hours for any: each
+    // kind is assessed on its own, and each model kept says how many of its kind were logged.
     @Test func eachKindIsAssessedFromItsOwnEntriesAlone() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -53,11 +65,11 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
-                PainKind.migraine.category: .insufficientData(.migraines(remaining: 1)),
-                PainKind.headache.category: .insufficientData(.migraines(remaining: 4)),
-                PainKind.jointPain(nil).category: .insufficientData(.migraines(remaining: 4)),
-                PainKind.backPain.category: .insufficientData(.migraines(remaining: 4)),
-                jaw.category: .insufficientData(.migraines(remaining: 4))
+                PainKind.migraine.category: .insufficientData(.migraineHours),
+                PainKind.headache.category: .insufficientData(.migraineHours),
+                PainKind.jointPain(nil).category: .insufficientData(.migraineHours),
+                PainKind.backPain.category: .insufficientData(.migraineHours),
+                jaw.category: .insufficientData(.migraineHours)
             ])
             let expectedLogged: [PainKind.Category: Int] = [
                 PainKind.migraine.category: 4,
@@ -82,6 +94,15 @@ struct MigraineRiskServiceKindTests {
     @Test func jointPainAnywhereIsOneKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -124,6 +145,15 @@ struct MigraineRiskServiceKindTests {
     @Test func namesThatDifferOnlyInCaseAndWhitespaceAreOneKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -150,7 +180,7 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
-                PainKind.other(name: try PainName("sinus pain")).category: .insufficientData(.migraines(remaining: 2))
+                PainKind.other(name: try PainName("sinus pain")).category: .insufficientData(.migraineHours)
             ])
             // The newest entry's spelling names the kind.
             let expectedName = "SinusPain"
@@ -165,12 +195,23 @@ struct MigraineRiskServiceKindTests {
         }
     }
 
-    // Twelve days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three hours
-    // to 09:00 every other day, each followed by a headache at 10:00, and four migraines on the days
-    // between: exactly five headaches fit the headache's model, and four migraines fit none.
-    @Test func aKindWithExactlyFiveEntriesHasARiskWhileAnotherWithFourWaits() async throws {
+    // Twenty-four days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the three
+    // hours to 09:00 on days 1, 3, 5, 7, 9 and 23, the first five each followed by a headache at
+    // 10:00, and four migraines on the days between: each kind's model is fitted to its own entries
+    // alone, the migraine's to hours its migraines followed no fall, both counting from the first
+    // headache, when the person began logging.
+    @Test func eachKindsRiskIsItsOwnModelsFittedToItsOwnEntries() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -187,8 +228,8 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            let readings = (0 ..< 12 * 24).map { hour in
-                let fallDay = (hour / 24) % 2 == 1
+            let readings = (0 ..< 24 * 24).map { hour in
+                let fallDay = [1, 3, 5, 7, 9, 23].contains(hour / 24)
                 let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
                 return PressureReading(
                     pressure: Measurement(value: pressure, unit: .hectopascals),
@@ -201,36 +242,54 @@ struct MigraineRiskServiceKindTests {
             for start in headaches {
                 try await Container.migraineLogStore().append(MigraineEntry(start: start, kind: .headache)).execute()
             }
-            for day in [2, 4, 6, 8] {
-                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
+            let migraines = [2, 4, 6, 8].map { midnight.addingTimeInterval(Double($0 * 24 + 10) * 3_600) }
+            for start in migraines {
                 try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
             }
-            let now = midnight.addingTimeInterval((11 * 24 + 9) * 3_600 + 20 * 60)
+            let now = midnight.addingTimeInterval((23 * 24 + 9) * 3_600 + 20 * 60)
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let trainedThrough = midnight.addingTimeInterval((10 * 24 + 9) * 3_600)
+            let trainedThrough = midnight.addingTimeInterval((22 * 24 + 9) * 3_600)
             let entries = readings.map(PressureHistoryEntry.reading)
             let trainingSet = try TrainingSet(
                 entries: entries,
                 migraineStarts: headaches,
                 hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             )
-            let features = try #require(try TrainingSet(
+            let migraineSet = try TrainingSet(
                 entries: entries,
+                migraineStarts: migraines,
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            )
+            // The history up to now, as the service reads it, so nothing follows the hour.
+            let features = try #require(try TrainingSet(
+                entries: entries.filter { $0.timestamp <= now },
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now
             ).examples.last?.features)
-            guard case .logisticRegression(let headacheModel) = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 5) else {
-                Issue.record("Five headaches and twelve days of weather fit no model")
+            guard case .bayesianLogisticRegression(let headacheModel) = MigrainePredictor(
+                examples: trainingSet.examples,
+                migrainesLogged: 5,
+                loggingStart: headaches[0]
+            ) else {
+                Issue.record("Five headaches and 24 days of weather fit no model")
+                return
+            }
+            guard case .bayesianLogisticRegression(let migraineModel) = MigrainePredictor(
+                examples: migraineSet.examples,
+                migrainesLogged: 4,
+                loggingStart: headaches[0]
+            ) else {
+                Issue.record("Four migraines and 24 days of weather fit no model")
                 return
             }
             let expected = RiskAssessments<PainKind.Category>.assessed([
-                PainKind.headache.category: .risk(MigraineRisk(probability: headacheModel.probability(of: features), migrainesLogged: 5)),
-                PainKind.migraine.category: .insufficientData(.migraines(remaining: 1))
+                PainKind.headache.category: .risk(headacheModel.risk(of: features, migrainesLogged: 5)),
+                PainKind.migraine.category: .risk(migraineModel.risk(of: features, migrainesLogged: 4))
             ])
 
             let sut = Container.migraineRiskService()
@@ -238,6 +297,8 @@ struct MigraineRiskServiceKindTests {
             let actual = await risks.next()
 
             #expect(actual == expected)
+            #expect(actual?.assessment(of: PainKind.headache.category).level == .high)
+            #expect(actual?.assessment(of: PainKind.migraine.category).level != .high)
         }
     }
 
@@ -247,6 +308,15 @@ struct MigraineRiskServiceKindTests {
     @Test func eachKindsFeatureSetFollowsItsOwnCount() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -295,11 +365,13 @@ struct MigraineRiskServiceKindTests {
             Container.migraineRiskNotifications.register { notifications }
             let expectedHeadache = MigrainePredictor(
                 examples: try TrainingSet(entries: entries, migraineStarts: headaches, hours: hours).examples,
-                migrainesLogged: 30
+                migrainesLogged: 30,
+                loggingStart: headaches[0]
             )
             let expectedMigraine = MigrainePredictor(
                 examples: try TrainingSet(entries: entries, migraineStarts: migraines, hours: hours).examples,
-                migrainesLogged: 5
+                migrainesLogged: 5,
+                loggingStart: headaches[0]
             )
 
             let sut = Container.migraineRiskService()
@@ -317,6 +389,15 @@ struct MigraineRiskServiceKindTests {
     @Test func oneKindsNotificationDoesNotHoldBackAnothers() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -336,15 +417,20 @@ struct MigraineRiskServiceKindTests {
             let now = midnight.addingTimeInterval(24 * 3_600 + 20 * 60)
             // A model kept for this hour: a fall in the weather's 24-hour change raises the risk, to
             // high at 6 hPa (held to 5 deviations of 1).
-            var weights = [Double](repeating: 0, count: 24)
+            // The intercept is the last weight. Each weight's precision is 10,000, so the risk is the
+            // logistic of the weights' sum, against a usual chance of a tenth.
+            var weights = [Double](repeating: 0, count: 45)
             weights[5] = -1
-            let model = try JSONDecoder().decode(LogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+            weights[44] = -2
+            let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
+            let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
                 "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 12),
-                "deviations": [Double](repeating: 1, count: 12),
-                "varies": [Bool](repeating: true, count: 24),
+                "means": [Double](repeating: 0, count: 22),
+                "deviations": [Double](repeating: 1, count: 22),
+                "varies": [Bool](repeating: true, count: 44),
                 "weights": weights,
-                "bias": -2.0
+                "precision": precision,
+                "usualProbability": 0.1
             ] as [String: Any]))
             let joints: [JointLocation?] = [.hands, .knees, nil, .hips, .knees]
             for (index, day) in (16 ... 20).enumerated() {
@@ -355,13 +441,13 @@ struct MigraineRiskServiceKindTests {
             }
             try await Container.migraineModelStore().keep([
                 PainKind.migraine.category: StoredMigraineModel(
-                    predictor: .logisticRegression(model),
+                    predictor: .bayesianLogisticRegression(model),
                     trainedThrough: midnight,
                     migrainesLogged: 5,
                     alert: HighRiskAlert(lastLevel: .low, lastSent: now.addingTimeInterval(-3_600))
                 ),
                 PainKind.jointPain(nil).category: StoredMigraineModel(
-                    predictor: .logisticRegression(model),
+                    predictor: .bayesianLogisticRegression(model),
                     trainedThrough: midnight,
                     migrainesLogged: 5,
                     alert: HighRiskAlert()
@@ -389,8 +475,8 @@ struct MigraineRiskServiceKindTests {
             )
             let expectedLevels: [PainKind.Category: RiskLevel?] = [PainKind.migraine.category: .high, PainKind.jointPain(nil).category: .high]
             let expectedRecords: [PainKind.Category: HighRiskAlert] = [
-                PainKind.migraine.category: HighRiskAlert(lastLevel: .high, lastSent: now.addingTimeInterval(-3_600)),
-                PainKind.jointPain(nil).category: HighRiskAlert(lastLevel: .high, lastSent: now)
+                PainKind.migraine.category: HighRiskAlert(lastLevel: .high, lastSent: now.addingTimeInterval(-3_600), lastMatched: false),
+                PainKind.jointPain(nil).category: HighRiskAlert(lastLevel: .high, lastSent: now, lastMatched: false)
             ]
 
             let sut = Container.migraineRiskService()
@@ -455,6 +541,15 @@ struct MigraineRiskServiceKindTests {
     @Test func aKindWhoseRecordCannotBeReadKeepsNoModelOfAnyKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
@@ -482,8 +577,8 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogClock.register { clock }
             Container.migraineRiskNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
-                PainKind.migraine.category: .insufficientData(.migraines(remaining: 4)),
-                PainKind.jointPain(nil).category: .insufficientData(.migraines(remaining: 4))
+                PainKind.migraine.category: .insufficientData(.migraineHours),
+                PainKind.jointPain(nil).category: .insufficientData(.migraineHours)
             ])
 
             let sut = Container.migraineRiskService()
@@ -498,6 +593,15 @@ struct MigraineRiskServiceKindTests {
     @Test func aKindWithNoEntriesLeftIsKeptNoMore() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }

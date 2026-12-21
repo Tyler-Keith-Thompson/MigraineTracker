@@ -62,7 +62,13 @@ struct HomeViewKindRiskTests {
                     AsyncStream { continuation in
                         continuation.yield(.assessed([
                             PainKind.headache.category: .noRecentWeather,
-                            PainKind.jointPain(nil).category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 9)),
+                            PainKind.jointPain(nil).category: .risk(MigraineRisk(
+                                probability: 0.9,
+                                median: 0.9,
+                                interval: 0.9 ... 0.9,
+                                usualProbability: 0.4,
+                                migrainesLogged: 9
+                            )),
                             PainKind.migraine.category: .insufficientData(.migraines(remaining: 2))
                         ]))
                         continuation.finish()
@@ -71,7 +77,9 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
-                let expectedMain = "High joint pain risk for the next 24 hours. Learned from the 9 episodes of joint pain you've logged."
+                let expectedMain = "High joint pain risk for the next 24 hours. "
+                    + "Headfront needs a few more days of logging to compare the forecast with your joint pain days. "
+                    + "How sure: strong pattern, from 9 episodes of joint pain."
                 let expectedOthers: [String] = [
                     "Log 2 more migraines to see your migraine risk.",
                     "Your headache risk shows once weather data for the last 3 hours is in."
@@ -133,7 +141,13 @@ struct HomeViewKindRiskTests {
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
                         continuation.yield(.assessed([
-                            PainKind.migraine.category: .risk(MigraineRisk(probability: 0.2, migrainesLogged: 6))
+                            PainKind.migraine.category: .risk(MigraineRisk(
+                                probability: 0.2,
+                                median: 0.2,
+                                interval: 0.2 ... 0.2,
+                                usualProbability: 0.4,
+                                migrainesLogged: 6
+                            ))
                         ]))
                         continuation.finish()
                     }
@@ -141,7 +155,7 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
-                let expectedMain = "Log 5 more episodes of back pain and Headfront will start estimating your risk."
+                let expectedMain = "Log your first episode of back pain and Headfront will start estimating your risk."
                 let expectedOthers: [String] = ["Low migraine risk for the next 24 hours."]
                 var actualMain: String?
                 var actualOthers: [String] = []
@@ -199,7 +213,13 @@ struct HomeViewKindRiskTests {
                 given(riskService).risks().willProduce {
                     AsyncStream { continuation in
                         continuation.yield(.assessed([
-                            PainKind.migraine.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 6))
+                            PainKind.migraine.category: .risk(MigraineRisk(
+                                probability: 0.6,
+                                median: 0.6,
+                                interval: 0.6 ... 0.6,
+                                usualProbability: 0.4,
+                                migrainesLogged: 6
+                            ))
                         ]))
                         continuation.finish()
                     }
@@ -207,7 +227,9 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
-                let expectedMain = "Moderate migraine risk for the next 24 hours. Learned from the 6 migraines you've logged."
+                let expectedMain = "Moderate migraine risk for the next 24 hours. "
+                    + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
+                    + "How sure: strong pattern, from 6 migraines."
                 let expectedOthers: [String] = []
                 var actualMain: String?
                 var actualOthers: [String] = []

@@ -27,10 +27,12 @@ struct KindRiskLabel: Equatable {
             let text = risk.level.title(of: kind)
             self.init(symbolName: risk.level.symbolName, text: text, accessibilityLabel: "\(text) for the next 24 hours.")
         case .insufficientData(.migraines(let remaining)):
-            self.init(text: "Log \(kind.counted(more: remaining)) to see your \(kind.name) risk.")
+            self.init(text: "Log \(kind.toLog(remaining: remaining)) to see your \(kind.name) risk.")
         case .insufficientData(.migraineHours):
-            let hours = LogisticRegression.minimumMigraineHours
+            let hours = BayesianLogisticRegression.minimumHours
             self.init(text: "Your \(kind.name) risk shows once Headfront has \(hours) hours of weather from the days before your \(kind.plural).")
+        case .insufficientData(.loggingTooRecent):
+            self.init(text: "Your \(kind.name) risk shows a day after you started logging.")
         case .noRecentWeather:
             self.init(text: "Your \(kind.name) risk shows once weather data for the last 3 hours is in.")
         case .unavailable:

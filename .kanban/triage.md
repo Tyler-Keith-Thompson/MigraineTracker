@@ -88,14 +88,21 @@ and use: big buttons, large text, dark mode.
   only from station observations, none in its forecast), and Apple WeatherKit (quota, and it
   needs the paid developer account). WeatherKit stays the fallback if Open-Meteo's terms or
   uptime fail us.
-- D4. The model (MT-16) → logistic regression on pressure-change features (the 3-hour and
-  24-hour change, how fast it changes, the level), written in Swift and trained on the device
-  with a fixed seed. Until the person has logged 5 migraines (and the history holds 24 hours of
-  weather before them) there is no risk at all, and the app says how many more migraines to log.
-  The owner reversed the earlier general rule on 2026-12-17 (MT-66): a drop of 6 hPa or more
-  within 24 hours meaning high risk was too eager before any training. Rejected: Core ML or Create
-  ML on-device training (updatable models are limited, hard to reproduce in a test and hard to
-  sync, see D8), and a fixed threshold alone (it never learns the person).
+- D4. The model (MT-16, MT-89) → a Bayesian logistic regression (a Laplace approximation, fitted on
+  the device by Newton's method, deterministic) on the person's own hours, with weak priors from
+  the studies the onboarding cites: falls in pressure, temperature drops and humidity rises lean
+  towards more risk, everything else starts at zero. The features include what follows each hour
+  (the pressure's changes and low over the next day, the temperature's and humidity's changes),
+  from the history in training and from the forecast for now. There is no risk before the first
+  migraine (MT-66); from then the model fits and gives a risk with an interval, and its certainty
+  ("too early to tell" to "strong pattern") comes from how wide that interval is. A model learns
+  only from hours since the person began logging (the start of their earliest entry of any kind):
+  an hour before then without an entry says nothing, so it is never a negative example, and an
+  ordinary day compared with an episode must lie wholly after it. The owner asked for predictions
+  from the first migraine on 2026-12-20 (MT-89), replacing "no risk until 5 migraines". Rejected:
+  SGD logistic regression needing 5 migraines (months of waiting), Core ML or Create ML on-device
+  training (updatable models are limited, hard to reproduce in a test and hard to sync, see D8),
+  and a fixed threshold alone (it never learns the person).
 - D5. How a prediction reaches the person (MT-17) → a risk level on the home screen always, and
   a local notification when the risk for the next 24 hours turns high, at most once a day.
   A widget follows the Watch complication (MT-28). Rejected: push notifications (they need a

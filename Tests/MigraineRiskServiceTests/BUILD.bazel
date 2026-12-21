@@ -18,6 +18,8 @@ swift_library(
     deps = [
         "//Sources/CalendarService",
         "//Sources/HealthService",
+        "//Sources/LocationService",
+        "//Sources/WeatherHistory",
         "//Sources/MigraineRiskService",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",

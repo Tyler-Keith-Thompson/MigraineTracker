@@ -75,8 +75,20 @@ struct HomeViewIPadSnapshotTests {
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
                     continuation.yield(.assessed([
-                        PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 9)),
-                        PainKind.headache.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 7))
+                        PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 9
+                        )),
+                        PainKind.headache.category: .risk(MigraineRisk(
+                            probability: 0.6,
+                            median: 0.6,
+                            interval: 0.6 ... 0.6,
+                            usualProbability: 0.4,
+                            migrainesLogged: 7
+                        ))
                     ]))
                     continuation.finish()
                 }
@@ -168,8 +180,20 @@ struct HomeViewIPadSnapshotTests {
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
                     continuation.yield(.assessed([
-                        PainKind.migraine.category: .risk(MigraineRisk(probability: 0.9, migrainesLogged: 9)),
-                        PainKind.headache.category: .risk(MigraineRisk(probability: 0.6, migrainesLogged: 7))
+                        PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 9
+                        )),
+                        PainKind.headache.category: .risk(MigraineRisk(
+                            probability: 0.6,
+                            median: 0.6,
+                            interval: 0.6 ... 0.6,
+                            usualProbability: 0.4,
+                            migrainesLogged: 7
+                        ))
                     ]))
                     continuation.finish()
                 }
