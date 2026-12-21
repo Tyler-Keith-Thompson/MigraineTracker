@@ -11,13 +11,15 @@ public protocol BarometerService: Sendable {
     /// Each iteration starts the barometer, asking the person for motion access if they haven't
     /// been asked, and stops it when the iteration ends, is cancelled, or is dropped.
     ///
-    /// - Returns: Readings that end by throwing ``BarometerError/unavailable`` when the device
-    ///   has no barometer, or ``BarometerError/notAuthorized`` when the person refuses motion
-    ///   access, or a restriction forbids it, before or during the readings.
+    /// - Returns: Readings that end by throwing ``BarometerError/unavailable`` where
+    ///   ``isAvailable`` says there is none, or ``BarometerError/notAuthorized`` when the person
+    ///   refuses motion access, or a restriction forbids it, before or during the readings.
     func readings() -> PressureReadings
 
-    /// Whether the device has a barometer. An iPad, a Mac and the simulator have none, and their
-    /// ``readings()`` end with ``BarometerError/unavailable`` before their first.
+    /// Whether the device has a barometer the app records. The simulator and a Mac have none, and an
+    /// iPad counts as having none even when its hardware has one, as the history's barometer series
+    /// is the iPhone's, synced to the iPad. Where it has none, ``readings()`` end with
+    /// ``BarometerError/unavailable`` before their first.
     ///
     /// Asking starts nothing and asks the person nothing.
     var isAvailable: Bool { get }
@@ -36,27 +38,31 @@ public protocol BarometerService: Sendable {
     /// without starting anything.
     ///
     /// - Returns: Work that yields the authorization once the person has answered, and throws
-    ///   ``BarometerError/unavailable`` when the device has no barometer, or `CancellationError`
-    ///   when it was cancelled before they answered.
+    ///   ``BarometerError/unavailable`` where ``isAvailable`` says there is no barometer and they
+    ///   haven't been asked, or `CancellationError` when it was cancelled before they answered.
     func requestAuthorization() -> any AsynchronousUnitOfWork<MotionAuthorizationStatus>
 }
 
 struct _BarometerService: BarometerService {
     @ConstructorInjected(Container.barometerAltimeter) var altimeter: Altimeter
+    @ConstructorInjected(Container.barometerDeviceModel) var deviceModel: DeviceModel
 
     var isAvailable: Bool {
-        altimeter.isRelativeAltitudeAvailable
+        altimeter.isRelativeAltitudeAvailable && !deviceModel.isIPad
     }
 
     func readings() -> PressureReadings {
         let altimeter = altimeter
+        let deviceModel = deviceModel
         return PressureReadings { continuation in
             // An iteration already cancelled starts nothing, so it never shows the motion prompt.
             guard !Task.isCancelled else {
                 continuation.finish()
                 return
             }
-            guard altimeter.isRelativeAltitudeAvailable else {
+            // An iPad's barometer would read another place than the iPhone's series it shares, so
+            // an iPad starts nothing, as a device with none.
+            guard altimeter.isRelativeAltitudeAvailable && !deviceModel.isIPad else {
                 continuation.finish(throwing: .unavailable)
                 return
             }

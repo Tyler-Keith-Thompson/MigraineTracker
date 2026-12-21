@@ -22,7 +22,7 @@ import WeatherHistory
 @testable import HomeFeature
 
 // The barometer's readings end before their first, as they do on a device with no barometer (an
-// iPad) or with motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
+// iPad counts as one, whatever its hardware) or with motion access off; the weather source's go on. See HomeViewTests.swift for the gates. Where
 // the screen's answer has no gate of its own, the test polls the inspection with
 // `wait(until:timeout:)`.
 @MainActor
@@ -102,8 +102,9 @@ struct HomeViewBarometerOffTests {
         }
     }
 
-    // An iPad: the real barometer service over an altimeter with none, as CMAltimeter reports there.
-    // The weather's figure shows alone, with no line about the barometer, and nothing is recorded.
+    // A device with no barometer: the real barometer service over an altimeter with none, as
+    // CMAltimeter reports there. The weather's figure shows alone, with no line about the barometer,
+    // and nothing is recorded.
     @Test func onADeviceWithNoBarometerTheHistorysWeatherReadingIsTheFigureAloneAndNothingIsRecorded() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -113,6 +114,9 @@ struct HomeViewBarometerOffTests {
                 let altimeter = MockAltimeter()
                 given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
                 Container.barometerAltimeter.register { altimeter }
+                let deviceModel = MockDeviceModel()
+                given(deviceModel).isIPad.willReturn(false)
+                Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
                 // With no barometer reading, the history is read only once the barometer's end is
                 // handled, so this gate opening means the screen knows the barometer has ended.
@@ -182,7 +186,99 @@ struct HomeViewBarometerOffTests {
         }
     }
 
-    // An iPad with an empty history: the screen waits for the weather, saying nothing of a barometer,
+    // An iPad whose hardware has a barometer: the real barometer service, over an altimeter that
+    // would give 1000 hPa if started, treats it as having none, so its readings never join the
+    // iPhone's series. The weather's figure shows alone, with no line about the barometer, and
+    // nothing is recorded.
+    @Test func onAnIPadWithABarometerTheHistorysWeatherReadingIsTheFigureAloneAndNothingIsRecorded() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let now = hour.addingTimeInterval(20 * 60)
+                let weather = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+                let altimeter = MockAltimeter()
+                let updates = MockAltimeterUpdates()
+                given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
+                given(altimeter).authorizationStatus.willReturn(.authorized)
+                given(altimeter).startRelativeAltitudeUpdates(.any).willProduce { handler in
+                    handler(.success(AltimeterSample(pressure: 100, timestamp: now)))
+                    return updates
+                }
+                given(updates).stop().willReturn()
+                Container.barometerAltimeter.register { altimeter }
+                let deviceModel = MockDeviceModel()
+                given(deviceModel).isIPad.willReturn(true)
+                Container.barometerDeviceModel.register { deviceModel }
+                Container.barometerService.useProduction()
+                // With no barometer reading, the history is read only once the barometer's end is
+                // handled, so this gate opening means the screen knows the barometer has ended.
+                let historyRead = SingleValueSubject<Void>()
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).readings(in: .any).willProduce { _ in
+                    try? historyRead.send()
+                    return DeferredTask { [weather] }.eraseToAnyUnitOfWork()
+                }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                let wallClock = MockWallClock()
+                given(wallClock).now.willReturn(now)
+                Container.migraineLogClock.register { wallClock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
+                let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
+                let sut = HomeView()
+                let inspection = sut.inspection
+                var actualLabel: String?
+                var actualShowsALine = true
+
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await historyRead.execute()
+                    // The read's answer shows with the end already known, so the figure shows as it
+                    // stands after the barometer's end, never before it.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
+                        actualShowsALine = (try? view.find(viewWithAccessibilityIdentifier: "localPressure")) != nil
+                    }
+                }
+
+                #expect(actualLabel == expectedLabel)
+                #expect(!actualShowsALine)
+                verify(historyStore).readings(in: .value(expectedSpan)).called(.once)
+                verify(historyStore).append(.any).called(.never)
+                verify(altimeter).startRelativeAltitudeUpdates(.any).called(.never)
+            }
+        }
+    }
+
+    // A device with no barometer and an empty history: the screen waits for the weather, saying nothing of a barometer,
     // until the fill stores 15:00's, which then shows alone.
     @Test func onADeviceWithNoBarometerAndAnEmptyHistoryTheScreenWaitsForTheWeatherThenShowsItAlone() async throws {
         try await withMainSerialExecutor {
@@ -192,6 +288,9 @@ struct HomeViewBarometerOffTests {
                 let altimeter = MockAltimeter()
                 given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
                 Container.barometerAltimeter.register { altimeter }
+                let deviceModel = MockDeviceModel()
+                given(deviceModel).isIPad.willReturn(false)
+                Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
                 let historyStore = MockPressureHistoryStore()
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }

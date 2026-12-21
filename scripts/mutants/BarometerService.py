@@ -28,6 +28,12 @@
 # Only a device with a barometer reaches them, and no test runs on one. The one iOS mutant below,
 # `devicebarometer`, is caught in the simulator, which has no barometer.
 #
+# Not planted: _DeviceModel's model identifier read against a device's ("iPad" for "iPhone" in the
+# prefix, `||` for `&&`, uname's failure answered otherwise). Every machine the tests run on names
+# its processor ("arm64") and runs no iPad app on a Mac, so each answers no iPad either way; only an
+# iPad would tell them apart. The mutants on _DeviceModel.swift below make it say iPad where the
+# tests run, which theProductionDeviceModelIsNoIPadWhereTheTestsRun catches.
+#
 # BarometerService.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -39,6 +45,7 @@ R = "PressureReadings.swift"
 A = "_Altimeter.swift"
 Z = "_BarometerService+Authorization.swift"
 W = "PressureReading+Superseded.swift"
+D = "_DeviceModel.swift"
 
 MUTANTS = [
     # Each mutant writes its `old` and `new` into the file, so the ones after it count occurrences
@@ -53,6 +60,14 @@ MUTANTS = [
     Mutant("deviceavailableignored", S, "altimeter.isRelativeAltitudeAvailable", "true", nth=0),
     Mutant("devicenotavailable", S, "altimeter.isRelativeAltitudeAvailable", "false", nth=0),
     Mutant("availabilityignored", S, "altimeter.isRelativeAltitudeAvailable", "true", nth=1),
+    # An iPad counts as having no barometer. `!deviceModel.isIPad` occurs twice: isAvailable's, then
+    # the readings' guard.
+    Mutant("ipadavailable", S, "!deviceModel.isIPad", "true", nth=0),
+    Mutant("noneavailable", S, "!deviceModel.isIPad", "false", nth=0),
+    Mutant("ipadrecords", S, "!deviceModel.isIPad", "true", nth=1),
+    Mutant("macisipad", D, "ProcessInfo.processInfo.isMacCatalystApp", "true"),
+    Mutant("everymodelipad", D, "Self.machine.hasPrefix(\"iPad\")", "true"),
+    Mutant("machineipad", D, "String(bytes: bytes.prefix { $0 != 0 }, encoding: .utf8) ?? \"\"", "\"iPad13,4\""),
     Mutant("authorizationignored", S, "altimeter.authorizationStatus.allowsUpdates", "true"),
     Mutant("unavailableasnotauthorized", S, "continuation.finish(throwing: .unavailable)", "continuation.finish(throwing: .notAuthorized)", mode="stmt"),
     # The mutant before this one writes a second `finish(throwing: .notAuthorized)`; the authorization guard's comes after it.

@@ -18,6 +18,9 @@ struct BarometerAuthorizationTests {
             let altimeter = MockAltimeter()
             given(altimeter).authorizationStatus.willReturn(status)
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = status
 
             let sut = Container.barometerService()
@@ -35,6 +38,9 @@ struct BarometerAuthorizationTests {
             given(altimeter).isRelativeAltitudeAvailable.willReturn(true)
             given(altimeter).authorizationStatus.willReturn(status)
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = status
 
             let sut = Container.barometerService()
@@ -64,6 +70,9 @@ struct BarometerAuthorizationTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = MotionAuthorizationStatus.authorized
 
             let sut = Container.barometerService()
@@ -90,6 +99,9 @@ struct BarometerAuthorizationTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = MotionAuthorizationStatus.denied
 
             let sut = Container.barometerService()
@@ -114,6 +126,9 @@ struct BarometerAuthorizationTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = MotionAuthorizationStatus.denied
 
             let sut = Container.barometerService()
@@ -131,6 +146,9 @@ struct BarometerAuthorizationTests {
             given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
             given(altimeter).authorizationStatus.willReturn(.notDetermined)
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
 
@@ -154,6 +172,9 @@ struct BarometerAuthorizationTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
 
@@ -168,6 +189,9 @@ struct BarometerAuthorizationTests {
             Container.barometerService.useProduction()
             let altimeter = MockAltimeter()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             _ = sut.requestAuthorization()
@@ -193,6 +217,9 @@ struct BarometerAuthorizationTests {
             }
             given(updates).stop().willProduce { try? stopped.send() }
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             let asking = Task { try await sut.requestAuthorization().execute() }

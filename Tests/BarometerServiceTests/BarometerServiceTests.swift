@@ -21,6 +21,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = PressureReading(
                 pressure: Measurement(value: 101.325, unit: .kilopascals),
                 timestamp: Date(timeIntervalSince1970: 1_700_000_000),
@@ -55,6 +58,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected: [Double] = [101.1, 100.9, 101.4]
 
             let sut = Container.barometerService()
@@ -76,6 +82,9 @@ struct BarometerServiceTests {
             let altimeter = MockAltimeter()
             given(altimeter).isRelativeAltitudeAvailable.willReturn(expected)
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             let actual = sut.isAvailable
@@ -91,6 +100,9 @@ struct BarometerServiceTests {
             Container.barometerService.useProduction()
             let altimeter = MockAltimeter()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             _ = sut.readings()
@@ -113,6 +125,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             let readings = sut.readings()
@@ -140,6 +155,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expectedError = BarometerError.unavailable
             let expectedReadings: [PressureReading] = []
 
@@ -167,6 +185,9 @@ struct BarometerServiceTests {
             given(altimeter).isRelativeAltitudeAvailable.willReturn(false)
             given(altimeter).authorizationStatus.willReturn(.denied)
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = BarometerError.unavailable
 
             let sut = Container.barometerService()
@@ -196,6 +217,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = BarometerError.notAuthorized
 
             let sut = Container.barometerService()
@@ -226,6 +250,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = BarometerError.notAuthorized
 
             let sut = Container.barometerService()
@@ -255,6 +282,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = PressureReading(
                 pressure: Measurement(value: 99.8, unit: .kilopascals),
                 timestamp: Date(timeIntervalSince1970: 1_700_000_000),
@@ -284,6 +314,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expectedError = BarometerError.notAuthorized
             let expectedReadings = [
                 PressureReading(
@@ -323,6 +356,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = BarometerError.unavailable
 
             let sut = Container.barometerService()
@@ -359,6 +395,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             do throws(BarometerError) {
@@ -384,6 +423,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             var iterator = sut.readings().makeAsyncIterator()
@@ -409,6 +451,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected: [PressureReading] = []
 
             let sut = Container.barometerService()
@@ -433,6 +478,9 @@ struct BarometerServiceTests {
             given(altimeter).startRelativeAltitudeUpdates(.any).willReturn(updates)
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected: [PressureReading] = []
 
             let sut = Container.barometerService()
@@ -473,6 +521,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
             let expected = 0
 
             let sut = Container.barometerService()
@@ -513,6 +564,9 @@ struct BarometerServiceTests {
             }
             given(updates).stop().willReturn()
             Container.barometerAltimeter.register { altimeter }
+            let deviceModel = MockDeviceModel()
+            given(deviceModel).isIPad.willReturn(false)
+            Container.barometerDeviceModel.register { deviceModel }
 
             let sut = Container.barometerService()
             for try await _ in sut.readings() {

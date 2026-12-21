@@ -47,6 +47,38 @@
       "BarometerServiceTests/noBarometerIsReportedBeforeRefusedMotionAccess()"
     ]
   },
+  "ipadavailable": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceIPadTests/theServiceIsAvailableOnlyWithABarometerOnADeviceThatIsNoIPad(hasBarometer:isIPad:expected:)"
+    ]
+  },
+  "noneavailable": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceIPadTests/theServiceIsAvailableOnlyWithABarometerOnADeviceThatIsNoIPad(hasBarometer:isIPad:expected:)",
+      "BarometerServiceTests/theServiceIsAvailableExactlyWhenTheAltimeterIsAndAskingStartsNothing(expected:)"
+    ]
+  },
+  "ipadrecords": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "BarometerServiceIPadTests/anIPadWithABarometerEndsTheReadingsWithUnavailableBeforeTheFirstAndStartsNothing()",
+      "BarometerServiceIPadTests/anIPadWithABarometerIsNeverAskedForMotionAccess()"
+    ]
+  },
+  "macisipad": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionDeviceModelIsNoIPadWhereTheTestsRun()"
+    ]
+  },
+  "everymodelipad": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionDeviceModelIsNoIPadWhereTheTestsRun()"
+    ]
+  },
+  "machineipad": {
+    "//Tests/BarometerServiceTests:BarometerServiceTests": [
+      "AltimeterTests/theProductionDeviceModelIsNoIPadWhereTheTestsRun()"
+    ]
+  },
   "authorizationignored": {
     "//Tests/BarometerServiceTests:BarometerServiceTests": [
       "BarometerServiceTests/refusedMotionAccessEndsTheReadingsWithNotAuthorized()",

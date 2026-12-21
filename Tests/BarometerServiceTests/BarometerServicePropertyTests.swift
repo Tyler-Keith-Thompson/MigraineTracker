@@ -50,6 +50,9 @@ struct BarometerServicePropertyTests {
                 }
                 given(updates).stop().willReturn()
                 Container.barometerAltimeter.register { altimeter }
+                let deviceModel = MockDeviceModel()
+                given(deviceModel).isIPad.willReturn(false)
+                Container.barometerDeviceModel.register { deviceModel }
 
                 let sut = Container.barometerService()
                 var actual: [PressureReading] = []

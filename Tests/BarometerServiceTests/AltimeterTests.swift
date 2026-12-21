@@ -19,6 +19,20 @@ struct AltimeterTests {
         }
     }
 
+    // A Mac's model identifier, and a simulator's, names its processor ("arm64"), not an iPad, and
+    // none of them runs the tests as an iPad app on a Mac.
+    @Test func theProductionDeviceModelIsNoIPadWhereTheTestsRun() {
+        withTestContainer {
+            Container.barometerDeviceModel.useProduction()
+            let expected = false
+
+            let sut = Container.barometerDeviceModel()
+            let actual = sut.isIPad
+
+            #expect(actual == expected)
+        }
+    }
+
     // The simulator's CMAltimeter may never call its handler when started, so this runs where the
     // stand-in conformer is the production one.
     #if !os(iOS) && !os(watchOS)
@@ -45,6 +59,7 @@ struct AltimeterTests {
         await withTestContainer {
             Container.barometerService.useProduction()
             Container.barometerAltimeter.useProduction()
+            Container.barometerDeviceModel.useProduction()
             let expected = BarometerError.unavailable
 
             let sut = Container.barometerService()
