@@ -66,10 +66,12 @@ struct HealthServicePropertyTests {
         }
     }
 
-    // The reference: every kind the store answers for, as it answers, and none for a kind it refuses
-    // for want of access.
-    @Test("The samples read are each kind's as the store gives them, none for a refused kind", .tags(.randomized))
+    // The reference: every kind the person was asked about (each of the sheet's once it is answered,
+    // else each its own status says was), as the store answers it; none for a kind it refuses for
+    // want of access; and a kind it fails to read left out and named.
+    @Test("The samples read are each asked-about kind's as the store gives them, a failed one named", .tags(.randomized))
     func samplesReadMatchTheReference() async {
+        struct Unknown: Error {}
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
@@ -84,18 +86,34 @@ struct HealthServicePropertyTests {
                     return HealthSample(start: start, end: start.addingTimeInterval(3_600), value: generator.uniform(in: -10.0 ..< 10_000.0))
                 }
             }
+            let sheetAnswered = generator.bernoulli(0.5)
+            let askedAbout = Set(HealthDataType.allCases.filter { _ in generator.bernoulli(0.7) })
+            let failing = Set(HealthDataType.allCases.filter { _ in generator.bernoulli(0.1) })
+            let unknownStatus = Set(HealthDataType.allCases.filter { _ in generator.bernoulli(0.1) })
             let storedSamples = stored
             let refusedKinds = refused
-            let expected = HealthSamples(storedSamples.filter { !refusedKinds.contains($0.key) })
+            // A kind whose status HealthKit can't give counts as one not asked about.
+            let read = HealthDataType.allCases.filter { sheetAnswered || (askedAbout.contains($0) && !unknownStatus.contains($0)) }
+            let expected = HealthSamples(
+                Dictionary(
+                    uniqueKeysWithValues: read.filter { !refusedKinds.contains($0) && !failing.contains($0) }.map { ($0, storedSamples[$0] ?? []) }
+                ),
+                unreadKinds: failing.intersection(read)
+            )
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
 
             try await withTestContainer {
                 Container.healthService.useProduction()
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
-                given(store).featureRequestStatus().willReturn(.unnecessary)
+                given(store).featureRequestStatus().willReturn(sheetAnswered ? .unnecessary : .shouldRequest)
+                given(store).featureRequestStatus(of: .any).willProduce { type in
+                    guard !unknownStatus.contains(type) else { throw HealthServiceError.cannotAuthorize }
+                    return askedAbout.contains(type) ? .unnecessary : .shouldRequest
+                }
                 given(store).medications().willReturn([])
                 given(store).samples(of: .any, in: .any).willProduce { type, _ in
+                    guard !failing.contains(type) else { throw Unknown() }
                     guard !refusedKinds.contains(type) else { throw HealthServiceError.notAuthorized }
                     return storedSamples[type] ?? []
                 }
@@ -144,6 +162,7 @@ struct HealthServicePropertyTests {
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
                 given(store).featureRequestStatus().willReturn(.shouldRequest)
+                given(store).featureRequestStatus(of: .any).willReturn(.shouldRequest)
                 given(store).medications().willReturn(sharedMedications)
                 given(store).medicationDoses(in: .any).willReturn(storedDoses)
                 Container.healthServiceStore.register { store }

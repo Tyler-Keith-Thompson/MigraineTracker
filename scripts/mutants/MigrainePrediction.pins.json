@@ -1192,59 +1192,122 @@
   },
   "healthleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()",
       "MigrainePredictorMedicationTests/dosesThatVaryAreFittedAndChangeTheRisk()"
     ]
   },
   "healthlevelchangedropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "dosesleftout": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()",
       "MigrainePredictorMedicationTests/dosesThatVaryAreFittedAndChangeTheRisk()"
     ]
   },
   "dosesswapped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "restingasvariability": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "stepsasexercise": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "waterascaffeine": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "valenceasdays": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "flowinverted": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "symptomsreordered": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
     ]
   },
   "sleepdropped": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "FeatureVectorTests/healthTakesTheLastThirtyColumnsInItsOrder()"
+      "FeatureVectorTests/healthTakesThirtyColumnsAfterTheContextInItsOrder()"
+    ]
+  },
+  "detailleftout": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigrainePredictorHealthDetailTests/aDetailFeatureThatVariesWithTheEpisodesIsFittedAndChangesTheRisk()"
+    ]
+  },
+  "detailcyclebeforesymptoms": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "uvdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "fromusualasvalue": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "deepasrem": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "symptomgroupsswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "contraceptiveaslactating": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "dietinterleaved": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "foodhoursdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "glucoserangefirst": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "massdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "moodgroupsswapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
+    ]
+  },
+  "headphonesdropped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "FeatureVectorTests/healthsDetailTakesTheLastFiftyEightColumnsInItsOrder()"
     ]
   },
   "matchingdropsmatch": {

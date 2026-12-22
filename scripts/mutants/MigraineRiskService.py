@@ -258,7 +258,16 @@ MUTANTS = [
     Mutant("failedkeepsettles", RN, "            return false", "            return true", mode="stmt", nth=1),
     Mutant("lastcomparesnothing", "LastAssessment.swift", "$0.inputs == inputs", "true"),
     Mutant("unsettledbyrecentreads", R, "!reads.recentLeftOutAFailedRead", "true"),
-    Mutant("recenthealthfailuresettles", H, "recentWithoutHealth = health == nil", "recentWithoutHealth = false"),
+    Mutant("recenthealthfailuresettles", H, "recentWithoutHealth = leavesOut(health)", "recentWithoutHealth = false"),
+    Mutant("traininghealthfailuresettles", H, "trainingWithoutHealth = leavesOut(health)", "trainingWithoutHealth = false"),
+    # A Health read that failed whole, or left something out: settled at once, never, or by any
+    # gap rather than the same one; the doses' gap not counted.
+    # The statement inside the guard's else, as a guard let's binding can't sit in an else branch.
+    Mutant("failedhealthreadsettles", H, "return true", "return false", mode="stmt"),
+    Mutant("gapsettlesatonce", H, "        return !lastHealthReadGaps.repeats(gaps)", "        return false", mode="stmt"),
+    Mutant("gapneversettles", H, "        return !lastHealthReadGaps.repeats(gaps)", "        return true", mode="stmt"),
+    Mutant("anygapsettles", "LastHealthReadGaps.swift", "return last == gaps", "return last != nil", mode="stmt"),
+    Mutant("dosesgapignored", "LastHealthReadGaps.swift", "!samples.unreadKinds.isEmpty || samples.medicationDosesUnread", "!samples.unreadKinds.isEmpty"),
     Mutant("forecastfailuresettles", H, "recentWithoutForecast = forecast == nil", "recentWithoutForecast = false"),
     Mutant("timezonenotcompared", "RiskInputs.swift", "calendar.timeZone.identifier", "\"\""),
     Mutant("regionnotcompared", "RiskInputs.swift", "(calendar.locale ?? .autoupdatingCurrent).region", "Locale.Region?.none"),

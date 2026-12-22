@@ -61,8 +61,9 @@ struct InsightsPerformanceTests {
                 usAirQualityIndex: TrainingExample.AirQualityValueFeatures(level: generator.uniform(in: 0 ..< 150), twentyFourHourChange: nil),
                 grassPollen: TrainingExample.AirQualityValueFeatures(level: generator.uniform(in: 0 ..< 70), twentyFourHourChange: nil)
             )
+            // Noon, so the time since food answers too.
             let time = TrainingExample.TimeFeatures(
-                hourSine: 0, hourCosine: 1, weekdaySine: 0, weekdayCosine: 1, isWeekend: false, isHoliday: generator.bernoulli(0.2)
+                hourSine: 0, hourCosine: -1, weekdaySine: 0, weekdayCosine: 1, isWeekend: false, isHoliday: generator.bernoulli(0.2)
             )
             let travel = TrainingExample.TravelFeatures(
                 timeZoneShiftOverThreeDays: generator.uniform(in: -3 ..< 3), elevationChangeOverDay: generator.uniform(in: -800 ..< 800)
@@ -79,10 +80,36 @@ struct InsightsPerformanceTests {
                 steps: generator.uniform(in: 2_000 ..< 12_000),
                 caffeine: generator.uniform(in: 0 ..< 400),
                 alcoholicBeverages: generator.uniform(in: 0 ..< 4),
+                water: generator.uniform(in: 500 ..< 2_500),
                 menstrualFlowToday: generator.bernoulli(0.2),
+                fatigue: generator.bernoulli(0.1) ? 1 : nil,
                 baselines: TrainingExample.HealthBaselines(
-                    heartRateVariability: 50, restingHeartRate: 56, wristTemperature: 0, steps: 8_000, caffeine: 100, alcoholicBeverages: 0
-                )
+                    heartRateVariability: 50, restingHeartRate: 56, wristTemperature: 0, steps: 8_000, caffeine: 100, alcoholicBeverages: 0,
+                    water: 2_000
+                ),
+                sleep: TrainingExample.HealthSleepFeatures(
+                    deepSleepHours: 1,
+                    deepSleepFromUsual: generator.uniform(in: -1 ..< 0.5),
+                    usualDeepSleepHours: 1.5,
+                    bedtimeFromUsual: generator.uniform(in: -2 ..< 2),
+                    wakeTimeFromUsual: generator.uniform(in: -2 ..< 2),
+                    breathingDisturbances: TrainingExample.HealthValueFeatures(value: 5, fromUsual: generator.uniform(in: -3 ..< 8))
+                ),
+                symptoms: TrainingExample.HealthSymptomFeatures(keepsTrack: true),
+                cycle: TrainingExample.HealthCycleFeatures(ovulationTestPositive: generator.bernoulli(0.1)),
+                diet: TrainingExample.HealthDietFeatures(
+                    sugar: TrainingExample.HealthValueFeatures(value: 60, fromUsual: generator.uniform(in: -40 ..< 80)),
+                    sodium: TrainingExample.HealthValueFeatures(value: 3_000, fromUsual: generator.uniform(in: -1_000 ..< 1_500)),
+                    hoursSinceFood: generator.uniform(in: 0 ..< 9)
+                ),
+                vitals: TrainingExample.HealthVitalFeatures(
+                    systolicBloodPressure: TrainingExample.HealthValueFeatures(value: 120, fromUsual: generator.uniform(in: -10 ..< 15)),
+                    bloodGlucose: generator.uniform(in: 60 ..< 120),
+                    highestHeartRate: 140,
+                    highHeartRateEvents: generator.bernoulli(0.05) ? 1 : nil
+                ),
+                mind: TrainingExample.HealthMindFeatures(headphoneAudioExposure: generator.uniform(in: 60 ..< 90)),
+                uvIndex: generator.uniform(in: 0 ..< 9)
             )
             return TrainingExample(
                 hour: first.addingTimeInterval(Double(index - 28 * 24) * 3_600),

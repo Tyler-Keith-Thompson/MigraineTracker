@@ -1398,6 +1398,29 @@
       "HealthInsightsTests/everyHealthEventWithDataCountsInTheCorrectionAndTheCount()"
     ]
   },
+  "detailunread": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aHighHeartRateNotificationAnswersOnADayTheHeartWasMeasured()",
+      "HealthDetailExposureTests/aHighUVIndexIsSixOrMore()",
+      "HealthDetailExposureTests/aLateBedtimeIsAnHourAndAHalfOrMorePastTheUsual()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()",
+      "HealthDetailExposureTests/aPositiveOvulationTestIsTheCyclesTest()",
+      "HealthDetailExposureTests/extraSodiumIsAThousandMilligramsOrMoreAboveTheUsual()",
+      "HealthDetailExposureTests/extraSugarIsFiftyGramsOrMoreAboveTheUsual()",
+      "HealthDetailExposureTests/lateWakingIsAnHourAndAHalfOrMorePastTheUsualWakeTime()",
+      "HealthDetailExposureTests/lessDeepSleepIsThirtyPercentOrMoreUnderTheUsual()",
+      "HealthDetailExposureTests/lessWaterIsHalfTheUsualOrLess()",
+      "HealthDetailExposureTests/loudHeadphonesAverageEightyDecibelsOrMore()",
+      "HealthDetailExposureTests/lowBloodGlucoseIsUnderSeventy()",
+      "HealthDetailExposureTests/moreBreathingDisturbancesAreFiveAnHourOrMoreAboveTheUsual()",
+      "HealthDetailExposureTests/raisedBloodPressureIsTenMillimetersOrMoreAboveTheUsualSystolic()",
+      "HealthDetailExposureTests/theProdromeIsFatigueMoodAppetiteNauseaOrAchesOnceThePersonKeepsTrack()",
+      "HealthExposureTests/noOtherEventReadsHealth()",
+      "HealthInsightsTests/anEventOfHealthsDetailWithoutWhatItNeedsIsNeitherCheckedNorCounted(keepsTrack:expectedCount:)",
+      "HealthInsightsTests/anOvulationPatternIsComparedWithTheFirstThreeWeeksAlone()"
+    ]
+  },
   "sleepseven": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "ExposureTests/eachEventHasItsThreshold()",
@@ -1454,7 +1477,6 @@
   },
   "flowallweeks": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
-      "HealthExposureTests/theFlowComparesOnlyTheFirstThreeWeeksEitherSide()",
       "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()"
     ]
   },
@@ -1463,11 +1485,295 @@
       "CaseCrossoverTests/aPairIsDroppedWhenEitherOfItsHoursIsExcluded()",
       "CaseCrossoverTests/controlsAfterAnEpisodeKeepTheClocksHourAcrossDaylightSavingTime()",
       "CaseCrossoverTests/controlsKeepTheClocksHourAcrossDaylightSavingTime()",
-      "HealthExposureTests/theFlowComparesOnlyTheFirstThreeWeeksEitherSide()",
       "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
       "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
       "InsightsTests/controlsWithinADayOfAnotherEpisodeAreLeftOutWithTheirPairs()",
       "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()"
+    ]
+  },
+  "ovulationallweeks": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthExposureTests/theFlowAndTheOvulationTestCompareOnlyTheFirstThreeWeeksEitherSide()",
+      "HealthInsightsTests/anOvulationPatternIsComparedWithTheFirstThreeWeeksAlone()"
+    ]
+  },
+  "bedtimestrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposureTests/aLateBedtimeIsAnHourAndAHalfOrMorePastTheUsual()"
+    ]
+  },
+  "wakingreadsbedtime": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lateWakingIsAnHourAndAHalfOrMorePastTheUsualWakeTime()"
+    ]
+  },
+  "deepstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessDeepSleepIsThirtyPercentOrMoreUnderTheUsual()"
+    ]
+  },
+  "deepusualsigned": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessDeepSleepIsThirtyPercentOrMoreUnderTheUsual()"
+    ]
+  },
+  "deepreadsthehour": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessDeepSleepIsThirtyPercentOrMoreUnderTheUsual()"
+    ]
+  },
+  "breathingreadslevel": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/moreBreathingDisturbancesAreFiveAnHourOrMoreAboveTheUsual()"
+    ]
+  },
+  "sodiumreadssugar": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/extraSodiumIsAThousandMilligramsOrMoreAboveTheUsual()"
+    ]
+  },
+  "sugarstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposureTests/extraSugarIsFiftyGramsOrMoreAboveTheUsual()"
+    ]
+  },
+  "foodgapstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()"
+    ]
+  },
+  "foodgapeveryhour": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()"
+    ]
+  },
+  "foodgapfromafterten": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()"
+    ]
+  },
+  "foodgapthroughtwentytwo": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()"
+    ]
+  },
+  "foodgapclockturned": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()",
+      "HealthExposureTests/noOtherEventReadsHealth()"
+    ]
+  },
+  "foodgapclockunrounded": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()"
+    ]
+  },
+  "waterstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposureTests/lessWaterIsHalfTheUsualOrLess()"
+    ]
+  },
+  "waterusualreadscaffeine": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessWaterIsHalfTheUsualOrLess()"
+    ]
+  },
+  "pressurestrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/raisedBloodPressureIsTenMillimetersOrMoreAboveTheUsualSystolic()"
+    ]
+  },
+  "pressurereadsdiastolic": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/raisedBloodPressureIsTenMillimetersOrMoreAboveTheUsualSystolic()",
+      "HealthExposureTests/noOtherEventReadsHealth()"
+    ]
+  },
+  "glucoseinclusive": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lowBloodGlucoseIsUnderSeventy()"
+    ]
+  },
+  "notificationunmeasured": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aHighHeartRateNotificationAnswersOnADayTheHeartWasMeasured()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/anEventOfHealthsDetailWithoutWhatItNeedsIsNeitherCheckedNorCounted(keepsTrack:expectedCount:)",
+      "HealthInsightsTests/anOvulationPatternIsComparedWithTheFirstThreeWeeksAlone()",
+      "HealthInsightsTests/everyHealthEventWithDataCountsInTheCorrectionAndTheCount()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "notificationmissingasone": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aHighHeartRateNotificationAnswersOnADayTheHeartWasMeasured()"
+    ]
+  },
+  "headphonesstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/loudHeadphonesAverageEightyDecibelsOrMore()"
+    ]
+  },
+  "uvstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aHighUVIndexIsSixOrMore()"
+    ]
+  },
+  "ovulationmissingasno": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aPositiveOvulationTestIsTheCyclesTest()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/anEventOfHealthsDetailWithoutWhatItNeedsIsNeitherCheckedNorCounted(keepsTrack:expectedCount:)",
+      "HealthInsightsTests/everyHealthEventWithDataCountsInTheCorrectionAndTheCount()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "prodromeuntracked": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/theProdromeIsFatigueMoodAppetiteNauseaOrAchesOnceThePersonKeepsTrack()",
+      "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()",
+      "HealthInsightsTests/anEventOfHealthsDetailWithoutWhatItNeedsIsNeitherCheckedNorCounted(keepsTrack:expectedCount:)",
+      "HealthInsightsTests/anOvulationPatternIsComparedWithTheFirstThreeWeeksAlone()",
+      "HealthInsightsTests/everyHealthEventWithDataCountsInTheCorrectionAndTheCount()",
+      "HealthInsightsTests/withNoHealthDataTheResultIsTheSameAsWithoutTheHealthEvents()",
+      "InsightsTests/aPatternPastTheCorrectionAtTenPercentShowsWithItsCounts()",
+      "InsightsTests/aTrendWithNoTieToTheEpisodesShowsNoPattern()",
+      "InsightsTests/controlsAllExposedShowNoPattern()",
+      "InsightsTests/fiveEpisodesAfterAFallGiveAPatternWorkedOutByHand()",
+      "InsightsTests/patternsComeStrongestFirst()",
+      "WeatherAroundFixtureTests/aMonthLikeTheOwnersSharesTheCoolingTheDampeningAndTheFallToTheWeeksLow(loggingStart:rated:)"
+    ]
+  },
+  "prodromewithoutaches": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/theProdromeIsFatigueMoodAppetiteNauseaOrAchesOnceThePersonKeepsTrack()"
+    ]
+  },
+  "prodromewithdizziness": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HealthDetailExposureTests/theProdromeIsFatigueMoodAppetiteNauseaOrAchesOnceThePersonKeepsTrack()"
+    ]
+  },
+  "bedtimelarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLateBedtimeIsAnHourAndAHalfOrMorePastTheUsual()",
+      "HealthDetailExposureTests/lateWakingIsAnHourAndAHalfOrMorePastTheUsualWakeTime()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "deepforty": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessDeepSleepIsThirtyPercentOrMoreUnderTheUsual()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "breathingsix": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/moreBreathingDisturbancesAreFiveAnHourOrMoreAboveTheUsual()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "sodiumlarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/extraSodiumIsAThousandMilligramsOrMoreAboveTheUsual()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "sugarlarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/extraSugarIsFiftyGramsOrMoreAboveTheUsual()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "foodgapseven": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aLongTimeWithoutFoodIsSixHoursOrMoreFromTenToTwentyTwo()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "waterforty": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/lessWaterIsHalfTheUsualOrLess()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "pressureeleven": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/raisedBloodPressureIsTenMillimetersOrMoreAboveTheUsualSystolic()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "glucoselarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposureTests/lowBloodGlucoseIsUnderSeventy()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "headphoneslarger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/loudHeadphonesAverageEightyDecibelsOrMore()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
+    ]
+  },
+  "uvseven": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "ExposureTests/eachEventHasItsThreshold()",
+      "HealthDetailExposurePropertyTests/anyValuesMatchTheReference()",
+      "HealthDetailExposureTests/aHighUVIndexIsSixOrMore()",
+      "HealthExposureTests/everyHealthEventReadsHealthWithItsThreshold()"
     ]
   },
   "weeksignored": {

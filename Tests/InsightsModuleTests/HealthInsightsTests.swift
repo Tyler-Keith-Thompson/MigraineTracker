@@ -187,4 +187,98 @@ struct HealthInsightsTests {
 
         #expect(actual.earlyLook == expected)
     }
+
+    // A 28-day cycle with a positive ovulation test on days 13 and 14, and a migraine at 10:20 on day
+    // 14 of every other cycle, six in all. Weeks 1 to 3 either side fall on days 7, 0 and 21 or 21,
+    // 0 and 7, none within the test's two days; week 4 falls on the next or the last cycle's day 14.
+    // Compared with weeks 1 to 3 alone, the test came before all 6 and none of their 36 controls, as
+    // a flow day does. Only the test has data.
+    @Test func anOvulationPatternIsComparedWithTheFirstThreeWeeksAlone() throws {
+        let cycleStart: TimeInterval = 1_767_225_600
+        let day: TimeInterval = 86_400
+        let examples = (-35 ... 340).map { index in
+            let cycleDay = (index % 28 + 28) % 28
+            return TrainingExample(
+                hour: Date(timeIntervalSince1970: cycleStart + Double(index) * day + 10 * 3_600),
+                features: TrainingExample.Features(
+                    weather: TrainingExample.SeriesFeatures(
+                        level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                    ),
+                    barometer: nil,
+                    health: TrainingExample.HealthFeatures(
+                        cycle: TrainingExample.HealthCycleFeatures(ovulationTestPositive: cycleDay == 13 || cycleDay == 14)
+                    )
+                ),
+                label: false
+            )
+        }
+        let episodes = (0 ..< 6).map { cycle in
+            MigraineEntry(start: Date(timeIntervalSince1970: cycleStart + Double(56 * cycle + 14) * day + 10 * 3_600 + 20 * 60))
+        }
+
+        let actual = try Insights(
+            examples: examples,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: cycleStart + 420 * day)
+        )
+
+        guard case .checked(let count, let patterns) = actual.search else {
+            Issue.record("Expected a search done, got \(actual.search)")
+            return
+        }
+        #expect(count == 1)
+        let pattern = try #require(patterns.first)
+        #expect(pattern.exposure == .positiveOvulationTest)
+        #expect(pattern.exposedEpisodes == 6)
+        #expect(pattern.exposedControls == 0)
+        #expect(pattern.controlsWithData == 36)
+    }
+
+    // The six episodes of the weather's fall, each hour with fatigue noted, food logged and a heart
+    // rate notification, but none of what those events need to answer: the person hasn't noted a
+    // symptom in the two months before, the hour has no place on the clock, and the heart wasn't
+    // measured. None of them is checked, so the count stays at the weather's 2; once the person
+    // keeps track of their symptoms, the prodrome is checked, 3 in all.
+    @Test(arguments: [(false, 2), (true, 3)])
+    func anEventOfHealthsDetailWithoutWhatItNeedsIsNeitherCheckedNorCounted(keepsTrack: Bool, expectedCount: Int) throws {
+        let first = Date(timeIntervalSince1970: 1_767_607_200)
+        let starts = (0 ..< 6).map { first.addingTimeInterval(Double($0) * 30 * 86_400 + 20 * 60) }
+        let health = TrainingExample.HealthFeatures(
+            fatigue: 1,
+            symptoms: TrainingExample.HealthSymptomFeatures(keepsTrack: keepsTrack),
+            diet: TrainingExample.HealthDietFeatures(hoursSinceFood: 8),
+            vitals: TrainingExample.HealthVitalFeatures(highHeartRateEvents: 1)
+        )
+        func example(at date: Date, change: Double) -> TrainingExample {
+            let hour = Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600)
+            let weather = TrainingExample.SeriesFeatures(
+                level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: change
+            )
+            return TrainingExample(hour: hour, features: TrainingExample.Features(weather: weather, barometer: nil, health: health), label: false)
+        }
+        let week: TimeInterval = 7 * 86_400
+        let cases = starts.enumerated().map { index, start in example(at: start, change: index == 5 ? -1 : -8) }
+        let controls: [TrainingExample] = starts.enumerated().flatMap { index, start in
+            let weeks: [Double] = [-4, -3, -2, -1, 1, 2, 3, 4]
+            return weeks.map { weeks in
+                let fell = (index < 3 && (weeks == 1 || weeks == 2)) || index == 3 || index == 4
+                return example(at: start.addingTimeInterval(weeks * week), change: fell ? -7 : -1)
+            }
+        }
+        let episodes = starts.map { MigraineEntry(start: $0) }
+
+        let actual = try Insights(
+            examples: cases + controls,
+            episodes: episodes,
+            calendar: TrainingSet.gregorianInGMT,
+            now: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        guard case .checked(let count, _) = actual.search else {
+            Issue.record("Expected a search done, got \(actual.search)")
+            return
+        }
+        #expect(count == expectedCount)
+    }
 }

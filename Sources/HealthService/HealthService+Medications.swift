@@ -36,19 +36,17 @@ extension _HealthService {
 }
 
 extension _HealthService {
-    private static let logger = Logger(subsystem: "HealthService", category: "_HealthService")
-
     // The doses are one optional part of the Health data, read after the kinds: a failure here
     // (HealthKit's database locked during a background refresh, say) leaves them out rather than
     // throwing away the kinds already read. A restriction still empties everything, as for a kind.
-    /// The doses taken within `interval` of the medications the person shares, or `nil` when they
-    /// share none or the doses couldn't be read.
+    /// `samples` with the doses taken within `interval` of the medications the person shares: none
+    /// read when they share none, and none read but named unread when the doses couldn't be read.
     ///
     /// - Throws: ``HealthServiceError/unavailable`` under a restriction HealthKit tells only once
     ///   asked, or `CancellationError` once cancelled.
-    static func medicationDoses(in interval: DateInterval, from store: HealthStore) async throws -> [MedicationDose]? {
+    static func withMedicationDoses(_ samples: HealthSamples, in interval: DateInterval, from store: HealthStore) async throws -> HealthSamples {
         do {
-            return try await store.takenDoses(in: interval)
+            return samples.with(medicationDoses: try await store.takenDoses(in: interval))
         } catch HealthServiceError.unavailable {
             throw HealthServiceError.unavailable
         } catch is CancellationError {
@@ -57,7 +55,7 @@ extension _HealthService {
             // A store's failure once cancelled is the cancellation, not a failure to log.
             try Task.checkCancellation()
             logger.notice("Reading the medication doses failed, so they are left out: \(String(describing: error), privacy: .public)")
-            return nil
+            return samples.withMedicationDosesUnread()
         }
     }
 }

@@ -68,6 +68,15 @@ package protocol HealthStore: Sendable {
     ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't say.
     func featureRequestStatus() async throws -> HealthRequestStatus
 
+    /// Whether asking to read `type` alone would show the person HealthKit's sheet: whether they
+    /// were never asked about it.
+    ///
+    /// - Parameter type: The kind of data to ask about.
+    /// - Returns: Whether the request still has to be made.
+    /// - Throws: ``HealthServiceError/unavailable`` when the device keeps no Health data, or
+    ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't say.
+    func featureRequestStatus(of type: HealthDataType) async throws -> HealthRequestStatus
+
     /// Asks the person, with HealthKit's own sheet, to let the app read every ``HealthDataType``,
     /// each allowed or refused on its own; shows nothing when they have been asked already.
     ///
@@ -75,8 +84,8 @@ package protocol HealthStore: Sendable {
     ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask.
     func requestFeatureAuthorization() async throws
 
-    /// The samples of `type` that overlap `interval`: a quantity's hourly totals or means, from the
-    /// hour holding the interval's start, and each record of the others.
+    /// The samples of `type` that overlap `interval`: a quantity's hourly totals, means or highest,
+    /// from the hour holding the interval's start, and each record of the others.
     ///
     /// - Parameters:
     ///   - type: The kind of data to read.

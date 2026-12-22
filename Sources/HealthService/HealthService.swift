@@ -3,6 +3,7 @@ import DependencyInjection
 import Foundation
 import MigraineLog
 import Mockable
+import os
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
 // throws is always a HealthServiceError or, once cancelled, CancellationError.
@@ -84,14 +85,15 @@ public protocol HealthService: Sendable {
     /// - Returns: Work that yields ``HealthFeatureAccess/unavailable`` when the device keeps no
     ///   Health data or a restriction keeps the app from it, ``HealthFeatureAccess/requested`` once
     ///   the person has answered HealthKit's sheet for every ``HealthDataType``, and
-    ///   ``HealthFeatureAccess/notRequested`` otherwise; it throws
-    ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't answer, or
+    ///   ``HealthFeatureAccess/notRequested`` otherwise, a kind added to the sheet since included; it
+    ///   throws ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't answer, or
     ///   `CancellationError` when it was cancelled.
     func featureAccess() -> any AsynchronousUnitOfWork<HealthFeatureAccess>
 
-    /// Asks the person, with HealthKit's own sheet, to let the app read every ``HealthDataType``
-    /// for its predictions, as work that runs when it is executed. The person allows or refuses
-    /// each kind on its own; a person asked already is shown nothing.
+    /// Asks the person, with HealthKit's own sheet, to let the app read every ``HealthDataType`` for
+    /// its predictions, as work that runs when it is executed. The person allows or refuses each
+    /// kind on its own; a person asked already about every kind is shown nothing, and one asked
+    /// about some is asked about the rest.
     ///
     /// - Returns: Work that ends once the person has answered, and throws
     ///   ``HealthServiceError/unavailable`` when the device keeps no Health data,
@@ -103,22 +105,25 @@ public protocol HealthService: Sendable {
     /// The samples of every ``HealthDataType`` that overlap `interval`, and the doses taken then of
     /// the medications the person shares, as work that runs when it is executed.
     ///
-    /// The kinds are read only once the person has been asked (``featureAccess()`` says
-    /// ``HealthFeatureAccess/requested``); until then their samples are empty and HealthKit is asked
-    /// for none. A kind the person refused has no samples, as HealthKit gives none and never says
-    /// why. The doses are read only of the medications the person picked
+    /// A kind is read only once the person has been asked about it: every kind once
+    /// ``featureAccess()`` says ``HealthFeatureAccess/requested``, and before that each kind an
+    /// earlier sheet asked about, so a kind added since leaves the others as they were; a kind never
+    /// asked about has no samples and HealthKit is asked for none, as has one whose status HealthKit
+    /// couldn't give. A kind the person refused has no samples, as HealthKit gives none and never
+    /// says why. A kind HealthKit couldn't read has none either, and is named in
+    /// ``HealthSamples/unreadKinds``, while the others are read. The doses are read only of the medications the person picked
     /// (``requestMedicationAuthorization()``), and only those logged as taken: a dose skipped, a
     /// reminder unanswered or snoozed and a log undone are left out, and of the events logged for
     /// one reminder only the latest counts. ``HealthSamples/medicationDoses`` is `nil` when the
     /// doses weren't read: the person shares no medication, or HealthKit couldn't read them, which
-    /// leaves the kinds as read. On a device without Health data, and under a restriction that
+    /// leaves the kinds as read and sets ``HealthSamples/medicationDosesUnread``. On a device without Health data, and under a restriction that
     /// keeps the app from Health, there are no samples and no doses. Each kind is read in turn,
     /// then the medications, and a cancellation stops the reads before the next.
     ///
     /// - Parameter interval: The span of time to read.
     /// - Returns: Work that yields the samples and doses, and throws
     ///   ``HealthServiceError/cannotRead`` when HealthKit couldn't say whether the person was asked
-    ///   or couldn't read a kind, or `CancellationError` when it was cancelled.
+    ///   for the sheet's kinds, or `CancellationError` when it was cancelled.
     func healthSamples(in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples>
 
     /// Which of their medications the person lets the app read the doses of, as work that runs when
@@ -143,6 +148,8 @@ public protocol HealthService: Sendable {
 }
 
 struct _HealthService: HealthService {
+    // Internal rather than private: the medications' extension, in a file of its own, logs too.
+    static let logger = Logger(subsystem: "HealthService", category: "_HealthService")
     @ConstructorInjected(Container.healthServiceStore) var store: HealthStore
 
     func needsAuthorization() -> any AsynchronousUnitOfWork<Bool> {
@@ -251,7 +258,7 @@ struct _HealthService: HealthService {
             do {
                 let samples = try await store.featureSamples(in: interval)
                 try Task.checkCancellation()
-                return HealthSamples(samples, medicationDoses: try await Self.medicationDoses(in: interval, from: store))
+                return try await Self.withMedicationDoses(samples, in: interval, from: store)
             } catch HealthServiceError.unavailable {
                 // A restriction HealthKit tells only once asked: no Health data, as without the store.
                 return HealthSamples()
@@ -260,44 +267,6 @@ struct _HealthService: HealthService {
             } catch {
                 throw HealthServiceError.cannotRead
             }
-        }
-    }
-}
-
-extension HealthStore {
-    // One kind after another rather than all at once: the reads run in the background beside the
-    // risk's other work, and a failure part way stops the rest, as does a cancellation, checked
-    // before each kind as a store that doesn't check it would read every kind.
-    /// The samples of every kind in `interval`, none until the person was asked, and what the store
-    /// throws otherwise.
-    fileprivate func featureSamples(in interval: DateInterval) async throws -> [HealthDataType: [HealthSample]] {
-        let status: HealthRequestStatus
-        do {
-            status = try await featureRequestStatus()
-        } catch HealthServiceError.notAuthorized {
-            // Not asked yet, as featureAccess() reads it.
-            return [:]
-        }
-        guard status == .unnecessary else { return [:] }
-        var samples: [HealthDataType: [HealthSample]] = [:]
-        for type in HealthDataType.allCases {
-            try Task.checkCancellation()
-            samples[type] = try await featureSamples(of: type, in: interval)
-        }
-        return samples
-    }
-}
-
-extension HealthStore {
-    /// The samples of `type` in `interval`, none when HealthKit refuses the read for want of
-    /// access, and what the store throws otherwise.
-    fileprivate func featureSamples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample] {
-        do {
-            return try await samples(of: type, in: interval)
-        } catch HealthServiceError.notAuthorized {
-            // As for the headaches: a kind HealthKit says the person wasn't asked about means
-            // nothing to read, as a refused one does.
-            return []
         }
     }
 }

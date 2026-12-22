@@ -12,8 +12,8 @@ import TrainingSetModule
 /// for it and a pair of controls with one make matched sets, whose ``ConditionalOddsRatio`` says how
 /// much more often it came before episodes. An event with no such set isn't checked, so the Health
 /// events (``Exposure/Source/health``) count only once the person shares the data they read. A flow
-/// day is compared with the weeks 1 to 3 either side alone: 4 weeks from one flow day is about the
-/// next cycle's, which would hide a menstrual pattern.
+/// day and a positive ovulation test are compared with the weeks 1 to 3 either side alone: 4 weeks
+/// from one is about the next cycle's, which would hide a pattern that follows the cycle.
 ///
 /// **The patterns** are the events checked whose exact one-sided p-value passes the
 /// Benjamini-Hochberg procedure at a false discovery rate of 10% (``falseDiscoveryRate``) over every

@@ -23,8 +23,9 @@ struct TrainingSetHealthBaselinePropertyTests {
     // after the last, at whole ten minutes and of whole values, so the sums come out exact in either
     // order. Each sample counts from its end. Day k of an hour is the samples ending after k + 1 days
     // before it and no later than k days before; a measurement's day is its latest sample's value (the
-    // lowest of those ending then), the steps' its sum, and a logged amount's its sum or 0 from day 1
-    // through the oldest day holding one; at least 7 days give a median.
+    // lowest of those ending then), the steps', a food's and the water's its sum, and a logged
+    // amount's its sum or 0 from day 1 through the oldest day holding one; at least 7 days give a
+    // median.
     @Test(.tags(.randomized))
     func theBaselinesAreTheMedianOfThirtyDaysByAScanOfEverySample() async throws {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -38,7 +39,11 @@ struct TrainingSetHealthBaselinePropertyTests {
                     PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: date, source: .weather)
                 )
             }
-            let kinds: [HealthDataType] = [.heartRateVariability, .restingHeartRate, .wristTemperature, .steps, .caffeine, .alcoholicBeverages]
+            let kinds: [HealthDataType] = [
+                .heartRateVariability, .restingHeartRate, .wristTemperature, .steps, .caffeine, .alcoholicBeverages,
+                .sleepingBreathingDisturbances, .bloodPressureSystolic, .bloodPressureDiastolic, .dietaryEnergy, .dietarySugar,
+                .dietarySodium, .dietaryCarbohydrates, .dietaryProtein, .dietaryFat, .water
+            ]
             var samples: [HealthDataType: [HealthSample]] = [:]
             for type in kinds {
                 let density = generator.integer(in: 0 ... 60)
@@ -73,13 +78,26 @@ struct TrainingSetHealthBaselinePropertyTests {
                     guard let oldest = sums.lastIndex(where: { $0 != nil }) else { return nil }
                     return median((0 ... oldest).map { sums[$0] ?? 0 })
                 }
+                func recorded(_ type: HealthDataType) -> Double? {
+                    median(days(type).filter { !$0.isEmpty }.map { $0.map(\.value).reduce(0, +) })
+                }
                 return TrainingExample.HealthBaselines(
                     heartRateVariability: latest(.heartRateVariability),
                     restingHeartRate: latest(.restingHeartRate),
                     wristTemperature: latest(.wristTemperature),
-                    steps: median(days(.steps).filter { !$0.isEmpty }.map { $0.map(\.value).reduce(0, +) }),
+                    steps: recorded(.steps),
                     caffeine: logged(.caffeine),
-                    alcoholicBeverages: logged(.alcoholicBeverages)
+                    alcoholicBeverages: logged(.alcoholicBeverages),
+                    sleepingBreathingDisturbances: latest(.sleepingBreathingDisturbances),
+                    bloodPressureSystolic: latest(.bloodPressureSystolic),
+                    bloodPressureDiastolic: latest(.bloodPressureDiastolic),
+                    dietaryEnergy: recorded(.dietaryEnergy),
+                    dietarySugar: recorded(.dietarySugar),
+                    dietarySodium: recorded(.dietarySodium),
+                    dietaryCarbohydrates: recorded(.dietaryCarbohydrates),
+                    dietaryProtein: recorded(.dietaryProtein),
+                    dietaryFat: recorded(.dietaryFat),
+                    water: recorded(.water)
                 )
             }
 

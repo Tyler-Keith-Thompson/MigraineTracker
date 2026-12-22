@@ -42,7 +42,7 @@ swift_library(
 # `bazel test` / `just test`: a standalone executable, fast to start and run in Bazel's sandbox.
 swift_test(
     name = "MigraineRiskServiceTests",
-    size = "small",
+    size = "medium",
     tags = ["debug-only"],
     deps = [":MigraineRiskServiceTestsLibrary"],
 )
@@ -55,7 +55,7 @@ macos_unit_test(
     name = "MigraineRiskServiceTestsBundle",
     bundle_name = "MigraineRiskServiceTests",
     runner = "//tools:macos_test_runner",
-    size = "small",
+    size = "medium",
     minimum_os_version = "26.0",
     tags = ["manual", "no-sandbox"],
     # Visible so `//:xcodeproj` can name it as a top-level target.

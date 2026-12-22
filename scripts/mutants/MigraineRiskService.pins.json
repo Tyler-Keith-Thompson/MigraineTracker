@@ -720,6 +720,49 @@
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutRecentHealthThatFailedIsWorkedOutAgain()"
     ]
   },
+  "traininghealthfailuresettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthGapTests/aDifferentKindFailingEachTimeKeepsNoModel()",
+      "MigraineRiskServiceHealthGapTests/aKindThatFailsTwiceInARowKeepsTheModelTheSecondTimeAndTheThirdRiskReadsNothing()",
+      "MigraineRiskServiceHealthGapTests/medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain()",
+      "MigraineRiskServiceHealthTests/aHealthReadMissingAKindKeepsNoModelAndTheNextWholeReadFitsAndKeepsIt()",
+      "MigraineRiskServiceHealthTests/aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()",
+      "MigraineRiskServiceHealthTests/aModelFittedWithoutHealthIsFittedAgainThoughTheRecentHoursReadIt()",
+      "MigraineRiskServiceHealthTests/onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt()"
+    ]
+  },
+  "failedhealthreadsettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthTests/aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()",
+      "MigraineRiskServiceHealthTests/aModelFittedWithoutHealthIsFittedAgainThoughTheRecentHoursReadIt()",
+      "MigraineRiskServiceHealthTests/onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt()",
+      "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutRecentHealthThatFailedIsWorkedOutAgain()"
+    ]
+  },
+  "gapsettlesatonce": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthGapTests/aDifferentKindFailingEachTimeKeepsNoModel()",
+      "MigraineRiskServiceHealthGapTests/aKindThatFailsTwiceInARowKeepsTheModelTheSecondTimeAndTheThirdRiskReadsNothing()",
+      "MigraineRiskServiceHealthGapTests/medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain()",
+      "MigraineRiskServiceHealthTests/aHealthReadMissingAKindKeepsNoModelAndTheNextWholeReadFitsAndKeepsIt()"
+    ]
+  },
+  "gapneversettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthGapTests/aKindThatFailsTwiceInARowKeepsTheModelTheSecondTimeAndTheThirdRiskReadsNothing()",
+      "MigraineRiskServiceHealthGapTests/medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain()"
+    ]
+  },
+  "anygapsettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthGapTests/aDifferentKindFailingEachTimeKeepsNoModel()"
+    ]
+  },
+  "dosesgapignored": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHealthGapTests/medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain()"
+    ]
+  },
   "forecastfailuresettles": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain()",

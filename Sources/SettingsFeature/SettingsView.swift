@@ -34,8 +34,9 @@ import UsageAnalytics
 /// each day of their calendar is; the section then says whether it does.
 ///
 /// "Use your Health data for predictions" asks the person, with HealthKit's sheet, to let the app read
-/// their sleep, heart, activity, cycle, drinks, mood and a few symptoms, each kind allowed or refused
-/// on its own; the section then says Headfront uses what they share, as HealthKit never says which.
+/// their sleep, heart, activity, vitals, cycle, food and drinks, mind and symptoms, each kind allowed
+/// or refused on its own; the section then says Headfront uses what they share, as HealthKit never
+/// says which.
 ///
 /// "Use your medications for predictions" shows HealthKit's sheet of the person's medications, where
 /// they pick which ones the app may read the doses of; the section then says how many they share,

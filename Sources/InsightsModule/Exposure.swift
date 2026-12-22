@@ -82,6 +82,87 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     /// A menstrual flow record started on the day, by the hour, for a person who kept track in the
     /// 60 days before it.
     case menstrualFlow
+    // The detail Health holds past the eight above, each with the threshold and where it comes
+    // from. Each answers only where the hour reads what it needs, whatever its value, or what came
+    // before its day, as the eight do. Rejected: an event for every kind Health reads (each one more
+    // chance of a pattern that is only chance, which the false discovery rate pays for), one per
+    // prodrome symptom (each is noted rarely), the diastolic pressure beside the systolic (they move
+    // together), the energy, carbohydrates, protein and fat eaten (no named trigger the sugar and the
+    // gap between meals don't cover), and high blood glucose (no trigger the literature names).
+    // Late nights and lie-ins: the "sleep disturbance" and "sleeping late" of Kelman's trigger survey
+    // (Cephalalgia 2007); 1.5 hours is past the night-to-night spread of most people's timing.
+    /// The night of the hour's day began 1.5 hours or more after the person's usual bedtime;
+    /// answered only from noon on their clock.
+    case lateBedtime
+    /// The night of the hour's day ended 1.5 hours or more after the person's usual wake time;
+    /// answered only from noon on their clock.
+    case lateWaking
+    // Poor sleep in the trigger surveys (Kelman 2007); 30% is past the night-to-night spread of a
+    // wearable's staging.
+    /// The night of the hour's day held 30% or more less deep sleep than the person's usual;
+    /// answered only from noon on their clock, where the night and the usual recorded stages.
+    case lessDeepSleep
+    // Sleep apnea headache (ICHD-3 10.1.4) needs 5 events an hour; a rise of as many over the
+    // person's usual is the same count.
+    /// The breathing disturbances during the night of the hour's day stood 5 an hour or more above
+    /// the person's usual; answered only from noon on their clock.
+    case moreBreathingDisturbances
+    // Dietary sodium and headache (Amer et al., BMJ Open 2014, the DASH-Sodium trial); 1,000 mg is
+    // about half a teaspoon of salt over the person's usual day.
+    /// The person logged 1,000 mg or more of sodium above their usual in the day before; answered only
+    /// on a day with sodium logged.
+    case extraSodium
+    // Foods as triggers in the trigger surveys (Kelman 2007); 50 g of sugar is about a can and a half
+    // of soda over the person's usual day.
+    /// The person logged 50 g or more of sugar above their usual in the day before; answered only on a
+    /// day with sugar logged.
+    case extraSugar
+    // Fasting and skipped meals, among the triggers most often named (Kelman 2007). From 10:00 to
+    // 22:00 on the person's clock, so the night's fast doesn't count, and only for a person who
+    // keeps a food log, as a day without one says nothing.
+    /// 6 hours or more had passed since the person last logged food, at an hour from 10:00 to 21:00
+    /// on their clock, for a person who logged food on at least 5 of the 7 days before the hour's
+    /// day.
+    case longTimeWithoutFood
+    // Water deprivation as a migraine trigger (Blau et al., Headache 2004); half the usual, as the amounts
+    // a person logs vary by how carefully they log.
+    /// The person logged half their usual water or less in the day before, none counting as 0;
+    /// answered only for a person who logged water on at least 5 of the 7 days before the hour's
+    /// day.
+    case lessWater
+    // A rise in blood pressure and headache (ICHD-3 10.3, for much higher readings); 10 mmHg is past
+    // the day-to-day spread of home readings.
+    /// The latest systolic blood pressure in the day before stood 10 mmHg or more above the person's
+    /// usual.
+    case raisedBloodPressure
+    // Hypoglycemia as a trigger (Kelman 2007's not eating); under 70 mg/dL is the American Diabetes
+    // Association's level 1 hypoglycemia.
+    /// The latest blood glucose in the day before was under 70 mg/dL.
+    case lowBloodGlucose
+    // A high heart rate notification marks a spike at rest; answered only on a day the heart was
+    // measured, as the watch notes none without it.
+    /// A high heart rate notification came in the day before, on a day the person's heart rate was
+    /// measured.
+    case highHeartRateNotification
+    // Noise among the environmental triggers (Friedman and De Ver Dye, Headache 2009); 80 dBA is the
+    // WHO's level for safe listening over a working week.
+    /// The person's headphones averaged 80 dBA or more over the day before.
+    case loudHeadphones
+    // Bright light among the triggers people name (Kelman 2007); 6 is where the WHO's UV
+    // index calls the sun high.
+    /// The highest UV index the person was out in over the day before reached 6 or more.
+    case highUVIndex
+    // The fall in estrogen after ovulation, which the estrogen withdrawal account of menstrual
+    // migraine (Somerville, Neurology 1972) names at mid-cycle too.
+    /// An ovulation test was positive in the 2 days up to the hour, for a person who took a test in
+    /// the 60 days before those.
+    case positiveOvulationTest
+    // The premonitory phase the person may notice a day before an attack: fatigue, mood and appetite
+    // changes, nausea and aches (Giffin et al., Neurology 2003; Schulte and May, Brain 2016). One
+    // event rather than one per symptom, as each is noted rarely.
+    /// The person noted fatigue, a change in mood or appetite, nausea, or an ache or pain in the day
+    /// before; answered only for a person who noted a symptom in the 60 days before that.
+    case prodromeSymptoms
 
     /// Where the event is read from.
     public enum Source: Hashable, Sendable {
@@ -119,7 +200,9 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
         case .publicHoliday:
             .holidays
         case .shortSleep, .lowHeartRateVariability, .highRestingHeartRate, .raisedWristTemperature, .alcoholicDrinks, .extraCaffeine,
-             .fewerSteps, .menstrualFlow:
+             .fewerSteps, .menstrualFlow, .lateBedtime, .lateWaking, .lessDeepSleep, .moreBreathingDisturbances, .extraSodium, .extraSugar,
+             .longTimeWithoutFood, .lessWater, .raisedBloodPressure, .lowBloodGlucose, .highHeartRateNotification, .loudHeadphones,
+             .highUVIndex, .positiveOvulationTest, .prodromeSymptoms:
             .health
         }
     }
@@ -132,7 +215,13 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     /// calendar, hours asleep, beats a minute above the usual for the resting heart rate, degrees
     /// Celsius above the usual for the wrist temperature, drinks, milligrams above the usual for the
     /// caffeine, and a percentage below the usual for the heart rate variability and the steps;
-    /// `nil` for a holiday or a flow day, which is or isn't one.
+    /// hours later than the usual for a bedtime or a wake time, a percentage below the usual for the
+    /// deep sleep and the water, events an hour above the usual for the breathing disturbances,
+    /// milligrams of sodium and grams of sugar above the usual, hours since food, millimeters of
+    /// mercury above the usual for the blood pressure, milligrams a deciliter for the blood glucose,
+    /// A-weighted decibels for the headphones and the index for the UV; `nil` for a holiday, a flow
+    /// day, a high heart rate notification, a positive ovulation test or a prodrome symptom, which is
+    /// or isn't one.
     public var threshold: Double? {
         switch self {
         case .weatherPressureFellOverDay, .weatherPressureRoseOverDay: 6
@@ -155,6 +244,18 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
         case .alcoholicDrinks: 3
         case .extraCaffeine: 200
         case .fewerSteps: 50
+        case .lateBedtime, .lateWaking: 1.5
+        case .lessDeepSleep: 30
+        case .moreBreathingDisturbances: 5
+        case .extraSodium: 1_000
+        case .extraSugar: 50
+        case .longTimeWithoutFood: 6
+        case .lessWater: 50
+        case .raisedBloodPressure: 10
+        case .lowBloodGlucose: 70
+        case .highHeartRateNotification, .positiveOvulationTest, .prodromeSymptoms: nil
+        case .loudHeadphones: 80
+        case .highUVIndex: 6
         }
     }
 
@@ -165,11 +266,15 @@ public enum Exposure: CaseIterable, Hashable, Sendable {
     // away (5 to 6 weeks, past the span over which the season and habits hold), and leaving the
     // flow out (menstrual migraine is common enough to look for). A cycle far from 28 days still
     // overmatches at 3 weeks only for a 21-day one, at the edge of what counts as regular.
+    // Ovulation comes once a cycle too, so the same holds for a positive test.
     /// The weeks before and after an episode whose pairs of controls compare it for the event: 1
-    /// through 4, or 1 through 3 for a flow day.
+    /// through 4, or 1 through 3 for a flow day or a positive ovulation test.
     var controlWeeks: [Int] {
-        self == .menstrualFlow ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks
+        Self.cyclical.contains(self) ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks
     }
+
+    /// The events that come about once a cycle.
+    private static let cyclical: Set<Exposure> = [.menstrualFlow, .positiveOvulationTest]
 }
 
 extension Exposure {

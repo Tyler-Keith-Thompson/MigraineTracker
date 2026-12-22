@@ -71,7 +71,7 @@ struct HealthExposurePropertyTests {
                 health: health
             )
 
-            let actual = Dictionary(uniqueKeysWithValues: Exposure.allCases.filter { $0.source == .health }.map { ($0, $0.isPresent(in: features)) })
+            let actual = Dictionary(uniqueKeysWithValues: expected.keys.map { ($0, $0.isPresent(in: features)) })
 
             #expect(actual == expected, "seed \(seed)")
         }

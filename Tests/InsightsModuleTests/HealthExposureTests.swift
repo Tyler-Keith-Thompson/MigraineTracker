@@ -17,7 +17,22 @@ struct HealthExposureTests {
             .alcoholicDrinks: 3,
             .extraCaffeine: 200,
             .fewerSteps: 50,
-            .menstrualFlow: nil
+            .menstrualFlow: nil,
+            .lateBedtime: 1.5,
+            .lateWaking: 1.5,
+            .lessDeepSleep: 30,
+            .moreBreathingDisturbances: 5,
+            .extraSodium: 1_000,
+            .extraSugar: 50,
+            .longTimeWithoutFood: 6,
+            .lessWater: 50,
+            .raisedBloodPressure: 10,
+            .lowBloodGlucose: 70,
+            .highHeartRateNotification: nil,
+            .loudHeadphones: 80,
+            .highUVIndex: 6,
+            .positiveOvulationTest: nil,
+            .prodromeSymptoms: nil
         ]
 
         let actual = Dictionary(uniqueKeysWithValues: Exposure.allCases.filter { $0.source == .health }.map { ($0, $0.threshold) })
@@ -27,7 +42,7 @@ struct HealthExposureTests {
 
     @Test func theHealthEventsComeAfterEveryOtherSoTheirOrderStays() {
         let expectedFirst: Exposure = .shortSleep
-        let expectedCount = 8
+        let expectedCount = 23
 
         let actual = Array(Exposure.allCases.drop { $0.source != .health })
 
@@ -195,12 +210,6 @@ struct HealthExposureTests {
 
     // Every Health value given and none of the weather's changes: only the Health events answer.
     @Test func noOtherEventReadsHealth() {
-        func features(_ health: TrainingExample.HealthFeatures) -> TrainingExample.Features {
-            let weather = TrainingExample.SeriesFeatures(
-                level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
-            )
-            return TrainingExample.Features(weather: weather, barometer: nil, health: health)
-        }
         let health = TrainingExample.HealthFeatures(
             sleepHours: 4,
             heartRateVariability: TrainingExample.HealthLevelFeatures(level: 10, twentyFourHourChange: -20),
@@ -209,23 +218,56 @@ struct HealthExposureTests {
             steps: 10,
             caffeine: 900,
             alcoholicBeverages: 9,
+            water: 100,
             menstrualFlowToday: true,
+            fatigue: 1,
             baselines: TrainingExample.HealthBaselines(
-                heartRateVariability: 50, restingHeartRate: 60, wristTemperature: 34, steps: 8_000, caffeine: 100, alcoholicBeverages: 0
-            )
+                heartRateVariability: 50, restingHeartRate: 60, wristTemperature: 34, steps: 8_000, caffeine: 100, alcoholicBeverages: 0, water: 2_000
+            ),
+            sleep: TrainingExample.HealthSleepFeatures(
+                deepSleepHours: 0.5,
+                deepSleepFromUsual: -1,
+                usualDeepSleepHours: 1.5,
+                bedtimeFromUsual: 2,
+                wakeTimeFromUsual: 2,
+                breathingDisturbances: TrainingExample.HealthValueFeatures(value: 20, fromUsual: 15)
+            ),
+            symptoms: TrainingExample.HealthSymptomFeatures(keepsTrack: true),
+            cycle: TrainingExample.HealthCycleFeatures(ovulationTestPositive: true),
+            diet: TrainingExample.HealthDietFeatures(
+                sugar: TrainingExample.HealthValueFeatures(value: 200, fromUsual: 150),
+                sodium: TrainingExample.HealthValueFeatures(value: 5_000, fromUsual: 3_000),
+                hoursSinceFood: 9
+            ),
+            vitals: TrainingExample.HealthVitalFeatures(
+                systolicBloodPressure: TrainingExample.HealthValueFeatures(value: 150, fromUsual: 30),
+                bloodGlucose: 50,
+                highestHeartRate: 150,
+                highHeartRateEvents: 1
+            ),
+            mind: TrainingExample.HealthMindFeatures(headphoneAudioExposure: 90),
+            uvIndex: 9
         )
+        // Noon, outside any holiday rule, so only the gap since food reads the hour.
+        let noon = TrainingExample.TimeFeatures(hourSine: 0, hourCosine: -1, weekdaySine: 0, weekdayCosine: 1, isWeekend: false, isHoliday: nil)
         let expected = Exposure.allCases.filter { $0.source == .health }
 
-        let actual = Exposure.allCases.filter { $0.isPresent(in: features(health)) != nil }
+        let actual = Exposure.allCases.filter { exposure in
+            let weather = TrainingExample.SeriesFeatures(
+                level: 1_013, rateOfChange: nil, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+            )
+            return exposure.isPresent(in: TrainingExample.Features(weather: weather, barometer: nil, time: noon, health: health)) != nil
+        }
 
         #expect(actual == expected)
     }
 
-    // Four weeks from a flow day is about the next cycle's flow day, so the flow compares weeks 1 to
-    // 3 alone; every other event all four.
-    @Test func theFlowComparesOnlyTheFirstThreeWeeksEitherSide() {
+    // Four weeks from a flow day is about the next cycle's flow day, and from a positive ovulation
+    // test about the next cycle's, so both compare weeks 1 to 3 alone; every other event all four.
+    @Test func theFlowAndTheOvulationTestCompareOnlyTheFirstThreeWeeksEitherSide() {
+        let cyclical: Set<Exposure> = [.menstrualFlow, .positiveOvulationTest]
         let expected: [Exposure: [Int]] = Dictionary(
-            uniqueKeysWithValues: Exposure.allCases.map { ($0, $0 == .menstrualFlow ? [1, 2, 3] : [1, 2, 3, 4]) }
+            uniqueKeysWithValues: Exposure.allCases.map { ($0, cyclical.contains($0) ? [1, 2, 3] : [1, 2, 3, 4]) }
         )
 
         let actual = Dictionary(uniqueKeysWithValues: Exposure.allCases.map { ($0, $0.controlWeeks) })

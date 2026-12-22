@@ -353,6 +353,23 @@ MUTANTS = [
     Mutant("flowinverted", V, "menstrualFlowToday?.number", "menstrualFlowToday.map { $0 ? 0 : 1 }", nth=1),
     Mutant("symptomsreordered", V, "[nausea, dizziness, fatigue, appetiteChanges, moodChanges]", "[dizziness, nausea, fatigue, appetiteChanges, moodChanges]"),
     Mutant("sleepdropped", V, "[sleepHours]", "[Double?.none]"),
+    # Health's detail (MT-98): after the doses, each part in its order.
+    Mutant("detailwidthnotcounted", V, "medicationCount + healthDetailCount", "medicationCount"),
+    Mutant("detailleftout", V, "self.sleep.values + self.symptoms.values + cycle.values + diet.values + vitals.values + mind.values + [uvIndex]", "[Double?](repeating: nil, count: 59)"),
+    # The copy in detailleftout's else branch.
+    Mutant("detailcyclebeforesymptoms", V, "self.sleep.values + self.symptoms.values + cycle.values + diet.values + vitals.values + mind.values + [uvIndex]", "self.sleep.values + cycle.values + self.symptoms.values + diet.values + vitals.values + mind.values + [uvIndex]"),
+    # The second: detailcyclebeforesymptoms' new text holds the first.
+    Mutant("uvdropped", V, "[uvIndex]", "[Double?.none]", nth=1),
+    Mutant("fromusualasvalue", V, "[self?.value, self?.fromUsual]", "[self?.value, self?.value]"),
+    Mutant("deepasrem", V, "[timeInBedHours, deepSleepHours, remSleepHours, awakeHours, bedtimeFromUsual, wakeTimeFromUsual]", "[timeInBedHours, remSleepHours, deepSleepHours, awakeHours, bedtimeFromUsual, wakeTimeFromUsual]"),
+    Mutant("symptomgroupsswapped", V, "[respiratory, digestive, cardiac, pain, hormonal, other]", "[digestive, respiratory, cardiac, pain, hormonal, other]"),
+    Mutant("contraceptiveaslactating", V, "contraceptive?.number", "lactating?.number"),
+    Mutant("dietinterleaved", V, "amounts.map { $0?.value } + amounts.map { $0?.fromUsual }", "amounts.flatMap { [$0?.value, $0?.fromUsual] }"),
+    Mutant("foodhoursdropped", V, "[hoursSinceFood]", "[Double?.none]"),
+    Mutant("glucoserangefirst", V, "[bloodGlucose, bloodGlucoseRange, bodyTemperature, walkingHeartRate, highestHeartRate]", "[bloodGlucoseRange, bloodGlucose, bodyTemperature, walkingHeartRate, highestHeartRate]"),
+    Mutant("massdropped", V, "[highHeartRateEvents.map(Double.init), vo2Max, physicalEffort, standMinutes, activeEnergy, bodyMassChange]", "[highHeartRateEvents.map(Double.init), vo2Max, physicalEffort, standMinutes, activeEnergy, nil]"),
+    Mutant("moodgroupsswapped", V, "[tense, irritable, low, relaxed, aboutWork, aboutHealth]", "[tense, irritable, relaxed, low, aboutWork, aboutHealth]"),
+    Mutant("headphonesdropped", V, "[headphoneAudioExposure]", "[Double?.none]"),
     # The match given to a risk.
     Mutant(
         "matchingdropsmatch", M,

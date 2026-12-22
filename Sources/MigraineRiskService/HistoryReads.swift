@@ -18,7 +18,9 @@ import WeatherHistory
 // kept sealed beside the models, which would outlive the person's refusal. Health is read the same
 // way, and a failure to read it leaves it out rather than failing the risk: it is optional, as the
 // person may share none of it. A model fitted without it is not kept, though (fittedWithoutHealth),
-// as a read that fails for now, as before the first unlock, would leave it out for the hour.
+// as a read that fails for now, as before the first unlock, would leave it out for the hour; a read
+// that leaves out the same kinds or doses as the last partial one counts as complete
+// (LastHealthReadGaps), so a gap that never closes costs one fit again rather than every one.
 // Rejected: failing the risk, which would leave the person with none while Health can't be read.
 // A cancellation is no failure to read: it stops the risk, as the calendar's does.
 // The forecast is read with the recent hours, at the last place the weather fill knows, and a
@@ -57,9 +59,12 @@ struct HistoryReads {
     let holidays: PublicHolidays?
     /// The timing of each read and build, in the device's log.
     let timing: StageTiming
+    /// The gaps of the last partial read of the Health data, the service's own.
+    let lastHealthReadGaps: LastHealthReadGaps
     private var trainingEntries: Result<[PressureHistoryEntry], any Error>?
     private var trainingLoad: Result<CalendarLoad?, any Error>?
     private var trainingHealth: Result<HealthSamples?, any Error>?
+    private var trainingWithoutHealth = false
     private var recent: Result<TrainingExample?, any Error>?
     private var recentWithoutHealth = false
     private var recentWithoutForecast = false
@@ -71,7 +76,8 @@ struct HistoryReads {
     /// `forecastService` at the place `locationService` last knew, waited for on `clock`, for the
     /// risks at `now`, the days
     /// counted in `calendar` and the holidays its locale's region keeps, if known, each read and
-    /// build timed by `timing`; nothing is read until asked for.
+    /// build timed by `timing`, a partial Health read compared with `lastHealthReadGaps`; nothing is
+    /// read until asked for.
     init(
         history: PressureHistoryStore,
         calendarService: CalendarService,
@@ -81,7 +87,8 @@ struct HistoryReads {
         clock: AnyClock<Duration>,
         now: Date,
         calendar: Calendar,
-        timing: StageTiming
+        timing: StageTiming,
+        lastHealthReadGaps: LastHealthReadGaps
     ) {
         self.history = history
         self.calendarService = calendarService
@@ -92,6 +99,7 @@ struct HistoryReads {
         self.now = now
         self.calendar = calendar
         self.timing = timing
+        self.lastHealthReadGaps = lastHealthReadGaps
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
@@ -115,19 +123,20 @@ struct HistoryReads {
         )
     }
 
-    /// Whether the models were fitted with the Health data left out, as it couldn't be read; such a
-    /// model is not to be kept, so the next risk fits it again.
+    /// Whether the models were fitted with the Health data, a kind of it or the doses left out, as
+    /// they couldn't be read, other than as the last partial read did; such a model is not to be
+    /// kept, so the next risk fits it again.
     var fittedWithoutHealth: Bool {
-        guard case .success(nil) = trainingHealth else { return false }
-        return true
+        trainingWithoutHealth
     }
 
     // No known place isn't counted: the forecast can't be read until a located reading is stored,
     // which changes the history's revision and so works the risk out again anyway. A failed or slow
     // forecast, or Health that couldn't be read, may answer the next time with nothing else changed.
-    /// Whether the recent example was built with the Health data or the forecast left out, as either
-    /// couldn't be read or the forecast didn't answer in time; a risk worked out from it is not to be
-    /// given again, so the next one reads them again.
+    /// Whether the recent example was built with the Health data, a kind of it or the doses (other
+    /// than as the last partial read did), or the forecast left out, as either couldn't be read or
+    /// the forecast didn't answer in time; a risk worked out from it is not to be given again, so
+    /// the next one reads them again.
     var recentLeftOutAFailedRead: Bool {
         recentWithoutHealth || recentWithoutForecast
     }
@@ -139,7 +148,9 @@ struct HistoryReads {
         let stage = timing.begin("Reading Health for the fit")
         defer { timing.end(stage) }
         do {
-            read = .success(try await Self.healthSamples(of: hours, from: healthService))
+            let health = try await Self.healthSamples(of: hours, from: healthService)
+            trainingWithoutHealth = leavesOut(health)
+            read = .success(health)
         } catch {
             read = .failure(error)
         }
@@ -212,7 +223,7 @@ struct HistoryReads {
             let hours = now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now.addingTimeInterval(1)
             let load = try await calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()
             let health = try await Self.healthSamples(of: hours, from: healthService)
-            recentWithoutHealth = health == nil
+            recentWithoutHealth = leavesOut(health)
             let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
             recentWithoutForecast = forecast == nil
             let examples = try TrainingSet(
@@ -317,5 +328,15 @@ extension HistoryReads {
     /// the last hour has its next day.
     fileprivate static func daysOf(_ hours: Range<Date>) -> DateInterval {
         DateInterval(start: hours.lowerBound, end: max(hours.lowerBound, hours.upperBound.addingTimeInterval(24 * 60 * 60)))
+    }
+}
+
+extension HistoryReads {
+    /// Whether `health`, a read of the Health data, left something out that may read the next time:
+    /// the whole read failed (`nil`), or it left out other kinds or doses than the last partial read.
+    fileprivate func leavesOut(_ health: HealthSamples?) -> Bool {
+        guard let health else { return true }
+        guard let gaps = HealthReadGaps(health) else { return false }
+        return !lastHealthReadGaps.repeats(gaps)
     }
 }

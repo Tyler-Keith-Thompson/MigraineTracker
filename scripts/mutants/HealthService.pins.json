@@ -310,15 +310,49 @@
       "HealthServiceSamplesTests/withoutHealthDataTheSamplesAreEmptyAndHealthKitIsNotConsulted()"
     ]
   },
-  "samplesreadunasked": {
+  "sheetanswerednotread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresWhetherThePersonWasAskedThrowsCannotRead(storeError:)",
+      "HealthServiceSamplesTests/onceTheSheetIsAnsweredNoKindIsAskedAboutAndEveryKindIsRead()",
+      "HealthServiceSamplesTests/whetherThePersonWasAskedThatHealthKitCannotSayThrowsCannotRead()"
+    ]
+  },
+  "sheetunaskedthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aStoreThatSaysThePersonWasNotAskedGivesNoSamplesAndReadsNoKind()"
+    ]
+  },
+  "kindaskalways": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()"
+    ]
+  },
+  "kindunknownasked": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthServiceSamplesTests/beforeThePersonIsAskedTheSamplesAreEmptyAndNoKindIsRead(status:)"
+    ]
+  },
+  "kindunaskedthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aStoreThatSaysThePersonWasNotAskedGivesNoSamplesAndReadsNoKind()"
+    ]
+  },
+  "kindstatusfailurethrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindWhoseStatusHealthKitCannotSayIsLeftOutUnnamedAsOneNotAskedAboutIs()"
+    ]
+  },
+  "kindstatusfailureread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindWhoseStatusHealthKitCannotSayIsLeftOutUnnamedAsOneNotAskedAboutIs()"
     ]
   },
   "sampleslastkindonly": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthServicePropertyTests/samplesReadMatchTheReference()",
-      "HealthServiceSamplesTests/aKindHealthKitCannotReadThrowsCannotRead()",
       "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
       "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
     ]
@@ -348,8 +382,6 @@
   },
   "samplesothererrorkept": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
-      "HealthServiceSamplesTests/aKindHealthKitCannotReadThrowsCannotRead()",
-      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindThrowsCannotRead(storeError:)",
       "HealthServiceSamplesTests/anyOtherErrorOfTheStoresWhetherThePersonWasAskedThrowsCannotRead(storeError:)",
       "HealthServiceSamplesTests/whetherThePersonWasAskedThatHealthKitCannotSayThrowsCannotRead()"
     ]
@@ -360,9 +392,35 @@
       "HealthServiceSamplesTests/aReadCancelledInHealthKitThrowsCancellationError()"
     ]
   },
-  "samplesunaskedthrows": {
+  "failedkindnotnamed": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
-      "HealthServiceSamplesTests/aStoreThatSaysThePersonWasNotAskedGivesNoSamplesAndReadsNoKind()"
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)"
+    ]
+  },
+  "failedkindthrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)"
+    ]
+  },
+  "unreadkindsdropped": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)"
+    ]
+  },
+  "kindrestrictionleftout": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aKindTheStoreSaysIsUnavailableEmptiesEveryKind()",
+      "HealthServiceSamplesTests/aKindsStatusTheStoreSaysIsUnavailableEmptiesEveryKind()"
+    ]
+  },
+  "kindcancellationleftout": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/aReadCancelledInHealthKitThrowsCancellationError()"
     ]
   },
   "refusedkindthrows": {
@@ -376,6 +434,29 @@
       "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
       "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()",
       "HealthServiceSamplesTests/samplesOfEveryKindEmptyEqualNoSamples()"
+    ]
+  },
+  "unreadkindsforgotten": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceSamplesTests/samplesWithAKindUnreadDifferFromNoSamplesThoughBothAreEmpty()"
+    ]
+  },
+  "dosesdropunread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)"
+    ]
+  },
+  "dosesdropsamples": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/medicationsHealthKitRefusesForWantOfAccessGiveNoDosesAndTheKindsStillComeBack()",
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)",
+      "HealthServiceSamplesTests/beforeEveryKindWasAskedAboutTheKindsAskedAboutAreReadAndTheOthersAreNot()",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()"
     ]
   },
   "standinfeaturestatussilent": {
@@ -479,6 +560,20 @@
     ]
   },
   "dosesfailurethrows": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()"
+    ]
+  },
+  "dosesfailureunnamed": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()"
+    ]
+  },
+  "dosesunreadflagfalse": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
       "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",

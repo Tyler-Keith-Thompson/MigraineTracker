@@ -7,9 +7,10 @@ extension TrainingExample {
     // Rejected: a level at the hour for the quantities measured now and then (the heart rate
     // variability a few times a day, the wrist temperature once a night), which would be missing
     // most hours; the latest in the day before stands for the level instead.
-    /// What the Health data the person shares says before an hour: their sleep, their heart and
-    /// breathing at rest, their activity, the noise and daylight around them, their cycle, what they
-    /// drank, their mood, their symptoms and the doses they took of the medications they share.
+    /// What the Health data the person shares says before an hour: their sleep and its detail, their
+    /// heart and breathing at rest, their activity, the noise, daylight and UV around them, their
+    /// cycle, what they ate and drank, their mood and mindfulness, their vitals, their symptoms and
+    /// the doses they took of the medications they share.
     ///
     /// Each is `nil` when Health holds nothing for it in the span it reads: when the person didn't
     /// let the app read that kind, or nothing recorded it. HealthKit never says which.
@@ -42,7 +43,9 @@ extension TrainingExample {
         public let caffeine: Double?
         /// The alcoholic drinks in the 24 hours up to the hour.
         public let alcoholicBeverages: Double?
-        /// The water in the 24 hours up to the hour, in milliliters.
+        /// The water in the 24 hours up to the hour, in milliliters: 0 when none was logged then, and
+        /// `nil` unless the person keeps a water log (one logged on at least 5 of the 7 days before
+        /// the hour's day), as a day without a log says nothing of what they drank.
         public let water: Double?
         /// Whether a flow record started on the hour's day, up to the hour, once the person keeps
         /// track: `nil` unless a record of flow or of none started in the 60 days before that day.
@@ -77,11 +80,25 @@ extension TrainingExample {
         /// earlier, to the hour, `nil` when none was taken in the 30 days that end the horizon
         /// before it or the doses weren't read.
         public let hoursSinceAsNeededDose: Double?
-        /// The person's usual heart rate variability, resting heart rate, wrist temperature, steps,
-        /// caffeine and drinks: the median over 30 rolling 24-hour spans before the 24 hours up to
-        /// the hour, which nothing in those 24 hours or after the hour moves; each `nil` without
+        /// The person's usual values: the median over 30 rolling 24-hour spans before the 24 hours up
+        /// to the hour, which nothing in those 24 hours or after the hour moves; each `nil` without
         /// enough spans.
         public let baselines: HealthBaselines
+        /// The main sleep in detail: its time in bed, its stages, its timing against the usual, and
+        /// the breathing disturbances during sleep.
+        public let sleep: HealthSleepFeatures
+        /// The other symptoms the person noted, in groups.
+        public let symptoms: HealthSymptomFeatures
+        /// The cycle beside the menstrual flow.
+        public let cycle: HealthCycleFeatures
+        /// What the person ate.
+        public let diet: HealthDietFeatures
+        /// The person's vitals and activity.
+        public let vitals: HealthVitalFeatures
+        /// The person's mindfulness, State of Mind groups and headphone sound.
+        public let mind: HealthMindFeatures
+        /// The highest UV index the person was exposed to in the 24 hours up to the hour.
+        public let uvIndex: Double?
 
         /// The Health features, as given, each `nil` unless given.
         ///
@@ -114,6 +131,14 @@ extension TrainingExample {
         ///     horizon before.
         ///   - baselines: The person's usual values over the 30 rolling 24-hour spans before the 24
         ///     hours up to the hour.
+        ///   - sleep: The main sleep in detail; every feature missing unless given.
+        ///   - symptoms: The other symptoms in groups; every feature missing unless given.
+        ///   - cycle: The cycle beside the flow; every feature missing unless given.
+        ///   - diet: What the person ate; every feature missing unless given.
+        ///   - vitals: The vitals and activity; every feature missing unless given.
+        ///   - mind: The mindfulness, mood groups and headphone sound; every feature missing unless
+        ///     given.
+        ///   - uvIndex: The day's highest UV index.
         public init(
             sleepHours: Double? = nil,
             heartRateVariability: HealthLevelFeatures? = nil,
@@ -140,7 +165,14 @@ extension TrainingExample {
             hoursSinceScheduledDose: Double? = nil,
             asNeededDoses: Int? = nil,
             hoursSinceAsNeededDose: Double? = nil,
-            baselines: HealthBaselines = HealthBaselines()
+            baselines: HealthBaselines = HealthBaselines(),
+            sleep: HealthSleepFeatures = HealthSleepFeatures(),
+            symptoms: HealthSymptomFeatures = HealthSymptomFeatures(),
+            cycle: HealthCycleFeatures = HealthCycleFeatures(),
+            diet: HealthDietFeatures = HealthDietFeatures(),
+            vitals: HealthVitalFeatures = HealthVitalFeatures(),
+            mind: HealthMindFeatures = HealthMindFeatures(),
+            uvIndex: Double? = nil
         ) {
             self.sleepHours = sleepHours
             self.heartRateVariability = heartRateVariability
@@ -168,6 +200,13 @@ extension TrainingExample {
             self.asNeededDoses = asNeededDoses
             self.hoursSinceAsNeededDose = hoursSinceAsNeededDose
             self.baselines = baselines
+            self.sleep = sleep
+            self.symptoms = symptoms
+            self.cycle = cycle
+            self.diet = diet
+            self.vitals = vitals
+            self.mind = mind
+            self.uvIndex = uvIndex
         }
 
         /// The features `levels` gives at `hour`, its day counted in `calendar`, the doses taken as
@@ -175,24 +214,16 @@ extension TrainingExample {
         init(levels: HealthLevels, at hour: Int, horizon: TimeInterval, in calendar: Calendar) {
             let time = HourlyLevels.time(ofHour: hour)
             let dayBefore = time - Self.day
-            func window(_ type: HealthDataType) -> Range<Int> {
-                levels[type].window(after: dayBefore, through: time)
-            }
-            func level(_ type: HealthDataType) -> HealthLevelFeatures? {
-                HealthLevelFeatures(series: levels[type], at: time)
-            }
-            func count(_ type: HealthDataType) -> Int? {
-                levels[type].count(of: window(type))
-            }
-            func hoursBefore(_ doseTime: TimeInterval) -> Double {
-                (time - doseTime) / HourlyLevels.secondsPerHour
-            }
-            let daysSincePeriodStarted = Self.daysSincePeriodStarted(levels.periodStarts, at: time)
+            func window(_ type: HealthDataType) -> Range<Int> { levels[type].window(after: dayBefore, through: time) }
+            func level(_ type: HealthDataType) -> HealthLevelFeatures? { HealthLevelFeatures(series: levels[type], at: time) }
+            func count(_ type: HealthDataType) -> Int? { levels[type].count(of: window(type)) }
+            func hoursBefore(_ doseTime: TimeInterval) -> Double { (time - doseTime) / HourlyLevels.secondsPerHour }
             let asNeededEnd = time - horizon
             let scheduled = levels.scheduledDoses
             let asNeeded = levels.asNeededDoses
+            let baselines = HealthBaselines(levels: levels, at: time)
             self.init(
-                sleepHours: Self.sleepHours(levels[.sleep], at: time),
+                sleepHours: Self.sleepHours(levels, at: time),
                 heartRateVariability: level(.heartRateVariability),
                 restingHeartRate: level(.restingHeartRate),
                 respiratoryRate: level(.respiratoryRate),
@@ -204,9 +235,9 @@ extension TrainingExample {
                 daylightMinutes: levels[.timeInDaylight].sum(of: window(.timeInDaylight)),
                 caffeine: levels[.caffeine].sum(of: window(.caffeine)),
                 alcoholicBeverages: levels[.alcoholicBeverages].sum(of: window(.alcoholicBeverages)),
-                water: levels[.water].sum(of: window(.water)),
+                water: levels.keepsLog(of: [.water], before: time, in: calendar) ? levels[.water].sum(of: window(.water)) ?? 0 : nil,
                 menstrualFlowToday: Self.menstrualFlowToday(levels[.menstrualFlow], at: time, in: calendar),
-                daysSincePeriodStarted: daysSincePeriodStarted,
+                daysSincePeriodStarted: Self.daysSincePeriodStarted(levels.periodStarts, at: time),
                 stateOfMindValence: levels[.stateOfMind].latest(in: window(.stateOfMind)),
                 nausea: count(.nausea),
                 dizziness: count(.dizziness),
@@ -221,7 +252,14 @@ extension TrainingExample {
                 hoursSinceAsNeededDose: asNeeded
                     .flatMap { $0.latestTime(in: $0.window(after: asNeededEnd - Self.asNeededDoseSpan, through: asNeededEnd)) }
                     .map(hoursBefore),
-                baselines: HealthBaselines(levels: levels, at: time)
+                baselines: baselines,
+                sleep: HealthSleepFeatures(levels: levels, at: time, baselines: baselines, in: calendar),
+                symptoms: HealthSymptomFeatures(levels: levels, at: time),
+                cycle: HealthCycleFeatures(levels: levels, at: time),
+                diet: HealthDietFeatures(levels: levels, at: time, baselines: baselines, in: calendar),
+                vitals: HealthVitalFeatures(levels: levels, at: time, baselines: baselines),
+                mind: HealthMindFeatures(levels: levels, at: time),
+                uvIndex: levels[.uvExposure].maximum(of: window(.uvExposure))
             )
         }
 
@@ -252,25 +290,10 @@ extension TrainingExample {
         /// days.
         private static let asNeededDoseSpan: TimeInterval = 30 * day
 
-        // One definition for the model and Insights' short sleep, so neither reads a night the other
-        // doesn't. 18 hours from the session's end reaches a night that ended in the morning from
-        // any hour up to the small hours after, and no further: an hour in the small hours with the
-        // person still asleep reads no night, rather than the night before last, which a migraine
-        // that woke them early would have cut short on the day it came. 2 hours joins a night broken
-        // by waking, and keeps a nap in the afternoon apart from it. Rejected: the time asleep in the
-        // 24 hours up to the hour (a night recorded as one sample was cut at the window's start, so
-        // an hour in the small hours read short), a day of the calendar (a night spans two).
-        /// How long after it ends a session of sleep is the one an hour reads: 18 hours.
-        private static let sleepSpan: TimeInterval = 18 * 60 * 60
-        /// The longest break between two records of sleep in one session, exclusive: 2 hours.
-        private static let sleepGap: TimeInterval = 2 * 60 * 60
-
-        /// The hours asleep in the main sleep `sleep` holds before `time`, or `nil` when none ended
-        /// in the ``sleepSpan`` up to it.
-        private static func sleepHours(_ sleep: HealthSeries, at time: TimeInterval) -> Double? {
-            sleep
-                .longestSession(endingWithin: sleepSpan, before: time, joiningGapsUnder: sleepGap)
-                .map { $0 / HourlyLevels.secondsPerHour }
+        /// The hours asleep in the main sleep `levels` holds before `time`, or `nil` when none ended
+        /// in the sleep span up to it.
+        private static func sleepHours(_ levels: HealthLevels, at time: TimeInterval) -> Double? {
+            levels.mainSleep(at: time).map { $0.asleep / HourlyLevels.secondsPerHour }
         }
 
         /// The seconds in a day.

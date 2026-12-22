@@ -151,7 +151,9 @@ enum InsightsCopy {
         case .dayBeforeBusyDay: "the day before \(threshold) hours or more booked in your calendar"
         case .publicHoliday: "on public holidays"
         case .menstrualFlow: "on days of your period"
-        case .unhealthyAir, .fineParticles, .ozone, .pollen, .lowHeartRateVariability, .highRestingHeartRate, .raisedWristTemperature:
+        case .positiveOvulationTest: "within 2 days of a positive ovulation test"
+        case .unhealthyAir, .fineParticles, .ozone, .pollen, .lowHeartRateVariability, .highRestingHeartRate, .raisedWristTemperature,
+             .raisedBloodPressure, .lowBloodGlucose:
             "when \(occurrence(exposure, units: units))"
         default: "after \(occurrence(exposure, units: units))"
         }
@@ -286,7 +288,7 @@ enum InsightsCopy {
     // What the person's own body and habits did, against their usual where it says so, in the words
     // Health uses. Nothing here says what to do about it: the note under the title sends them to
     // their doctor.
-    /// Sleep, the heart, the drinks, the steps and the cycle, from Health.
+    /// Sleep, the heart, the drinks, the steps and the period, from Health.
     private static func healthOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
         switch exposure {
         case .shortSleep: "your last sleep lasted under \(units.number(threshold)) hours"
@@ -297,6 +299,37 @@ enum InsightsCopy {
         case .extraCaffeine: "you had \(units.number(threshold)) mg or more of caffeine above your usual in a day"
         case .fewerSteps: "you took half your usual steps or fewer in a day"
         case .menstrualFlow: "it was a day of your period"
+        default: sleepAndDietOccurrence(exposure, threshold: threshold, units: units)
+        }
+    }
+
+    /// The sleep's timing, stages and breathing, and what the person ate and drank, from Health.
+    private static func sleepAndDietOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+        switch exposure {
+        case .lateBedtime: "you went to bed \(units.number(threshold)) hours or more later than usual"
+        case .lateWaking: "you woke \(units.number(threshold)) hours or more later than usual"
+        case .lessDeepSleep: "your deep sleep was \(units.number(threshold))% or more below your usual"
+        case .moreBreathingDisturbances:
+            "your breathing disturbances in sleep were \(units.number(threshold)) an hour or more above your usual"
+        case .extraSodium: "you had \(units.number(threshold)) mg or more of sodium above your usual in a day"
+        case .extraSugar: "you had \(units.number(threshold)) g or more of sugar above your usual in a day"
+        case .longTimeWithoutFood: "\(units.number(threshold)) hours or more had passed in the daytime since you last logged food"
+        case .lessWater: "you had half your usual water or less in a day"
+        default: bodyOccurrence(exposure, threshold: threshold, units: units)
+        }
+    }
+
+    // The blood glucose in mg/dL, the unit Health reads it in for the app, whatever the person's.
+    /// The vitals, the sound and the sun around the person, the cycle and the prodrome, from Health.
+    private static func bodyOccurrence(_ exposure: Exposure, threshold: Double, units: InsightUnits) -> String {
+        switch exposure {
+        case .raisedBloodPressure: "your systolic blood pressure was \(units.number(threshold)) mmHg or more above your usual"
+        case .lowBloodGlucose: "your blood glucose was under \(units.number(threshold)) mg/dL"
+        case .highHeartRateNotification: "you had a high heart rate notification in a day"
+        case .loudHeadphones: "your headphones averaged \(units.number(threshold)) decibels or more over a day"
+        case .highUVIndex: "the UV index you were out in reached \(units.number(threshold)) or more"
+        case .positiveOvulationTest: "an ovulation test was positive within 2 days"
+        case .prodromeSymptoms: "you noted fatigue, mood or appetite changes, nausea or aches in a day"
         default: ""
         }
     }

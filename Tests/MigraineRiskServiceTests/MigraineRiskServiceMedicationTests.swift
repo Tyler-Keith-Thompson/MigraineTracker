@@ -88,6 +88,7 @@ struct MigraineRiskServiceMedicationTests {
             given(store)
                 .isHealthDataAvailable.willReturn(true)
                 .featureRequestStatus().willReturn(.shouldRequest)
+                .featureRequestStatus(of: .any).willReturn(.shouldRequest)
                 .medications().willReturn([shared, rescue])
                 .medicationDoses(in: .any).willProduce { interval in stored.filter { interval.contains($0.date) } }
             Container.healthService.useProduction()

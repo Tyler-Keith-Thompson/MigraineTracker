@@ -108,6 +108,29 @@ struct TrainingSetHealthBaselineTests {
         #expect(actual == expected)
     }
 
+    // Water on days 1 to 9 but day 5, which holds none: a day without a log is one the person didn't
+    // log, so it doesn't count, unlike the caffeine's. The eight days' sums are 1,000 through 1,800 by
+    // a hundred, 1,400 left out: the median of 1,300 and 1,500 is 1,400. Water in the day up to the
+    // hour counts for nothing.
+    @Test func theWatersBaselineIsTheMedianOfTheDaysWithWaterLogged() throws {
+        let hour = Date(timeIntervalSince1970: 1_797_422_400)
+        let entries = [
+            PressureHistoryEntry.reading(PressureReading(pressure: Measurement(value: 1_013, unit: .hectopascals), timestamp: hour, source: .weather))
+        ]
+        let samples = [1, 2, 3, 4, 6, 7, 8, 9].map { days in
+            let end = hour.addingTimeInterval(-Double(days) * 86_400 - 600)
+            return HealthSample(start: end, end: end, value: 900 + Double(days) * 100)
+        } + [HealthSample(start: hour.addingTimeInterval(-600), end: hour.addingTimeInterval(-600), value: 9_000)]
+        let expected: Double = 1_400
+
+        let sut = try TrainingSet(
+            entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: HealthSamples([.water: samples])
+        )
+
+        let actual = try #require(sut.examples.first).features.health.baselines.water
+        #expect(actual == expected)
+    }
+
     // 100 mg on days 1 to 4 and day 8: days 1 to 8 count, the three without a log as 0, so the median
     // is 100. Counting the 22 days before the earliest log as 0 too would make it 0. Logs on days 1
     // to 5 alone are five days, too few.

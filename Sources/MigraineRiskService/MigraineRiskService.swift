@@ -67,7 +67,9 @@ import WeatherHistory
 /// region, the calendar and Health access and the match notification switch) is the last one given
 /// again, with no read and no notification; one that failed in part, was fitted without the Health
 /// data, or was worked out without the recent Health data or a forecast that couldn't be read or
-/// didn't answer in time, is always worked out again.
+/// didn't answer in time, is always worked out again. A Health read that leaves out the same kinds
+/// or doses as the last that left something out counts as complete, so a kind HealthKit can never
+/// read costs one fit again rather than every one.
 @Mockable
 public protocol MigraineRiskService: Sendable {
     /// The risk of each kind now, then each one worked out after it, until the task is cancelled.
@@ -140,6 +142,7 @@ struct _MigraineRiskService: MigraineRiskService {
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
     private let lastAlerts = LastAlertRecords()
     private let lastAssessment = LastAssessment()
+    private let lastHealthReadGaps = LastHealthReadGaps()
 
     /// The timing of each stage of a risk, in the device's log.
     private var timing: StageTiming {
@@ -292,7 +295,8 @@ struct _MigraineRiskService: MigraineRiskService {
             clock: waitClock,
             now: now,
             calendar: calendar,
-            timing: timing
+            timing: timing,
+            lastHealthReadGaps: lastHealthReadGaps
         )
         var assessments: [PainKind.Category: RiskAssessment] = [:]
         var kept: [PainKind.Category: StoredMigraineModel] = [:]

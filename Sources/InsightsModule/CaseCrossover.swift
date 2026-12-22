@@ -20,7 +20,7 @@ import TrainingSetModule
 /// came; and,
 /// for each event, when either hour has no answer for it, as when it has no training example, being
 /// in the future or before the history, or when its weeks aren't ones the event compares: a flow day
-/// compares weeks 1 to 3 alone (``Exposure/controlWeeks``).
+/// and a positive ovulation test compare weeks 1 to 3 alone (``Exposure/controlWeeks``).
 struct CaseCrossover {
     // Four weeks each way: enough controls to compare with, close enough that the season and the
     // person's habits hold.

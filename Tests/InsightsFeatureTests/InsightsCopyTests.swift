@@ -173,7 +173,22 @@ struct InsightsCopyTests {
             "after you had 3 or more alcoholic drinks in a day",
             "after you had 200 mg or more of caffeine above your usual in a day",
             "after you took half your usual steps or fewer in a day",
-            "on days of your period"
+            "on days of your period",
+            "after you went to bed 1.5 hours or more later than usual",
+            "after you woke 1.5 hours or more later than usual",
+            "after your deep sleep was 30% or more below your usual",
+            "after your breathing disturbances in sleep were 5 an hour or more above your usual",
+            "after you had 1,000 mg or more of sodium above your usual in a day",
+            "after you had 50 g or more of sugar above your usual in a day",
+            "after 6 hours or more had passed in the daytime since you last logged food",
+            "after you had half your usual water or less in a day",
+            "when your systolic blood pressure was 10 mmHg or more above your usual",
+            "when your blood glucose was under 70 mg/dL",
+            "after you had a high heart rate notification in a day",
+            "after your headphones averaged 80 decibels or more over a day",
+            "after the UV index you were out in reached 6 or more",
+            "within 2 days of a positive ovulation test",
+            "after you noted fatigue, mood or appetite changes, nausea or aches in a day"
         ]
 
         let actual = Exposure.allCases.map { InsightsCopy.event($0, units: units) }
@@ -214,7 +229,22 @@ struct InsightsCopyTests {
             "you had 3 or more alcoholic drinks in a day",
             "you had 200 mg or more of caffeine above your usual in a day",
             "you took half your usual steps or fewer in a day",
-            "it was a day of your period"
+            "it was a day of your period",
+            "you went to bed 1.5 hours or more later than usual",
+            "you woke 1.5 hours or more later than usual",
+            "your deep sleep was 30% or more below your usual",
+            "your breathing disturbances in sleep were 5 an hour or more above your usual",
+            "you had 1,000 mg or more of sodium above your usual in a day",
+            "you had 50 g or more of sugar above your usual in a day",
+            "6 hours or more had passed in the daytime since you last logged food",
+            "you had half your usual water or less in a day",
+            "your systolic blood pressure was 10 mmHg or more above your usual",
+            "your blood glucose was under 70 mg/dL",
+            "you had a high heart rate notification in a day",
+            "your headphones averaged 80 decibels or more over a day",
+            "the UV index you were out in reached 6 or more",
+            "an ovulation test was positive within 2 days",
+            "you noted fatigue, mood or appetite changes, nausea or aches in a day"
         ]
 
         let actual = Exposure.allCases.map { InsightsCopy.occurrence($0, units: units) }
@@ -324,6 +354,31 @@ struct InsightsCopyTests {
         let expected = "Before your migraine on Dec 19, it was a day of your period. That happens on about 1 in 6 of your ordinary days."
 
         let actual = InsightsCopy.earlySign(sign, in: look, kind: .migraine, units: units)
+
+        #expect(actual == expected)
+    }
+
+    // The Health detail's signs read as the others do, in the sentence an early look opens: the
+    // prodrome's and the ovulation test's, with no number, and the sodium's, with its threshold.
+    @Test func theHealthDetailsEarlySignsReadInPlainWords() {
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury, temperatureUnit: .fahrenheit, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        let start = Date(timeIntervalSince1970: 1_797_649_200)
+        let rate = BaseRate(ordinaryDays: 84, exposedOrdinaryDays: 7)
+        let exposures: [Exposure] = [.prodromeSymptoms, .positiveOvulationTest, .extraSodium]
+        let expected = [
+            "Before your migraine on Dec 19, you noted fatigue, mood or appetite changes, nausea or aches in a day. "
+                + "That happens on about 1 in 12 of your ordinary days.",
+            "Before your migraine on Dec 19, an ovulation test was positive within 2 days. That happens on about 1 in 12 of your ordinary days.",
+            "Before your migraine on Dec 19, you had 1,000 mg or more of sodium above your usual in a day. "
+                + "That happens on about 1 in 12 of your ordinary days."
+        ]
+
+        let actual = exposures.map { exposure in
+            let sign = EarlySign(exposure: exposure, episodeStarts: [start], baseRate: rate)
+            return InsightsCopy.earlySign(sign, in: EarlyLook(starts: [start], signs: [sign]), kind: .migraine, units: units)
+        }
 
         #expect(actual == expected)
     }

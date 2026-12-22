@@ -329,7 +329,10 @@ MUTANTS = [
     Mutant("sleepgapclosed", HS, "times[first - 1] > reach - gap", "times[first - 1] >= reach - gap"),
     Mutant("sleepreachlatest", HS, "reach = min(reach, starts[first])", "reach = starts[first]", mode="stmt"),
     Mutant("sleepspanclosed", HS, "times[last] > time - span", "times[last] >= time - span"),
-    Mutant("sleeplatestsession", HS, "longest = max(longest ?? asleep, asleep)", "longest = longest ?? asleep", mode="stmt"),
+    Mutant("sleeplatestsession", HS, "asleep > longest?.asleep ?? -.infinity", "longest == nil"),
+    # Of two sessions as long, the later, which the loop meets first.
+    Mutant("sleeptieearlier", HS, "asleep > longest?.asleep ?? -.infinity", "asleep >= longest?.asleep ?? -.infinity"),
+    Mutant("sleepsessionlaststart", HS, "starts[first ... last].min() ?? starts[last]", "starts[first]"),
     Mutant("periodrunsplitonnone", HS, "zip(times, values).filter { $0.1 > 0 }", "zip(times, values).filter { $0.1 >= 0 }"),
     Mutant("periodeveryflowastart", HS, "index == 0 || time - positive[index - 1] > gap ? time : nil", "time"),
     Mutant("periodgapclosed", HS, "time - positive[index - 1] > gap", "time - positive[index - 1] >= gap"),
@@ -347,7 +350,7 @@ MUTANTS = [
     Mutant("periodgaponeday", HL, "2 * 24 * 60 * 60", "1 * 24 * 60 * 60"),
     # Each feature from its own kind and window (HealthFeatures.swift).
     Mutant("healthwindowtwodays", HF, "time - Self.day", "time - 2 * Self.day"),
-    Mutant("sleepinminutes", HF, "$0 / HourlyLevels.secondsPerHour", "$0 / 60"),
+    Mutant("sleepinminutes", HF, "$0.asleep / HourlyLevels.secondsPerHour", "$0.asleep / 60"),
     Mutant("restingasvariability", HF, "level(.restingHeartRate)", "level(.heartRateVariability)"),
     Mutant("respiratorydropped", HF, "level(.respiratoryRate)", "nil"),
     Mutant("oxygenasrespiratory", HF, "level(.oxygenSaturation)", "level(.respiratoryRate)"),
@@ -360,7 +363,11 @@ MUTANTS = [
     Mutant("daylightdropped", HF, "levels[.timeInDaylight].sum(of: window(.timeInDaylight))", "nil", nth=1),
     Mutant("caffeineaswater", HF, "levels[.caffeine].sum(of: window(.caffeine))", "levels[.water].sum(of: window(.water))"),
     Mutant("alcoholdropped", HF, "levels[.alcoholicBeverages].sum(of: window(.alcoholicBeverages))", "nil"),
-    Mutant("waterdropped", HF, "levels[.water].sum(of: window(.water))", "nil", nth=1),
+    Mutant("waterdropped", HF, "levels.keepsLog(of: [.water], before: time, in: calendar) ? levels[.water].sum(of: window(.water)) ?? 0 : nil", "nil"),
+    # A day without water, for a person who keeps a water log, as missing; and water read for one
+    # who doesn't.
+    Mutant("waternoneasmissing", HF, "levels[.water].sum(of: window(.water)) ?? 0", "levels[.water].sum(of: window(.water))"),
+    Mutant("waterlogalways", HF, "levels.keepsLog(of: [.water], before: time, in: calendar)", "true"),
     Mutant("valencemean", HF, "levels[.stateOfMind].latest(in: window(.stateOfMind))", "levels[.stateOfMind].mean(of: window(.stateOfMind))"),
     Mutant("nauseaasfatigue", HF, "count(.nausea)", "count(.fatigue)"),
     Mutant("dizzinessdropped", HF, "count(.dizziness)", "nil"),
@@ -428,12 +435,15 @@ MUTANTS = [
     # The baselines: the 30 days before the day up to the hour, a median of 7 or more.
     Mutant("baselineincludeslastday", HB, "1 ... Self.days", "0 ... Self.days - 1"),
     Mutant("baselinedays29", HB, "30", "29", nth=4),
-    Mutant("baselinefewest6", HB, "7", "6", nth=2),
-    Mutant("baselinefewestgt", HB, "values.count >= fewestDays", "values.count > fewestDays"),
+    # Six days enough, at the one use of fewestDays rather than its literal, whose digit the mutant
+    # numbers written before it hold too.
+    Mutant("baselinefewest6", HB, "values.count >= fewestDays", "values.count >= fewestDays - 1"),
+    # The copy in baselinefewest6's else branch: its new text holds the first.
+    Mutant("baselinefewestgt", HB, "values.count >= fewestDays", "values.count > fewestDays", nth=1),
     Mutant("baselineevenupper", HB, "(sorted[middle - 1] + sorted[middle]) / 2", "sorted[middle]"),
     Mutant("baselinemean", HB, "values.sorted()", "[Double](repeating: values.reduce(0, +) / Double(values.count), count: values.count)"),
     Mutant("baselinelatestsum", HB, "series.latest(in: series.window(after: $0.after, through: $0.through))", "series.sum(of: series.window(after: $0.after, through: $0.through))"),
-    Mutant("baselinestepszero", HB, "Self.median(sums(.steps).compactMap(\\.self))", "Self.median(sums(.steps).map { $0 ?? 0 })"),
+    Mutant("baselinestepszero", HB, "Self.median(sums(type).compactMap(\\.self))", "Self.median(sums(type).map { $0 ?? 0 })"),
     Mutant("baselineloggedskipsempty", HB, "days[...earliest].map { $0 ?? 0 }", "days[...earliest].compactMap(\\.self)"),
     # The same text as baselineloggedskipsempty's, found again in its else branch.
     Mutant("baselineloggedall", HB, "days[...earliest]", "days[...]", nth=1),
@@ -441,4 +451,139 @@ MUTANTS = [
     Mutant("baselinewristreadsrhr", HB, "latest(.wristTemperature)", "latest(.restingHeartRate)"),
     Mutant("baselinedrinksreadcaffeine", HB, "logged(.alcoholicBeverages)", "logged(.caffeine)"),
     Mutant("baselinedropped", HF, "HealthBaselines(levels: levels, at: time)", "HealthBaselines()"),
+    # MT-98: Health's detail. The series' new reductions (HealthSeries.swift).
+    Mutant("maximumasminimum", HS, "values[window].max()", "values[window].min()"),
+    # The copy in maximumasminimum's expression comes first; the original minimum second.
+    Mutant("minimumasmaximum", HS, "values[window].min()", "values[window].max()", nth=1),
+    Mutant("latestendfirst", HS, "max(ends[ends.count - 1], span.end)", "span.end"),
+    Mutant("latestendafterthehour", HS, "latestEnds[Self.firstIndex(in: times) { $0 > time }]", "latestEnds[times.count]"),
+    Mutant("stageunclipped", HS, "(start: max($0.start, span.lowerBound), end: min($0.end, span.upperBound))", "(start: $0.start, end: $0.end)"),
+    Mutant("stageemptyzero", HS, "clipped.isEmpty ? nil : Self.coveredDuration(of: clipped)", "Self.coveredDuration(of: clipped)"),
+    Mutant("inbednotjoined", HS, "[(start: span.lowerBound, end: span.upperBound)] + overlapping(span, endedBy: time)", "overlapping(span, endedBy: time)"),
+    Mutant("inbedoutsidekept", HS, "starts[$0] <= span.upperBound", "true"),
+    Mutant("inbedafterthehour", HS, "window(after: span.lowerBound.nextDown, through: time)", "window(after: span.lowerBound.nextDown, through: .infinity)"),
+    # The copy in inbedafterthehour's else branch; its new text holds the first.
+    Mutant("inbedtouchingleftout", HS, "span.lowerBound.nextDown", "span.lowerBound", nth=1),
+    # Which kinds count from their start (HealthLevels.swift): a symptom, a cycle record and a mood's
+    # group from their start; a food, a vital and a stage from their end.
+    # Each holds the copies of the four above, so the original is the fifth, then the sixth.
+    Mutant("symptomgroupfromitsend", HL, "type.countsFromItsEnd", "type.countsFromItsEnd || type == .runnyNose", nth=4),
+    Mutant("stagefromitsstart", HL, "type.countsFromItsEnd", "type.countsFromItsEnd && type != .remSleep", nth=5),
+    Mutant("foodfromitsstart", HL, "type.countsFromItsEnd", "type.countsFromItsEnd && type != .dietaryProtein", nth=6),
+    # The main sleep the detail reads.
+    Mutant("mainsleepspan24", HL, "18 * 60 * 60", "24 * 60 * 60"),
+    # Each sleep stage, the time in bed and the usual night (HealthSleepFeatures.swift).
+    Mutant("deepasrem", "HealthSleepFeatures.swift", "self[.deepSleep].coveredDuration(of: span, endedBy: time)", "self[.remSleep].coveredDuration(of: span, endedBy: time)"),
+    # Each the original after the copy the mutant before's new text holds.
+    Mutant("remasawake", "HealthSleepFeatures.swift", "self[.remSleep].coveredDuration(of: span, endedBy: time)", "self[.sleepAwake].coveredDuration(of: span, endedBy: time)", nth=1),
+    Mutant("awakeasdeep", "HealthSleepFeatures.swift", "self[.sleepAwake].coveredDuration(of: span, endedBy: time)", "self[.deepSleep].coveredDuration(of: span, endedBy: time)", nth=1),
+    Mutant("stagesalwaysknown", "HealthSleepFeatures.swift", "deep != nil || rem != nil || awake != nil", "true"),
+    Mutant("unstagedasmissing", "HealthSleepFeatures.swift", "$0.isStaged ? $0[keyPath: duration] / hour : nil", "$0[keyPath: duration] > 0 ? $0[keyPath: duration] / hour : nil"),
+    Mutant("inbedfromtheasleep", "HealthSleepFeatures.swift", "levels[.sleepInBed].coveredDuration(joining: $0.start ... $0.end, endedBy: time)", "$0.end - $0.start"),
+    # The deep sleep's usual: the nights that recorded stages alone, against tonight's in hours.
+    Mutant("deepusualunstagedzero", "HealthSleepFeatures.swift", "stages.isStaged ? stages.deep : nil", "stages.deep"),
+    Mutant("deepfromusualsigned", "HealthSleepFeatures.swift", "usualDeep.map { deep - $0 }", "usualDeep.map { $0 - deep }"),
+    Mutant("deepfromusualinseconds", "HealthSleepFeatures.swift", "usual.deepSleep.map { $0 / hour }", "usual.deepSleep"),
+    Mutant("deepusualnotgiven", "HealthSleepFeatures.swift", "            self.usualDeepSleepHours = usualDeepSleepHours", "            self.usualDeepSleepHours = nil", mode="stmt"),
+    Mutant("deepfromusualreadsnow", "HealthSleepFeatures.swift", "noonStages.flatMap { $0.isStaged ? $0.deep / hour : nil }", "hours(\\.deep)"),
+    Mutant("deepusualdropped", "HealthSleepFeatures.swift", "HealthBaselines.median(nights.compactMap(deepSleep))", "nil"),
+    Mutant("bedtimeasend", "HealthSleepFeatures.swift", "fromUsual(noonNight?.start, usual.start)", "fromUsual(noonNight?.end, usual.start)"),
+    Mutant("wakeasstartusual", "HealthSleepFeatures.swift", "fromUsual(noonNight?.end, usual.end)", "fromUsual(noonNight?.end, usual.start)"),
+    # The hour's own night and each past one read at noon, whatever the clock hour.
+    # The first of the two: the hour's own night, before the past nights' in usualNight.
+    Mutant("nightreadsthehour", "HealthSleepFeatures.swift", "levels.mainSleep(at: noon)", "night", nth=0),
+    Mutant("answeredbeforenoon", "HealthSleepFeatures.swift", "noon <= time", "true"),
+    Mutant("noonasmidnight", "HealthSleepFeatures.swift", "date(bySettingHour: 12, minute: 0, second: 0, of: $0)", "date(bySettingHour: 0, minute: 0, second: 0, of: $0)"),
+    Mutant("usualreadsthehour", "HealthSleepFeatures.swift", "levels.mainSleep(at: noon).map { PastNight(night: $0, noon: noon, shift: Double(days) * day) }", "levels.mainSleep(at: time - Double(days) * day).map { PastNight(night: $0, noon: noon, shift: Double(days) * day) }"),
+    Mutant("usualstagesbythehour", "HealthSleepFeatures.swift", "levels.stages(of: past.night, endedBy: past.noon)", "levels.stages(of: past.night, endedBy: time)"),
+    Mutant("usualincludestonight", "HealthSleepFeatures.swift", "(1 ... HealthBaselines.days)", "(0 ... HealthBaselines.days - 1)"),
+    Mutant("usualnotshifted", "HealthSleepFeatures.swift", "calendar.clockTime(of: $0.night.start) + $0.shift", "calendar.clockTime(of: $0.night.start)"),
+    Mutant("usualinutc", "HealthSleepFeatures.swift", "time + Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: time)))", "time"),
+    Mutant("fromusualsigned", "HealthSleepFeatures.swift", "(calendar.clockTime(of: moment) - usualMoment) / hour", "(usualMoment - calendar.clockTime(of: moment)) / hour"),
+    Mutant("breathingwithoutusual", "HealthSleepFeatures.swift", "baselines.sleepingBreathingDisturbances", "nil"),
+    Mutant("breathingtwodays", "HealthSleepFeatures.swift", "breathing.window(after: noon - Self.day, through: noon)", "breathing.window(after: noon - 2 * Self.day, through: noon)"),
+    Mutant("breathingbythehour", "HealthSleepFeatures.swift", "breathing.window(after: noon - Self.day, through: noon)", "breathing.window(after: time - Self.day, through: time)"),
+    Mutant("valuefromusualsigned", "HealthValueFeatures.swift", "value - $0", "$0 - value"),
+    # The symptoms' groups (HealthSymptomFeatures.swift).
+    Mutant("symptomgrouponekind", "HealthSymptomFeatures.swift", "count + levels[type].window(after: time - Self.day, through: time).count", "levels[type].window(after: time - Self.day, through: time).count"),
+    Mutant("symptomnonezero", "HealthSymptomFeatures.swift", "count == 0 ? nil : count", "count"),
+    # The second copy: symptomgrouponekind's new text holds the first.
+    Mutant("symptomtwodays", "HealthSymptomFeatures.swift", "time - Self.day", "time - 2 * Self.day", nth=1),
+    Mutant("digestiveascardiac", "HealthSymptomFeatures.swift", "count(Self.digestiveKinds)", "count(Self.cardiacKinds)"),
+    Mutant("hormonalaspain", "HealthSymptomFeatures.swift", "count(Self.hormonalKinds)", "count(Self.painKinds)"),
+    Mutant("respiratorywithoutfever", "HealthSymptomFeatures.swift", "count(Self.respiratoryKinds)", "count(Self.respiratoryKinds.filter { $0 != .fever })"),
+    Mutant("otherdropped", "HealthSymptomFeatures.swift", "count(Self.otherKinds)", "nil"),
+    # Whether the person keeps track: a symptom in the 60 days before the day up to the hour.
+    Mutant("keepstrackalways", "HealthSymptomFeatures.swift", "!levels[type].window(after: time - Self.day - Self.trackingSpan, through: time - Self.day).isEmpty", "true"),
+    Mutant("keepstrackincludesday", "HealthSymptomFeatures.swift", "levels[type].window(after: time - Self.day - Self.trackingSpan, through: time - Self.day)", "levels[type].window(after: time - Self.day - Self.trackingSpan, through: time)"),
+    Mutant("keepstrackfromtheday", "HealthSymptomFeatures.swift", "levels[type].window(after: time - Self.day - Self.trackingSpan, through: time - Self.day)", "levels[type].window(after: time - Self.trackingSpan, through: time - Self.day)"),
+    Mutant("keepstrackwithoutfatigue", "HealthSymptomFeatures.swift", "[HealthDataType.nausea, .dizziness, .fatigue, .appetiteChanges, .moodChanges]", "[HealthDataType.nausea, .dizziness, .appetiteChanges, .moodChanges]"),
+    # The kinds in trackedKinds: after pain's count and hormonalaspain's copy of it; after other's.
+    Mutant("keepstrackwithoutaches", "HealthSymptomFeatures.swift", "painKinds", "[]", nth=2),
+    # The cycle (HealthCycleFeatures.swift).
+    Mutant("ovulationspanoneday", "HealthCycleFeatures.swift", "2 * day", "1 * day"),
+    Mutant("ovulationuntrackedanswered", "HealthCycleFeatures.swift", "tracksTests ? tests.holdsPositive(tests.window(after: positiveSpanStart, through: time)) : nil", "tests.holdsPositive(tests.window(after: positiveSpanStart, through: time))"),
+    Mutant("ovulationtrackedrecently", "HealthCycleFeatures.swift", "tests.window(after: positiveSpanStart - Self.trackingSpan, through: positiveSpanStart)", "tests.window(after: positiveSpanStart - Self.trackingSpan, through: time)"),
+    Mutant("mucusfirst", "HealthCycleFeatures.swift", "mucus.latest(in: dayWindow(mucus))", "mucus.minimum(of: dayWindow(mucus))"),
+    Mutant("statefromend", "HealthCycleFeatures.swift", "return end >= time", "return end > time", mode="stmt"),
+    Mutant("statealwaysknown", "HealthCycleFeatures.swift", "end > time - Self.trackingSpan", "true"),
+    Mutant("pregnancyascontraceptive", "HealthCycleFeatures.swift", "under(.pregnancy)", "under(.contraceptive)"),
+    Mutant("lactationdropped", "HealthCycleFeatures.swift", "under(.lactation)", "nil"),
+    Mutant("sexualactivityasbleeding", "HealthCycleFeatures.swift", "levels[.sexualActivity].count(of: dayWindow(levels[.sexualActivity]))", "levels[.intermenstrualBleeding].count(of: dayWindow(levels[.intermenstrualBleeding]))"),
+    # The diet (HealthDietFeatures.swift).
+    Mutant("dietmean", "HealthDietFeatures.swift", "levels[type].sum(of: window(type))", "levels[type].mean(of: window(type))"),
+    Mutant("energywithoutusual", "HealthDietFeatures.swift", "baselines.dietaryEnergy", "nil"),
+    Mutant("fatassugar", "HealthDietFeatures.swift", "amount(.dietaryFat, usual: baselines.dietaryFat)", "amount(.dietarySugar, usual: baselines.dietaryFat)"),
+    Mutant("foodearliest", "HealthDietFeatures.swift", "Self.foodKinds.compactMap { levels[$0].latestTime(in: levels[$0].window(after: time - cap, through: time)) }.max()", "Self.foodKinds.compactMap { levels[$0].latestTime(in: levels[$0].window(after: time - cap, through: time)) }.min()"),
+    # The copy in foodearliest's else branch.
+    Mutant("foodenergyonly", "HealthDietFeatures.swift", "Self.foodKinds.compactMap { levels[$0].latestTime(in: levels[$0].window(after: time - cap, through: time)) }.max()", "Self.foodKinds.prefix(1).compactMap { levels[$0].latestTime(in: levels[$0].window(after: time - cap, through: time)) }.max()"),
+    # Whether the person keeps a food log, and the cap on the gap.
+    Mutant("foodlogalways", "HealthDietFeatures.swift", "levels.keepsLog(of: Self.foodKinds, before: time, in: calendar)", "true"),
+    Mutant("foodlognever", "HealthDietFeatures.swift", "levels.keepsLog(of: Self.foodKinds, before: time, in: calendar)", "false"),
+    Mutant("foodnonewithinthecapmissing", "HealthDietFeatures.swift", "latestFood.map { (time - $0) / HourlyLevels.secondsPerHour } ?? Self.hoursSinceFoodCap", "latestFood.map { (time - $0) / HourlyLevels.secondsPerHour }"),
+    Mutant("foodspanaday", "HealthDietFeatures.swift", "Self.hoursSinceFoodCap * HourlyLevels.secondsPerHour", "Self.day"),
+    # The original, after the copy foodnonewithinthecapmissing's new text holds.
+    Mutant("foodinseconds", "HealthDietFeatures.swift", "(time - $0) / HourlyLevels.secondsPerHour", "(time - $0)", nth=1),
+    # The log kept (HealthLevels.swift): 5 of the 7 days before the hour's day.
+    Mutant("logfewerdays", HL, "loggedDays >= Self.fewestLoggedDays", "loggedDays >= Self.fewestLoggedDays - 1"),
+    Mutant("logmoredays", HL, "loggedDays >= Self.fewestLoggedDays", "loggedDays > Self.fewestLoggedDays", nth=1),
+    Mutant("logincludestoday", HL, "(1 ... Self.logDays)", "(0 ... Self.logDays - 1)"),
+    Mutant("logfirstkindonly", HL, "            return types.contains { type in\n                !self[type].window(after: start.timeIntervalSince1970.nextDown, through: end.timeIntervalSince1970.nextDown).isEmpty\n            }", "            return types.prefix(1).contains { type in\n                !self[type].window(after: start.timeIntervalSince1970.nextDown, through: end.timeIntervalSince1970.nextDown).isEmpty\n            }", mode="stmt"),
+    Mutant("logdaytwolong", HL, "calendar.date(byAdding: .day, value: 1 - daysBefore, to: today)", "calendar.date(byAdding: .day, value: 2 - daysBefore, to: today)"),
+    # The original, in logfirstkindonly's else branch.
+    Mutant("logdayendincluded", HL, "end.timeIntervalSince1970.nextDown", "end.timeIntervalSince1970", nth=1),
+    # The vitals (HealthVitalFeatures.swift).
+    Mutant("systolicwithoutusual", "HealthVitalFeatures.swift", "baselines.bloodPressureSystolic", "nil"),
+    Mutant("diastolicassystolic", "HealthVitalFeatures.swift", "latest(.bloodPressureDiastolic)", "latest(.bloodPressureSystolic)"),
+    Mutant("glucoserangesigned", "HealthVitalFeatures.swift", "high - $0", "$0 - high"),
+    Mutant("highestheartratelatest", "HealthVitalFeatures.swift", "levels[.heartRate].maximum(of: window(.heartRate))", "levels[.heartRate].latest(in: window(.heartRate))"),
+    Mutant("eventsdropped", "HealthVitalFeatures.swift", "levels[.highHeartRateEvent].count(of: window(.highHeartRateEvent))", "nil"),
+    Mutant("vo2oneday", "HealthVitalFeatures.swift", "latest(.vo2Max, days: Self.vo2MaxSpanInDays)", "latest(.vo2Max)"),
+    Mutant("effortsum", "HealthVitalFeatures.swift", "levels[.physicalEffort].mean(of: window(.physicalEffort))", "levels[.physicalEffort].sum(of: window(.physicalEffort))"),
+    Mutant("standasactive", "HealthVitalFeatures.swift", "sum(.standTime)", "sum(.activeEnergy)"),
+    Mutant("walkingdropped", "HealthVitalFeatures.swift", "latest(.walkingHeartRateAverage)", "nil"),
+    Mutant("bodytemperaturedropped", "HealthVitalFeatures.swift", "latest(.bodyTemperature)", "nil"),
+    Mutant("massbeforewindowopen", "HealthVitalFeatures.swift", "mass.window(after: time - 2 * massSpan, through: time - massSpan)", "mass.window(after: time - 2 * massSpan, through: time)"),
+    Mutant("masslevel", "HealthVitalFeatures.swift", "massBefore.map { now - $0 }", "Optional(now)"),
+    Mutant("massspanoneday", "HealthVitalFeatures.swift", "latest(.bodyMass, days: Self.bodyMassSpanInDays)", "latest(.bodyMass)"),
+    # The mind (HealthMindFeatures.swift).
+    Mutant("moodgroupswithoutlog", "HealthMindFeatures.swift", "logged ? levels[group].window(after: time - Self.day, through: time).count : nil", "levels[group].window(after: time - Self.day, through: time).count"),
+    Mutant("moodgroupsnone", "HealthMindFeatures.swift", "logged ? levels[group].window(after: time - Self.day, through: time).count : nil", "nil"),
+    # The original, after the copy moodgroupswithoutlog's new text holds.
+    Mutant("moodgroupsanylog", "HealthMindFeatures.swift", "levels[group].window(after: time - Self.day, through: time).count", "window(.stateOfMind).count", nth=1),
+    Mutant("tenseaslow", "HealthMindFeatures.swift", "count(.tense)", "count(.low)"),
+    Mutant("workashealth", "HealthMindFeatures.swift", "count(.aboutWork)", "count(.aboutHealth)"),
+    # Each group's logs from the State of Mind read (HealthLevels.swift).
+    Mutant("moodgroupseverylog", HL, "samples[.stateOfMind].filter { $0.stateOfMindGroups.contains(group) }", "samples[.stateOfMind]"),
+    Mutant("mindfulmean", "HealthMindFeatures.swift", "levels[.mindfulSession].sum(of: window(.mindfulSession))", "levels[.mindfulSession].mean(of: window(.mindfulSession))"),
+    Mutant("headphonesasenvironment", "HealthMindFeatures.swift", "levels[.headphoneAudioExposure].mean(of: window(.headphoneAudioExposure))", "levels[.environmentalAudioExposure].mean(of: window(.environmentalAudioExposure))"),
+    # The UV index and the new baselines (HealthFeatures.swift, HealthBaselines.swift).
+    Mutant("uvlatest", HF, "levels[.uvExposure].maximum(of: window(.uvExposure))", "levels[.uvExposure].latest(in: window(.uvExposure))"),
+    Mutant("breathingbaselinesum", HB, "latest(.sleepingBreathingDisturbances)", "Self.median(sums(.sleepingBreathingDisturbances).compactMap(\\.self))"),
+    Mutant("diastolicbaselinesystolic", HB, "latest(.bloodPressureDiastolic)", "latest(.bloodPressureSystolic)"),
+    Mutant("dietbaselinelogged", HB, "recorded(.dietaryEnergy)", "logged(.dietaryEnergy)"),
+    Mutant("proteinbaselinefat", HB, "recorded(.dietaryProtein)", "recorded(.dietaryFat)"),
+    # MT-98: the water's baseline, the days with water logged alone.
+    Mutant("waterbaselinelogged", HB, "recorded(.water)", "logged(.water)"),
+    Mutant("waterbaselinedropped", HB, "recorded(.water)", "nil"),
 ]

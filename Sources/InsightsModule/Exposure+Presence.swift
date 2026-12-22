@@ -12,7 +12,7 @@ extension Exposure {
         case .location: travelPresence(in: features)
         case .calendar: schedulePresence(in: features)
         case .holidays: features.time?.isHoliday
-        case .health: healthPresence(in: features.health)
+        case .health: healthPresence(in: features)
         }
     }
 
@@ -95,7 +95,8 @@ extension Exposure {
     // answer rests on what the hour reads whatever its value (a night's sleep, a measurement, a
     // day's steps) or on what came before its day (a usual value, the cycle's tracking). So a drink
     // logged without a usual has no answer either, though it says the day held one.
-    private func healthPresence(in health: TrainingExample.HealthFeatures) -> Bool? {
+    private func healthPresence(in features: TrainingExample.Features) -> Bool? {
+        let health = features.health
         let usual = health.baselines
         return switch self {
         case .shortSleep:
@@ -115,17 +116,18 @@ extension Exposure {
         case .menstrualFlow:
             health.menstrualFlowToday
         default:
-            nil
+            healthDetailPresence(in: features)
         }
     }
 
     /// The share of the usual value a fall of ``threshold`` percent leaves.
-    private var share: Double {
+    var share: Double {
         1 - limit / 100
     }
 
-    // Every case but the holiday and the flow has a threshold, and neither reads this.
-    private var limit: Double {
+    // Every case that reads this has a threshold: the holiday, the flow, the high heart rate
+    // notification, the ovulation test and the prodrome don't.
+    var limit: Double {
         threshold ?? 0
     }
 }

@@ -18,6 +18,7 @@ struct HealthServiceMedicationDoseTests {
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([propranolol, ibuprofen])
             given(store).medicationDoses(in: .any).willReturn([
@@ -56,6 +57,7 @@ struct HealthServiceMedicationDoseTests {
             let notShared = MedicationConceptIdentifier("sumatriptan")
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([shared])
             given(store).medicationDoses(in: .any).willReturn([
@@ -84,6 +86,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([])
             given(store).medicationDoses(in: .any).willReturn([
@@ -116,6 +119,7 @@ struct HealthServiceMedicationDoseTests {
             let medication = MedicationConceptIdentifier("propranolol")
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([medication])
             given(store).medicationDoses(in: .any).willReturn([
@@ -152,6 +156,7 @@ struct HealthServiceMedicationDoseTests {
             let medication = MedicationConceptIdentifier("topiramate")
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.shouldRequest)
+            given(store).featureRequestStatus(of: .any).willReturn(.shouldRequest)
             given(store).samples(of: .any, in: .any).willReturn([HealthSample(start: .distantPast, end: .distantPast, value: 1)])
             given(store).medications().willReturn([medication])
             given(store).medicationDoses(in: .any).willReturn([
@@ -181,6 +186,7 @@ struct HealthServiceMedicationDoseTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willProduce { type, _ in type == .steps ? steps : [] }
             given(store).medications().willThrow(HealthServiceError.notAuthorized)
             given(store).medicationDoses(in: .any).willReturn([])
@@ -202,6 +208,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willThrow(HealthServiceError.notAuthorized)
@@ -225,6 +232,7 @@ struct HealthServiceMedicationDoseTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn(steps)
             given(store).medications().willThrow(HealthServiceError.unavailable)
             Container.healthServiceStore.register { store }
@@ -239,7 +247,8 @@ struct HealthServiceMedicationDoseTests {
     }
 
     // A failed dose read, such as HealthKit's database locked in a background refresh, leaves the
-    // doses out and keeps the kinds already read.
+    // doses out, keeps the kinds already read, and says the doses weren't read, so a reader can tell
+    // it from a person who shares none.
     @Test(arguments: [HealthServiceError.cannotAuthorize, .cannotSave, .cannotDelete, .cannotRead])
     func anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError: HealthServiceError) async throws {
         try await withTestContainer {
@@ -248,11 +257,12 @@ struct HealthServiceMedicationDoseTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willProduce { type, _ in type == .steps ? steps : [] }
             given(store).medications().willThrow(storeError)
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
-            let expected = HealthSamples([.steps: steps])
+            let expected = HealthSamples([.steps: steps], medicationDosesUnread: true)
 
             let sut = Container.healthService()
             let actual = try await sut.healthSamples(in: interval).execute()
@@ -270,12 +280,13 @@ struct HealthServiceMedicationDoseTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willProduce { type, _ in type == .steps ? steps : [] }
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willThrow(storeError)
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
-            let expected = HealthSamples([.steps: steps])
+            let expected = HealthSamples([.steps: steps], medicationDosesUnread: true)
 
             let sut = Container.healthService()
             let actual = try await sut.healthSamples(in: interval).execute()
@@ -293,12 +304,13 @@ struct HealthServiceMedicationDoseTests {
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willProduce { type, _ in type == .steps ? steps : [] }
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willThrow(Unknown())
             Container.healthServiceStore.register { store }
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
-            let expected = HealthSamples([.steps: steps])
+            let expected = HealthSamples([.steps: steps], medicationDosesUnread: true)
 
             let sut = Container.healthService()
             let actual = try await sut.healthSamples(in: interval).execute()
@@ -315,6 +327,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willProduce { _ in
@@ -342,6 +355,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willReturn([
@@ -377,6 +391,7 @@ struct HealthServiceMedicationDoseTests {
             let evening = Date(timeIntervalSince1970: 1_797_350_000)
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([propranolol, topiramate])
             // In no order, as Health gives them. The morning's propranolol: taken, then undone. The
@@ -437,6 +452,7 @@ struct HealthServiceMedicationDoseTests {
             let noon = Date(timeIntervalSince1970: 1_797_330_000)
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([propranolol, ibuprofen])
             given(store).medicationDoses(in: .any).willReturn([
@@ -466,6 +482,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
             given(store).samples(of: .any, in: .any).willReturn([])
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willThrow(CancellationError())
@@ -484,16 +501,21 @@ struct HealthServiceMedicationDoseTests {
         }
     }
 
-    // The store answers the kinds and doesn't check for cancellation itself, so the service's own
-    // check before the medications stops them.
+    // The store answers the last kind and doesn't check for cancellation itself, so the service's
+    // own check before the medications stops them.
     @Test func aReadCancelledAfterTheKindsReadsNoMedicationsAndThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
             let store = MockHealthStore()
+            let lastKind = HealthDataType.allCases.last
             given(store).isHealthDataAvailable.willReturn(true)
-            given(store).featureRequestStatus().willProduce {
-                withUnsafeCurrentTask { $0?.cancel() }
-                return .shouldRequest
+            given(store).featureRequestStatus().willReturn(.unnecessary)
+            given(store).featureRequestStatus(of: .any).willReturn(.unnecessary)
+            given(store).samples(of: .any, in: .any).willProduce { type, _ in
+                if type == lastKind {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                return []
             }
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
             given(store).medicationDoses(in: .any).willReturn([])
@@ -509,6 +531,7 @@ struct HealthServiceMedicationDoseTests {
             }
 
             #expect(actual is CancellationError)
+            verify(store).samples(of: .any, in: .any).called(.exactly(HealthDataType.allCases.count))
             verify(store).medications().called(.never)
         }
     }
@@ -519,6 +542,7 @@ struct HealthServiceMedicationDoseTests {
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.shouldRequest)
+            given(store).featureRequestStatus(of: .any).willReturn(.shouldRequest)
             given(store).medications().willProduce {
                 withUnsafeCurrentTask { $0?.cancel() }
                 return [MedicationConceptIdentifier("propranolol")]

@@ -38,6 +38,8 @@ struct TrainingSetHealthTests {
         #expect(actual == expected)
     }
 
+    // The water is read for a person who keeps a water log: logged on 5 of the 7 days before, too few
+    // for a usual.
     @Test func eachAmountOfTheDayIsItsOwnKindsSum() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
         let entries = [
@@ -52,13 +54,17 @@ struct TrainingSetHealthTests {
                 )
             }
         }
+        let earlierWater: [HealthSample] = (1 ... 5).map { (day: Int) -> HealthSample in
+            let end: Date = hour.addingTimeInterval(Double(-24 * day - 6) * 3_600)
+            return HealthSample(start: end.addingTimeInterval(-3_600), end: end, value: 100)
+        }
         let health = HealthSamples([
             .steps: hours([1_000, 2_000]),
             .exerciseTime: hours([20, 15]),
             .timeInDaylight: hours([30, 45]),
             .caffeine: hours([95, 64]),
             .alcoholicBeverages: hours([1, 2]),
-            .water: hours([250, 500]),
+            .water: hours([250, 500]) + earlierWater,
             .environmentalAudioExposure: hours([60, 70, 80])
         ])
         let expected = TrainingExample.HealthFeatures(
@@ -185,7 +191,8 @@ struct TrainingSetHealthTests {
     }
 
     // Counted from when each started: one that started 25 hours before, or after the hour, doesn't
-    // count, though it may still run; a symptom with none is missing.
+    // count, though it may still run, and says the person keeps track; a symptom with none is
+    // missing.
     @Test func eachSymptomIsCountedOverTheDayFromWhenItStarted() throws {
         let hour = Date(timeIntervalSince1970: 1_797_422_400)
         let entries = [
@@ -200,7 +207,9 @@ struct TrainingSetHealthTests {
             .appetiteChanges: [noted(fromHoursAfter: -6), noted(fromHoursAfter: -5), noted(fromHoursAfter: -4)],
             .moodChanges: [noted(fromHoursAfter: -2)]
         ])
-        let expected = TrainingExample.HealthFeatures(nausea: 2, fatigue: 1, appetiteChanges: 3, moodChanges: 1)
+        let expected = TrainingExample.HealthFeatures(
+            nausea: 2, fatigue: 1, appetiteChanges: 3, moodChanges: 1, symptoms: TrainingExample.HealthSymptomFeatures(keepsTrack: true)
+        )
 
         let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hour ..< hour.addingTimeInterval(1), health: health)
 

@@ -42,6 +42,7 @@
 TESTS = ["InsightsModuleTests"]
 
 P = "Exposure+Presence.swift"
+D = "Exposure+HealthDetailPresence.swift"
 X = "Exposure.swift"
 C = "CaseCrossover.swift"
 M = "MatchedSet.swift"
@@ -82,18 +83,18 @@ MUTANTS = [
     Mutant("daybeforereadstoday", P, "features.schedule.tomorrow", "features.schedule.today", nth=1),
     Mutant("holidaymissingasno", P, "features.time?.isHoliday", "Optional(features.time?.isHoliday ?? false)"),
     # The thresholds.
-    Mutant("dayfallsmaller", X, "6", "5", nth=6),
-    Mutant("fastfallsmaller", X, "3", "2", nth=8),
-    Mutant("temperaturelarger", X, "5", "6", nth=10),
-    Mutant("humiditysmaller", X, "20", "15", nth=5),
-    Mutant("rainsmaller", X, "10", "5", nth=2),
+    Mutant("dayfallsmaller", X, "6", "5", nth=12),
+    Mutant("fastfallsmaller", X, "3", "2", nth=14),
+    Mutant("temperaturelarger", X, "5", "6", nth=19),
+    Mutant("humiditysmaller", X, "20", "15", nth=16),
+    Mutant("rainsmaller", X, "10", "5", nth=8),
     Mutant("airindexsmaller", X, "101", "100", nth=1),
     Mutant("particleslarger", X, "35.5", "36", nth=1),
     Mutant("ozonesmaller", X, "140", "100", nth=1),
-    Mutant("pollensmaller", X, "50", "40", nth=2),
-    Mutant("shiftsmaller", X, "2", "1", nth=28),
+    Mutant("pollensmaller", X, "50", "40", nth=4),
+    Mutant("shiftsmaller", X, "2", "1", nth=44),
     Mutant("elevationsmaller", X, "500", "300", nth=1),
-    Mutant("busysmaller", X, "6", "4", nth=10),
+    Mutant("busysmaller", X, "6", "4", nth=16),
     # The design: which hours are controls, and which are left out.
     Mutant("fewerweeks", C, "[1, 2, 3, 4]", "[1, 2, 3]"),
     Mutant("unpairedkept", C, "guard let before = features[pair.before].flatMap(exposure.isPresent),\n                      let after = features[pair.after].flatMap(exposure.isPresent) else {\n                    return []\n                }\n                return [before, after]", "return [features[pair.before].flatMap(exposure.isPresent), features[pair.after].flatMap(exposure.isPresent)].compactMap { $0 }", mode="stmt"),
@@ -311,17 +312,64 @@ MUTANTS = [
     Mutant("caffeineignoresusual", P, "(health.caffeine ?? 0) >= $0 + limit", "(health.caffeine ?? 0) >= limit"),
     Mutant("stepsstrict", P, "steps <= $0 * share", "steps < $0 * share"),
     Mutant("flowmissingasno", P, "health.menstrualFlowToday", "Optional(health.menstrualFlowToday ?? false)"),
-    Mutant("healthunread", P, "healthPresence(in: features.health)", "Bool?.none"),
+    Mutant("healthunread", P, "healthPresence(in: features)", "Bool?.none"),
+    Mutant("detailunread", P, "healthDetailPresence(in: features)", "Bool?.none"),
     # The Health thresholds.
-    Mutant("sleepseven", X, "6", "7", nth=11),
-    Mutant("hrvten", X, "20", "10", nth=6),
-    Mutant("rhrthree", X, "5", "3", nth=18),
+    Mutant("sleepseven", X, "6", "7", nth=17),
+    Mutant("hrvten", X, "20", "10", nth=17),
+    Mutant("rhrthree", X, "5", "3", nth=27),
     Mutant("wristone", X, "0.5", "1", nth=1),
-    Mutant("drinkstwo", X, "3", "2", nth=16),
-    Mutant("caffeine100", X, "200", "100", nth=1),
-    Mutant("stepsforty", X, "50", "40", nth=4),
+    Mutant("drinkstwo", X, "3", "2", nth=22),
+    Mutant("caffeine100", X, "200", "100", nth=10),
+    Mutant("stepsforty", X, "50", "40", nth=6),
     # A flow day compares weeks 1 to 3; every other event all four.
-    Mutant("flowallweeks", X, "self == .menstrualFlow ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks", "CaseCrossover.controlWeeks"),
-    Mutant("everyeventthreeweeks", X, "self == .menstrualFlow ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks", "Array(CaseCrossover.controlWeeks.dropLast())"),
+    Mutant("flowallweeks", X, "Self.cyclical.contains(self) ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks", "CaseCrossover.controlWeeks"),
+    # The copy in flowallweeks' else branch; its new text holds none.
+    Mutant("everyeventthreeweeks", X, "Self.cyclical.contains(self) ? Array(CaseCrossover.controlWeeks.dropLast()) : CaseCrossover.controlWeeks", "Array(CaseCrossover.controlWeeks.dropLast())"),
+    # A positive ovulation test compares weeks 1 to 3, as a flow day does.
+    Mutant("ovulationallweeks", X, "[.menstrualFlow, .positiveOvulationTest]", "[.menstrualFlow]"),
+    # MT-98: the events read from Health's detail (Exposure+HealthDetailPresence.swift).
+    Mutant("bedtimestrict", D, "health.sleep.bedtimeFromUsual.map { $0 >= limit }", "health.sleep.bedtimeFromUsual.map { $0 > limit }"),
+    Mutant("wakingreadsbedtime", D, "health.sleep.wakeTimeFromUsual", "health.sleep.bedtimeFromUsual"),
+    Mutant("deepstrict", D, "$0 + usual <= usual * share", "$0 + usual < usual * share"),
+    Mutant("deepusualsigned", D, "$0 + usual <= usual * share", "usual - $0 <= usual * share"),
+    # The night the hour's own main sleep reads, rather than the one noon reads.
+    Mutant("deepreadsthehour", D, "health.sleep.deepSleepFromUsual", "health.sleep.deepSleepHours.map { $0 - usual }"),
+    Mutant("breathingreadslevel", D, "health.sleep.breathingDisturbances?.fromUsual", "health.sleep.breathingDisturbances?.value"),
+    Mutant("sodiumreadssugar", D, "health.diet.sodium?.fromUsual", "health.diet.sugar?.fromUsual"),
+    Mutant("sugarstrict", D, "health.diet.sugar?.fromUsual.map { $0 >= limit }", "health.diet.sugar?.fromUsual.map { $0 > limit }"),
+    Mutant("foodgapstrict", D, "health.diet.hoursSinceFood.map { $0 >= limit }", "health.diet.hoursSinceFood.map { $0 > limit }"),
+    Mutant("foodgapeveryhour", D, "clock >= Self.firstWakingHour && clock < Self.lastWakingHour", "true"),
+    Mutant("foodgapfromafterten", D, "clock >= Self.firstWakingHour", "clock > Self.firstWakingHour"),
+    Mutant("foodgapthroughtwentytwo", D, "clock < Self.lastWakingHour", "clock <= Self.lastWakingHour"),
+    Mutant("foodgapclockturned", D, "atan2(hourSine, hourCosine) * 12 / .pi + 24", "atan2(hourSine, hourCosine) * 12 / .pi + 12"),
+    Mutant("foodgapclockunrounded", D, "(hours * 60).rounded() / 60", "hours"),
+    Mutant("waterstrict", D, "water <= $0 * share", "water < $0 * share"),
+    Mutant("waterusualreadscaffeine", D, "health.baselines.water", "health.baselines.caffeine"),
+    Mutant("pressurestrict", D, "health.vitals.systolicBloodPressure?.fromUsual.map { $0 >= limit }", "health.vitals.systolicBloodPressure?.fromUsual.map { $0 > limit }"),
+    # The copy in pressurestrict's else branch.
+    Mutant("pressurereadsdiastolic", D, "health.vitals.systolicBloodPressure", "health.vitals.diastolicBloodPressure", nth=1),
+    Mutant("glucoseinclusive", D, "health.vitals.bloodGlucose.map { $0 < limit }", "health.vitals.bloodGlucose.map { $0 <= limit }"),
+    Mutant("notificationunmeasured", D, "health.vitals.highestHeartRate.map { _ in (health.vitals.highHeartRateEvents ?? 0) > 0 }", "Optional((health.vitals.highHeartRateEvents ?? 0) > 0)"),
+    # The copy in notificationunmeasured's else branch.
+    Mutant("notificationmissingasone", D, "(health.vitals.highHeartRateEvents ?? 0)", "(health.vitals.highHeartRateEvents ?? 1)", nth=1),
+    Mutant("headphonesstrict", D, "health.mind.headphoneAudioExposure.map { $0 >= limit }", "health.mind.headphoneAudioExposure.map { $0 > limit }"),
+    Mutant("uvstrict", D, "health.uvIndex.map { $0 >= limit }", "health.uvIndex.map { $0 > limit }"),
+    Mutant("ovulationmissingasno", D, "health.cycle.ovulationTestPositive", "Optional(health.cycle.ovulationTestPositive ?? false)"),
+    Mutant("prodromeuntracked", D, "health.symptoms.keepsTrack ? health.prodromeSymptoms > 0 : nil", "health.prodromeSymptoms > 0"),
+    Mutant("prodromewithoutaches", D, "[fatigue, moodChanges, appetiteChanges, nausea, symptoms.pain]", "[fatigue, moodChanges, appetiteChanges, nausea]"),
+    Mutant("prodromewithdizziness", D, "[fatigue, moodChanges, appetiteChanges, nausea, symptoms.pain]", "[fatigue, moodChanges, appetiteChanges, nausea, symptoms.pain, dizziness]"),
+    # Their thresholds, each the literal in its case of the switch.
+    Mutant("bedtimelarger", X, "1.5", "2.5", nth=3),
+    Mutant("deepforty", X, "30", "40", nth=4),
+    Mutant("breathingsix", X, "5", "6", nth=35),
+    Mutant("sodiumlarger", X, "1_000", "1_100", nth=0),
+    Mutant("sugarlarger", X, "50", "60", nth=7),
+    Mutant("foodgapseven", X, "6", "7", nth=21),
+    Mutant("waterforty", X, "50", "40", nth=8),
+    Mutant("pressureeleven", X, "10", "11", nth=15),
+    Mutant("glucoselarger", X, "70", "71", nth=3),
+    Mutant("headphoneslarger", X, "80", "81", nth=2),
+    Mutant("uvseven", X, "6", "7", nth=27),
     Mutant("weeksignored", C, "episode.pairs.filter { weeks.contains($0.weeks) }", "episode.pairs"),
 ]

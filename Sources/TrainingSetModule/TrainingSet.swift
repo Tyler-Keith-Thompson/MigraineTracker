@@ -100,8 +100,19 @@ import PressureHistory
 ///   value that isn't a finite number, or a sample that ends before it starts, is damaged and doesn't
 ///   count. Beside them come the person's usual values (``TrainingExample/HealthBaselines``): the
 ///   median over 30 rolling 24-hour spans before the 24 hours up to the hour of the heart rate
-///   variability, the resting heart rate, the wrist temperature, the steps, the caffeine and the
-///   drinks, which nothing in those 24 hours moves.
+///   variability, the resting heart rate, the wrist temperature, the steps, the caffeine, the
+///   drinks, the breathing disturbances during sleep, the blood pressure and each dietary amount,
+///   which nothing in those 24 hours moves. The water and the hours since food are read only for a
+///   person who keeps that log, one logged on at least 5 of the 7 days before the hour's day, the
+///   water then 0 for a day without any and the hours capped at 48. Then the detail: the main
+///   sleep's time in bed and stages, and from noon on the person's clock the night of the hour's day
+///   (the main sleep read at noon) against the usual bedtime, wake time and deep sleep of the 30
+///   days before, each read at its own noon (``TrainingExample/HealthSleepFeatures``), the other
+///   symptoms in six groups (``TrainingExample/HealthSymptomFeatures``), the cycle beside the flow
+///   (``TrainingExample/HealthCycleFeatures``), the diet against the usual and the hours since food
+///   (``TrainingExample/HealthDietFeatures``), the vitals and activity
+///   (``TrainingExample/HealthVitalFeatures``), the mindfulness, the State of Mind in groups and the
+///   headphones' sound (``TrainingExample/HealthMindFeatures``), and the day's highest UV index.
 ///
 /// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
 /// outside -500 through 9,000 meters, is damaged and doesn't count.
@@ -238,7 +249,9 @@ public struct TrainingSet: Hashable, Sendable {
     }
 
     // The days since a period started reach 60 back, and the flow before it two more decide whether
-    // it started then; the baselines' 31 days fit inside them.
+    // it started then, as an ovulation test in the 60 days before the last 2 decides whether the
+    // person tests; the body mass's change reads 60 days back, and the baselines' 31 days, the usual
+    // bedtime's 30 nights included, fit inside them.
     /// How long before the first hour the Health samples should start, so each example has all it
     /// reads, its baselines included: 62 days.
     public static let healthLookBack: TimeInterval = 62 * 24 * 60 * 60

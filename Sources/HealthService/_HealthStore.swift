@@ -89,6 +89,12 @@ struct _HealthStore: HealthStore {
         }
     }
 
+    func featureRequestStatus(of type: HealthDataType) async throws -> HealthRequestStatus {
+        try await translating(otherwise: .cannotAuthorize) {
+            HealthRequestStatus(try await store.statusForAuthorizationRequest(toShare: [], read: [type.objectType]))
+        }
+    }
+
     func requestFeatureAuthorization() async throws {
         try await translating(otherwise: .cannotAuthorize) {
             try await store.requestAuthorization(toShare: [], read: Self.featureTypes)
@@ -120,7 +126,7 @@ struct _HealthStore: HealthStore {
                 return try await descriptor.result(for: store).compactMap { HealthSample($0, of: type) }
             case .stateOfMind:
                 let descriptor = HKSampleQueryDescriptor(predicates: [.stateOfMind(predicate)], sortDescriptors: [])
-                return try await descriptor.result(for: store).map(HealthSample.init)
+                return try await descriptor.result(for: store).map { HealthSample($0) }
             }
         }
     }
@@ -350,6 +356,10 @@ struct _HealthStore: HealthStore {
     }
 
     func featureRequestStatus() async throws -> HealthRequestStatus {
+        throw HealthServiceError.unavailable
+    }
+
+    func featureRequestStatus(of type: HealthDataType) async throws -> HealthRequestStatus {
         throw HealthServiceError.unavailable
     }
 

@@ -62,8 +62,8 @@ struct BayesianLogisticRegressionCodableTests {
     // Each breaks one rule and keeps the others, so each pins its own check: no feature set, one this
     // version doesn't know, too few means, deviations, indicators of variation, weights or numbers of
     // the factor, no indicators, no factor (as the earlier model kept), and models of the widths
-    // before what follows the hour joined the features, 12 and 112, and before the medication doses
-    // did, 122.
+    // before what follows the hour joined the features, 12 and 112, before the medication doses
+    // did, 122, before Health's detail did, 126, and with other apps' headaches among it, 185.
     @Test(arguments: [
         [nil, "22", "22", "44", "1", "1"],
         ["pressureAndBarometer", "22", "22", "44", "1", "1"],
@@ -76,7 +76,9 @@ struct BayesianLogisticRegressionCodableTests {
         ["pressure", "22", "22", "44", "1", nil],
         ["pressure", "12", "12", "24", "1", "1"],
         ["pressureAndConditions", "112", "112", "224", "1", "1"],
-        ["pressureAndConditions", "122", "122", "244", "1", "1"]
+        ["pressureAndConditions", "122", "122", "244", "1", "1"],
+        ["pressureAndConditions", "126", "126", "252", "1", "1"],
+        ["pressureAndConditions", "185", "185", "370", "1", "1"]
     ])
     func aStoredModelOfOtherFeaturesThrowsFeatureCountMismatch(stored: [String?]) throws {
         var model: [String: Any] = ["usualProbability": 0.1]

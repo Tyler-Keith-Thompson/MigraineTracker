@@ -32,9 +32,23 @@ import TrainingSetModule
 /// (the level and its change over 24 hours); the steps, the minutes of exercise, the sound level,
 /// the minutes in daylight, the caffeine, the alcoholic drinks and the water; whether a flow record
 /// started that day (1 or 0) and the days since the period started; the mood's valence; the
-/// counts of nausea, dizziness, fatigue, appetite changes and mood changes; and last the medication
+/// counts of nausea, dizziness, fatigue, appetite changes and mood changes; and the medication
 /// doses: those taken from a reminder over the day and the hours since the last, then those taken
-/// as needed over the 30 days before the day and the hours since the last of them.
+/// as needed over the 30 days before the day and the hours since the last of them. Then Health's
+/// detail, fifty-eight more: the main sleep's hours in bed, deep, REM and awake, its bedtime and wake
+/// time against the usual in hours, and the breathing disturbances during sleep and their difference
+/// from the usual; the symptoms in six groups (respiratory, digestive, cardiac, pain, hormonal,
+/// other), as counts; the cycle (a positive ovulation test in the last two
+/// days, 1 or 0, the cervical mucus's quality, the spotting's count, being on a contraceptive,
+/// pregnant and lactating, 1 or 0, and the sexual activity's count); the diet's energy, sugar,
+/// sodium, carbohydrates, protein and fat over the day and each one's difference from the usual,
+/// then the hours since food; the vitals (the systolic and the diastolic blood pressure and each
+/// one's difference from the usual, the blood glucose and its range over the day, the body
+/// temperature, the walking heart rate, the day's highest heart rate, its high heart rate events,
+/// the VO2 max, the physical effort, the minutes standing, the active energy and the body mass's
+/// change over 30 days); the mind (the minutes of mindfulness, the State of Mind logs tense,
+/// irritable, low, relaxed, about work and about health, and the headphones' sound level); and last
+/// the day's highest UV index.
 struct FeatureVector: Hashable, Sendable {
     /// How many numbers the pressure gives: each series' level and five changes.
     static let pressureCount = 2 * seriesCount
@@ -49,8 +63,9 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers the context gives: the time's, the daylight's, the travel's and the
     /// calendar's.
     static let contextCount = timeCount + daylightCount + travelCount + 2 * dayLoadCount
-    /// How many numbers Health gives: its five levels' two each, sixteen more, and the doses'.
-    static let healthCount = 5 * healthLevelCount + healthOtherCount + medicationCount
+    /// How many numbers Health gives: its five levels' two each, sixteen more, the doses', and its
+    /// detail's.
+    static let healthCount = 5 * healthLevelCount + healthOtherCount + medicationCount + healthDetailCount
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
@@ -80,6 +95,9 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers the medication doses give: a count and the hours since the last, for the
     /// doses from a reminder and for those taken as needed.
     private static let medicationCount = 4
+    /// How many numbers Health's detail gives: the sleep's eight, the symptoms' six, the cycle's
+    /// seven, the diet's thirteen, the vitals' fifteen, the mind's eight and the UV index.
+    private static let healthDetailCount = 8 + 6 + 7 + 13 + 15 + 8 + 1
 
     /// The numbers, each `nil` when it is missing.
     let values: [Double?]
@@ -200,7 +218,65 @@ extension TrainingExample.HealthFeatures {
         let cycleAndMood: [Double?] = [menstrualFlowToday?.number, daysSincePeriodStarted, stateOfMindValence]
         let symptoms: [Double?] = [nausea, dizziness, fatigue, appetiteChanges, moodChanges].map { $0.map(Double.init) }
         let doses: [Double?] = [scheduledDoses.map(Double.init), hoursSinceScheduledDose, asNeededDoses.map(Double.init), hoursSinceAsNeededDose]
-        return sleep + levels + amounts + cycleAndMood + symptoms + doses
+        let detail: [Double?] = self.sleep.values + self.symptoms.values + cycle.values + diet.values + vitals.values + mind.values + [uvIndex]
+        return sleep + levels + amounts + cycleAndMood + symptoms + doses + detail
+    }
+}
+
+extension TrainingExample.HealthValueFeatures? {
+    /// The value and its difference from the usual, in the vector's order.
+    fileprivate var values: [Double?] {
+        [self?.value, self?.fromUsual]
+    }
+}
+
+extension TrainingExample.HealthSleepFeatures {
+    /// The sleep's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [timeInBedHours, deepSleepHours, remSleepHours, awakeHours, bedtimeFromUsual, wakeTimeFromUsual] + breathingDisturbances.values
+    }
+}
+
+extension TrainingExample.HealthSymptomFeatures {
+    /// The symptoms' numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [respiratory, digestive, cardiac, pain, hormonal, other].map { $0.map(Double.init) }
+    }
+}
+
+extension TrainingExample.HealthCycleFeatures {
+    /// The cycle's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [
+            ovulationTestPositive?.number, cervicalMucusQuality, intermenstrualBleeding.map(Double.init), contraceptive?.number,
+            pregnant?.number, lactating?.number, sexualActivity.map(Double.init)
+        ]
+    }
+}
+
+extension TrainingExample.HealthDietFeatures {
+    /// The diet's numbers, in the vector's order: each amount, then each difference from the usual,
+    /// then the hours since food.
+    fileprivate var values: [Double?] {
+        let amounts = [energy, sugar, sodium, carbohydrates, protein, fat]
+        return amounts.map { $0?.value } + amounts.map { $0?.fromUsual } + [hoursSinceFood]
+    }
+}
+
+extension TrainingExample.HealthVitalFeatures {
+    /// The vitals' numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        let pressure: [Double?] = systolicBloodPressure.values + diastolicBloodPressure.values
+        let levels: [Double?] = [bloodGlucose, bloodGlucoseRange, bodyTemperature, walkingHeartRate, highestHeartRate]
+        let activity: [Double?] = [highHeartRateEvents.map(Double.init), vo2Max, physicalEffort, standMinutes, activeEnergy, bodyMassChange]
+        return pressure + levels + activity
+    }
+}
+
+extension TrainingExample.HealthMindFeatures {
+    /// The mind's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [mindfulMinutes] + [tense, irritable, low, relaxed, aboutWork, aboutHealth].map { $0.map(Double.init) } + [headphoneAudioExposure]
     }
 }
 

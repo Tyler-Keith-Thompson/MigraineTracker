@@ -126,10 +126,13 @@ struct HealthKitTranslationTests {
         #expect(actual == expected)
     }
 
-    @Test func eachKindOfHealthDataIsADifferentHealthKitType() {
-        let expected = HealthDataType.allCases.count
+    // The sleep's stages read parts of the sleep analysis; every other kind is a type of its own.
+    @Test func onlyTheSleepsStagesShareAHealthKitType() {
+        let expected: Set<Set<HealthDataType>> = [
+            [.sleep, .sleepInBed, .sleepAwake, .deepSleep, .remSleep]
+        ]
 
-        let actual = Set(HealthDataType.allCases.map(\.objectType)).count
+        let actual = Set(Dictionary(grouping: HealthDataType.allCases, by: \.objectType).values.map(Set.init).filter { $0.count > 1 })
 
         #expect(actual == expected)
     }
@@ -258,7 +261,12 @@ struct HealthKitTranslationTests {
             labels: [.stressed],
             associations: [.work]
         )
-        let expected = HealthSample(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_300_000), value: -0.4)
+        let expected = HealthSample(
+            start: Date(timeIntervalSince1970: 1_797_300_000),
+            end: Date(timeIntervalSince1970: 1_797_300_000),
+            value: -0.4,
+            stateOfMindGroups: [.tense, .aboutWork]
+        )
 
         let actual = HealthSample(sample)
 
