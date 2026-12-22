@@ -19,7 +19,7 @@ struct SettingsViewAnalyticsSnapshotTests {
         let analytics = MockAnalyticsClient()
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 420
 
-        let sut = AnalyticsSection(granted: .constant(false), analytics: analytics)
+        let sut = AnalyticsSection(granted: .constant(false), analytics: analytics, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -50,7 +50,7 @@ struct SettingsViewAnalyticsSnapshotTests {
         let analytics = MockAnalyticsClient()
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_400 : 420
 
-        let sut = AnalyticsSection(granted: .constant(true), analytics: analytics)
+        let sut = AnalyticsSection(granted: .constant(true), analytics: analytics, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

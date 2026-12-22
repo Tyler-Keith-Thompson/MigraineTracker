@@ -37,19 +37,26 @@ struct PressureTimelinePanel: View {
     let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
-    /// How VoiceOver says the moment selected.
+    // The locale, calendar, time zone and device the words are written for come from the formatter,
+    // which the screen made from its environment, rather than from @Environment here: ViewInspector
+    // builds a child view outside SwiftUI, where an @Environment property holds the host's value only
+    // when the library's byte-pattern injection finds exactly one match in the struct's bytes; when
+    // it doesn't, the property reads the simulator's.
+    /// How VoiceOver says the moment selected, and the locale, calendar, time zone and device the
+    /// chart's words are written for.
     let formatter: MomentFormatter
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
-    @Environment(\.locale) private var locale
-    @Environment(\.calendar) private var calendar
-    @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
-    @Environment(\.deviceName) private var deviceName
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+
+    private var locale: Locale { formatter.locale }
+    private var calendar: Calendar { formatter.calendar }
+    private var timeZone: TimeZone { formatter.timeZone }
+    private var barometerIsOnThisDevice: Bool { formatter.barometerIsOnThisDevice }
+    private var deviceName: String { formatter.deviceName }
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {

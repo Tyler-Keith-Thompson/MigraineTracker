@@ -19,9 +19,14 @@ struct HealthSection: View {
     // `body`, outside any container.
     /// The service that asks for Health data.
     let healthService: HealthService
+    // Given by SettingsView rather than read from the environment here: ViewInspector builds a child
+    // view outside SwiftUI, where an @Environment property holds the host's value only when the
+    // library's byte-pattern injection finds exactly one match in the struct's bytes; when it
+    // doesn't, the property reads the simulator's.
+    /// What the words call this device, "iPhone" or "iPad".
+    let deviceName: String
     @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
-    @Environment(\.deviceName) private var deviceName
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {

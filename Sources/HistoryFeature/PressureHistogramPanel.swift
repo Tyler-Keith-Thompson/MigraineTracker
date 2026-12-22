@@ -16,10 +16,18 @@ struct PressureHistogramPanel: View {
     let histogram: PressureHistogram
     /// The period the histogram covers, which VoiceOver names.
     let period: HistoryPeriod
-    @Environment(\.locale) private var locale
+    // Given by the history screen rather than read from the environment here: ViewInspector builds a
+    // child view outside SwiftUI, where an @Environment property holds the host's value only when the
+    // library's byte-pattern injection finds exactly one match in the struct's bytes; when it
+    // doesn't, the property reads the simulator's.
+    /// The locale the axes and VoiceOver write a pressure in.
+    let locale: Locale
+    /// Whether the barometer readings were taken on this device, rather than synced from the
+    /// person's iPhone to one with no barometer, which the title then names.
+    let barometerIsOnThisDevice: Bool
+    /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
+    let deviceName: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
-    @Environment(\.deviceName) private var deviceName
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
     // Tall enough to read the bars at every size, and growing with the axis labels' text.
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 220

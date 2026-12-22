@@ -1,6 +1,7 @@
 import Foundation
 
-// Apart from the screen, whose file would otherwise run past its length; the screen alone uses it.
+// Apart from the screen, whose file would otherwise run past its length. The screen makes it from
+// its environment and hands it to the panel for adding a migraine, which reads none of its own.
 /// How the history screen writes when an entry started, in the screen's locale, calendar and time
 /// zone.
 struct EntryDateStyles {

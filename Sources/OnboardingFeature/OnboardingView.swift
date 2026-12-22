@@ -109,7 +109,8 @@ public struct OnboardingView: View {
                     finish()
                 },
                 onContinue: finish,
-                onSkip: skip
+                onSkip: skip,
+                deviceName: deviceName
             )
         case .sources(let page):
             SourcesView { show(page) }

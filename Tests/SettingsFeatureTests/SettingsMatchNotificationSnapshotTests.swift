@@ -20,7 +20,7 @@ struct SettingsMatchNotificationSnapshotTests {
         let preference = MockMatchNotificationPreference()
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 320
 
-        let sut = MatchNotificationSection(step: .constant(.off), preference: preference, mainKind: .migraine)
+        let sut = MatchNotificationSection(step: .constant(.off), preference: preference, mainKind: .migraine, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -51,7 +51,7 @@ struct SettingsMatchNotificationSnapshotTests {
         let preference = MockMatchNotificationPreference()
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 320
 
-        let sut = MatchNotificationSection(step: .constant(.on), preference: preference, mainKind: .migraine)
+        let sut = MatchNotificationSection(step: .constant(.on), preference: preference, mainKind: .migraine, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -82,7 +82,7 @@ struct SettingsMatchNotificationSnapshotTests {
         let preference = MockMatchNotificationPreference()
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 320
 
-        let sut = MatchNotificationSection(step: .constant(.refused), preference: preference, mainKind: .jointPain(nil))
+        let sut = MatchNotificationSection(step: .constant(.refused), preference: preference, mainKind: .jointPain(nil), deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

@@ -29,7 +29,7 @@ struct SettingsViewSyncSnapshotTests {
         }
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
 
-        let sut = SyncSection(step: .constant(.checking), deviceSync: deviceSync)
+        let sut = SyncSection(step: .constant(.checking), deviceSync: deviceSync, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -61,7 +61,7 @@ struct SettingsViewSyncSnapshotTests {
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
 
-        let sut = SyncSection(step: .constant(.settled(.syncing)), deviceSync: deviceSync)
+        let sut = SyncSection(step: .constant(.settled(.syncing)), deviceSync: deviceSync, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -93,7 +93,7 @@ struct SettingsViewSyncSnapshotTests {
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
 
-        let sut = SyncSection(step: .constant(.settled(.off)), deviceSync: deviceSync)
+        let sut = SyncSection(step: .constant(.settled(.off)), deviceSync: deviceSync, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -125,7 +125,7 @@ struct SettingsViewSyncSnapshotTests {
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
 
-        let sut = SyncSection(step: .constant(.settled(.noAccount)), deviceSync: deviceSync)
+        let sut = SyncSection(step: .constant(.settled(.noAccount)), deviceSync: deviceSync, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -157,7 +157,7 @@ struct SettingsViewSyncSnapshotTests {
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
 
-        let sut = SyncSection(step: .constant(.settled(.notSyncing(.iCloudFull))), deviceSync: deviceSync)
+        let sut = SyncSection(step: .constant(.settled(.notSyncing(.iCloudFull))), deviceSync: deviceSync, deviceName: "iPhone")
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

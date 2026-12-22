@@ -91,6 +91,9 @@ public struct SettingsView: View {
     @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
     @ScaledMetric(relativeTo: .title2) private var rowPadding: CGFloat = 16
     @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    // Read here and handed to the sections that write it, rather than read again in a child view,
+    // which ViewInspector builds outside SwiftUI and can leave at the simulator's value.
+    @Environment(\.deviceName) private var deviceName
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
@@ -178,17 +181,17 @@ public struct SettingsView: View {
                 mainKindSection
 
                 // After the main kind, as both shape what the app learns, and before its own pages.
-                CalendarSection(step: $calendarStep, calendarService: calendarService)
+                CalendarSection(step: $calendarStep, calendarService: calendarService, deviceName: deviceName)
                 // Beside the calendar, as both are what the app may learn from beyond the weather.
-                HealthSection(step: $healthStep, healthService: healthService)
+                HealthSection(step: $healthStep, healthService: healthService, deviceName: deviceName)
                 // Under Health, as the doses come from it, through a sheet of their own.
                 MedicationSection(step: $medicationStep, healthService: healthService)
                 // After what the predictions learn from, as it tells of what they find.
-                MatchNotificationSection(step: $matchStep, preference: matchNotification, mainKind: mainKind)
+                MatchNotificationSection(step: $matchStep, preference: matchNotification, mainKind: mainKind, deviceName: deviceName)
                 // After the calendar, as both say what the app reads and where it goes.
-                SyncSection(step: $syncStep, deviceSync: deviceSync)
+                SyncSection(step: $syncStep, deviceSync: deviceSync, deviceName: deviceName)
                 // Last of the switches, as it is the one that serves Headfront rather than the person.
-                AnalyticsSection(granted: $analyticsGranted, analytics: analytics)
+                AnalyticsSection(granted: $analyticsGranted, analytics: analytics, deviceName: deviceName)
 
                 VStack(alignment: .leading, spacing: rowSpacing) {
                     Text("About Headfront")

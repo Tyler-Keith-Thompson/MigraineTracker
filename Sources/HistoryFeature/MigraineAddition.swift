@@ -29,15 +29,14 @@ struct MigraineAddition {
     let queue: SerialTaskQueue
     /// The clock Undo's ten seconds run on.
     let undoClock: AnyClock<Duration>
-    /// The day and time a migraine added started at, as VoiceOver says it.
-    let dayAndTime: Date.FormatStyle
     /// Reads the list again, and with it the lines' marks.
     let reload: () async -> Void
     /// What came before each entry, which the migraine added is offered once saved.
     let triggers: TriggerEditor
-
-    /// The screen's calendar, which the panel's steps move the start by.
-    let calendar: Calendar
+    /// How the screen writes a start, in its locale, calendar and time zone: the panel's day and
+    /// time, the words about the migraine added, and the calendar the panel's steps move the start
+    /// by.
+    let dates: EntryDateStyles
 
     // The panel above the words, so a migraine added while Undo shows for the one before reads in
     // the order it happened.
@@ -48,6 +47,7 @@ struct MigraineAddition {
             MigraineStartConfirmation(
                 backdate: backdate,
                 nearby: backdate.nearestMigraine(among: migraineStarts ?? []),
+                dates: dates,
                 // Off while triggers are being saved too, as the migraine added would take the toggles
                 // from the entry they are saved on (TriggerEditor.offer).
                 isBusy: addition.isBusy || triggers.isSaving,
@@ -56,7 +56,7 @@ struct MigraineAddition {
                 cancel: { self.backdate = nil }
             )
         }
-        AddedMigraineAnswer(state: addition, words: addition.additionWords(dayAndTime), undo: undo)
+        AddedMigraineAnswer(state: addition, words: addition.additionWords(dates.dayAndTime), undo: undo)
         triggers.added(addition)
     }
 
@@ -65,7 +65,7 @@ struct MigraineAddition {
     /// Moves the panel's start by `value` of `component`, held between the period's start and now.
     private func stepStart(by component: Calendar.Component, _ value: Int) {
         guard let backdate else { return }
-        self.backdate = backdate.moved(to: calendar.date(byAdding: component, value: value, to: backdate.start) ?? backdate.start)
+        self.backdate = backdate.moved(to: dates.calendar.date(byAdding: component, value: value, to: backdate.start) ?? backdate.start)
     }
 
     /// Adds the migraine the panel asked about, at the start it shows, and closes the panel.
@@ -108,7 +108,7 @@ struct MigraineAddition {
         }
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for.
-        if result.answersATap, let words = result.additionWords(dayAndTime) {
+        if result.answersATap, let words = result.additionWords(dates.dayAndTime) {
             AccessibilityNotification.Announcement(words).post()
         }
     }

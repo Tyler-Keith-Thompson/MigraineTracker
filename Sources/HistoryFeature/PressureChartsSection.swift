@@ -47,17 +47,22 @@ struct PressureChartsSection<Adding: View>: View {
     // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
     // outside SwiftUI and leaves an @Environment property at the simulator's value, so a view test
     // would read the readout's times in the Mac's time zone rather than the one it hosts the screen in.
+    // The panels under it take them through the MomentFormatter, or as lets of their own.
     /// The locale the readout's words and numbers are written in.
     let locale: Locale
     /// The calendar the readout's times are written in.
     let calendar: Calendar
     /// The time zone the readout's times are written in.
     let timeZone: TimeZone
+    /// Whether the barometer readings were taken on this device; false on one with no barometer,
+    /// such as an iPad without one, whose barometer readings are synced from the person's iPhone and
+    /// which the words then name as from it.
+    let barometerIsOnThisDevice: Bool
+    /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
+    let deviceName: String
     /// What the screen shows for adding a migraine: the question of when it started, and what it
     /// says about the one added, with Undo.
     @ViewBuilder let adding: Adding
-    @Environment(\.barometerIsOnThisDevice) private var barometerIsOnThisDevice
-    @Environment(\.deviceName) private var deviceName
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // The history screen's own gap between its parts, which the columns beside each other keep.
@@ -225,8 +230,14 @@ struct PressureChartsSection<Adding: View>: View {
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: sectionSpacing))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: sectionSpacing))
             layout {
-                PressureHistogramPanel(histogram: charts.weather, period: charts.period)
-                PressureHistogramPanel(histogram: charts.barometer, period: charts.period)
+                PressureHistogramPanel(
+                    histogram: charts.weather, period: charts.period, locale: locale,
+                    barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
+                )
+                PressureHistogramPanel(
+                    histogram: charts.barometer, period: charts.period, locale: locale,
+                    barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
+                )
             }
         }
     }

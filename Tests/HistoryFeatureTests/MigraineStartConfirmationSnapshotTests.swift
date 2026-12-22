@@ -29,6 +29,7 @@ struct MigraineStartConfirmationSnapshotTests {
         let sut = MigraineStartConfirmation(
             backdate: backdate,
             nearby: Date(timeIntervalSince1970: 1_797_348_600),
+            dates: EntryDateStyles(locale: locale, calendar: calendar, timeZone: calendar.timeZone),
             isBusy: false,
             step: { _, _ in },
             add: { },

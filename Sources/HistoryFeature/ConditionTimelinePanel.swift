@@ -26,17 +26,20 @@ struct ConditionTimelinePanel: View {
     let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
-    /// How VoiceOver says the moment selected.
+    // The locale, calendar and time zone come from the formatter, as in PressureTimelinePanel.
+    /// How VoiceOver says the moment selected, and the locale, calendar and time zone the chart's
+    /// words are written in.
     let formatter: MomentFormatter
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
-    @Environment(\.locale) private var locale
-    @Environment(\.calendar) private var calendar
-    @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+
+    private var locale: Locale { formatter.locale }
+    private var calendar: Calendar { formatter.calendar }
+    private var timeZone: TimeZone { formatter.timeZone }
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {

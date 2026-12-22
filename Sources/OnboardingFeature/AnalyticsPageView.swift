@@ -12,7 +12,12 @@ struct AnalyticsPageView: View {
     let onAllow: () -> Void
     let onContinue: () -> Void
     let onSkip: () -> Void
-    @Environment(\.deviceName) private var deviceName
+    // Given by OnboardingView rather than read from the environment here: ViewInspector builds a
+    // child view outside SwiftUI, where an @Environment property holds the host's value only when the
+    // library's byte-pattern injection finds exactly one match in the struct's bytes; when it
+    // doesn't, the property reads the simulator's.
+    /// What the words call this device, "iPhone" or "iPad".
+    let deviceName: String
 
     var body: some View {
         let page = PermissionPage.analytics(deviceName: deviceName)

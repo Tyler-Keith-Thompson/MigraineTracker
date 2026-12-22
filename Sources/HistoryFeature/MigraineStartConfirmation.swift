@@ -15,6 +15,12 @@ struct MigraineStartConfirmation: View {
     let backdate: BackdatedStart
     /// When the migraine logged within an hour of the start started, or nil when none was.
     let nearby: Date?
+    // Given by the screen rather than read from the environment here: ViewInspector builds a child
+    // view outside SwiftUI, where an @Environment property holds the host's value only when the
+    // library's byte-pattern injection finds exactly one match in the struct's bytes; when it
+    // doesn't, the property reads the simulator's locale and time zone.
+    /// How the day and the time are written, in the screen's locale, calendar and time zone.
+    let dates: EntryDateStyles
     /// Whether a migraine is being saved or removed, which turns the Add button off.
     let isBusy: Bool
     // A step rather than the date it reaches, so the screen steps from the start it holds when the
@@ -35,9 +41,6 @@ struct MigraineStartConfirmation: View {
     // Well over the 44-point minimum target at every text size, and growing with the text.
     @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 60
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.locale) private var locale
-    @Environment(\.calendar) private var calendar
-    @Environment(\.timeZone) private var timeZone
     @AccessibilityFocusState private var startIsFocused: Bool
 
     // In the screen under the readout rather than a sheet, so the chart and the moment the person
@@ -60,7 +63,7 @@ struct MigraineStartConfirmation: View {
                 }
             }
             if let nearby {
-                Text("You logged one at \(nearby.formatted(timeOfDay)). Add another?")
+                Text("You logged one at \(nearby.formatted(dates.timeOfDay)). Add another?")
                     .font(.title2Bold)
                     .foregroundStyle(Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -84,10 +87,10 @@ struct MigraineStartConfirmation: View {
             Text("It started")
                 .font(.title2Regular)
                 .foregroundStyle(Color.textSecondary)
-            Text(backdate.start.formatted(day))
+            Text(backdate.start.formatted(dates.day))
                 .font(.titleBold)
                 .foregroundStyle(Color.textPrimary)
-            Text(backdate.start.formatted(timeOfDay))
+            Text(backdate.start.formatted(dates.timeOfDay))
                 .font(.largeTitleBold)
                 .foregroundStyle(Color.textPrimary)
         }
@@ -186,16 +189,6 @@ struct MigraineStartConfirmation: View {
         .accessibilityLabel("Cancel")
         .accessibilityHint("Closes this without adding a migraine.")
         .accessibilityIdentifier("cancelAddedMigraine")
-    }
-
-    /// The day the migraine started on: "Tuesday, December 15, 2026".
-    private var day: Date.FormatStyle {
-        Date.FormatStyle(date: .complete, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
-    }
-
-    /// The time of day the migraine started at: "3:40 PM".
-    private var timeOfDay: Date.FormatStyle {
-        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
     }
 }
 

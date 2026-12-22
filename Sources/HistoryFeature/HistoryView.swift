@@ -132,6 +132,9 @@ public struct HistoryView: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    // Read here and handed to the views that write it, rather than read again in a child view, which
+    // ViewInspector builds outside SwiftUI and can leave at the simulator's value.
+    @Environment(\.deviceName) private var deviceName
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
@@ -162,7 +165,9 @@ public struct HistoryView: View {
                     addMigraine: migraineAdder,
                     locale: locale,
                     calendar: calendar,
-                    timeZone: timeZone
+                    timeZone: timeZone,
+                    barometerIsOnThisDevice: barometerService.isAvailable,
+                    deviceName: deviceName
                 ) {
                     adding.panel
                 }
@@ -233,7 +238,6 @@ public struct HistoryView: View {
             addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue)
             triggers.closeAll()
         }
-        .environment(\.barometerIsOnThisDevice, barometerService.isAvailable)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -370,8 +374,8 @@ public struct HistoryView: View {
     private var adding: MigraineAddition {
         MigraineAddition(
             addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
-            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock, dayAndTime: dates.dayAndTime,
-            reload: { await load() }, triggers: triggers, calendar: calendar
+            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock,
+            reload: { await load() }, triggers: triggers, dates: dates
         )
     }
 
