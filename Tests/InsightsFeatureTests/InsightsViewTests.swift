@@ -7,7 +7,9 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -16,6 +18,7 @@ import SwiftUI
 import Testing
 import TrainingSetModule
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
@@ -100,6 +103,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 // The person began logging with the earlier of the two, so its weeks before aren't known.
                 let expectedWords = "You've logged 3 migraines. Headfront can compare 1 of them with ordinary days so far. "
@@ -167,6 +182,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
                 var actual: String?
@@ -256,6 +283,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedSummary = "Checked 3 things; 1 stood out."
                 let expectedSentence = "Your migraines started more often after the pressure fell 0.18 inHg or more over a day: "
@@ -349,6 +388,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Your migraines started more often after the pressure fell 6 hPa or more over a day: "
                     + "5 of your 5, against none of your ordinary days."
@@ -432,6 +483,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Checked 3 things; none stood out yet."
                 var cards: Int?
@@ -501,6 +564,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let migraineWords = "You've logged 5 migraines. Headfront has no weather from when they started. "
                     + "Log 5 more migraines and Headfront will start looking for patterns."
@@ -582,6 +657,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Before 2 of your 5 migraines, you noted poor sleep."
                 var heading: String?
@@ -644,6 +731,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Your insights can't be shown right now. Try again later."
                 var actual: String?
@@ -708,6 +807,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Your insights can't be shown right now. Try again later."
                 var actual: String?
@@ -773,6 +884,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "You've logged 1 migraine. Headfront has no weather from when it started. "
                     + "Log 5 more migraines and Headfront will start looking for patterns."
@@ -839,6 +962,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "You've logged 1 migraine. Headfront has no weather from when it started. "
                     + "Log 5 more migraines and Headfront will start looking for patterns."
@@ -933,6 +1068,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedSentence = "Your migraines started more often on days of your period: "
                     + "9 of the 9 with data, against none of your ordinary days."
@@ -1030,6 +1177,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
                 var actual: String?
@@ -1135,6 +1294,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedWait = "You've logged 5 migraines. Headfront can compare 1 of them with ordinary days so far. Headfront compares "
                     + "each with the same hour in the weeks before and after it, so it can use one once the weeks after it are in. "
@@ -1246,6 +1417,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedSummary = "Checked 4 things; 2 stood out."
                 let expectedSummaries = 1
@@ -1342,6 +1525,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedWait = "You've logged 1 migraine. Headfront compares your migraine with the same hour in the weeks before and "
                     + "after it, so it can use it once the weeks after it are in. Log 4 more migraines and Headfront will start looking for "
@@ -1432,6 +1627,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Headfront needs a few more days of logging to compare this migraine with your ordinary days."
                 var actual: String?
@@ -1526,6 +1733,18 @@ struct InsightsViewTests {
                 given(summaryWriter).write(.any).willReturn(written)
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expectedTemplate = "Around your migraine, the pressure was falling and kept falling for about 10 hours, to the lowest of the "
                     + "week (about 1003 hPa)."

@@ -6,7 +6,9 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -16,6 +18,7 @@ import Synchronization
 import Testing
 import TrainingSetModule
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // The insights kept between screens (InsightsModel): a screen made again with nothing changed shows
@@ -70,6 +73,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
                 let loading = "Looking for patterns…"
@@ -165,6 +180,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
                 let expectedReads = 2
@@ -259,6 +286,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let unlogged = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
                 var actualAtOnce: String?
@@ -346,6 +385,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let answer = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
@@ -437,6 +488,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let failed = "Your insights can't be shown right now. Try again later."
                 let expected = "Log 5 episodes of joint pain and Headfront will start looking for patterns."

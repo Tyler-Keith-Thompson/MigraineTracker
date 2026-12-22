@@ -13,8 +13,8 @@ import HealthService
 // changes no day and no holiday).
 /// What the risks of now are worked out from, as far as the service can tell without reading it:
 /// the log's and the history's revisions, the whole hour of now, the time zone and region the days
-/// and holidays are counted in, what the person lets the app read, and whether they asked to be
-/// told of a forecast match.
+/// and holidays are counted in, what the person lets the app read, whether they asked to be told of a
+/// forecast match, and, while they asked to be told when a hunch holds, the hunches' revision.
 struct RiskInputs: Hashable, Sendable {
     /// The migraine log's revision.
     let logRevision: Int
@@ -34,8 +34,12 @@ struct RiskInputs: Hashable, Sendable {
     let medicationAccess: MedicationAccess?
     /// Whether the person asked to be told when the forecast matches their episodes.
     let tellsOfMatches: Bool
+    /// The hunches' revision while the person asked to be told when one holds, `nil` while they
+    /// didn't: a hunch written or removed then changes what is told of.
+    let hunchRevision: Int?
 
-    /// The inputs of the risks worked out in `calendar` from the other values given, its time zone
+    /// The inputs of the risks worked out in `calendar` from the other values given (no hunches told
+    /// of unless `hunchRevision` is given), its time zone
     /// and its locale's region (the device's when it has no locale) read as they stand now.
     init(
         logRevision: Int,
@@ -45,7 +49,8 @@ struct RiskInputs: Hashable, Sendable {
         calendarAccess: CalendarAccess,
         healthAccess: HealthFeatureAccess?,
         medicationAccess: MedicationAccess?,
-        tellsOfMatches: Bool
+        tellsOfMatches: Bool,
+        hunchRevision: Int? = nil
     ) {
         self.logRevision = logRevision
         self.historyRevision = historyRevision
@@ -56,5 +61,6 @@ struct RiskInputs: Hashable, Sendable {
         self.healthAccess = healthAccess
         self.medicationAccess = medicationAccess
         self.tellsOfMatches = tellsOfMatches
+        self.hunchRevision = hunchRevision
     }
 }

@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history, the calendar's load and the Health data when the person lets the app read them (read as each model is fitted, never kept), and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and a local notification naming the kind when its risk turns high, at most once a day for each kind, once the person allows it; each risk carries how the weather of the day before and the forecast of the day after compare with the weather around that kind's episodes, and a person who turns it on is told, once a day at most for each kind, when they come to match.
+# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history, the calendar's load and the Health data when the person lets the app read them (read as each model is fitted, never kept), and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and a local notification naming the kind when its risk turns high, at most once a day for each kind, once the person allows it; each risk carries how the weather of the day before and the forecast of the day after compare with the weather around that kind's episodes, and a person who turns it on is told, once a day at most for each kind, when they come to match; and a person who turns it on is told, once a day at most for each hunch they wrote, when it holds now or within the next 12 hours of the forecast.
 swift_library(
     name = "MigraineRiskService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -14,6 +14,9 @@ swift_library(
         "//Sources/CalendarService",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",
+        "//Sources/Hunches",
+        "//Sources/InsightsModule",
+        "//Sources/PressureUnits",
         "//Sources/PressureHistory",
         "//Sources/BarometerService",
         "//Sources/MigraineLog",
@@ -38,6 +41,9 @@ docc_archive(
         "//Sources/CalendarService:CalendarServiceDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",
         "//Sources/TrainingSetModule:TrainingSetModuleDocumentation",
+        "//Sources/Hunches:HunchesDocumentation",
+        "//Sources/InsightsModule:InsightsModuleDocumentation",
+        "//Sources/PressureUnits:PressureUnitsDocumentation",
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",

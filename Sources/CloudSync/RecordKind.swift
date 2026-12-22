@@ -1,3 +1,4 @@
+import Hunches
 import MigraineLog
 import PressureHistory
 
@@ -9,6 +10,8 @@ package enum RecordKind: String, Sendable, CaseIterable {
     case hourly
     /// An entry of the migraine log, or its tombstone.
     case entry
+    /// A hunch the person wrote, or its tombstone.
+    case hunch
 
     /// The newest layout of this kind this version reads, and writes.
     package var layout: Int {
@@ -16,6 +19,7 @@ package enum RecordKind: String, Sendable, CaseIterable {
         case .reading: PressureHistoryRecord.Kind.reading.layout
         case .hourly: PressureHistoryRecord.Kind.hourly.layout
         case .entry: MigraineLogRecord.layout
+        case .hunch: HunchRecord.layout
         }
     }
 

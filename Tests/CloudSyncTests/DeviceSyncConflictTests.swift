@@ -48,6 +48,7 @@ struct DeviceSyncConflictTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.useProduction()
@@ -105,6 +106,7 @@ struct DeviceSyncConflictTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.useProduction()
@@ -189,6 +191,7 @@ struct DeviceSyncConflictTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.useProduction()
@@ -252,6 +255,7 @@ struct DeviceSyncConflictTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.useProduction()
@@ -319,6 +323,7 @@ struct DeviceSyncConflictTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.register { state }

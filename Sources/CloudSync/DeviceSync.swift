@@ -1,18 +1,19 @@
 import Afluent
 import DependencyInjection
 import EnvelopeEncryption
+import Hunches
 import Mockable
 import MigraineLog
 import PressureHistory
 
-/// The person's pressure history and pain log, kept the same on each of their devices through
-/// their private iCloud database, every record sealed under the data key the devices share.
+/// The person's pressure history, pain log and hunches, kept the same on each of their devices
+/// through their private iCloud database, every record sealed under the data key the devices share.
 ///
 /// Each record travels as its store keeps it, sealed, with its kind and the hour it is filed in
 /// sealed beside it: only an opaque name, the envelope's layout and the key's identifier are in
 /// the clear. Readings and summaries are kept
-/// once each, by name; each pain entry is the version changed last, and a deleted one stays
-/// deleted. With no iCloud account, or while iCloud fails, everything works on the device alone,
+/// once each, by name; each pain entry and each hunch is the version changed last, and a deleted one
+/// stays deleted. With no iCloud account, or while iCloud fails, everything works on the device alone,
 /// and a later pass sends what wasn't sent.
 @Mockable
 public protocol DeviceSync: Sendable {
@@ -62,6 +63,7 @@ struct _DeviceSync: DeviceSync {
     @ConstructorInjected(Container.dataKeyStore) private var dataKeyStore: DataKeyStore
     @ConstructorInjected(Container.pressureHistoryStore) private var history: PressureHistoryStore
     @ConstructorInjected(Container.migraineLogStore) private var log: MigraineLogStore
+    @ConstructorInjected(Container.hunchStore) private var hunches: HunchStore
     private let passes = SyncPasses()
 
     var status: SyncStatus? {
@@ -85,7 +87,7 @@ struct _DeviceSync: DeviceSync {
     }
 
     private var pass: SyncPass {
-        SyncPass(recordSync: recordSync, stateStore: stateStore, dataKeyStore: dataKeyStore, history: history, log: log)
+        SyncPass(recordSync: recordSync, stateStore: stateStore, dataKeyStore: dataKeyStore, history: history, log: log, hunches: hunches)
     }
 }
 

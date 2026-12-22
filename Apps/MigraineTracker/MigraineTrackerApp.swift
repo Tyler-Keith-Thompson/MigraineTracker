@@ -9,6 +9,7 @@ import Afluent
 import EnvelopeEncryption
 import Foundation
 import HistoryBackfill
+import Hunches
 import MigraineLog
 import MigraineRiskService
 import os
@@ -64,36 +65,10 @@ struct MigraineTrackerApp: App {
         // this one included, has a value.
         analytics = Self.startAnalytics()
 
-        // The history and the migraine log outlive the app: kept in Application Support, which the
-        // system never clears, unlike Caches. Each store leaves its own files out of backups.
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
-        Container.pressureHistoryStore.register {
-            Container.pressureHistoryFileStore(.applicationSupportDirectory.appending(path: "PressureHistory.store"))
-        }
-        // Beside it, sealed under the same data key.
-        Container.migraineLogStore.register {
-            Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
-        }
+        Self.registerFilesOnDisk()
 
-        // The migraine model fitted to the person's history, beside the log, sealed under the same
-        // data key: it is health data too.
-        Container.migraineModelStore.register {
-            Container.migraineModelFileStore(.applicationSupportDirectory.appending(path: "MigraineRisk.model"))
-        }
-
-        // The identifiers of the migraines received from the watch, so one deleted in History doesn't
-        // come back when the watch sends it again; beside the log, protected as it is.
-        Container.receivedMigraineIDs.register {
-            Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
-        }
-
-        // Where the sync with the person's other devices stands between launches (its iCloud
-        // account, where it left off, the records waiting for a key), beside the stores it syncs,
-        // protected as they are.
-        Container.syncStateStore.register {
-            Container.syncStateFile(.applicationSupportDirectory.appending(path: "DeviceSync.state"))
-        }
         // Made after the stores on disk and the state file are registered, as it resolves them.
         let deviceSync = DeviceSyncTrigger()
         self.deviceSync = deviceSync
@@ -164,6 +139,43 @@ struct MigraineTrackerApp: App {
             // made, so it seeds and clears those.
             DebugDrawer.shared.registerGlobal(SampleDataPlugin())
         #endif
+    }
+
+    /// Registers the stores, the model and the sync's state kept on disk, in Application Support.
+    private static func registerFilesOnDisk() {
+        // The history and the migraine log outlive the app: kept in Application Support, which the
+        // system never clears, unlike Caches. Each store leaves its own files out of backups.
+        Container.pressureHistoryStore.register {
+            Container.pressureHistoryFileStore(.applicationSupportDirectory.appending(path: "PressureHistory.store"))
+        }
+        // Beside it, sealed under the same data key.
+        Container.migraineLogStore.register {
+            Container.migraineLogFileStore(.applicationSupportDirectory.appending(path: "MigraineLog.store"))
+        }
+        // The person's hunches beside them, sealed under the same data key: what they think sets off
+        // their pain is health data too.
+        Container.hunchStore.register {
+            Container.hunchFileStore(.applicationSupportDirectory.appending(path: "Hunches.store"))
+        }
+
+        // The migraine model fitted to the person's history, beside the log, sealed under the same
+        // data key: it is health data too.
+        Container.migraineModelStore.register {
+            Container.migraineModelFileStore(.applicationSupportDirectory.appending(path: "MigraineRisk.model"))
+        }
+
+        // The identifiers of the migraines received from the watch, so one deleted in History doesn't
+        // come back when the watch sends it again; beside the log, protected as it is.
+        Container.receivedMigraineIDs.register {
+            Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
+        }
+
+        // Where the sync with the person's other devices stands between launches (its iCloud
+        // account, where it left off, the records waiting for a key), beside the stores it syncs,
+        // protected as they are.
+        Container.syncStateStore.register {
+            Container.syncStateFile(.applicationSupportDirectory.appending(path: "DeviceSync.state"))
+        }
     }
 
     /// Registers usage analytics' record store and, in debug builds, its destination, then makes

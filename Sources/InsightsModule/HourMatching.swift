@@ -242,7 +242,7 @@ struct HourMatching {
 
     /// The same clock hour as `start` on each of the 90 days before it, in the calendar, as whole
     /// hours of UTC; ``isOrdinary(_:through:)`` says which of them a window may read.
-    private func sameClockHours(before start: Date) -> [Int] {
+    func sameClockHours(before start: Date) -> [Int] {
         (1 ... OrdinaryHours.lookBack / 24).compactMap { days in
             calendar.date(byAdding: .day, value: -days, to: start).flatMap(CaseCrossover.hour(of:))
         }
@@ -250,7 +250,7 @@ struct HourMatching {
 
     /// Whether `hour` is an ordinary one for a window that reads the hours `offsets` after it: none
     /// of them within a day of an episode or before the person began logging.
-    private func isOrdinary(_ hour: Int, through offsets: ClosedRange<Int>) -> Bool {
+    func isOrdinary(_ hour: Int, through offsets: ClosedRange<Int>) -> Bool {
         hour + offsets.lowerBound >= firstLoggedHour && !offsets.contains { nearEpisodes.contains(hour + $0) }
     }
 

@@ -1,0 +1,247 @@
+{
+  "noconditionsallowed": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchTests/aHunchWithNoConditionsThrowsNoConditions()"
+    ]
+  },
+  "fourconditionsallowed": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchTests/aHunchWithFourConditionsThrowsTooManyConditions()"
+    ]
+  },
+  "maximumtwo": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSealingTests/everyRecordSealsToOneLengthWhateverItHolds()",
+      "HunchStoreTests/hunchesKeptAreGivenBackInTheOrderKept()",
+      "HunchTests/aHunchKeepsItsConditionsKindsAndIdentifier()",
+      "HunchTests/aHunchTakesThreeConditionsAtMost()"
+    ]
+  },
+  "nonfinitethreshold": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aThresholdThatIsntFiniteThrowsNonFiniteThreshold(threshold:)"
+    ]
+  },
+  "negativechangeallowed": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aChangeBelowZeroThrowsNegativeChange(measure:)"
+    ]
+  },
+  "negativelevelrefused": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aConditionHoldsWhereTheReferenceSaysItDoes()",
+      "HunchConditionTests/aLevelBelowZeroIsAThreshold()"
+    ]
+  },
+  "zerochangerefused": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aChangeOfZeroIsAThreshold()"
+    ]
+  },
+  "infiniteholds": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/noConditionHoldsAtAValueThatIsntFinite(value:)"
+    ]
+  },
+  "changesignignored": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aConditionHoldsWhereTheReferenceSaysItDoes()",
+      "HunchConditionTests/aFallingChangeHoldsAtAFallOfTheThresholdOrMore()"
+    ]
+  },
+  "belowstrict": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aFallingChangeHoldsAtAFallOfTheThresholdOrMore()",
+      "HunchConditionTests/aLevelAtOrBelowHoldsAtTheThresholdAndUnderIt()"
+    ]
+  },
+  "abovestrict": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchConditionTests/aLevelAtOrAboveHoldsAtTheThresholdAndOverIt()",
+      "HunchConditionTests/aRisingChangeHoldsAtARiseOfTheThresholdOrMore()"
+    ]
+  },
+  "tombstonelive": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/hunchesKeptAreReadBackByTheStoreOpenedAgain()",
+      "HunchStoreTests/aRemovedHunchIsntGivenBackAndLeavesItsTombstoneToSync()",
+      "HunchStoreTests/keepingARemovedHunchAgainKeepsItAsNew()",
+      "HunchStoreTests/removingAHunchTwiceThrowsHunchNotFound()",
+      "HunchSyncTests/aRemovalStaysRemovedOverALaterChangeFromAnotherDevice()"
+    ]
+  },
+  "conditionslotsshifted": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/aHunchUnderAnotherKeyThrowsWrongDataKeyUntilThatKeyIsShared()",
+      "HunchFileStoreTests/everyResolutionWithOneURLIsTheOneStore()",
+      "HunchFileStoreTests/hunchesKeptAreReadBackByTheStoreOpenedAgain()",
+      "HunchFileStoreTests/removingRecordsUnderMissingKeysKeepsTheRestAndOpensUnderANewKeyAtOnce()",
+      "HunchSealingTests/everyHunchKeptInAFileIsReadBackUnchanged()",
+      "HunchSealingTests/everyRecordSealsToOneLengthWhateverItHolds()",
+      "HunchStoreTests/aRemovedHunchIsntGivenBackAndLeavesItsTombstoneToSync()",
+      "HunchStoreTests/everyResolutionInAContainerIsTheOneStore()",
+      "HunchStoreTests/hunchesKeptAreGivenBackInTheOrderKept()",
+      "HunchStoreTests/keepingAHunchWithAKeptIdentifierChangesItInPlace()",
+      "HunchStoreTests/keepingARemovedHunchAgainKeepsItAsNew()",
+      "HunchStoreTests/removingAHunchNotKeptThrowsHunchNotFound()",
+      "HunchStoreTests/removingAHunchTwiceThrowsHunchNotFound()",
+      "HunchStoreTests/theRevisionAdvancesAfterEachChangingCallAndNoOther()",
+      "HunchSyncTests/aRecordChangedSinceItWasReadIsntMarkedSynced()",
+      "HunchSyncTests/aRecordReceivedIsKeptAsHeldByTheOthers()",
+      "HunchSyncTests/aRecordThatDoesntOpenIsPassedOverAndTheRestAreKept()",
+      "HunchSyncTests/aRemovalStaysRemovedOverALaterChangeFromAnotherDevice()",
+      "HunchSyncTests/markAllUnsyncedSendsEveryRecordAgainTombstonesToo()",
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()",
+      "HunchSyncTests/unsyncedRecordsGivesAtMostTheLimitAndNoneOnceMarkedSynced()"
+    ]
+  },
+  "othernamedropped": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/hunchesKeptAreReadBackByTheStoreOpenedAgain()",
+      "HunchSealingTests/everyHunchKeptInAFileIsReadBackUnchanged()",
+      "HunchSealingTests/everyRecordSealsToOneLengthWhateverItHolds()",
+      "HunchStoreTests/hunchesKeptAreGivenBackInTheOrderKept()"
+    ]
+  },
+  "changetimedropped": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()"
+    ]
+  },
+  "receivedunsynced": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/aRecordReceivedIsKeptAsHeldByTheOthers()"
+    ]
+  },
+  "migraineasheadache": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSealingTests/everyHunchKeptInAFileIsReadBackUnchanged()"
+    ]
+  },
+  "keepalwaysadds": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/keepingAHunchWithAKeptIdentifierChangesItInPlace()",
+      "HunchSyncTests/aRecordChangedSinceItWasReadIsntMarkedSynced()",
+      "HunchSyncTests/aRemovalStaysRemovedOverALaterChangeFromAnotherDevice()",
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()"
+    ]
+  },
+  "removemissingquiet": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/removingAHunchNotKeptThrowsHunchNotFound()",
+      "HunchStoreTests/removingAHunchTwiceThrowsHunchNotFound()"
+    ]
+  },
+  "removeremovesevery": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/hunchesKeptAreReadBackByTheStoreOpenedAgain()",
+      "HunchStoreTests/aRemovedHunchIsntGivenBackAndLeavesItsTombstoneToSync()",
+      "HunchStoreTests/removingAHunchNotKeptThrowsHunchNotFound()"
+    ]
+  },
+  "markedwhateversent": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/aRecordChangedSinceItWasReadIsntMarkedSynced()"
+    ]
+  },
+  "limitignored": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/unsyncedRecordsGivesAtMostTheLimitAndNoneOnceMarkedSynced()"
+    ]
+  },
+  "remotealwayswins": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/aRemovalStaysRemovedOverALaterChangeFromAnotherDevice()",
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()"
+    ]
+  },
+  "localwinnernotresent": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()"
+    ]
+  },
+  "damagedreceivethrows": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/aRecordThatDoesntOpenIsPassedOverAndTheRestAreKept()"
+    ]
+  },
+  "markallunsyncednothing": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchSyncTests/markAllUnsyncedSendsEveryRecordAgainTombstonesToo()"
+    ]
+  },
+  "missingkeysremembered": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/aHunchUnderAnotherKeyThrowsWrongDataKeyUntilThatKeyIsShared()"
+    ]
+  },
+  "removemissingkeepsall": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/removingRecordsUnderMissingKeysKeepsTheRestAndOpensUnderANewKeyAtOnce()"
+    ]
+  },
+  "defaultnotcached": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/everyResolutionInAContainerIsTheOneStore()"
+    ]
+  },
+  "filenotcached": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/everyResolutionWithOneURLIsTheOneStore()"
+    ]
+  },
+  "keepnorevision": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/theRevisionAdvancesAfterEachChangingCallAndNoOther()"
+    ]
+  },
+  "removenorevision": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/theRevisionAdvancesAfterEachChangingCallAndNoOther()"
+    ]
+  },
+  "receivenorevision": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/theRevisionAdvancesAfterEachChangingCallAndNoOther()"
+    ]
+  },
+  "startovernorevision": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchStoreTests/theRevisionAdvancesAfterEachChangingCallAndNoOther()"
+    ]
+  },
+  "missingfileread": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/aFileThatCantBeWrittenThrowsCannotSaveAndKeepsWhatItHeld()",
+      "HunchFileStoreTests/aHunchUnderAnotherKeyThrowsWrongDataKeyUntilThatKeyIsShared()",
+      "HunchFileStoreTests/aKeyAnotherStoreMadeFirstIsTheOneUsed()",
+      "HunchFileStoreTests/aStoreWithHunchesAndNoKeyHeldHoldsRecordsUnderMissingKeysAndThrowsMissingDataKey()",
+      "HunchFileStoreTests/everyCallButKeepingOnAnEmptyStoreWithNoKeyAnswersAsEmptyAndMakesNone()",
+      "HunchFileStoreTests/everyResolutionWithOneURLIsTheOneStore()",
+      "HunchFileStoreTests/hunchesKeptAreReadBackByTheStoreOpenedAgain()",
+      "HunchFileStoreTests/removingRecordsUnderMissingKeysKeepsTheRestAndOpensUnderANewKeyAtOnce()",
+      "HunchFileStoreTests/theFileIsLeftOutOfBackups()",
+      "HunchFileStoreTests/theFirstHunchMakesTheKeyAsThePersonsOwn()",
+      "HunchSealingTests/eachRecordNamesItsKeyAndARandomName()",
+      "HunchSealingTests/everyHunchKeptInAFileIsReadBackUnchanged()",
+      "HunchSyncTests/aRecordChangedSinceItWasReadIsntMarkedSynced()",
+      "HunchSyncTests/aRecordReceivedIsKeptAsHeldByTheOthers()",
+      "HunchSyncTests/aRecordThatDoesntOpenIsPassedOverAndTheRestAreKept()",
+      "HunchSyncTests/aRecordUnderAKeyNotHeldThrowsWrongDataKeyAndKeepsNone()",
+      "HunchSyncTests/aRemovalStaysRemovedOverALaterChangeFromAnotherDevice()",
+      "HunchSyncTests/markAllUnsyncedSendsEveryRecordAgainTombstonesToo()",
+      "HunchSyncTests/ofTwoVersionsTheOneChangedLastIsKeptOnBothDevices()",
+      "HunchSyncTests/unsyncedRecordsGivesAtMostTheLimitAndNoneOnceMarkedSynced()"
+    ]
+  },
+  "backedup": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/theFileIsLeftOutOfBackups()"
+    ]
+  },
+  "alreadyexistsfails": {
+    "//Tests/HunchesTests:HunchesTests": [
+      "HunchFileStoreTests/aKeyAnotherStoreMadeFirstIsTheOneUsed()"
+    ]
+  }
+}

@@ -96,3 +96,10 @@ struct InsightUnits: Hashable, Sendable {
         value.formatted(.number.precision(.fractionLength(0 ... fractionLength)).locale(locale))
     }
 }
+
+extension InsightUnits {
+    /// The hour of the day of `date`, without minutes: "9 PM".
+    func clockHour(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).hour())
+    }
+}

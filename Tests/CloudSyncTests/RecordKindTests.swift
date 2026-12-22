@@ -14,7 +14,7 @@ struct RecordKindTests {
         #expect(actual == expected)
     }
 
-    @Test(arguments: [(RecordKind.reading, 6), (.hourly, 2), (.entry, 4)])
+    @Test(arguments: [(RecordKind.reading, 6), (.hourly, 2), (.entry, 4), (.hunch, 1)])
     func eachKindIsWrittenInItsStoresLayout(kind: RecordKind, expected: Int) {
         let actual = kind.layout
 

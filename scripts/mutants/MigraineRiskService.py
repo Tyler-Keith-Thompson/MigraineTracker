@@ -38,6 +38,9 @@ P = "MatchNotificationPreference.swift"
 SM = "StoredMigraineModels.swift"
 M = "MigraineModelStore.swift"
 K = "MigraineModelDataKeySource.swift"
+HN = "_MigraineRiskService+Hunches.swift"
+HW = "LocalNotification+HunchHolds.swift"
+HP = "HunchNotificationPreference.swift"
 S = "StoredMigraineModel.swift"
 
 TRAINING_SET = """        return try TrainingSet(
@@ -162,7 +165,7 @@ MUTANTS = [
     Mutant("keyidentifierunchecked", M, "identifier == current.identifier", "true"),
     Mutant("currentkeyasked", M, "identifier == current.identifier", "false"),
     Mutant("noprotection", M, "[.atomic, .completeFileProtectionUntilFirstUserAuthentication]", "[.atomic]"),
-    Mutant("unsealed", M, "key.seal(JSONEncoder().encode(StoredMigraineModels(models)), authenticating: Self.authenticatedData)", "JSONEncoder().encode(StoredMigraineModels(models))"),
+    Mutant("unsealed", M, "key.seal(JSONEncoder().encode(stored), authenticating: Self.authenticatedData)", "JSONEncoder().encode(stored)"),
     Mutant("readsmissingfile", M, "guard FileManager.default.fileExists(atPath: url.path) else { return nil }", "", mode="stmt"),
     Mutant("keepsnothing", M, "memory = bytes", "memory = nil", mode="stmt"),
     # The data key.
@@ -271,4 +274,33 @@ MUTANTS = [
     Mutant("forecastfailuresettles", H, "recentWithoutForecast = forecast == nil", "recentWithoutForecast = false"),
     Mutant("timezonenotcompared", "RiskInputs.swift", "calendar.timeZone.identifier", "\"\""),
     Mutant("regionnotcompared", "RiskInputs.swift", "(calendar.locale ?? .autoupdatingCurrent).region", "Locale.Region?.none"),
+    # The hunch notification: off, the day between two, the hours counted as now and ahead, the record
+    # kept, and a record that can't be read.
+    Mutant("hunchoffsends", HN, "hunchNotification.isOn", "true"),
+    Mutant("hunchintervalignored", HN, "now.timeIntervalSince($0) >= Self.hunchAlertInterval", "true"),
+    Mutant("hunchintervalanhour", HN, "24 * 60 * 60", "60 * 60"),
+    # holding's last return: the first at that indent, as the record's catch indents its own deeper.
+    Mutant("hunchnotholdingsends", HN, "        return nil", "        return true", mode="stmt", nth=0),
+    Mutant("hunchforecastsaysnow", HN, "            return false", "            return true", mode="stmt", nth=3),
+    Mutant("hunchnolookahead", HN, "12 * 60 * 60", "0"),
+    Mutant("hunchrecordnotkept", HN, "                try await modelStore.keepHunchAlerts(updated).execute()", "", mode="stmt"),
+    Mutant("hunchunreadablerecordsends", HN, "            return nil", "            return [:]", mode="stmt"),
+    Mutant("hunchrevisionnotcompared", RD, "hunchNotification.isOn ? hunchStore.revision : nil", "Int?.none"),
+    Mutant("hunchalertsnotsealed", SM, "!hunchAlerts.isEmpty", "false"),
+    Mutant("hunchalertsdroppedbymodels", M, "try read().hunchAlerts", "[UUID: Date]()"),
+    Mutant("hunchalertsdroppedwhileunreadable", M, "error.losesTheModel", "true"),
+    Mutant("hunchalertslostfilethrows", M, "error.losesTheModel", "!error.losesTheModel"),
+    # A hunch is told of again within the day once its conditions change (MT-88 review).
+    Mutant("hunchalertignoresthreshold", "Hunch+AlertIdentifier.swift",
+           "            withUnsafeBytes(of: condition.threshold.bitPattern.bigEndian) { bytes.append(contentsOf: $0) }", "", mode="stmt"),
+    # The words: which side of a level, which way a change, a Fahrenheit level's offset, a humidity
+    # level's percent.
+    Mutant("hunchlevelside", HW, "condition.direction == .atOrBelow ? \"or lower\" : \"or higher\"", "condition.direction == .atOrBelow ? \"or higher\" : \"or lower\""),
+    Mutant("hunchchangeway", HW, "condition.direction == .atOrBelow ? \"down\" : \"up\"", "condition.direction == .atOrBelow ? \"up\" : \"down\""),
+    Mutant("hunchfahrenheitoffset", HW, "threshold * 9 / 5 + 32", "threshold * 9 / 5"),
+    Mutant("hunchhumiditypercent", HW, "isChange ? \"\\(number(threshold, fractionLength: 1)) pts\" : \"\\(number(threshold, fractionLength: 1))%\"", "\"\\(number(threshold, fractionLength: 1)) pts\""),
+    Mutant("hunchtitle", HW, "now ? \"Your hunch holds now\" : \"Your hunch holds in the forecast\"", "\"Your hunch holds now\""),
+    Mutant("hunchturnoffnotkept", HP, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
+    Mutant("hunchturnonnotkept", HP, "        defaults.set(true, forKey: Self.key)", "", mode="stmt"),
+    Mutant("hunchpreferenceonbydefault", HP, "defaults.bool(forKey: Self.key)", "defaults.object(forKey: Self.key) as? Bool ?? true"),
 ]

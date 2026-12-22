@@ -2,12 +2,18 @@ import Afluent
 import CalendarService
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
 import MigrainePrediction
 
 // Apart from the service's main file, to keep it under the length limit: the reads that decide
 // whether the risks are worked out again, and the model they are worked out from.
 extension _MigraineRiskService {
+    /// The timing of each stage of a risk, in the device's log.
+    var timing: StageTiming {
+        StageTiming(subsystem: "MigraineRiskService", category: "MigraineRiskService", clock: waitClock)
+    }
+
     /// What the risks at `now` are worked out from, as far as it can be told without reading it.
     func inputs(at now: Date) async -> RiskInputs {
         RiskInputs(
@@ -18,7 +24,8 @@ extension _MigraineRiskService {
             calendarAccess: calendarService.access,
             healthAccess: try? await healthService.featureAccess().execute(),
             medicationAccess: try? await healthService.medicationAccess().execute(),
-            tellsOfMatches: matchNotification.isOn
+            tellsOfMatches: matchNotification.isOn,
+            hunchRevision: hunchNotification.isOn ? hunchStore.revision : nil
         )
     }
 

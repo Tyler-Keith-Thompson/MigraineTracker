@@ -15,6 +15,7 @@
 @_exported import TrainingSetModule
 @_exported import MigrainePrediction
 @_exported import MigraineLog
+@_exported import Hunches
 @_exported import InsightsModule
 @_exported import CloudSync
 @_exported import MigraineRiskService

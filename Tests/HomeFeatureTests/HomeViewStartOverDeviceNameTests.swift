@@ -8,6 +8,7 @@ import DesignSystem
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -79,6 +80,7 @@ struct HomeViewStartOverDeviceNameTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

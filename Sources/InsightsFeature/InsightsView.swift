@@ -42,10 +42,16 @@ public struct InsightsView: View {
     @ConstructorInjected(Container.insightsModel) private var model: InsightsModel
     // An input to which kinds show rather than a state of its own, kept while the screen lives.
     @State private var filter = PainKindFilter.all
+    // The hunches' builder, deletion and switch, here rather than in their section so ViewInspector
+    // reads them live, as it can't a child view's @State.
+    @State private var hunchEditing = HunchEditing.closed
+    @State private var hunchRemoval = HunchRemoval.idle
+    @State private var hunchAlertStep: HunchAlertStep
     // The gaps grow with the text; the side margin stays fixed, as History's does.
     private let margin: CGFloat = 24
     @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
     @Environment(\.locale) private var locale
+    @Environment(\.deviceName) private var deviceName
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -61,7 +67,9 @@ public struct InsightsView: View {
 
     /// The screen, resolving the insights model, which holds its last answer and the services that
     /// work it out, from the current container.
-    public init() { }
+    public init() {
+        _hunchAlertStep = State(initialValue: HunchAlertStep(isOn: _model.wrappedValue.tellsWhenHunchesHold))
+    }
 
     public var body: some View {
         ScrollView {
@@ -90,13 +98,25 @@ public struct InsightsView: View {
         switch model.state {
         case .loading:
             sentence(InsightsCopy.loading, color: .textSecondary)
-        case .insights(let kinds, let units):
+        case .insights(let kinds, let hunches, let units):
             let categories = kinds.map(\.category)
-            let shown = kinds.filter { filter.resolved(among: categories).shows($0.category) }
+            let resolved = filter.resolved(among: categories)
+            let shown = kinds.filter { resolved.shows($0.category) }
             KindPicker(categories: categories, filter: $filter)
             ForEach(shown, id: \.category) { kind in
                 KindSection(kind: kind, showsName: shown.count > 1, units: units)
             }
+            HunchesSection(
+                shown: hunches,
+                kinds: resolved.hunchKinds(among: categories),
+                units: units,
+                deviceName: deviceName,
+                model: model,
+                locale: locale,
+                editing: $hunchEditing,
+                removal: $hunchRemoval,
+                alertStep: $hunchAlertStep
+            )
         case .failed:
             sentence(InsightsCopy.failed, color: .textPrimary)
         }
@@ -111,6 +131,15 @@ public struct InsightsView: View {
 }
 
 extension PainKindFilter {
+    // With one kind logged, or none (the main kind's insights), a hunch is about that kind, so its
+    // card counts "migraines" rather than "entries", and stays about it once another kind is logged.
+    /// The kinds a new hunch is about while the filter shows these among `categories`: the kind
+    /// picked, the one kind shown, or every kind.
+    fileprivate func hunchKinds(among categories: [PainKind.Category]) -> PainKindFilter {
+        guard case .all = self, categories.count == 1, let only = categories.first else { return self }
+        return .only(only)
+    }
+
     /// Whether the filter shows the kind `category`.
     fileprivate func shows(_ category: PainKind.Category) -> Bool {
         switch self {
@@ -127,8 +156,9 @@ extension InsightsView {
         case loading
         // One case for every kind, whether it has enough episodes or not: kinds differ, and each
         // says its own (``/InsightsModule/PatternSearch``).
-        /// Each kind's insights, in the categories' order, and the units their thresholds show in.
-        case insights([KindInsights], InsightUnits)
+        /// Each kind's insights, in the categories' order, the person's hunches, and the units their
+        /// thresholds show in.
+        case insights([KindInsights], HunchesShown, InsightUnits)
         /// The log or the history couldn't be read.
         case failed
     }

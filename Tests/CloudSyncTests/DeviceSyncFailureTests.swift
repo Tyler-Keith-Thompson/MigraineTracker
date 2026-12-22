@@ -65,6 +65,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -157,6 +158,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.register { state }
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -211,6 +213,7 @@ struct DeviceSyncFailureTests {
                 Container.dataKeyStore.register { dataKeys }
                 Container.pressureHistoryStore.register { history }
                 Container.migraineLogStore.register { log }
+                Container.hunchStore.useProduction()
                 Container.syncStateStore.useProduction()
                 Container.deviceSync.useProduction()
                 _ = try await Container.deviceSync().run().execute()
@@ -229,6 +232,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { MockDataKeyStore() }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.register { state }
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -258,6 +262,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.register { state }
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -303,6 +308,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.register { state }
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -362,6 +368,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.register { state }
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -411,6 +418,7 @@ struct DeviceSyncFailureTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -460,6 +468,7 @@ struct DeviceSyncFailureTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(directory.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(directory.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateStore.useProduction()

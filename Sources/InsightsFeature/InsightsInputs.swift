@@ -13,13 +13,15 @@ import MigraineLog
 // service's RiskInputs, duplicated rather than shared, as neither module imports the other.
 // Rejected: comparing the Calendar alone (equal across a move, as above).
 /// What the insights shown were worked out from, as far as the screen can tell without reading it:
-/// the log's and the history's revisions, the whole hour of now, the units, the time zone and region
+/// the log's, the history's and the hunches' revisions, the whole hour of now, the units, the time zone and region
 /// the days and holidays are counted in, the main kind of pain, and what the person lets the app read.
 struct InsightsInputs: Hashable, Sendable {
     /// The migraine log's revision.
     let logRevision: Int
     /// The pressure history's revision.
     let historyRevision: Int
+    /// The hunches' revision.
+    let hunchRevision: Int
     /// The whole UTC hour now falls in.
     let hour: Date
     /// The units, language and calendar the insights are written in.
@@ -43,6 +45,7 @@ struct InsightsInputs: Hashable, Sendable {
     init(
         logRevision: Int,
         historyRevision: Int,
+        hunchRevision: Int,
         hour: Date,
         units: InsightUnits,
         mainKind: PainKind,
@@ -52,6 +55,7 @@ struct InsightsInputs: Hashable, Sendable {
     ) {
         self.logRevision = logRevision
         self.historyRevision = historyRevision
+        self.hunchRevision = hunchRevision
         self.hour = hour
         self.units = units
         timeZone = units.calendar.timeZone.identifier

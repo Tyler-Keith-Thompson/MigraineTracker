@@ -6,7 +6,9 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -16,6 +18,7 @@ import Synchronization
 import Testing
 import TrainingSetModule
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // How a refresh of the insights kept between screens (InsightsModel) ends when it isn't the plain
@@ -91,6 +94,18 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let answer = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
@@ -150,7 +165,7 @@ struct InsightsViewRefreshTests {
                     }
                 }
                 let model = Container.insightsModel()
-                if case .insights(_, let units) = model.state {
+                if case .insights(_, _, let units) = model.state {
                     actualUnit = units.pressureUnit
                 }
                 actualUpdatingAfter = model.isUpdating
@@ -233,6 +248,18 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let answer = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
@@ -329,6 +356,18 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let failed = "Your insights can't be shown right now. Try again later."
                 let answer = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
@@ -381,6 +420,7 @@ struct InsightsViewRefreshTests {
         let expected = InsightsInputs(
             logRevision: 1,
             historyRevision: 2,
+            hunchRevision: 0,
             hour: hour,
             units: units,
             mainKind: .migraine,
@@ -392,6 +432,7 @@ struct InsightsViewRefreshTests {
         let actual = InsightsInputs(
             logRevision: 1,
             historyRevision: 2,
+            hunchRevision: 0,
             hour: hour,
             units: InsightUnits(
                 pressureUnit: .inchesOfMercury,
@@ -428,6 +469,7 @@ struct InsightsViewRefreshTests {
         let earlier = InsightsInputs(
             logRevision: 1,
             historyRevision: 2,
+            hunchRevision: 0,
             hour: hour,
             units: InsightUnits(
                 pressureUnit: .inchesOfMercury,
@@ -444,6 +486,7 @@ struct InsightsViewRefreshTests {
         let actual = InsightsInputs(
             logRevision: 1,
             historyRevision: 2,
+            hunchRevision: 0,
             hour: hour,
             units: InsightUnits(
                 pressureUnit: .inchesOfMercury,

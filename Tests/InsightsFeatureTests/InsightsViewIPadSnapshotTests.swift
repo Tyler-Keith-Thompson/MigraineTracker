@@ -7,7 +7,9 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -18,6 +20,7 @@ import Testing
 import TrainingSetModule
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // The insights screen on an iPad, in a regular width, light and dark, at the smallest text size and
@@ -109,6 +112,18 @@ struct InsightsViewIPadSnapshotTests {
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
             Container.insightsModel.useProduction()
+            Container.hunchStore.register {
+                let none = MockHunchStore()
+                given(none).revision.willReturn(0)
+                given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                return none
+            }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
             Container.insightsClock.register { AnyClock(TestClock()) }
             let words = "Checked 3 things; 2 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_200 : 900
@@ -228,6 +243,18 @@ struct InsightsViewIPadSnapshotTests {
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
             Container.insightsModel.useProduction()
+            Container.hunchStore.register {
+                let none = MockHunchStore()
+                given(none).revision.willReturn(0)
+                given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                return none
+            }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
             Container.insightsClock.register { AnyClock(TestClock()) }
             let words = "Checked 2 things; 1 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_400 : 700

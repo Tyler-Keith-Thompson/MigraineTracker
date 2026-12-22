@@ -7,6 +7,7 @@ import CloudSync
 import DependencyInjection
 import HealthService
 import HistoryBackfill
+import Hunches
 import InsightsFeature
 import KeySharing
 import LocationService
@@ -102,6 +103,7 @@ struct RootViewIPadSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

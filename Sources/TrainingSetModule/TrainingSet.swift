@@ -148,6 +148,9 @@ public struct TrainingSet: Hashable, Sendable {
     public let horizonInHours: Int
     /// One example for each whole hour in the range that has a weather reading, oldest first.
     public let examples: [TrainingExample]
+    /// Each hour the forecast given has a pressure for and the history doesn't hold, whether in the
+    /// range or not, earliest first; none without a forecast.
+    public let forecastHours: [ForecastHour]
 
     /// The examples `entries` and `migraineStarts` give for the whole hours in `hours`.
     ///
@@ -172,7 +175,7 @@ public struct TrainingSet: Hashable, Sendable {
     ///   - forecast: The weather source's forecast for the hours the history doesn't hold yet, its
     ///     readings those whose source is ``/BarometerService/PressureSource/forecast`` (any other
     ///     is passed over), in any order; it gives no example of its own, only the hours after the
-    ///     examples that the history doesn't hold. None unless given.
+    ///     examples that the history doesn't hold and the ``forecastHours``. None unless given.
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
     /// - Complexity: O(*n* + *e* log *e* + *m* log *m* + *s* log *s*) for *n* entries, the *e* hours
     ///   with a weather reading, *m* migraine starts and *s* Health samples; each example reads the
@@ -207,6 +210,7 @@ public struct TrainingSet: Hashable, Sendable {
         let horizon = Double(horizonInHours) * HourlyLevels.secondsPerHour
         var nextStart = starts.startIndex
         self.horizonInHours = horizonInHours
+        forecastHours = ahead.forecastOnlyHours.compactMap { ForecastHour(ahead, at: $0) }
         examples = weather.hours
             .filter { hours.contains(Date(timeIntervalSince1970: HourlyLevels.time(ofHour: $0))) }
             .sorted()

@@ -910,5 +910,59 @@
       "DeviceSyncConflictTests/aDeletedZoneSendsEveryRecordAgain()",
       "SyncStateStoreTests/theStateInMemoryReadsBackWhatWasLastWritten()"
     ]
+  },
+  "hunchesnotkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aHunchICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncHunchTests/aHunchWrittenChangedAndRemovedOnOneDeviceIsSoOnTheOther()",
+      "DeviceSyncHunchTests/concurrentChangesOfAHunchResolveToTheLaterOnBothDevices()"
+    ]
+  },
+  "hunchesnotsent": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aDeletedZoneAndAnotherAccountEachSendEveryHunchAgain()",
+      "DeviceSyncHunchTests/aHunchICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()",
+      "DeviceSyncHunchTests/aHunchWrittenChangedAndRemovedOnOneDeviceIsSoOnTheOther()",
+      "DeviceSyncHunchTests/concurrentChangesOfAHunchResolveToTheLaterOnBothDevices()",
+      "DeviceSyncHunchTests/whatIsSentHoldsNoReadableHunchAndLooksLikeEveryOtherRecord()"
+    ]
+  },
+  "hunchesnotmarked": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aDeletedZoneAndAnotherAccountEachSendEveryHunchAgain()",
+      "DeviceSyncHunchTests/aHunchICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncHunchTests/aHunchICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()",
+      "DeviceSyncHunchTests/aHunchWrittenChangedAndRemovedOnOneDeviceIsSoOnTheOther()",
+      "DeviceSyncHunchTests/concurrentChangesOfAHunchResolveToTheLaterOnBothDevices()",
+      "DeviceSyncHunchTests/whatIsSentHoldsNoReadableHunchAndLooksLikeEveryOtherRecord()"
+    ]
+  },
+  "hunchesnotsentforaccount": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aDeletedZoneAndAnotherAccountEachSendEveryHunchAgain()",
+      "DeviceSyncHunchTests/takingAnAccountMarksEveryHunchUnsynced()"
+    ]
+  },
+  "hunchesnotsenttozone": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aDeletedZoneAndAnotherAccountEachSendEveryHunchAgain()"
+    ]
+  },
+  "hunchconflictasreading": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aHunchICloudHoldsALaterVersionOfTakesThatVersion()",
+      "DeviceSyncHunchTests/aHunchICloudHoldsAnEarlierVersionOfIsSentAgainInItsPlace()"
+    ]
+  },
+  "hunchfetchedfieldsdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/theSystemFieldsOfAHunchFetchedAreKept()"
+    ]
+  },
+  "hunchlayoutlater": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncHunchTests/aHunchInALaterLayoutWaitsInTheInboxAndKeepsNothing()",
+      "RecordKindTests/eachKindIsWrittenInItsStoresLayout(kind:expected:)"
+    ]
   }
 }

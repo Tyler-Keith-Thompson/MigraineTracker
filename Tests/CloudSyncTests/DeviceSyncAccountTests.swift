@@ -32,6 +32,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -58,6 +59,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -93,6 +95,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let sut = Container.deviceSync()
@@ -139,6 +142,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let sut = Container.deviceSync()
@@ -181,6 +185,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let sut = Container.deviceSync()
@@ -229,6 +234,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()
@@ -260,6 +266,7 @@ struct DeviceSyncAccountTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             return try await Container.deviceSync().run().execute()

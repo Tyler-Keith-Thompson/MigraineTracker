@@ -48,7 +48,7 @@ extension TrainingExample {
         }
 
         /// The features of the series `levels` holds at `hour`, or `nil` when it has no pressure then.
-        init?(levels: HourlyLevels, at hour: Int) {
+        init?(levels: some HourlyValues, at hour: Int) {
             guard let level = levels[hour] else {
                 return nil
             }

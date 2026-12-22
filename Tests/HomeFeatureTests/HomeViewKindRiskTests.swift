@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -80,6 +81,7 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 let expectedMain = "High joint pain risk for the next 24 hours. "
                     + "Headfront needs a few more days of logging to compare the forecast with your joint pain days. "
                     + "How sure: strong pattern, from 9 episodes of joint pain."
@@ -160,6 +162,7 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 let expectedMain = "Log your first episode of back pain and Headfront will start estimating your risk."
                 let expectedOthers: [String] = ["Low migraine risk for the next 24 hours."]
                 var actualMain: String?
@@ -234,6 +237,7 @@ struct HomeViewKindRiskTests {
                 given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 let expectedMain = "Moderate migraine risk for the next 24 hours. "
                     + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
                     + "How sure: strong pattern, from 6 migraines."

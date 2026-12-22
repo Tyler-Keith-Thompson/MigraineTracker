@@ -6,11 +6,13 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import PressureHistory
+import PressureUnits
 import Testing
 import TrainingSetModule
 import WeatherHistory
@@ -25,6 +27,8 @@ struct MigraineRiskServiceForecastTests {
     @Test func theForecastAtTheLastKnownPlaceIsReadIntoTheRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let now = midnight.addingTimeInterval(20 * 60)
@@ -51,6 +55,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -124,6 +134,8 @@ struct MigraineRiskServiceForecastTests {
     func aForecastThatFailsIsLeftOutAndTheRiskIsStillTold(error: WeatherHistoryError) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let now = midnight.addingTimeInterval(20 * 60)
@@ -140,6 +152,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -208,6 +226,8 @@ struct MigraineRiskServiceForecastTests {
     @Test func aForecastThatNeverAnswersIsLeftOutAfterTenSecondsAndTheRiskIsStillTold() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             let waitClock = TestClock()
             Container.migraineRiskClock.register { AnyClock(waitClock) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
@@ -230,6 +250,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -299,6 +325,8 @@ struct MigraineRiskServiceForecastTests {
     @Test func withNoPlaceKnownTheForecastIsNotAskedForAndTheRiskIsStillTold() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let now = midnight.addingTimeInterval(20 * 60)
@@ -310,6 +338,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -378,6 +412,8 @@ struct MigraineRiskServiceForecastTests {
     @Test func aCancelledForecastStopsTheRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let now = midnight.addingTimeInterval(20 * 60)
@@ -394,6 +430,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -458,6 +500,8 @@ struct MigraineRiskServiceForecastTests {
     @Test func oneMigraineLoggedIsEnoughForARisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let now = midnight.addingTimeInterval(20 * 60)
@@ -474,6 +518,12 @@ struct MigraineRiskServiceForecastTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }

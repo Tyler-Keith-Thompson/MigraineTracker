@@ -1,4 +1,6 @@
 import Afluent
+import DependencyInjection
+import Hunches
 import KeySharing
 import MigraineLog
 import Observation
@@ -9,7 +11,7 @@ import SwiftUI
 // A class the home screen holds rather than state of its own, as MigraineRiskModel is and for the
 // same reason: ViewInspector reads a view's `@State` only at its initial value. Main actor, as the
 // screen is: every change comes from the screen's tasks or a tap. It takes the services from the
-// screen, which injects them, rather than injecting them a second time.
+// screen, which holds them (StartOverServices), rather than injecting them itself.
 // The pass is run here, through the key sharing's own seam, rather than read from the pass the app
 // ran at launch: passes run one at a time, so this one ends after any still running, and its outcome
 // is where the device's keys stand now. Rejected: a status on DataKeySharing that the app's passes
@@ -70,17 +72,16 @@ final class StartOverModel {
     ///
     /// - Parameters:
     ///   - current: The state the task was started for.
-    ///   - sharing: The key sharing, which may still bring the missing key.
-    ///   - history: The pressure history.
-    ///   - log: The migraine log.
-    func advance(from current: StartOverState, sharing: DataKeySharing, history: PressureHistoryStore, log: MigraineLogStore) async {
+    ///   - services: The key sharing, which may still bring the missing key, and the stores
+    ///     starting over clears.
+    func advance(from current: StartOverState, with services: StartOverServices) async {
         switch current {
         case .checking:
-            let offered = await Self.missingKeyIsNotComing(sharing: sharing, history: history, log: log)
+            let offered = await Self.missingKeyIsNotComing(services)
             guard !Task.isCancelled, let offered else { return }
             state = offered ? .offered : .unneeded
         case .startingOver:
-            let started = await Self.startOver(history: history, log: log).value
+            let started = await Self.startOver(services).value
             guard !Task.isCancelled else { return }
             state = started ? .started : .failed
         case .unneeded, .offered, .confirming, .failed, .started:
@@ -97,26 +98,30 @@ extension StartOverModel {
     // iCloud account, has brought every key it can for now, so the stores are asked again.
     /// Whether a store holds records under a missing key once key sharing's pass has ended; nil when
     /// the pass or a check was cancelled.
-    fileprivate static func missingKeyIsNotComing(sharing: DataKeySharing, history: PressureHistoryStore, log: MigraineLogStore) async -> Bool? {
-        guard let before = await eitherHolds(history: history, log: log) else { return nil }
+    fileprivate static func missingKeyIsNotComing(_ services: StartOverServices) async -> Bool? {
+        guard let before = await anyHolds(services) else { return nil }
         guard before else { return false }
         do {
-            _ = try await sharing.run().execute()
+            _ = try await services.sharing.run().execute()
         } catch is CancellationError {
             return nil
         } catch {
             logger.notice("Key sharing failed before the stores were checked again: \(String(describing: error), privacy: .public)")
             return false
         }
-        return await eitherHolds(history: history, log: log)
+        return await anyHolds(services)
     }
 
-    /// Whether the history or the log holds records under a missing key, a check that fails counting
-    /// as no; nil when a check was cancelled.
-    private static func eitherHolds(history: PressureHistoryStore, log: MigraineLogStore) async -> Bool? {
-        guard let historyHolds = await holds(history.holdsRecordsUnderMissingKeys(), store: "history") else { return nil }
-        guard let logHolds = await holds(log.holdsRecordsUnderMissingKeys(), store: "log") else { return nil }
-        return historyHolds || logHolds
+    // The hunches too, though no failure of theirs starts the check: they are sealed under the same
+    // key, so a history that can't be opened has hunches that can't either, and a start over that
+    // left them would leave Insights failing on them for good.
+    /// Whether the history, the log or the hunches hold records under a missing key, a check that
+    /// fails counting as no; nil when a check was cancelled.
+    private static func anyHolds(_ stores: StartOverServices) async -> Bool? {
+        guard let historyHolds = await holds(stores.history.holdsRecordsUnderMissingKeys(), store: "history") else { return nil }
+        guard let logHolds = await holds(stores.log.holdsRecordsUnderMissingKeys(), store: "log") else { return nil }
+        guard let hunchesHold = await holds(stores.hunches.holdsRecordsUnderMissingKeys(), store: "hunches") else { return nil }
+        return historyHolds || logHolds || hunchesHold
     }
 
     /// What `check` answers, false when it fails, nil when it was cancelled.
@@ -131,19 +136,20 @@ extension StartOverModel {
         }
     }
 
-    // The history first, then the log, each removal running again from the start harmlessly, so a
-    // failure part way is mended by trying again.
+    // The history first, then the log, then the hunches, each removal running again from the start
+    // harmlessly, so a failure part way is mended by trying again.
     // In a task of its own, as MigraineLogging saves and removes: the screen's task is cancelled when
-    // the person leaves Home, and cancelling it here would stop between the two removals, leaving the
-    // history rekeyed while the log still holds records under the missing key. Nothing cancels this
+    // the person leaves Home, and cancelling it here would stop between the removals, leaving the
+    // history rekeyed while the log or the hunches still hold records under the missing key. Nothing cancels this
     // task, so a CancellationError can come only from a store, and counts as a failure Try again mends.
-    /// The work of removing the records under missing keys from both stores and making the new key,
+    /// The work of removing the records under missing keys from every store and making the new key,
     /// started now and not cancelled with the screen: true when it did, false when it failed.
-    fileprivate nonisolated static func startOver(history: PressureHistoryStore, log: MigraineLogStore) -> Task<Bool, Never> {
+    fileprivate nonisolated static func startOver(_ stores: StartOverServices) -> Task<Bool, Never> {
         Task {
             do {
-                try await history.removeRecordsUnderMissingKeys().execute()
-                try await log.removeRecordsUnderMissingKeys().execute()
+                try await stores.history.removeRecordsUnderMissingKeys().execute()
+                try await stores.log.removeRecordsUnderMissingKeys().execute()
+                try await stores.hunches.removeRecordsUnderMissingKeys().execute()
                 logger.info("Started a new history")
                 return true
             } catch {
@@ -154,25 +160,33 @@ extension StartOverModel {
     }
 }
 
+// A holder rather than four of the screen's own: nothing else on the screen reads the key sharing,
+// and the stores, each sealed under the one data key, go together everywhere starting over reads them.
+/// The key sharing and the stores starting over checks and clears, held from the container the
+/// screen is made in.
+struct StartOverServices: Sendable {
+    @ConstructorInjected(Container.dataKeySharing) var sharing: DataKeySharing
+    @ConstructorInjected(Container.pressureHistoryStore) var history: PressureHistoryStore
+    @ConstructorInjected(Container.migraineLogStore) var log: MigraineLogStore
+    @ConstructorInjected(Container.hunchStore) var hunches: HunchStore
+}
+
 extension View {
     /// Keeps `model` going: its check once a store has failed, and starting over once confirmed.
     ///
     /// - Parameters:
     ///   - model: The model to keep going.
-    ///   - sharing: The key sharing, which may still bring the missing key.
-    ///   - history: The pressure history.
-    ///   - log: The migraine log.
+    ///   - services: The key sharing, which may still bring the missing key, and the stores
+    ///     starting over clears.
     ///   - started: Called once a new history has started.
     /// - Returns: The view, with the task that does it.
     func followingStartOver(
         _ model: StartOverModel,
-        sharing: DataKeySharing,
-        history: PressureHistoryStore,
-        log: MigraineLogStore,
+        with services: StartOverServices,
         started: @escaping () -> Void
     ) -> some View {
         task(id: model.state) {
-            await model.advance(from: model.state, sharing: sharing, history: history, log: log)
+            await model.advance(from: model.state, with: services)
         }
         .onChange(of: model.state) {
             if model.state == .started { started() }

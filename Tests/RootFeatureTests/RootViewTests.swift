@@ -9,6 +9,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -88,6 +89,7 @@ struct RootViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -174,6 +176,7 @@ struct RootViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -272,6 +275,7 @@ struct RootViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -354,6 +358,7 @@ struct RootViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -376,6 +381,18 @@ struct RootViewTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 Container.insightsCalendar.register { Calendar(identifier: .gregorian) }
                 let temperaturePreference = MockTemperatureUnitPreference()

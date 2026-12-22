@@ -5,10 +5,12 @@ import BazelSnapshotTesting
 import CalendarService
 import Clocks
 import DependencyInjection
-import InsightsModule
 import Foundation
 import HealthService
+import Hunches
+import InsightsModule
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -19,6 +21,7 @@ import Testing
 import TrainingSetModule
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // The early look over a month shaped like the one the owner sent (numbers made up, in GMT): the
@@ -133,6 +136,18 @@ struct InsightsViewWeatherAroundSnapshotTests {
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
             Container.insightsModel.useProduction()
+            Container.hunchStore.register {
+                let none = MockHunchStore()
+                given(none).revision.willReturn(0)
+                given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                return none
+            }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
             Container.insightsClock.register { AnyClock(TestClock()) }
             let width: CGFloat = onIPad ? 1_194 : 390
             let height: CGFloat = onIPad ? 1_500 : 2_300

@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -73,6 +74,7 @@ struct HomeViewKeptTests {
                     }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 let risk = "Log 3 more migraines and Headfront will start estimating your risk."
                 let newRisk = "Log 2 more migraines and Headfront will start estimating your risk."
                 let updating = "Updating…"
@@ -174,6 +176,7 @@ struct HomeViewKeptTests {
                 }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 let risk = "Log 3 more migraines and Headfront will start estimating your risk."
                 var actualSleeping = true
                 var actualShowsUpdating = true
@@ -259,6 +262,7 @@ struct HomeViewKeptTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

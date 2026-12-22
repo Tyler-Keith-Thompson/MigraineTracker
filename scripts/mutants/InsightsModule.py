@@ -60,6 +60,8 @@ Y = "WeatherSummary.swift"
 Z = "WeatherChange.swift"
 Q = "WeatherQuantity.swift"
 
+HC = "HunchCheck.swift"
+
 MUTANTS = [
     # Which way each event reads, and from which value.
     Mutant("fallreadasrise", P, "features.weather.twentyFourHourChange.map { $0 <= -limit }", "features.weather.twentyFourHourChange.map { $0 >= limit }"),
@@ -97,7 +99,7 @@ MUTANTS = [
     Mutant("busysmaller", X, "6", "4", nth=16),
     # The design: which hours are controls, and which are left out.
     Mutant("fewerweeks", C, "[1, 2, 3, 4]", "[1, 2, 3]"),
-    Mutant("unpairedkept", C, "guard let before = features[pair.before].flatMap(exposure.isPresent),\n                      let after = features[pair.after].flatMap(exposure.isPresent) else {\n                    return []\n                }\n                return [before, after]", "return [features[pair.before].flatMap(exposure.isPresent), features[pair.after].flatMap(exposure.isPresent)].compactMap { $0 }", mode="stmt"),
+    Mutant("unpairedkept", C, "guard let before = answer(pair.before), let after = answer(pair.after) else {\n                    return []\n                }\n                return [before, after]", "return [answer(pair.before), answer(pair.after)].compactMap { $0 }", mode="stmt"),
     Mutant("afterleftout", C, "return [before, after]", "return [before]", mode="stmt"),
     Mutant("noexclusion", C, "starts.contains(where: { abs($0.timeIntervalSince(control)) < Self.exclusion })", "false"),
     Mutant("shortexclusion", C, "24 * 60 * 60", "60 * 60"),
@@ -106,7 +108,7 @@ MUTANTS = [
     Mutant("hourroundedup", C, "(date.timeIntervalSince1970 / 3_600).rounded(.down)", "(date.timeIntervalSince1970 / 3_600).rounded(.up)"),
     Mutant("emptysetkept", C, "guard !controls.isEmpty else { return nil }", "", mode="stmt"),
     # After unpairedkept, whose new text holds this one's old first.
-    Mutant("missingcontrolunexposed", C, "features[pair.after].flatMap(exposure.isPresent)", "Optional(features[pair.after].flatMap(exposure.isPresent) ?? false)", nth=1),
+    Mutant("missingcontrolunexposed", C, "answer(pair.after)", "Optional(answer(pair.after) ?? false)", nth=1),
     Mutant("usableoneside", C, "features[$0.before] != nil && features[$0.after] != nil", "features[$0.before] != nil || features[$0.after] != nil"),
     Mutant("usablewithoutcase", C, "guard let hour = episode.hour, features[hour] != nil else { return false }", "guard episode.hour != nil else { return false }", mode="stmt"),
     # Where each episode stands.
@@ -372,4 +374,27 @@ MUTANTS = [
     Mutant("headphoneslarger", X, "80", "81", nth=2),
     Mutant("uvseven", X, "6", "7", nth=27),
     Mutant("weeksignored", C, "episode.pairs.filter { weeks.contains($0.weeks) }", "episode.pairs"),
+    # MT-88: a hunch the person wrote, checked against their history.
+    Mutant("hunchwindowshortafter", HC, "EpisodeWeather.hoursAfter", "EpisodeWeather.hoursAfter - 1"),
+    Mutant("hunchwindowshortbefore", HC, "Int(CaseCrossover.exclusion / 3_600)", "Int(CaseCrossover.exclusion / 3_600) - 1"),
+    Mutant("hunchheldalways", HC, "answer ? 1 : 0", "1", nth=0),
+    Mutant("hunchdayheldalways", HC, "answer ? 1 : 0", "1", nth=1),
+    Mutant("hunchepisodewithoutweather", HC, "        guard features[hour] != nil else { return nil }", "", mode="stmt"),
+    Mutant("hunchdaysnotordinary", HC, "matching.isOrdinary($0, through: Self.window)", "true"),
+    Mutant("hunchunanswereddaycounted", HC, "continue", "answered += 1\n                continue", nth=1, mode="stmt"),
+    Mutant("hunchfewestdaysstrict", HC, "answered >= OrdinaryHours.fewestDays", "answered > OrdinaryHours.fewestDays"),
+    Mutant("hunchsetsstrict", HC, "sets.count >= Insights.episodesNeeded", "sets.count > Insights.episodesNeeded"),
+    Mutant("hunchlastheldearliest", HC, "design.features.keys.sorted(by: >)", "design.features.keys.sorted(by: <)"),
+    Mutant("hunchforecastafternow", HC, "$0 >= firstHour", "$0 > firstHour"),
+    Mutant("hunchforecastbeforenow", HC, "$0 >= firstHour", "true"),
+    Mutant("hunchmissingholds", HC, "value(of: condition, at: hour).map(condition.holds(at:)) ?? false",
+           "value(of: condition, at: hour).map(condition.holds(at:)) ?? true"),
+    # A window answers only when every condition has a value at half its hours (MT-88 review).
+    Mutant("hunchcoveredbyonecondition", HC, "hunch.conditions.allSatisfy({ covers($0, over: hours) })",
+           "hunch.conditions.contains(where: { covers($0, over: hours) })"),
+    Mutant("hunchcoveredbyanyhour", HC, "HunchCheck.fewestValuedHours", "1"),
+    Mutant("hunchcoverageunderhalf", HC, "(window.count + 1) / 2", "window.count / 2"),
+    Mutant("hunchairchangereversed", HC, "air.level - then.level", "then.level - air.level"),
+    Mutant("hunchairchangeahead", HC, "features[hour - hours]", "features[hour + hours]"),
+    Mutant("hunchairdaylevel", HC, "return air.twentyFourHourChange", "return air.level", mode="stmt"),
 ]

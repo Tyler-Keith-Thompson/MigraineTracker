@@ -62,6 +62,7 @@ struct DeviceSyncDeviceFamilyTests {
                 Container.migraineLogFileStore.useProduction()
                 Container.pressureHistoryStore.register { Container.pressureHistoryFileStore(device.appending(path: "PressureHistory.store")) }
                 Container.migraineLogStore.register { Container.migraineLogFileStore(device.appending(path: "MigraineLog.store")) }
+                Container.hunchStore.useProduction()
                 Container.dataKeyStore.register { dataKeys }
                 Container.recordSync.register { sync }
                 Container.syncStateFile.useProduction()

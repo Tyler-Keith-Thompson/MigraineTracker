@@ -7,7 +7,9 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import MigraineLog
+import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
@@ -19,6 +21,7 @@ import Testing
 import TrainingSetModule
 import UIKit
 import ViewInspector
+import WeatherHistory
 @testable import InsightsFeature
 
 // The insights kept from the screen before, shown again while an entry logged meanwhile has them
@@ -84,6 +87,18 @@ struct InsightsViewUpdatingSnapshotTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let words = "Log 5 episodes of joint pain and Headfront will start looking for patterns."
@@ -196,6 +211,18 @@ struct InsightsViewUpdatingSnapshotTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.hunchStore.register {
+                    let none = MockHunchStore()
+                    given(none).revision.willReturn(0)
+                    given(none).hunches().willProduce { DeferredTask { [Hunch]() }.eraseToAnyUnitOfWork() }
+                    return none
+                }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.hunchNotificationPreference.register {
+                    let off = MockHunchNotificationPreference()
+                    given(off).isOn.willReturn(false)
+                    return off
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let words = "Log 5 episodes of joint pain and Headfront will start looking for patterns."

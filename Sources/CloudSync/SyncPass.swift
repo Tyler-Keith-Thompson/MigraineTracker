@@ -1,5 +1,6 @@
 import EnvelopeEncryption
 import Foundation
+import Hunches
 import MigraineLog
 import os
 import PressureHistory
@@ -19,6 +20,7 @@ struct SyncPass: Sendable {
     let dataKeyStore: DataKeyStore
     let history: PressureHistoryStore
     let log: MigraineLogStore
+    let hunches: HunchStore
 
     /// Turns syncing on, with the account signed in now, and runs a pass; or off, forgetting the
     /// account.
@@ -95,6 +97,7 @@ struct SyncPass: Sendable {
             // An account that may never have held this device's records: every one goes to it.
             try await history.markAllUnsynced().execute()
             try await log.markAllUnsynced().execute()
+            try await hunches.markAllUnsynced().execute()
             state.account = identifier
             state.engineState = nil
             state.inbox = []
@@ -116,7 +119,7 @@ struct SyncPass: Sendable {
     // deleted zone has every record marked unsynced first. A pass cut short then finds the records
     // in the inbox, or fetches them again from the state before, and the engine fetches nothing
     // twice. The system fields iCloud gave go in that write too, as the engine hands them back
-    // once: an entry's, with its record in the inbox, which the next pass keeps before it sends
+    // once: an entry's or a hunch's, with its record in the inbox, which the next pass keeps before it sends
     // anything, so no send goes in place of a version this device hasn't merged.
     /// Takes in what the engine fetched, with the state that covers it and the system fields it
     /// learned, and gives back the inbox sorted for keeping.
@@ -128,6 +131,7 @@ struct SyncPass: Sendable {
             state.inbox = try await keep(arrivals(in: state.inbox))
             try await history.markAllUnsynced().execute()
             try await log.markAllUnsynced().execute()
+            try await hunches.markAllUnsynced().execute()
             state.systemFields = [:]
         }
         state.inbox = Self.merged(state.inbox, arrival.records)
@@ -135,7 +139,7 @@ struct SyncPass: Sendable {
         let inbox = arrivals(in: state.inbox)
         state.keepSystemFields(
             arrival.systemFields,
-            ofEntries: arrival.sentEntryNames.union(inbox.entries.map(\.name)),
+            ofChanging: arrival.sentChangingNames.union(inbox.entries.map(\.name)).union(inbox.hunches.map(\.name)),
             deletions: arrival.deletions
         )
         try write(state)
@@ -177,6 +181,8 @@ struct SyncPass: Sendable {
                     keyIdentifier: record.keyIdentifier,
                     sealed: opened.sealed
                 ))
+            case .hunch:
+                arrivals.hunches.append(HunchRecord(name: record.name, keyIdentifier: record.keyIdentifier, sealed: opened.sealed))
             }
         }
         return arrivals
@@ -190,6 +196,9 @@ struct SyncPass: Sendable {
         if !arrivals.entries.isEmpty {
             try await log.receive(arrivals.entries).execute()
         }
+        if !arrivals.hunches.isEmpty {
+            try await hunches.receive(arrivals.hunches).execute()
+        }
         return arrivals.waiting
     }
 
@@ -199,38 +208,42 @@ struct SyncPass: Sendable {
         var retriedConflicts = false
         while true {
             try Task.checkCancellation()
-            // Entries first: a handful against a history of thousands of readings.
+            // Entries and hunches first: a handful against a history of thousands of readings.
             let entries = try await log.unsyncedRecords(limit: Self.batchSize).execute()
-            let readings = try await history.unsyncedRecords(limit: Self.batchSize - entries.count).execute()
-            guard !entries.isEmpty || !readings.isEmpty else { return }
-            let outgoing = try entries.map(cloudRecord) + readings.map(cloudRecord)
+            let rules = try await hunches.unsyncedRecords(limit: Self.batchSize - entries.count).execute()
+            let readings = try await history.unsyncedRecords(limit: Self.batchSize - entries.count - rules.count).execute()
+            guard !entries.isEmpty || !rules.isEmpty || !readings.isEmpty else { return }
+            let outgoing = try entries.map(cloudRecord) + rules.map(cloudRecord) + readings.map(cloudRecord)
 
-            let entryNames = Set(entries.map(\.name))
+            // The records the person changes, whose version changed last wins: an entry's or a
+            // hunch's, never a reading's.
+            let changingNames = Set(entries.map(\.name)).union(rules.map(\.name))
             let sent = try await recordSync.send(
                 outgoing,
-                systemFields: state.systemFields.filter { entryNames.contains($0.key) },
+                systemFields: state.systemFields.filter { changingNames.contains($0.key) },
                 from: state.engineState
             ).execute()
-            // Another device's version of an entry joins the inbox with what was fetched, and the
-            // one changed last is kept here; when it is this device's, it goes again in the next
-            // round, in place of iCloud's.
-            let entryConflicts = sent.conflicts.filter { entryNames.contains($0.name) }
-            let inbox = try await takeIn(Arrival(sent, entryConflicts: entryConflicts, sentEntryNames: entryNames), into: &state)
-            if !sent.fetched.isEmpty || !entryConflicts.isEmpty {
+            // Another device's version of an entry or a hunch joins the inbox with what was
+            // fetched, and the one changed last is kept here; when it is this device's, it goes
+            // again in the next round, in place of iCloud's.
+            let changeConflicts = sent.conflicts.filter { changingNames.contains($0.name) }
+            let inbox = try await takeIn(Arrival(sent, changeConflicts: changeConflicts, sentChangingNames: changingNames), into: &state)
+            if !sent.fetched.isEmpty || !changeConflicts.isEmpty {
                 state.inbox = try await keep(inbox)
                 try write(state)
             }
             // A reading or summary never changes once kept, so iCloud holding one by its name
             // holds this one. With the zone found deleted meanwhile, nothing is marked: what was
             // saved may have gone with it, and everything goes again.
-            let held = sent.zoneDeleted ? [] : Set(sent.saved).union(sent.conflicts.map(\.name).filter { !entryNames.contains($0) })
+            let held = sent.zoneDeleted ? [] : Set(sent.saved).union(sent.conflicts.map(\.name).filter { !changingNames.contains($0) })
             try await log.markSynced(entries.filter { held.contains($0.name) }).execute()
+            try await hunches.markSynced(rules.filter { held.contains($0.name) }).execute()
             try await history.markSynced(readings.filter { held.contains($0.name) }).execute()
             if let failure = sent.failures.first {
                 throw failure
             }
             if held.isEmpty {
-                guard !entryConflicts.isEmpty, !retriedConflicts else { return }
+                guard !changeConflicts.isEmpty, !retriedConflicts else { return }
                 retriedConflicts = true
             }
         }
@@ -239,6 +252,13 @@ struct SyncPass: Sendable {
     /// The entry's record as iCloud holds it.
     private func cloudRecord(_ entry: MigraineLogRecord) throws -> CloudRecord {
         try cloudRecord(name: entry.name, kind: .entry, hour: entry.hour, keyIdentifier: entry.keyIdentifier, sealed: entry.sealed)
+    }
+
+    // Filed under hour 0: a hunch is about no hour, and the hour is sealed inside the envelope, so
+    // it tells iCloud nothing either way.
+    /// The hunch's record as iCloud holds it.
+    private func cloudRecord(_ hunch: HunchRecord) throws -> CloudRecord {
+        try cloudRecord(name: hunch.name, kind: .hunch, hour: 0, keyIdentifier: hunch.keyIdentifier, sealed: hunch.sealed)
     }
 
     /// The reading's or summary's record as iCloud holds it.
@@ -298,7 +318,7 @@ struct SyncPass: Sendable {
 
 /// What a fetch or a send brought to take in, with the state that covers it.
 private struct Arrival {
-    /// The records iCloud holds that came: fetched, or iCloud's version of an entry sent.
+    /// The records iCloud holds that came: fetched, or iCloud's version of an entry or a hunch sent.
     let records: [CloudRecord]
     /// Whether the zone was found deleted.
     let zoneDeleted: Bool
@@ -308,8 +328,8 @@ private struct Arrival {
     let systemFields: [String: Data]
     /// The names of the records iCloud said it doesn't hold.
     let deletions: [String]
-    /// The names of the pain log's entries the send gave.
-    let sentEntryNames: Set<String>
+    /// The names of the pain log's entries and the hunches the send gave.
+    let sentChangingNames: Set<String>
 
     /// What `fetched` brought.
     init(_ fetched: FetchedChanges) {
@@ -318,18 +338,18 @@ private struct Arrival {
         engineState = fetched.state
         systemFields = fetched.systemFields
         deletions = fetched.deletions
-        sentEntryNames = []
+        sentChangingNames = []
     }
 
-    /// What `sent` brought: what was fetched meanwhile, and `entryConflicts`, iCloud's version of
-    /// each of the entries named in `sentEntryNames` it held another version of.
-    init(_ sent: SentChanges, entryConflicts: [CloudRecord], sentEntryNames: Set<String>) {
-        records = sent.fetched + entryConflicts
+    /// What `sent` brought: what was fetched meanwhile, and `changeConflicts`, iCloud's version of
+    /// each of the entries and hunches named in `sentChangingNames` it held another version of.
+    init(_ sent: SentChanges, changeConflicts: [CloudRecord], sentChangingNames: Set<String>) {
+        records = sent.fetched + changeConflicts
         zoneDeleted = sent.zoneDeleted
         engineState = sent.state
         systemFields = sent.systemFields
         deletions = sent.deletions
-        self.sentEntryNames = sentEntryNames
+        self.sentChangingNames = sentChangingNames
     }
 }
 
@@ -343,16 +363,18 @@ private struct Arrivals {
     var readings: [PressureHistoryRecord] = []
     /// The pain log's entries.
     var entries: [MigraineLogRecord] = []
+    /// The hunches.
+    var hunches: [HunchRecord] = []
 }
 
 extension SyncState {
-    /// Keeps each of `fields` that is an entry's: named in `entryNames`, or kept already, as only
-    /// entries' are; and forgets those of the records named in `deletions`.
-    fileprivate mutating func keepSystemFields(_ fields: [String: Data], ofEntries entryNames: Set<String>, deletions: [String]) {
+    /// Keeps each of `fields` that is an entry's or a hunch's: named in `changingNames`, or kept
+    /// already, as only theirs are; and forgets those of the records named in `deletions`.
+    fileprivate mutating func keepSystemFields(_ fields: [String: Data], ofChanging changingNames: Set<String>, deletions: [String]) {
         for name in deletions {
             systemFields[name] = nil
         }
-        for (name, recordFields) in fields where entryNames.contains(name) || systemFields[name] != nil {
+        for (name, recordFields) in fields where changingNames.contains(name) || systemFields[name] != nil {
             systemFields[name] = recordFields
         }
     }

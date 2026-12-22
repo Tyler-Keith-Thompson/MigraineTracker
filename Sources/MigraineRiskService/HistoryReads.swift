@@ -69,6 +69,11 @@ struct HistoryReads {
     private var recentWithoutHealth = false
     private var recentWithoutForecast = false
     private var matchExamples: Result<[TrainingExample], any Error>?
+    private var recentEntries: Result<[PressureHistoryEntry], any Error>?
+    /// The forecast read for the recent hours: `nil` before it is read, `.some(nil)` when it couldn't
+    /// be.
+    private var recentForecast: [PressureReading]??
+    private var hunchHours: Result<HunchHours, any Error>?
 
     // The person's calendar and its region, taken as each risk is worked out, so with the
     // autoupdating calendar a move to another time zone or region counts from the next risk on.
@@ -218,13 +223,12 @@ struct HistoryReads {
         let stage = timing.begin("Reading the recent hours, the forecast and their example")
         defer { timing.end(stage) }
         do {
-            let span = DateInterval(start: now.addingTimeInterval(-_MigraineRiskService.featureSpan), end: now)
-            let recent = try await history.entries(in: span).execute()
+            let recent = try await recentHistory()
             let hours = now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now.addingTimeInterval(1)
             let load = try await calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()
             let health = try await Self.healthSamples(of: hours, from: healthService)
             recentWithoutHealth = leavesOut(health)
-            let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
+            let forecast = try await forecastAhead()
             recentWithoutForecast = forecast == nil
             let examples = try TrainingSet(
                 entries: recent,
@@ -241,6 +245,58 @@ struct HistoryReads {
             read = .failure(error)
         }
         self.recent = read
+        return try read.get()
+    }
+
+    /// The history of the feature span up to now, read once.
+    private mutating func recentHistory() async throws -> [PressureHistoryEntry] {
+        if let recentEntries { return try recentEntries.get() }
+        let read: Result<[PressureHistoryEntry], any Error>
+        do {
+            let span = DateInterval(start: now.addingTimeInterval(-_MigraineRiskService.featureSpan), end: now)
+            read = .success(try await history.entries(in: span).execute())
+        } catch {
+            read = .failure(error)
+        }
+        recentEntries = read
+        return try read.get()
+    }
+
+    /// The forecast from now, read once: none when no place is known, `nil` when it couldn't be read
+    /// or didn't answer in time.
+    ///
+    /// - Throws: `CancellationError` alone, when the read was cancelled.
+    private mutating func forecastAhead() async throws -> [PressureReading]? {
+        if let recentForecast { return recentForecast }
+        let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
+        recentForecast = .some(forecast)
+        return forecast
+    }
+
+    // The day up to now rather than the three hours of the risk's example: a hunch on the air's
+    // change over 12 hours reads the air's level 12 hours before, which only an example of that hour
+    // holds. The weather alone, as a hunch reads nothing of the calendar or Health.
+    /// The examples of the day up to now and the forecast's hours after them, which a hunch is read
+    /// over, built once.
+    mutating func hunchHoursAhead() async throws -> HunchHours {
+        if let hunchHours { return try hunchHours.get() }
+        let read: Result<HunchHours, any Error>
+        do {
+            let entries = try await recentHistory()
+            let forecast = try await forecastAhead()
+            let set = try TrainingSet(
+                entries: entries,
+                migraineStarts: [],
+                hours: now.addingTimeInterval(-24 * 60 * 60) ..< now.addingTimeInterval(1),
+                calendar: calendar,
+                holidays: holidays,
+                forecast: forecast ?? []
+            )
+            read = .success(HunchHours(examples: set.examples, forecastHours: set.forecastHours, forecastRead: forecast != nil))
+        } catch {
+            read = .failure(error)
+        }
+        hunchHours = read
         return try read.get()
     }
 

@@ -57,8 +57,7 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetPropertyTests/anyHistoryMatchesTheReferenceInAnyOrder()",
       "TrainingSetTests/aSmallHistoryGivesTheHandWorkedFeaturesAndLabels()",
-      "TrainingSetTests/damagedMigraineStartsDoNotHideSoundOnes()",
-      "TrainingSetTests/everyHourKeepsItsExampleThoseJustAfterAMigraineIncluded()"
+      "TrainingSetTests/damagedMigraineStartsDoNotHideSoundOnes()"
     ]
   },
   "anyhour": {
@@ -2751,6 +2750,50 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetHealthBaselinePropertyTests/theBaselinesAreTheMedianOfThirtyDaysByAScanOfEverySample()",
       "TrainingSetHealthBaselineTests/theWatersBaselineIsTheMedianOfTheDaysWithWaterLogged()"
+    ]
+  },
+  "forecasthourslatestfirst": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()",
+      "TrainingSetForecastHourTests/forecastHoursMatchAReferenceReadFromTheReadings()",
+      "TrainingSetForecastHourTests/onlyTheForecastsReadingsOfHoursTheHistoryDoesntHoldMakeForecastHours()"
+    ]
+  },
+  "forecasthoursheld": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()",
+      "TrainingSetForecastHourTests/forecastHoursMatchAReferenceReadFromTheReadings()",
+      "TrainingSetForecastHourTests/onlyTheForecastsReadingsOfHoursTheHistoryDoesntHoldMakeForecastHours()"
+    ]
+  },
+  "forecastnotemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/aForecastHourGivesNothingButTheWeathersPressureTemperatureAndHumidity()",
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()"
+    ]
+  },
+  "forecasthumidityastemperature": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/aForecastHourGivesNothingButTheWeathersPressureTemperatureAndHumidity()",
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()"
+    ]
+  },
+  "forecasthourlate": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()",
+      "TrainingSetForecastHourTests/forecastHoursMatchAReferenceReadFromTheReadings()",
+      "TrainingSetForecastHourTests/onlyTheForecastsReadingsOfHoursTheHistoryDoesntHoldMakeForecastHours()"
+    ]
+  },
+  "aheadchangereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetForecastHourTests/eachForecastHourReadsItsChangesFromTheHistoryBeforeIt()",
+      "TrainingSetForecastHourTests/forecastHoursMatchAReferenceReadFromTheReadings()"
+    ]
+  },
+  "conditionlevelmissing": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetConditionsTests/eachConditionCarriesItsValueAtTheHour()"
     ]
   }
 }

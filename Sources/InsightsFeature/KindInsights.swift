@@ -3,7 +3,6 @@ import Foundation
 import HealthService
 import InsightsModule
 import MigraineLog
-import PressureHistory
 import TrainingSetModule
 
 /// What came before the episodes of one kind of pain.
@@ -16,39 +15,22 @@ struct KindInsights: Hashable, Sendable {
     /// when the screen shows no summary.
     var summary: String?
 
-    // Concurrent, off the main actor: a year of hours made into examples and checked against every
-    // event is the heaviest work the screen does, and the screen must keep scrolling meanwhile.
-    /// The insights of each kind of pain in `entries`, in the categories' order, read from the hours
-    /// of `history` in `hours`, as they stand at the end of `hours`; none with no entries.
+    /// The insights of each kind of pain in `entries`, in the categories' order, read from
+    /// `examples`, as they stand at `now`; none with no entries.
     ///
     /// - Parameters:
     ///   - entries: Every entry logged.
-    ///   - history: The pressure history from the feature span before `hours` to their end.
-    ///   - hours: The hours the episodes and their controls are read in, up to now.
+    ///   - examples: The examples of the hours the episodes and their controls are read in.
     ///   - calendar: The person's calendar, whose days and weeks count.
-    ///   - shared: What the person lets the app read beyond the weather.
+    ///   - now: The end of the hours, up to now.
     /// - Throws: `CancellationError` when the task is cancelled before every kind is worked out.
-    @concurrent
     static func analyzing(
         _ entries: [MigraineEntry],
-        history: [PressureHistoryEntry],
-        hours: Range<Date>,
+        examples: [TrainingExample],
         calendar: Calendar,
-        shared: SharedData
-    ) async throws(CancellationError) -> [KindInsights] {
+        now: Date
+    ) throws(CancellationError) -> [KindInsights] {
         guard !entries.isEmpty else { return [] }
-        // Only the hours the analysis reads matter, and the training set reads each from its own
-        // readings, so one set with no labels serves every kind. Its default horizon is above 0, so
-        // it never throws.
-        let examples = (try? TrainingSet(
-            entries: history,
-            migraineStarts: [],
-            hours: hours,
-            calendar: calendar,
-            holidays: PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent),
-            calendarLoad: shared.calendarLoad,
-            health: shared.health
-        ).examples) ?? []
         let loggingStart = Insights.loggingStart(of: entries)
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
         var insights: [KindInsights] = []
@@ -62,7 +44,7 @@ struct KindInsights: Hashable, Sendable {
                     examples: examples,
                     episodes: kinds[category] ?? [],
                     calendar: calendar,
-                    now: hours.upperBound,
+                    now: now,
                     loggingStart: loggingStart
                 )
             ))

@@ -1,17 +1,21 @@
 import Afluent
+import BarometerService
 import CalendarService
 import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import InsightsModule
 import MigraineLog
+import MigraineRiskService
 import Observation
 import os
 import PressureHistory
 import PressureUnits
 import SummaryWriting
 import TrainingSetModule
+import WeatherHistory
 
 // A class on Container rather than state of the screen's: the tab bar makes the screen again each
 // time it is picked, and the insights took seconds to work out, so they are kept where the next
@@ -30,17 +34,29 @@ import TrainingSetModule
 /// same nothing is read; when they differ, the answer shown stays while a new one is worked out, and
 /// replaces it when it is done. A refresh that runs over ``updatingDelay`` says so under the title.
 /// An answer that failed is always worked out again; a refresh that fails over insights already
-/// shown leaves them showing, and the next appearance works them out again.
+/// shown leaves them showing, and the next appearance works them out again. So is an answer whose
+/// hunches couldn't be read, or whose hunches went without a forecast that could have been read: it
+/// shows, and the next appearance works it out again while it stays.
 @MainActor
 @Observable
 public final class InsightsModel {
-    nonisolated private static let logger = Logger(subsystem: "InsightsFeature", category: "InsightsModel")
+    nonisolated static let logger = Logger(subsystem: "InsightsFeature", category: "InsightsModel")
 
     /// A refresh under way: which one, what it works the insights out from, and its task.
     private struct Refresh {
         let number: Int
         let inputs: InsightsInputs
         let task: Task<Void, Never>
+    }
+
+    // Unsettled rather than failed: the insights show, as the hunches' part says it couldn't be read,
+    // but nothing in the inputs would change for a store that comes back or a forecast that answers
+    // the next time, so an answer kept as current would show the gap until the hour moved.
+    /// What a refresh worked out: what the screen shows, and whether it is settled, every part read,
+    /// so a screen made again with the same inputs can show it without working it out again.
+    private struct WorkedOut {
+        let state: InsightsView.ViewState
+        let isSettled: Bool
     }
 
     /// What the screen shows.
@@ -63,6 +79,10 @@ public final class InsightsModel {
     private var temperaturePreference: TemperatureUnitPreference
     @ConstructorInjected(Container.summaryWriter) @ObservationIgnored private var summaryWriter: SummaryWriter
     @ConstructorInjected(Container.insightsClock) @ObservationIgnored private var waitClock: AnyClock<Duration>
+    @ConstructorInjected(Container.hunchStore) @ObservationIgnored var hunchStore: HunchStore
+    @ConstructorInjected(Container.weatherForecastService) @ObservationIgnored private var forecastService: WeatherForecastService
+    @ConstructorInjected(Container.hunchNotificationPreference) @ObservationIgnored
+    var hunchNotification: HunchNotificationPreference
 
     // Two seconds: a refresh that ends sooner replaces what shows before a line about it would be
     // read, and one that runs longer is worth a word, so the person knows a change is coming.
@@ -71,7 +91,8 @@ public final class InsightsModel {
 
     /// The model, resolving the migraine log and its clock, the main kind of pain, the pressure
     /// history, the calendar service and calendar, the Health service, the pressure and temperature
-    /// unit preferences, the summary writer and the insights clock from the current container.
+    /// unit preferences, the summary writer, the insights clock, the hunches, the forecast and the
+    /// hunch notification's preference from the current container.
     nonisolated public init() { }
 
     /// Brings the insights up to date for `locale`, as the screen appears: nothing when what shows
@@ -119,6 +140,7 @@ public final class InsightsModel {
         InsightsInputs(
             logRevision: migraineLog.revision,
             historyRevision: historyStore.revision,
+            hunchRevision: hunchStore.revision,
             hour: Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600),
             units: InsightUnits(
                 pressureUnit: unitPreference.unit,
@@ -148,14 +170,17 @@ public final class InsightsModel {
             guard (try? await waitClock.sleep(for: Self.updatingDelay)) != nil else { return }
             self?.showUpdating(for: number)
         }
-        let newState = await workingOut(from: inputs, at: now)
+        let workedOut = await workingOut(from: inputs, at: now)
         updating.cancel()
         guard !Task.isCancelled, refresh?.number == number else { return }
         refresh = nil
         isUpdating = false
-        if let newState, case .insights = newState {
-            state = newState
-            shownInputs = inputs
+        if let workedOut, case .insights = workedOut.state {
+            state = workedOut.state
+            shownInputs = workedOut.isSettled ? inputs : nil
+            if !workedOut.isSettled {
+                Self.logger.notice("The hunches or their forecast couldn't be read, so the next appearance works the insights out again")
+            }
         } else if case .insights = state {
             // A failure is never current: what shows stays, its inputs those it was worked out from,
             // so the next appearance tries again.
@@ -164,6 +189,24 @@ public final class InsightsModel {
             state = .failed
             shownInputs = nil
         }
+    }
+
+    /// Works the insights out again for `locale`, as on an appearance, and waits for the refresh.
+    func caughtUp(locale: Locale) async {
+        await appeared(locale: locale)
+        await refresh?.task.value
+    }
+
+    /// Each of `kinds` with its summary written in `units`, the writing timed by `timing`.
+    private func summarized(_ kinds: [KindInsights], units: InsightUnits, timing: StageTiming) async -> [KindInsights] {
+        let writing = timing.begin("Writing the summaries")
+        defer { timing.end(writing) }
+        var summarized: [KindInsights] = []
+        for var kind in kinds {
+            kind.summary = await summary(of: kind, units: units)
+            summarized.append(kind)
+        }
+        return summarized
     }
 
     /// Says refresh `number` is running long, while it is the current one and there is an answer it
@@ -177,7 +220,7 @@ public final class InsightsModel {
     // together, as none needs another's answer; leaving on an error cancels the others.
     /// Reads the log, the history, the calendar's load and the Health data, and works out each
     /// kind's insights with their summaries, or `nil` when anything threw `CancellationError`.
-    private func workingOut(from inputs: InsightsInputs, at now: Date) async -> InsightsView.ViewState? {
+    private func workingOut(from inputs: InsightsInputs, at now: Date) async -> WorkedOut? {
         let units = inputs.units
         let calendar = calendar
         let hours = now.addingTimeInterval(-InsightsView.analysisSpan) ..< now
@@ -185,6 +228,7 @@ public final class InsightsModel {
         // Copied out of the model, so the reads that start beside it hold the services, not the model.
         let migraineLog = migraineLog
         let historyStore = historyStore
+        let hunchStore = hunchStore
         let timing = StageTiming(subsystem: "InsightsFeature", category: "InsightsModel", clock: waitClock)
         let whole = timing.begin("Working out the insights")
         defer { timing.end(whole) }
@@ -197,37 +241,69 @@ public final class InsightsModel {
             }
             async let load = calendarLoad(over: hours, calendar: calendar)
             async let health = healthSamples(over: hours)
+            async let kept = Self.hunches(in: hunchStore)
             let shared = SharedData(calendarLoad: try await load, health: try await health)
             let logged = try await entries
             let readings = try await history
-            let analysis = timing.begin("Analysing every kind")
-            let kinds = try await KindInsights.analyzing(logged, history: readings, hours: hours, calendar: calendar, shared: shared)
+            let hunches = try await kept
+            let forecast = await forecast(after: readings, at: now, for: hunches)
+            let analysis = timing.begin("Analysing every kind and hunch")
+            let worked = try await Analysis.analyzing(Analysis.Reads(
+                entries: logged, history: readings, hours: hours, calendar: calendar,
+                shared: shared, hunches: hunches ?? [], forecast: forecast ?? []
+            ))
             timing.end(analysis)
             // With nothing logged, the kind the one-tap button logs says how many to log.
-            let shown = kinds.isEmpty ? [try .unlogged(inputs.mainKind, calendar: calendar, now: now)] : kinds
-            let writing = timing.begin("Writing the summaries")
-            var summarized: [KindInsights] = []
-            for var kind in shown {
-                kind.summary = await summary(of: kind, units: units)
-                summarized.append(kind)
-            }
-            timing.end(writing)
-            return .insights(summarized, units)
+            let shown: [KindInsights] = worked.kinds.isEmpty
+                ? [try .unlogged(inputs.mainKind, calendar: calendar, now: now)]
+                : worked.kinds
+            let summarized = await summarized(shown, units: units, timing: timing)
+            let checked = hunches == nil ? HunchesShown.unreadable : .checked(worked.hunches, forecastRead: forecast != nil)
+            // No place known is settled, as for the risk: only a located reading, which changes the
+            // history's revision, could give one.
+            let forecastSettled = forecast != nil || hunches?.isEmpty != false || readings.newestWeatherPlace == nil
+            return WorkedOut(state: .insights(summarized, checked, units), isSettled: hunches != nil && forecastSettled)
         } catch is CancellationError {
             return nil
         } catch let error as MigraineLogError {
             // Payload-free, so it names the failure and carries nothing the person recorded.
             Self.logger.error("Reading the migraines failed: \(String(describing: error), privacy: .public)")
-            return .failed
+            return WorkedOut(state: .failed, isSettled: false)
         } catch let error as PressureHistoryError {
             // Payload-free, so it names the failure and carries nothing the phone recorded.
             Self.logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .public)")
-            return .failed
+            return WorkedOut(state: .failed, isSettled: false)
         } catch {
             // The stores throw nothing else, but an error of unknown shape could carry a value.
             Self.logger.error("Reading for the insights failed: \(String(describing: error), privacy: .private)")
-            return .failed
+            return WorkedOut(state: .failed, isSettled: false)
         }
+    }
+
+    // The hunches add to the insights rather than making them, as the calendar does: when they can't
+    // be read, the rest still shows, with a line that says so.
+    /// The hunches kept, or `nil` when they can't be read.
+    ///
+    /// - Throws: `CancellationError` alone, when the read was cancelled.
+    nonisolated private static func hunches(in store: HunchStore) async throws(CancellationError) -> [Hunch]? {
+        do {
+            return try await store.hunches().execute()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // A HunchStoreError, payload-free, or nothing else.
+            logger.notice("Reading the hunches failed, so the insights leave them out: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    // Read only for hunches to check: the patterns never read the forecast. At the newest weather
+    // reading's place, which the fill read it at, as History reads its forecast.
+    /// The forecast from `now` at the place of the newest weather reading in `history`, when there
+    /// are `hunches` to check; `nil` when there are none or it can't be read.
+    private func forecast(after history: [PressureHistoryEntry], at now: Date, for hunches: [Hunch]?) async -> [PressureReading]? {
+        guard let hunches, !hunches.isEmpty else { return nil }
+        return await InsightsForecast.readings(at: history.newestWeatherPlace, from: now, service: forecastService, clock: waitClock)
     }
 
     /// Runs `read`, timed as `stage` by `timing`.
@@ -295,4 +371,17 @@ extension Container {
     // returning to the tab instant.
     /// The insights screen's last answer and the work that brings it up to date.
     public static let insightsModel = Factory(scope: .cached) { InsightsModel() }
+}
+
+extension [PressureHistoryEntry] {
+    /// Where the newest weather reading among these was taken, or `nil` when it has no place or there
+    /// is none.
+    fileprivate var newestWeatherPlace: BarometerService::Coordinate? {
+        compactMap { entry -> PressureReading? in
+            guard case .reading(let reading) = entry, reading.source == .weather else { return nil }
+            return reading
+        }
+        .max { $0.timestamp < $1.timestamp }?
+        .location
+    }
 }

@@ -1780,5 +1780,121 @@
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "HealthInsightsTests/aMenstrualPatternInATwentyEightDayCycleIsFound()"
     ]
+  },
+  "hunchwindowshortafter": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theWindowRunsFromADayBeforeTheEpisodesHourToEightHoursAfter(offset:expected:)"
+    ]
+  },
+  "hunchwindowshortbefore": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/theWindowRunsFromADayBeforeTheEpisodesHourToEightHoursAfter(offset:expected:)"
+    ]
+  },
+  "hunchheldalways": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aConditionWithNoValueAtAnHourDoesntHoldThere()",
+      "HunchCheckTests/theWindowRunsFromADayBeforeTheEpisodesHourToEightHoursAfter(offset:expected:)"
+    ]
+  },
+  "hunchdayheldalways": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aHunchCountsTheEpisodesAndOrdinaryDaysItHeldBefore()"
+    ]
+  },
+  "hunchepisodewithoutweather": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/anEpisodeWithoutTheWeatherAtItsHourIsntCounted()"
+    ]
+  },
+  "hunchdaysnotordinary": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aHunchCountsTheEpisodesAndOrdinaryDaysItHeldBefore()",
+      "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
+    ]
+  },
+  "hunchunanswereddaycounted": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/aHunchCountsTheEpisodesAndOrdinaryDaysItHeldBefore()",
+      "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
+    ]
+  },
+  "hunchfewestdaysstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
+    ]
+  },
+  "hunchsetsstrict": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/fromFiveEpisodesWithControlsTheCaseCrossoverSaysHowSure(count:)"
+    ]
+  },
+  "hunchlastheldearliest": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aHunchCountsTheEpisodesAndOrdinaryDaysItHeldBefore()",
+      "HunchCheckTests/anEpisodeWithoutTheWeatherAtItsHourIsntCounted()",
+      "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
+  },
+  "hunchforecastafternow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theNextHourTheForecastHoldsItIsTheFirstFromNowsHour()"
+    ]
+  },
+  "hunchforecastbeforenow": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theNextHourTheForecastHoldsItIsTheFirstFromNowsHour()"
+    ]
+  },
+  "hunchmissingholds": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aConditionWithNoValueAtAnHourDoesntHoldThere()",
+      "HunchCheckTests/aHunchCountsTheEpisodesAndOrdinaryDaysItHeldBefore()",
+      "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
+  },
+  "hunchcoveredbyonecondition": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aWindowAnswersOnlyWhenEveryConditionHasAValueAtHalfItsHours(valued:expected:)"
+    ]
+  },
+  "hunchcoveredbyanyhour": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aBarometerHunchRecordedOnlyAroundEpisodesComparesNothing()",
+      "HunchCheckTests/aWindowAnswersOnlyWhenEveryConditionHasAValueAtHalfItsHours(valued:expected:)",
+      "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
+    ]
+  },
+  "hunchcoverageunderhalf": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
+      "HunchCheckTests/aWindowAnswersOnlyWhenEveryConditionHasAValueAtHalfItsHours(valued:expected:)",
+      "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
+    ]
+  },
+  "hunchairchangereversed": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
+  },
+  "hunchairchangeahead": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
+  },
+  "hunchairdaylevel": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
   }
 }

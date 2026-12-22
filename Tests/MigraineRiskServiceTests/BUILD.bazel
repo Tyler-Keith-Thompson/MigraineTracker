@@ -16,6 +16,9 @@ swift_library(
     module_name = "MigraineRiskServiceTests",
     tags = ["debug-only"],
     deps = [
+        "//Sources/Hunches",
+        "//Sources/InsightsModule",
+        "//Sources/PressureUnits",
         "//Sources/CalendarService",
         "//Sources/HealthService",
         "//Sources/LocationService",

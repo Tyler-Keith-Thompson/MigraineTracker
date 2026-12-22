@@ -5,7 +5,6 @@ import DependencyInjection
 import DesignSystem
 import HealthService
 import HistoryBackfill
-import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
@@ -81,9 +80,9 @@ import WeatherHistory
 /// sheet asks the person, and each time the screen loads, the migraines logged before it go there
 /// too; so does a headache, and no other kind. The words are about the log alone.
 ///
-/// When the history or the log holds records under a key this device doesn't hold and key sharing
-/// doesn't bring it, the top of the screen offers to start a new history (StartOverPanel), asking
-/// once more before it removes them from this device, to the end even if the person leaves.
+/// When the history, the log or the hunches hold records under a key this device lacks and key
+/// sharing doesn't bring it, the top of the screen offers to start a new history (StartOverPanel),
+/// asking once more before it removes them from this device, to the end even if the person leaves.
 public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
@@ -100,7 +99,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
-    @ConstructorInjected(Container.dataKeySharing) private var keySharing: DataKeySharing
+    private let startOverServices = StartOverServices()
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
@@ -258,7 +257,7 @@ public struct HomeView: View {
         }
         .followingMigraineRisk(model.risk, from: riskService, clock: homeClock)
         // A new history holds no entry, so the risks are worked out again.
-        .followingStartOver(startOver, sharing: keySharing, history: historyStore, log: migraineLog) { model.risk.logChanged() }
+        .followingStartOver(startOver, with: startOverServices) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 

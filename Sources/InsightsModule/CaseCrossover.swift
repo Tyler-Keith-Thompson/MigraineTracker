@@ -130,14 +130,26 @@ struct CaseCrossover {
     /// The matched set of each episode with an answer for `exposure`, and a pair of controls with
     /// one at both hours, of the weeks the event compares (``Exposure/controlWeeks``).
     func sets(for exposure: Exposure) -> [MatchedSet] {
-        let weeks = exposure.controlWeeks
-        return episodes.compactMap { episode -> MatchedSet? in
-            guard let hour = episode.hour, let caseExposed = features[hour].flatMap(exposure.isPresent) else {
+        let features = features
+        return sets(weeks: exposure.controlWeeks) { hour in features[hour].flatMap(exposure.isPresent) }
+    }
+
+    // An answer for an hour rather than for its features, so an event read over the hours around
+    // one (a hunch, over a window) is compared the way one read at the hour is.
+    /// The matched set of each episode `answer` answers for at its hour, and a pair of controls of
+    /// `weeks` it answers for at both hours.
+    ///
+    /// - Parameters:
+    ///   - weeks: The weeks before and after an episode whose pairs count.
+    ///   - answer: Whether the event came before an hour, by whole hours of UTC since 1970, or `nil`
+    ///     when nothing says.
+    func sets(weeks: [Int], answer: (Int) -> Bool?) -> [MatchedSet] {
+        episodes.compactMap { episode -> MatchedSet? in
+            guard let hour = episode.hour, let caseExposed = answer(hour) else {
                 return nil
             }
             let controls = episode.pairs.filter { weeks.contains($0.weeks) }.flatMap { pair -> [Bool] in
-                guard let before = features[pair.before].flatMap(exposure.isPresent),
-                      let after = features[pair.after].flatMap(exposure.isPresent) else {
+                guard let before = answer(pair.before), let after = answer(pair.after) else {
                     return []
                 }
                 return [before, after]

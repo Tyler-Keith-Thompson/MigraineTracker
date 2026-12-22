@@ -19,6 +19,7 @@ swift_library(
         "//Sources/CloudSync",
         "//Sources/PressureHistory",
         "//Sources/MigraineLog",
+        "//Sources/Hunches",
         "//Sources/BarometerService",
         "//Sources/EnvelopeEncryption",
         "//Tests/MigraineTrackerTestSupport",

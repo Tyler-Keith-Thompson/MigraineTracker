@@ -189,7 +189,13 @@
   },
   "featuresnotreused": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindStoreTests/theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures()"
+      "MigraineRiskServiceCalendarTests/withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad()",
+      "MigraineRiskServiceHealthGapTests/aDifferentKindFailingEachTimeKeepsNoModel()",
+      "MigraineRiskServiceHealthGapTests/aKindThatFailsTwiceInARowKeepsTheModelTheSecondTimeAndTheThirdRiskReadsNothing()",
+      "MigraineRiskServiceHealthGapTests/medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain()",
+      "MigraineRiskServiceHealthTests/everyKindsModelAndRiskShareOneHealthReadEach()",
+      "MigraineRiskServiceHealthTests/withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack()",
+      "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutRecentHealthThatFailedIsWorkedOutAgain()"
     ]
   },
   "memoryignored": {
@@ -777,6 +783,119 @@
   "regionnotcompared": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceLeftOutReadsTests/aMoveToAnotherTimeZoneOrRegionGivesOtherInputs(move:)"
+    ]
+  },
+  "hunchintervalignored": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatStillHoldsAnHourLaterSendsNoSecondNotification()"
+    ]
+  },
+  "hunchintervalanhour": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatStillHoldsAnHourLaterSendsNoSecondNotification()"
+    ]
+  },
+  "hunchnotholdingsends": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatDoesntHoldSendsNothing()"
+    ]
+  },
+  "hunchforecastsaysnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsInTheForecastSendsOneSayingSo()"
+    ]
+  },
+  "hunchnolookahead": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsInTheForecastSendsOneSayingSo()"
+    ]
+  },
+  "hunchrecordnotkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsNowSendsOneNotificationAndKeepsWhenItWent()"
+    ]
+  },
+  "hunchrevisionnotcompared": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchKeptWithinTheHourIsToldOfAtTheNextRisk()"
+    ]
+  },
+  "hunchalertsnotsealed": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreHunchAlertTests/aStoreHoldsNoHunchAlertAtFirstAndThenTheOnesKept()",
+      "MigraineModelStoreHunchAlertTests/hunchAlertsReadBackAsWritten()",
+      "MigraineModelStoreHunchAlertTests/keepingModelsKeepsTheHunchAlertsAndKeepingHunchAlertsKeepsTheModels()",
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsNowSendsOneNotificationAndKeepsWhenItWent()"
+    ]
+  },
+  "hunchalertsdroppedbymodels": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreHunchAlertTests/keepingModelsKeepsTheHunchAlertsAndKeepingHunchAlertsKeepsTheModels()"
+    ]
+  },
+  "hunchalertsdroppedwhileunreadable": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreHunchAlertTests/keepingModelsWhileTheHunchAlertsCantBeReadForNowWritesNothing()"
+    ]
+  },
+  "hunchalertslostfilethrows": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreHunchAlertTests/keepingModelsOverAFileThatCanNeverBeOpenedKeepsNoHunchAlert()",
+      "MigraineModelStoreHunchAlertTests/keepingModelsWhileTheHunchAlertsCantBeReadForNowWritesNothing()"
+    ]
+  },
+  "hunchalertignoresthreshold": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/aHunchKeptWithOtherConditionsIsToldOfAgainWithinTheDay(thresholdInHg:expected:)"
+    ]
+  },
+  "hunchlevelside": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationHunchHoldsTests/aHunchAheadReadsInHectopascalsAndCelsius()",
+      "LocalNotificationHunchHoldsTests/aTemperatureLevelConvertsWithItsOffsetAndHumidityIsAPercentage()",
+      "LocalNotificationHunchHoldsTests/theOwnersHunchReadsInInchesAndFahrenheit()",
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsInTheForecastSendsOneSayingSo()",
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsNowSendsOneNotificationAndKeepsWhenItWent()"
+    ]
+  },
+  "hunchchangeway": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationHunchHoldsTests/aHunchAheadReadsInHectopascalsAndCelsius()",
+      "LocalNotificationHunchHoldsTests/theOwnersHunchReadsInInchesAndFahrenheit()"
+    ]
+  },
+  "hunchfahrenheitoffset": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationHunchHoldsTests/aTemperatureLevelConvertsWithItsOffsetAndHumidityIsAPercentage()"
+    ]
+  },
+  "hunchhumiditypercent": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationHunchHoldsTests/aTemperatureLevelConvertsWithItsOffsetAndHumidityIsAPercentage()"
+    ]
+  },
+  "hunchtitle": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LocalNotificationHunchHoldsTests/aHunchAheadReadsInHectopascalsAndCelsius()",
+      "MigraineRiskServiceHunchTests/aHunchThatHoldsInTheForecastSendsOneSayingSo()"
+    ]
+  },
+  "hunchturnoffnotkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "HunchNotificationPreferenceTests/turningItOffKeepsItOff()"
+    ]
+  },
+  "hunchturnonnotkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "HunchNotificationPreferenceTests/thePickIsKeptAtOnceAndOnlyTheQuestionWaitsForTheWork()",
+      "HunchNotificationPreferenceTests/thePickIsKeptBeforeTheSystemAsks()",
+      "HunchNotificationPreferenceTests/turningItOnKeepsItOnAndYieldsThePersonsAnswer(permission:)",
+      "HunchNotificationPreferenceTests/workCancelledBeforeItRunsStillKeepsThePick()"
+    ]
+  },
+  "hunchpreferenceonbydefault": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "HunchNotificationPreferenceTests/theNotificationIsOffUntilThePersonTurnsItOn()"
     ]
   }
 }

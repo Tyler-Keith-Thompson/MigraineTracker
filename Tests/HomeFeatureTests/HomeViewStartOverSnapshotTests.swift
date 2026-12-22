@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -82,6 +83,7 @@ struct HomeViewStartOverSnapshotTests {
             let keySharing = MockDataKeySharing()
             given(keySharing).run().willProduce { DeferredTask { KeySharingOutcome.localOnly }.eraseToAnyUnitOfWork() }
             Container.dataKeySharing.register { keySharing }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -177,6 +179,7 @@ struct HomeViewStartOverSnapshotTests {
             let keySharing = MockDataKeySharing()
             given(keySharing).run().willProduce { DeferredTask { KeySharingOutcome.localOnly }.eraseToAnyUnitOfWork() }
             Container.dataKeySharing.register { keySharing }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)

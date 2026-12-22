@@ -5,11 +5,13 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import PressureHistory
+import PressureUnits
 import Synchronization
 import Testing
 import WeatherHistory
@@ -27,6 +29,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindIsNeverAssessedWithAnotherKindsModel() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -36,6 +40,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -116,6 +126,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -125,6 +137,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -211,6 +229,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseHistoryCannotBeReadKeepsTheModelItHad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -220,6 +240,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -277,6 +303,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -286,6 +314,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -400,6 +434,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -409,6 +445,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -527,6 +569,8 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseRecordIsUnknownHoldsBackEveryKindsNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -536,6 +580,12 @@ struct MigraineRiskServiceKindStoreTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }

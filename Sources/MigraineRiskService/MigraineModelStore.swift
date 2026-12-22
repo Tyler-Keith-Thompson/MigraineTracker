@@ -29,10 +29,29 @@ public protocol MigraineModelStore: Sendable {
     ///
     /// - Parameter models: Each kind's model.
     /// - Returns: Work that keeps them, and throws ``MigraineModelStoreError/cannotSave`` when they
-    ///   couldn't be sealed or written, the data key's errors when the key couldn't be had, or
-    ///   `CancellationError` when it was cancelled. The ones kept before stay when it throws one of
-    ///   the store's errors.
+    ///   couldn't be sealed or written, ``MigraineModelStoreError/cannotRead`` or the data key's errors
+    ///   when the hunches' alert records kept beside them couldn't be read for now (a file that can
+    ///   never be opened is written over, records and all), the data key's errors when the key
+    ///   couldn't be had, or `CancellationError` when it was cancelled. The ones kept before stay when
+    ///   it throws one of the store's errors.
     func keep(_ models: [PainKind.Category: StoredMigraineModel]) -> any AsynchronousUnitOfWork<Void>
+
+    /// When a notification that each hunch holds last went out, by an identifier the risk service
+    /// makes of the hunch's own and its conditions, none when none did, as work that runs when it is
+    /// executed.
+    ///
+    /// - Returns: Work that yields the records, and throws what ``models()`` throws.
+    func hunchAlerts() -> any AsynchronousUnitOfWork<[UUID: Date]>
+
+    /// Keeps `alerts` in place of every hunch's alert record kept, beside the models kept, as work
+    /// that runs when it is executed.
+    ///
+    /// - Parameter alerts: When a notification that each hunch holds last went out, by the
+    ///   identifier ``hunchAlerts()`` gives them by.
+    /// - Returns: Work that keeps them, and throws what ``models()`` throws when the models kept
+    ///   couldn't be read (they are never written over unread), or what ``keep(_:)`` throws. The
+    ///   records kept before stay when it throws one of the store's errors.
+    func keepHunchAlerts(_ alerts: [UUID: Date]) -> any AsynchronousUnitOfWork<Void>
 }
 
 // An actor: a read and a write of the one file mustn't interleave, and the service calls one at a
@@ -68,16 +87,47 @@ actor _MigraineModelStore: MigraineModelStore {
     }
 
     nonisolated func models() -> any AsynchronousUnitOfWork<[PainKind.Category: StoredMigraineModel]> {
-        DeferredTask { try await self.read() }
+        DeferredTask { try await self.read().models }
     }
 
     nonisolated func keep(_ models: [PainKind.Category: StoredMigraineModel]) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { try await self.write(models) }
     }
 
-    /// The models the storage holds, opened.
-    private func read() throws(MigraineModelStoreError) -> [PainKind.Category: StoredMigraineModel] {
-        guard let bytes = try sealedBytes() else { return [:] }
+    nonisolated func hunchAlerts() -> any AsynchronousUnitOfWork<[UUID: Date]> {
+        DeferredTask { try await self.read().hunchAlerts }
+    }
+
+    nonisolated func keepHunchAlerts(_ alerts: [UUID: Date]) -> any AsynchronousUnitOfWork<Void> {
+        DeferredTask { try await self.write(hunchAlerts: alerts) }
+    }
+
+    // The hunches' records kept as they were: a model fitted again mustn't forget a notification that
+    // went out within the day. A file that can never be opened loses them, as the models it held are
+    // lost too, and the service fits and keeps new ones; one that can't be read for now, as before
+    // the first unlock, is never written over, as the service keeps no model while a kind's alert
+    // record can't be read. Read and written in one call on the actor, so nothing comes between.
+    /// Seals `models` with the hunches' records kept, and puts them in the storage; nothing when the
+    /// file can't be read for now.
+    private func write(_ models: [PainKind.Category: StoredMigraineModel]) throws(MigraineModelStoreError) {
+        let hunchAlerts: [UUID: Date]
+        do throws(MigraineModelStoreError) {
+            hunchAlerts = try read().hunchAlerts
+        } catch where error.losesTheModel {
+            hunchAlerts = [:]
+        }
+        try write(StoredMigraineModels(models, hunchAlerts: hunchAlerts))
+    }
+
+    /// Seals `hunchAlerts` with the models kept, and puts them in the storage; nothing when the models
+    /// can't be read.
+    private func write(hunchAlerts: [UUID: Date]) throws(MigraineModelStoreError) {
+        try write(StoredMigraineModels(try read().models, hunchAlerts: hunchAlerts))
+    }
+
+    /// The models and hunches' records the storage holds, opened; none when it holds nothing.
+    private func read() throws(MigraineModelStoreError) -> StoredMigraineModels {
+        guard let bytes = try sealedBytes() else { return StoredMigraineModels([:]) }
         let current = try dataKeys.dataKey(sealedModelExists: true)
         guard bytes.count > Self.identifierLength else { throw .damaged }
         // Sealed under the current key, or under another held one: the file was written before
@@ -86,18 +136,18 @@ actor _MigraineModelStore: MigraineModelStore {
         let key = identifier == current.identifier ? current : try dataKeys.dataKey(identifiedBy: identifier)
         do {
             let message = try key.open(bytes.dropFirst(Self.identifierLength), authenticating: Self.authenticatedData)
-            return try JSONDecoder().decode(StoredMigraineModels.self, from: message).models
+            return try JSONDecoder().decode(StoredMigraineModels.self, from: message)
         } catch {
             throw .damaged
         }
     }
 
-    /// Seals `models` and puts them in the storage.
-    private func write(_ models: [PainKind.Category: StoredMigraineModel]) throws(MigraineModelStoreError) {
+    /// Seals `stored` and puts it in the storage.
+    private func write(_ stored: StoredMigraineModels) throws(MigraineModelStoreError) {
         let key = try dataKeys.dataKey(sealedModelExists: try sealedBytes() != nil)
         let bytes: Data
         do {
-            bytes = try key.identifier + key.seal(JSONEncoder().encode(StoredMigraineModels(models)), authenticating: Self.authenticatedData)
+            bytes = try key.identifier + key.seal(JSONEncoder().encode(stored), authenticating: Self.authenticatedData)
         } catch {
             throw .cannotSave
         }

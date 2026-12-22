@@ -16,6 +16,8 @@ swift_library(
         "//Sources/PressureHistory",
         # The migraine log's file store, registered in MigraineTrackerApp.swift.
         "//Sources/MigraineLog",
+        # The hunches' file store, registered in MigraineTrackerApp.swift.
+        "//Sources/Hunches",
         # The weather fill's triggers: background refresh, and every 15 minutes in front.
         "//Sources/HistoryBackfill",
         # What the Apple Watch sends, and the pressure report sent to it, started in

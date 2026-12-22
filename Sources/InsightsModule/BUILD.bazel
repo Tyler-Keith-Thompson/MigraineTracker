@@ -10,6 +10,7 @@ swift_library(
     module_name = "InsightsModule",
     deps = [
         "//Sources/MigraineLog",
+        "//Sources/Hunches",
         "//Sources/TrainingSetModule",
         "//Sources/CalendarService",
     ],
@@ -23,6 +24,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/MigraineLog:MigraineLogDocumentation",
+        "//Sources/Hunches:HunchesDocumentation",
         "//Sources/TrainingSetModule:TrainingSetModuleDocumentation",
         "//Sources/CalendarService:CalendarServiceDocumentation",
     ],

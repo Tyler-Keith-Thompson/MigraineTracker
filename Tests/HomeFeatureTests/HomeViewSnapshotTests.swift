@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -56,6 +57,7 @@ struct HomeViewSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -136,6 +138,7 @@ struct HomeViewSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -218,6 +221,7 @@ struct HomeViewSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -292,6 +296,7 @@ struct HomeViewSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()
@@ -371,6 +376,7 @@ struct HomeViewSnapshotTests {
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
             Container.migraineRiskService.register { riskService }
             Container.dataKeySharing.register { MockDataKeySharing() }
+            Container.hunchStore.useProduction()
             Container.storedWeatherReadings.useProduction()
 
             let unitPreference = MockPressureUnitPreference()

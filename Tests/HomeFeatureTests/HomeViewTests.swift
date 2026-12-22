@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -59,6 +60,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedTitle = "Reading the air pressure"
                 let expectedDetail = "It shows here in a moment."
@@ -124,6 +126,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedPressure = "29.92"
                 let expectedUnit = "inHg"
@@ -196,6 +199,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = "Air pressure 29.92 inches of mercury, from your phone's barometer, updated 3:42\u{202F}PM"
 
@@ -272,6 +276,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = "29.80"
 
@@ -357,6 +362,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -440,6 +446,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedFirst = "29.92"
                 let expectedSecond = "29.80"
@@ -521,6 +528,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = "29.80"
 
@@ -597,6 +605,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
 
                 let unitPreference = MockPressureUnitPreference()
@@ -648,6 +657,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedTitle = "Waiting for the weather"
                 let expectedDetail = "The pressure from the weather service shows here shortly."
@@ -716,6 +726,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = try #require(URL(string: UIApplication.openSettingsURLString))
 
@@ -783,6 +794,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = "Open Settings to turn on Motion & Fitness"
 
@@ -852,6 +864,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = "29.92"
 
@@ -916,6 +929,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = [
                     PressureReading(
@@ -988,6 +1002,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expected = [reading]
 
@@ -1057,6 +1072,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedPressure = "29.92"
                 let expectedLocation = BarometerService::Coordinate(latitude: 40.71, longitude: -74.01)
@@ -1131,6 +1147,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()
@@ -1195,6 +1212,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitPreference.register { unitPreference }
                 let mainKind = MockMainPainKindPreference()
@@ -1292,6 +1310,7 @@ struct HomeViewTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 Container.pressureUnitDefaults.register { defaults }
                 Container.pressureUnitPreference.useProduction()

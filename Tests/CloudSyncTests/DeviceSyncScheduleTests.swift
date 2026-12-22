@@ -42,6 +42,7 @@ struct DeviceSyncScheduleTests {
                 Container.dataKeyStore.register { dataKeys }
                 Container.pressureHistoryStore.register { history }
                 Container.migraineLogStore.register { log }
+                Container.hunchStore.useProduction()
                 Container.syncStateStore.useProduction()
                 Container.deviceSync.useProduction()
                 let sut = Container.deviceSync()
@@ -94,6 +95,7 @@ struct DeviceSyncScheduleTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let first = Task { try await Container.deviceSync().run().execute() }
@@ -169,6 +171,7 @@ struct DeviceSyncScheduleTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             // Each resolves the sync itself, as the app's triggers and Settings do: one queue
@@ -217,6 +220,7 @@ struct DeviceSyncScheduleTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { history }
             Container.migraineLogStore.register { log }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let updates = Container.deviceSync().statusUpdates()
@@ -252,6 +256,7 @@ struct DeviceSyncScheduleTests {
             Container.dataKeyStore.register { dataKeys }
             Container.pressureHistoryStore.register { MockPressureHistoryStore() }
             Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.hunchStore.useProduction()
             Container.syncStateStore.useProduction()
             Container.deviceSync.useProduction()
             let sut = Container.deviceSync()

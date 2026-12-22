@@ -28,15 +28,15 @@ struct TrainingSetConditionsTests {
         let hours = midnight ..< midnight.addingTimeInterval(25 * 3_600)
         let expected: [Int: TrainingExample.WeatherConditionsFeatures] = [
             19: .init(
-                temperature: .init(threeHourChange: 1.5, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: nil),
+                temperature: .init(level: 9.5, threeHourChange: 1.5, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: nil),
                 precipitation: .init(lastHour: 4.75, threeHourTotal: 13.5, sixHourTotal: 24.75, twelveHourTotal: 40.5, twentyFourHourTotal: nil)
             ),
             23: .init(
-                temperature: .init(threeHourChange: nil, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: nil),
+                temperature: .init(level: 11.5, threeHourChange: nil, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: nil),
                 precipitation: .init(lastHour: 5.75, threeHourTotal: 16.5, sixHourTotal: nil, twelveHourTotal: nil, twentyFourHourTotal: nil)
             ),
             24: .init(
-                temperature: .init(threeHourChange: 1.5, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: 12),
+                temperature: .init(level: 12, threeHourChange: 1.5, sixHourChange: 3, twelveHourChange: 6, twentyFourHourChange: 12),
                 precipitation: .init(lastHour: 6, threeHourTotal: 17.25, sixHourTotal: nil, twelveHourTotal: nil, twentyFourHourTotal: nil)
             )
         ]
@@ -62,6 +62,7 @@ struct TrainingSetConditionsTests {
         }
         let hours = midnight ..< midnight.addingTimeInterval(3_600)
         let expected = TrainingExample.ConditionFeatures(
+            level: 60,
             threeHourChange: 7.75,
             sixHourChange: 10,
             twelveHourChange: 14.5,
@@ -99,6 +100,7 @@ struct TrainingSetConditionsTests {
         let hours = midnight ..< midnight.addingTimeInterval(3_600)
         func condition(_ base: Double) -> TrainingExample.ConditionFeatures {
             TrainingExample.ConditionFeatures(
+                level: 2 * base,
                 threeHourChange: base,
                 sixHourChange: nil,
                 twelveHourChange: nil,
@@ -175,6 +177,27 @@ struct TrainingSetConditionsTests {
         #expect(actual == expected)
     }
 
+    // Read as numbers rather than against features made with the same initializer, which would carry
+    // the same level whatever it held.
+    @Test func eachConditionCarriesItsValueAtTheHour() throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let entries = [PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: midnight,
+            source: .weather,
+            conditions: WeatherConditions(temperature: Measurement(value: 12, unit: .celsius), relativeHumidity: 60)
+        ))]
+        let hours = midnight ..< midnight.addingTimeInterval(3_600)
+        let expectedTemperature = 12.0
+        let expectedHumidity = 60.0
+
+        let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hours)
+
+        let actual = try #require(sut.examples.first?.features.conditions)
+        #expect(actual.temperature?.level == expectedTemperature)
+        #expect(actual.relativeHumidity?.level == expectedHumidity)
+    }
+
     @Test func oneReadingGivesItsConditionsWithNoChangesOrTotals() throws {
         let midnight = Date(timeIntervalSince1970: 1_797_379_200)
         let entries = [PressureHistoryEntry.reading(PressureReading(
@@ -185,7 +208,7 @@ struct TrainingSetConditionsTests {
         ))]
         let hours = midnight ..< midnight.addingTimeInterval(3_600)
         let expected = TrainingExample.WeatherConditionsFeatures(
-            cloudCover: .init(threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)
+            cloudCover: .init(level: 75, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)
         )
 
         let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hours)
@@ -348,6 +371,7 @@ struct TrainingSetConditionsTests {
         }
         let hours = midnight.addingTimeInterval(-3 * 3_600) ..< midnight.addingTimeInterval(3_600)
         let expected = [TrainingExample.ConditionFeatures(
+            level: 9.5,
             threeHourChange: -2.5,
             sixHourChange: nil,
             twelveHourChange: nil,
@@ -477,7 +501,9 @@ struct TrainingSetConditionsTests {
             ))
         }
         let hours = earliest ..< earliest.addingTimeInterval(4 * 3_600)
-        let expected = [TrainingExample.ConditionFeatures(threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)]
+        let expected = [
+            TrainingExample.ConditionFeatures(level: 30, threeHourChange: nil, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil)
+        ]
 
         let sut = try TrainingSet(entries: entries, migraineStarts: [], hours: hours)
 

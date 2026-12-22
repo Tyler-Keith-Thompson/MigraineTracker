@@ -17,6 +17,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/InsightsModule",
+        "//Sources/Hunches",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",
@@ -69,6 +70,7 @@ swift_library(
     module_name = "InsightsModulePerformanceTests",
     deps = [
         "//Sources/InsightsModule",
+        "//Sources/Hunches",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",

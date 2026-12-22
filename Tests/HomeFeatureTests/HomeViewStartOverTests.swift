@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
+import Hunches
 import KeySharing
 import LocationService
 import MigraineLog
@@ -85,6 +86,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -188,6 +190,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -280,6 +283,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -364,6 +368,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -441,6 +446,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -509,6 +515,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -533,6 +540,84 @@ struct HomeViewStartOverTests {
 
                 verify(keySharing).run().called(.once)
                 verify(migraineLog).removeRecordsUnderMissingKeys().called(.never)
+            }
+        }
+    }
+
+    // The log fails for a missing key, but neither it nor the history holds a record under one: the
+    // hunches, sealed under the same key, are what can't be opened, so the new start is offered.
+    @Test func hunchesUnderAMissingKeyAreOfferedANewStart() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore)
+                    .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in
+                        DeferredTask<[MigraineEntry]> { throw MigraineLogError.missingDataKey }.eraseToAnyUnitOfWork()
+                    }
+                    .append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.missingDataKey }.eraseToAnyUnitOfWork() }
+                    .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                let hunchStore = MockHunchStore()
+                given(hunchStore)
+                    .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                let keySharing = MockDataKeySharing()
+                given(keySharing).run().willProduce { DeferredTask { KeySharingOutcome.awaitingKey }.eraseToAnyUnitOfWork() }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                let locationService = MockLocationService()
+                given(locationService).currentLocation().willProduce {
+                    DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
+                }
+                Container.locationService.register { locationService }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.migraineLogStore.register { migraineLog }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
+                Container.migraineLogClock.register { clock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.register { hunchStore }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    _ = try await started.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "I have a migraine").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Start a new history") }) != nil,
+                        timeout: .seconds(5)
+                    )
+                }
+
+                verify(keySharing).run().called(.once)
+                verify(hunchStore).holdsRecordsUnderMissingKeys().called(2)
+                verify(hunchStore).removeRecordsUnderMissingKeys().called(.never)
             }
         }
     }
@@ -588,6 +673,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -640,7 +726,7 @@ struct HomeViewStartOverTests {
         }
     }
 
-    @Test func startingOverRemovesTheHistorysThenTheLogsRecordsAndSaysANewHistoryStarted() async throws {
+    @Test func startingOverRemovesTheHistorysThenTheLogsThenTheHunchesRecordsAndSaysANewHistoryStarted() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let reading = PressureReading(
@@ -667,6 +753,12 @@ struct HomeViewStartOverTests {
                     .entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                     .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                     .removeRecordsUnderMissingKeys().willProduce { DeferredTask { removals.withLock { $0.append("log") } }.eraseToAnyUnitOfWork() }
+                let hunchStore = MockHunchStore()
+                given(hunchStore)
+                    .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .removeRecordsUnderMissingKeys().willProduce {
+                        DeferredTask { removals.withLock { $0.append("hunches") } }.eraseToAnyUnitOfWork()
+                    }
                 let keySharing = MockDataKeySharing()
                 given(keySharing).run().willProduce { DeferredTask { KeySharingOutcome.localOnly }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
@@ -694,6 +786,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.register { hunchStore }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -703,7 +796,7 @@ struct HomeViewStartOverTests {
                 Container.mainPainKindPreference.register { mainKind }
                 let expectedTitle = "A new history has started"
                 let expectedDetail = "New readings and the pain you log are saved from now on."
-                let expectedRemovals = ["history", "log"]
+                let expectedRemovals = ["history", "log", "hunches"]
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -738,6 +831,7 @@ struct HomeViewStartOverTests {
                 #expect(actualRemovals == expectedRemovals)
                 verify(historyStore).removeRecordsUnderMissingKeys().called(.once)
                 verify(migraineLog).removeRecordsUnderMissingKeys().called(.once)
+                verify(hunchStore).removeRecordsUnderMissingKeys().called(.once)
             }
         }
     }
@@ -804,6 +898,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -888,6 +983,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -981,6 +1077,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -1085,6 +1182,7 @@ struct HomeViewStartOverTests {
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { keySharing }
+                Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)

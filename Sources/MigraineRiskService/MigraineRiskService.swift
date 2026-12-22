@@ -5,12 +5,14 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import os
 import PressureHistory
+import PressureUnits
 import Synchronization
 import TrainingSetModule
 import WeatherHistory
@@ -59,17 +61,20 @@ import WeatherHistory
 /// models kept can't be read for now (as before the device's first unlock) and the service
 /// remembers no record of some kind, no notification of any kind goes out, and no model is kept: the
 /// record it can't read may say one went out within the day, and a notification of another kind
-/// would be remembered only until the app quits.
+/// would be remembered only until the app quits. With ``HunchNotificationPreference`` on, a hunch
+/// that held in the last 3 hours or holds in the forecast's next 12 is told of once a day at most;
+/// none while that record can't be read.
 ///
 /// Every risk is worked out one at a time, in the order asked for, so two can't both decide to
 /// notify. A risk asked for while nothing it is worked out from has changed since the last (the
 /// log's and the history's revisions, the whole hour, the calendar's time zone and its locale's
-/// region, the calendar and Health access and the match notification switch) is the last one given
-/// again, with no read and no notification; one that failed in part, was fitted without the Health
-/// data, or was worked out without the recent Health data or a forecast that couldn't be read or
-/// didn't answer in time, is always worked out again. A Health read that leaves out the same kinds
-/// or doses as the last that left something out counts as complete, so a kind HealthKit can never
-/// read costs one fit again rather than every one.
+/// region, the calendar and Health access, the match notification switch, and the hunches while
+/// their notification is on) is the last one given again, with no read and no notification; one
+/// that failed in part, was fitted without the Health data, or was worked out without the recent
+/// Health data or a forecast that couldn't be read or didn't answer in time, is always worked out
+/// again. A Health read that leaves out the same kinds or doses as the last that left something out
+/// counts as complete, so a kind HealthKit can never read costs one fit again rather than every
+/// one.
 @Mockable
 public protocol MigraineRiskService: Sendable {
     /// The risk of each kind now, then each one worked out after it, until the task is cancelled.
@@ -121,10 +126,9 @@ public protocol MigraineRiskService: Sendable {
 // A subject fans each risk out to every screen and the watch's report, which subscribe before they
 // ask, as the weather fill's readings are.
 struct _MigraineRiskService: MigraineRiskService {
-    // Internal rather than private, as are the stores, the notifications, the calendar service, the
-    // calendar, the Health service and the preference below: the extensions in _MigraineRiskService+Notifications.swift
-    // and _MigraineRiskService+Reads.swift, which keep this file under the length limit, log, notify
-    // and read through them.
+    // Internal rather than private, as are most properties below: the extensions in files of their
+    // own, which keep this file under the length limit, log, notify and read through them. The unit
+    // preferences rather than their units, so a hunch's words take the person's latest pick.
     static let logger = Logger(subsystem: "MigraineRiskService", category: "MigraineRiskService")
     @ConstructorInjected(Container.pressureHistoryStore) var history: PressureHistoryStore
     @ConstructorInjected(Container.migraineLogStore) var migraineLog: MigraineLogStore
@@ -136,18 +140,18 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.matchNotificationPreference) var matchNotification: MatchNotificationPreference
+    @ConstructorInjected(Container.hunchNotificationPreference) var hunchNotification: HunchNotificationPreference
+    @ConstructorInjected(Container.hunchStore) var hunchStore: HunchStore
+    @ConstructorInjected(Container.pressureUnitPreference) var pressureUnitPreference: PressureUnitPreference
+    @ConstructorInjected(Container.temperatureUnitPreference) var temperatureUnitPreference: TemperatureUnitPreference
     @ConstructorInjected(Container.migraineRiskCalendar) var calendar: Calendar
-    @ConstructorInjected(Container.migraineRiskClock) private var waitClock: AnyClock<Duration>
+    @ConstructorInjected(Container.migraineRiskClock) var waitClock: AnyClock<Duration>
     private let queue = SerialTaskQueue()
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
     private let lastAlerts = LastAlertRecords()
+    let lastHunchAlerts = LastHunchAlerts()
     private let lastAssessment = LastAssessment()
     private let lastHealthReadGaps = LastHealthReadGaps()
-
-    /// The timing of each stage of a risk, in the device's log.
-    private var timing: StageTiming {
-        StageTiming(subsystem: "MigraineRiskService", category: "MigraineRiskService", clock: waitClock)
-    }
 
     // A year: enough hours of each season to learn from, at a cost that stops growing with the
     // history. Rejected: the whole history, which would read and fit more every year.
@@ -313,8 +317,9 @@ struct _MigraineRiskService: MigraineRiskService {
         } else {
             Self.logger.notice("An alert record couldn't be read, so no model is kept")
         }
-        let isSettled = keptAll && !reads.fittedWithoutHealth && !reads.recentLeftOutAFailedRead
-            && !assessments.values.contains(.unavailable)
+        // After the models are kept, which the hunches' record is sealed beside but never waits on.
+        let isSettled = await notifyOfHunches(at: now, reads: &reads) && keptAll && !reads.fittedWithoutHealth
+            && !reads.recentLeftOutAFailedRead && !assessments.values.contains(.unavailable)
         return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
     }
 
@@ -389,12 +394,4 @@ struct _MigraineRiskService: MigraineRiskService {
             return KindAssessment(assessment: .unavailable, kept: kept)
         }
     }
-}
-
-extension Container {
-    // Cached: the queue keeps every risk in order and the subject reaches every subscriber, which
-    // two services would split.
-    /// The risk of each kind of pain that the home screen shows, the watch's report carries (the
-    /// main kind's), and the notifications tell of.
-    public static let migraineRiskService = Factory(scope: .cached) { _MigraineRiskService() as MigraineRiskService }
 }

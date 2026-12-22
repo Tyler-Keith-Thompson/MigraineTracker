@@ -5,11 +5,13 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import Hunches
 import LocationService
 import MigraineLog
 import MigrainePrediction
 import Mockable
 import PressureHistory
+import PressureUnits
 import Testing
 import TrainingSetModule
 import WeatherHistory
@@ -25,6 +27,8 @@ struct MigraineRiskServiceCalendarTests {
     @Test func withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -34,6 +38,12 @@ struct MigraineRiskServiceCalendarTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
             gregorian.locale = Locale(identifier: "en_GB")
@@ -123,6 +133,8 @@ struct MigraineRiskServiceCalendarTests {
     @Test func refusingTheCalendarLeavesTheRiskWorkingAndReadsNoEvent() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -132,6 +144,12 @@ struct MigraineRiskServiceCalendarTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = .gmt
             gregorian.locale = Locale(identifier: "en_GB")
@@ -198,6 +216,8 @@ struct MigraineRiskServiceCalendarTests {
     @Test func inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.pressureUnitPreference.register { MockPressureUnitPreference() }
+            Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             // No place known, so the risk is worked out without a forecast, which isn't asked for.
             let lastPlace = MockLocationService()
@@ -207,6 +227,12 @@ struct MigraineRiskServiceCalendarTests {
             let matchPreference = MockMatchNotificationPreference()
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
+            Container.hunchNotificationPreference.register {
+                let off = MockHunchNotificationPreference()
+                given(off).isOn.willReturn(false)
+                return off
+            }
+            Container.hunchStore.register { MockHunchStore() }
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = try #require(TimeZone(identifier: "America/New_York"))
             gregorian.locale = Locale(identifier: "en_US")

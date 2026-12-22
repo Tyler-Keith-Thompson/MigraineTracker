@@ -77,6 +77,9 @@ def swapped(text, first, second):
 
 STARTS = "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()"
 
+FH = "ForecastHour.swift"
+HV = "HourlyValues.swift"
+
 MUTANTS = [
     # The horizon.
     Mutant("horizonzero", T, "horizonInHours > 0", "horizonInHours >= 0"),
@@ -586,4 +589,16 @@ MUTANTS = [
     # MT-98: the water's baseline, the days with water logged alone.
     Mutant("waterbaselinelogged", HB, "recorded(.water)", "logged(.water)"),
     Mutant("waterbaselinedropped", HB, "recorded(.water)", "nil"),
+    # MT-88: the forecast's own hours, and each condition's level, which hunches read.
+    # The order first, whose `old` holds the filter's: the filter's condition is then in both of its
+    # branches, and the second is the one that runs unmutated.
+    Mutant("forecasthourslatestfirst", FH, "pressure.forecast.hours.filter { pressure.history[$0] == nil }.sorted()",
+           "pressure.forecast.hours.filter { pressure.history[$0] == nil }.sorted(by: >)"),
+    Mutant("forecasthoursheld", FH, "pressure.history[$0] == nil", "true", nth=1),
+    Mutant("forecastnotemperature", FH, "TrainingExample.ConditionFeatures(levels: ahead.temperature, at: hour)", "nil"),
+    Mutant("forecasthumidityastemperature", FH, "TrainingExample.ConditionFeatures(levels: ahead.humidity, at: hour)",
+           "TrainingExample.ConditionFeatures(levels: ahead.temperature, at: hour)"),
+    Mutant("forecasthourlate", FH, "HourlyLevels.time(ofHour: hour)", "HourlyLevels.time(ofHour: hour + 1)"),
+    Mutant("aheadchangereversed", HV, "now - then", "then - now"),
+    Mutant("conditionlevelmissing", CF, "self.level = level", "self.level = nil", mode="stmt"),
 ]

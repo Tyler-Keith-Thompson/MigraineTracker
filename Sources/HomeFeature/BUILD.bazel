@@ -23,6 +23,7 @@ swift_library(
         "//Sources/PressureUnits",
         "//Sources/HistoryBackfill",
         "//Sources/KeySharing",
+        "//Sources/Hunches",
         "//Sources/DesignSystem",
         "//Sources/TriggerFeature",
         "@swiftpkg_afluent//:Afluent",

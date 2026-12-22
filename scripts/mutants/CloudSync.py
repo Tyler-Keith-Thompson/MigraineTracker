@@ -125,8 +125,8 @@ MUTANTS = [
     # records.
     Mutant("inboxnotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=0),
     Mutant("sendfetchednotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=1),
-    Mutant("sendbroughtnotkept", P, "!sent.fetched.isEmpty || !entryConflicts.isEmpty", "false"),
-    Mutant("sendfetcheddropped", P, "records = sent.fetched + entryConflicts", "records = entryConflicts", mode="stmt"),
+    Mutant("sendbroughtnotkept", P, "!sent.fetched.isEmpty || !changeConflicts.isEmpty", "false"),
+    Mutant("sendfetcheddropped", P, "records = sent.fetched + changeConflicts", "records = changeConflicts", mode="stmt"),
     # `arrivals.waiting.append(record)` occurs for a later envelope or a key not held, then for a
     # kind or layout a later version writes.
     Mutant("waitingdropped", P, "arrivals.waiting.append(record)", "", mode="stmt", nth=0),
@@ -139,34 +139,35 @@ MUTANTS = [
 
     # What goes out.
     Mutant("sendskipped", P, "try await send(&state)", "", mode="stmt"),
-    Mutant("batchoverfilled", P, "Self.batchSize - entries.count", "Self.batchSize"),
-    Mutant("emptysent", P, "guard !entries.isEmpty || !readings.isEmpty else { return }", "", mode="stmt"),
+    # `Self.batchSize - entries.count` is the hunches' limit, then the start of the readings'.
+    Mutant("batchoverfilled", P, "Self.batchSize - entries.count", "Self.batchSize", nth=1),
+    Mutant("emptysent", P, "guard !entries.isEmpty || !rules.isEmpty || !readings.isEmpty else { return }", "", mode="stmt"),
     Mutant("sendstatenotkept", P, "sent.state", "Optional<Data>.none"),
-    Mutant("readingconflictsunheld", P, "sent.conflicts.map(\\.name).filter { !entryNames.contains($0) }", "[String]()"),
-    Mutant("entryconflictsheld", P, "!entryNames.contains($0)", "true"),
-    Mutant("readingconflictskeptasentries", P, "sent.conflicts.filter { entryNames.contains($0.name) }", "sent.conflicts"),
+    Mutant("readingconflictsunheld", P, "sent.conflicts.map(\\.name).filter { !changingNames.contains($0) }", "[String]()"),
+    Mutant("entryconflictsheld", P, "!changingNames.contains($0)", "true"),
+    Mutant("readingconflictskeptasentries", P, "sent.conflicts.filter { changingNames.contains($0.name) }", "sent.conflicts"),
     Mutant("entriesnotmarked", P, "try await log.markSynced(entries.filter { held.contains($0.name) }).execute()", "", mode="stmt"),
     Mutant("readingsnotmarked", P, "try await history.markSynced(readings.filter { held.contains($0.name) }).execute()", "", mode="stmt"),
-    Mutant("conflictsnotkept", P, "Arrival(sent, entryConflicts: entryConflicts, sentEntryNames: entryNames)",
-           "Arrival(sent, entryConflicts: [], sentEntryNames: entryNames)"),
+    Mutant("conflictsnotkept", P, "Arrival(sent, changeConflicts: changeConflicts, sentChangingNames: changingNames)",
+           "Arrival(sent, changeConflicts: [], sentChangingNames: changingNames)"),
     Mutant("sendfailureignored", P, "throw failure", "", mode="stmt"),
     Mutant("conflictsretriedforever", P, "!retriedConflicts", "true"),
-    # `!entryConflicts.isEmpty` occurs where what a send brought is kept, then where a round of
+    # `!changeConflicts.isEmpty` occurs where what a send brought is kept, then where a round of
     # conflicts is retried.
-    Mutant("conflictsnotretried", P, "!entryConflicts.isEmpty", "false", nth=1),
+    Mutant("conflictsnotretried", P, "!changeConflicts.isEmpty", "false", nth=1),
     Mutant("oneroundonly", P, "held.isEmpty", "true"),
     Mutant("entrysentashourly", P, "cloudRecord(name: entry.name, kind: .entry, hour: entry.hour, keyIdentifier: entry.keyIdentifier, sealed: entry.sealed)",
            "cloudRecord(name: entry.name, kind: .hourly, hour: entry.hour, keyIdentifier: entry.keyIdentifier, sealed: entry.sealed)"),
     # The entries' system fields, kept between launches in the write that takes in what came.
-    Mutant("inboxentriesunnamed", P, "arrival.sentEntryNames.union(inbox.entries.map(\\.name))", "arrival.sentEntryNames"),
+    Mutant("inboxentriesunnamed", P, "arrival.sentChangingNames.union(inbox.entries.map(\\.name))", "arrival.sentChangingNames"),
     Mutant("sententriesunnamed", P, "Set(entries.map(\\.name))", "Set<String>()"),
-    Mutant("sententriesnotgiven", P, "self.sentEntryNames = sentEntryNames", "self.sentEntryNames = []", mode="stmt"),
+    Mutant("sententriesnotgiven", P, "self.sentChangingNames = sentChangingNames", "self.sentChangingNames = []", mode="stmt"),
     Mutant("fetchedfieldsnotkept", P, "fetched.systemFields", "[String: Data]()"),
     Mutant("fetcheddeletionsignored", P, "fetched.deletions", "[String]()"),
     Mutant("sentfieldsnotkept", P, "sent.systemFields", "[String: Data]()"),
     Mutant("sentdeletionsignored", P, "sent.deletions", "[String]()"),
-    Mutant("keptfieldsnotsent", P, "state.systemFields.filter { entryNames.contains($0.key) }", "[String: Data]()"),
-    Mutant("readingfieldskept", P, "entryNames.contains(name)", "true"),
+    Mutant("keptfieldsnotsent", P, "state.systemFields.filter { changingNames.contains($0.key) }", "[String: Data]()"),
+    Mutant("readingfieldskept", P, "changingNames.contains(name)", "true"),
     Mutant("knownentryfieldsnotupdated", P, "systemFields[name] != nil", "false"),
     Mutant("deletedfieldskept", P, "systemFields[name] = nil", "", mode="stmt"),
     Mutant("fieldsnotkept", P, "systemFields[name] = recordFields", "", mode="stmt"),
@@ -290,4 +291,13 @@ MUTANTS = [
            "", mode="stmt"),
     Mutant("writefailurequiet", F, "throw .cannotWrite", "", mode="stmt"),
     Mutant("memorynotwritten", F, "self.data.withLock { $0 = data }", "", mode="stmt"),
+    # MT-88: the person's hunches, synced as entries are.
+    Mutant("hunchesnotkept", P, "try await hunches.receive(arrivals.hunches).execute()", "", mode="stmt"),
+    Mutant("hunchesnotsent", P, "rules.map(cloudRecord)", "[CloudRecord]()"),
+    Mutant("hunchesnotmarked", P, "try await hunches.markSynced(rules.filter { held.contains($0.name) }).execute()", "", mode="stmt"),
+    Mutant("hunchesnotsentforaccount", P, "try await hunches.markAllUnsynced().execute()", "", nth=0, mode="stmt"),
+    Mutant("hunchesnotsenttozone", P, "try await hunches.markAllUnsynced().execute()", "", nth=1, mode="stmt"),
+    Mutant("hunchconflictasreading", P, "rules.map(\\.name)", "[String]()"),
+    Mutant("hunchfetchedfieldsdropped", P, "inbox.hunches.map(\\.name)", "[String]()"),
+    Mutant("hunchlayoutlater", K, "HunchRecord.layout", "HunchRecord.layout + 1"),
 ]
