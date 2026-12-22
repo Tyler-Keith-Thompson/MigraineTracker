@@ -49,6 +49,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -117,6 +118,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -181,6 +183,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -262,6 +265,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -329,6 +333,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -389,6 +394,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -441,6 +447,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -508,6 +515,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -574,6 +582,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -659,6 +668,7 @@ struct HomeViewRiskTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)

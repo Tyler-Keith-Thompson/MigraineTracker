@@ -52,12 +52,22 @@ struct RootViewIPadSnapshotTests {
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
-            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.pressureHistoryStore.register {
+                let history = MockPressureHistoryStore()
+                given(history).revision.willReturn(0)
+                return history
+            }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
-            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogStore.register {
+                let log = MockMigraineLogStore()
+                given(log).revision.willReturn(0)
+                return log
+            }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
@@ -86,6 +96,7 @@ struct RootViewIPadSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

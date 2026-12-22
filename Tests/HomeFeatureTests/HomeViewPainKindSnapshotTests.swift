@@ -70,6 +70,7 @@ struct HomeViewPainKindSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -166,6 +167,7 @@ struct HomeViewPainKindSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -265,6 +267,7 @@ struct HomeViewPainKindSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

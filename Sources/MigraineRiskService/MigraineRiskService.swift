@@ -62,15 +62,23 @@ import WeatherHistory
 /// would be remembered only until the app quits.
 ///
 /// Every risk is worked out one at a time, in the order asked for, so two can't both decide to
-/// notify.
+/// notify. A risk asked for while nothing it is worked out from has changed since the last (the
+/// log's and the history's revisions, the whole hour, the calendar's time zone and its locale's
+/// region, the calendar and Health access and the match notification switch) is the last one given
+/// again, with no read and no notification; one that failed in part, was fitted without the Health
+/// data, or was worked out without the recent Health data or a forecast that couldn't be read or
+/// didn't answer in time, is always worked out again.
 @Mockable
 public protocol MigraineRiskService: Sendable {
     /// The risk of each kind now, then each one worked out after it, until the task is cancelled.
     ///
-    /// Each call works out the risks again, so a screen that calls it when it appears, and when the
-    /// person logs or removes an entry, shows the risks of what the log holds then. Its first value
-    /// is the one worked out for the call, after every one asked for before it; one worked out
-    /// before it, perhaps for the log as it was, isn't given.
+    /// Each call works out the risks again unless nothing they are worked out from has changed since
+    /// the last: the log, the history, the whole hour, the time zone and region the days are counted
+    /// in, what the person lets the app read and whether they asked to be told of a match. Then the
+    /// last risks are given at once. So a screen that calls it when it appears, and when the person
+    /// logs or removes an entry, shows the risks of what the log holds then. Its first value is the
+    /// one given for the call, after every one asked for before it; one given before it, perhaps for
+    /// the log as it was, isn't.
     ///
     /// - Returns: The risks, as they are worked out.
     func risks() -> AsyncStream<RiskAssessments<PainKind.Category>>
@@ -111,25 +119,32 @@ public protocol MigraineRiskService: Sendable {
 // A subject fans each risk out to every screen and the watch's report, which subscribe before they
 // ask, as the weather fill's readings are.
 struct _MigraineRiskService: MigraineRiskService {
-    // Internal rather than private, as are the store, the notifications and the preference below: the
-    // extension in _MigraineRiskService+Notifications.swift, which keeps this file under the length
-    // limit, logs and notifies through them.
+    // Internal rather than private, as are the stores, the notifications, the calendar service, the
+    // calendar, the Health service and the preference below: the extensions in _MigraineRiskService+Notifications.swift
+    // and _MigraineRiskService+Reads.swift, which keep this file under the length limit, log, notify
+    // and read through them.
     static let logger = Logger(subsystem: "MigraineRiskService", category: "MigraineRiskService")
-    @ConstructorInjected(Container.pressureHistoryStore) private var history: PressureHistoryStore
-    @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
+    @ConstructorInjected(Container.pressureHistoryStore) var history: PressureHistoryStore
+    @ConstructorInjected(Container.migraineLogStore) var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.migraineModelStore) var modelStore: MigraineModelStore
     @ConstructorInjected(Container.migraineRiskNotifications) var notifications: LocalNotifications
-    @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
-    @ConstructorInjected(Container.healthService) private var healthService: HealthService
+    @ConstructorInjected(Container.calendarService) var calendarService: CalendarService
+    @ConstructorInjected(Container.healthService) var healthService: HealthService
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.matchNotificationPreference) var matchNotification: MatchNotificationPreference
-    @ConstructorInjected(Container.migraineRiskCalendar) private var calendar: Calendar
+    @ConstructorInjected(Container.migraineRiskCalendar) var calendar: Calendar
     @ConstructorInjected(Container.migraineRiskClock) private var waitClock: AnyClock<Duration>
     private let queue = SerialTaskQueue()
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
     private let lastAlerts = LastAlertRecords()
+    private let lastAssessment = LastAssessment()
+
+    /// The timing of each stage of a risk, in the device's log.
+    private var timing: StageTiming {
+        StageTiming(subsystem: "MigraineRiskService", category: "MigraineRiskService", clock: waitClock)
+    }
 
     // A year: enough hours of each season to learn from, at a cost that stops growing with the
     // history. Rejected: the whole history, which would read and fit more every year.
@@ -206,9 +221,34 @@ struct _MigraineRiskService: MigraineRiskService {
         try await queue.enqueue { await job() }
     }
 
-    /// Works out the risks now and tells every subscriber; called in a job of the queue.
+    // Given again while nothing they were worked out from has changed (RiskInputs), as Home asks
+    // each time it appears: working them out reads a year of the history for the match, which on a
+    // phone takes seconds. Kept only when every kind's risk was worked out and every model kept, so
+    // a failure, a record that couldn't be read, a fit without Health, or a recent example without
+    // Health or a forecast that failed or timed out is tried again next time, as before. No place
+    // known for the forecast still counts as settled: only a located reading, which changes the
+    // history's revision, could change that. Rejected: keeping a risk for a fixed time (a new entry
+    // or reading would wait it out), and comparing what the stores hold (reading them is the cost).
+    /// Works out the risks now, or gives those worked out last when nothing they were worked out
+    /// from has changed since, and tells every subscriber; called in a job of the queue.
     private func assessAndTell() async -> RiskAssessments<PainKind.Category> {
-        let assessments = await assessNow()
+        let now = clock.now
+        let inputs = await inputs(at: now)
+        let assessments: RiskAssessments<PainKind.Category>
+        if let kept = lastAssessment.assessments(from: inputs) {
+            Self.logger.debug("Nothing the risk is worked out from changed, so the last one is given again")
+            assessments = kept
+        } else {
+            let stage = timing.begin("Working out the risk")
+            let outcome = await assessNow(at: now)
+            timing.end(stage)
+            // One worked out in part isn't kept, and leaves the one kept before, whose inputs differ
+            // from these and which still answers for them should they come back.
+            if outcome.isSettled {
+                lastAssessment.keep(outcome.assessments, from: inputs)
+            }
+            assessments = outcome.assessments
+        }
         self.assessments.send(assessments)
         return assessments
     }
@@ -216,28 +256,32 @@ struct _MigraineRiskService: MigraineRiskService {
     // Each kind in turn, in the categories' order, so their notifications go out in the same order
     // every time; the history is read at most once for every kind's fit and once for every kind's
     // features (HistoryReads), as both spans depend on the time alone.
-    /// The risk of each kind now, with each kind's model fitted again first when it is out of date,
-    /// the person notified of each that turned high, and the models kept.
-    private func assessNow() async -> RiskAssessments<PainKind.Category> {
-        let now = clock.now
+    /// The risk of each kind at `now`, with each kind's model fitted again first when it is out of
+    /// date, the person notified of each that turned high, and the models kept; and whether they
+    /// may be given again until what they were worked out from changes.
+    private func assessNow(at now: Date) async -> AssessmentOutcome {
         let entries: [MigraineEntry]
         do {
+            let stage = timing.begin("Reading the log for the risk")
+            defer { timing.end(stage) }
             entries = try await migraineLog.entries(in: DateInterval(start: .distantPast, end: now)).execute()
         } catch is CancellationError {
             Self.logger.debug("Working out the risk was cancelled")
-            return .unavailable
+            return AssessmentOutcome(assessments: .unavailable, isSettled: false)
         } catch let error as MigraineLogError {
             // Payload-free, so it names the failure and carries no entry.
             Self.logger.error("Reading the migraine log for the risk failed: \(String(describing: error), privacy: .public)")
-            return .unavailable
+            return AssessmentOutcome(assessments: .unavailable, isSettled: false)
         } catch {
             // Nothing else is thrown, but an error of unknown shape could carry a value.
             Self.logger.error("Reading the migraine log for the risk failed: \(String(describing: error), privacy: .private)")
-            return .unavailable
+            return AssessmentOutcome(assessments: .unavailable, isSettled: false)
         }
         // Newest first, so a kind of another name is keyed by the spelling the person used last.
         let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
+        let modelsRead = timing.begin("Reading the stored models")
         let read = await storedModels()
+        timing.end(modelsRead)
         let alerts = alertRecords(of: kinds.keys, in: read)
         var reads = HistoryReads(
             history: history,
@@ -247,7 +291,8 @@ struct _MigraineRiskService: MigraineRiskService {
             forecastService: forecastService,
             clock: waitClock,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            timing: timing
         )
         var assessments: [PainKind.Category: RiskAssessment] = [:]
         var kept: [PainKind.Category: StoredMigraineModel] = [:]
@@ -258,12 +303,15 @@ struct _MigraineRiskService: MigraineRiskService {
             assessments[kind] = assessed.assessment
             kept[kind] = assessed.kept
         }
+        var keptAll = false
         if alerts != nil {
-            await keep(kept, over: read.models)
+            keptAll = await keep(kept, over: read.models)
         } else {
             Self.logger.notice("An alert record couldn't be read, so no model is kept")
         }
-        return .assessed(assessments)
+        let isSettled = keptAll && !reads.fittedWithoutHealth && !reads.recentLeftOutAFailedRead
+            && !assessments.values.contains(.unavailable)
+        return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
     }
 
     // Failing closed: a record that couldn't be read may say an alert went out within the day. While
@@ -310,6 +358,8 @@ struct _MigraineRiskService: MigraineRiskService {
             guard let example = try await reads.recentExample() else {
                 return KindAssessment(assessment: .noRecentWeather, kept: current.stored)
             }
+            let matchStage = timing.begin("Matching the weather with the episodes")
+            defer { timing.end(matchStage) }
             let match = try await reads.match(
                 episodeStarts: log.entries.map(\.start),
                 hours: Self.trainingHours(at: now),
@@ -334,53 +384,6 @@ struct _MigraineRiskService: MigraineRiskService {
             let kept = stored ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: log.entries.count, alert: record)
             return KindAssessment(assessment: .unavailable, kept: kept)
         }
-    }
-
-    /// What the store holds: the models kept, or that they can't be read, now or ever.
-    private func storedModels() async -> StoredModelsRead {
-        do {
-            return .read(try await modelStore.models().execute())
-        } catch let error as MigraineModelStoreError where error.losesTheModel {
-            Self.logger.notice("The stored models can never be opened, so they are fitted again: \(String(describing: error), privacy: .public)")
-            return .lost
-        } catch {
-            Self.logger.notice("Reading the stored models failed for now, so they are fitted again: \(String(describing: error), privacy: .public)")
-            return .unreadable
-        }
-    }
-
-    /// `stored` when it holds a predictor fitted to the hours and the entries in `log` of the time
-    /// `reads` are for, and the model fitted to them and the hours since the log's start otherwise,
-    /// with `alert` as its alert record (`stored` kept without Health).
-    private func currentModel(
-        stored: StoredMigraineModel?,
-        alert: HighRiskAlert,
-        log: KindLog,
-        reads: inout HistoryReads
-    ) async throws -> CurrentModel {
-        let hours = Self.trainingHours(at: reads.now)
-        let trainedThrough = hours.upperBound
-        if let stored, let predictor = stored.predictor, stored.trainedThrough == trainedThrough, stored.migrainesLogged == log.entries.count,
-           !predictor.asksForMigraines(alreadyLogged: log.entries.count) {
-            return CurrentModel(predictor: predictor, stored: stored)
-        }
-        let predictor: MigrainePredictor
-        if log.entries.count < MigrainePredictor.migrainesNeeded {
-            // Nothing to read: with too few entries the predictor fits nothing.
-            predictor = MigrainePredictor(examples: [], migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
-        } else {
-            let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: log.entries.map(\.start))
-            predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
-            // Health that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
-            guard !reads.fittedWithoutHealth else {
-                return CurrentModel(predictor: predictor, stored: stored?.with(alert)
-                    ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: log.entries.count, alert: alert))
-            }
-        }
-        return CurrentModel(
-            predictor: predictor,
-            stored: StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: log.entries.count, alert: alert)
-        )
     }
 }
 

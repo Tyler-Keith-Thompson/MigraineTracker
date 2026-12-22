@@ -33,6 +33,7 @@ swift_library(
         "//Sources/PressureUnits",
         "//Sources/HistoryBackfill",
         "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_clocks//:Clocks",

@@ -28,6 +28,7 @@ TESTS = ["MigraineRiskServiceTests"]
 
 R = "MigraineRiskService.swift"
 RN = "_MigraineRiskService+Notifications.swift"
+RD = "_MigraineRiskService+Reads.swift"
 H = "HistoryReads.swift"
 SR = "StoredModelsRead.swift"
 L = "LastAlertRecords.swift"
@@ -38,6 +39,16 @@ SM = "StoredMigraineModels.swift"
 M = "MigraineModelStore.swift"
 K = "MigraineModelDataKeySource.swift"
 S = "StoredMigraineModel.swift"
+
+TRAINING_SET = """        return try TrainingSet(
+            entries: entries,
+            migraineStarts: migraineStarts,
+            hours: hours,
+            calendar: calendar,
+            holidays: holidays,
+            calendarLoad: calendarLoad,
+            health: health
+        )"""
 
 MUTANTS = [
     # Working out the risks. Each mutant keeps its `old` beside its `new`, so a later one on the same
@@ -61,33 +72,35 @@ MUTANTS = [
     Mutant("countignored", R, "fitted.risk(of: example.features, migrainesLogged: log.entries.count)", "fitted.risk(of: example.features, migrainesLogged: 0)"),
     Mutant("insufficientasnoweather", R, "return KindAssessment(assessment: .insufficientData(missing), kept: current.stored)", "return KindAssessment(assessment: .noRecentWeather, kept: current.stored)", mode="stmt"),
     Mutant("failureasnoweather", R, "return KindAssessment(assessment: .unavailable, kept: kept)", "return KindAssessment(assessment: .noRecentWeather, kept: kept)", mode="stmt"),
-    Mutant("logunreadableasnone", R, "            return .unavailable", "            return .assessed([:])", mode="stmt", nth=1),
+    # The second of the log read's three failures, after the cancellation.
+    Mutant("logunreadableasnone", R, "            return AssessmentOutcome(assessments: .unavailable, isSettled: false)",
+           "            return AssessmentOutcome(assessments: .assessed([:]), isSettled: false)", mode="stmt", nth=1),
     # Each kind from its own entries and its own model.
     Mutant("everykindseesall", R, "kinds[kind] ?? []", "entries"),
     Mutant("migrainesmodelforall", R, "read.models[kind]", "read.models[PainKind.migraine.category]"),
     Mutant("oldestspelling", R, "$0.start > $1.start", "$0.start < $1.start"),
     # The model kept and fitted again.
-    Mutant("hourignored", R, "stored.trainedThrough == trainedThrough", "true"),
+    Mutant("hourignored", RD, "stored.trainedThrough == trainedThrough", "true"),
     # A stand-in that is current but for the missing predictor; one asking for migraines already
     # logged would be fitted again anyway (asksForMigraines).
-    Mutant("missingpredictorused", R, "stored.predictor", "Optional(stored.predictor ?? .insufficientData(.migraineHours))"),
+    Mutant("missingpredictorused", RD, "stored.predictor", "Optional(stored.predictor ?? .insufficientData(.migraineHours))"),
     # A catch's pattern can't be put behind a switch, so its body stands in: rethrowing is the catch
     # missing; a catch of every error is pinned by StoredMigraineModelTests but not planted.
     Mutant("countmismatchfails", S, "            predictor = nil", "            throw BayesianLogisticRegression.FeatureCountMismatch()", mode="stmt", nth=0),
     Mutant("unknownpredictorfails", S, "            predictor = nil", "            throw BayesianLogisticRegression.FeatureCountMismatch()", mode="stmt", nth=1),
-    Mutant("countchangeignored", R, "stored.migrainesLogged == log.entries.count", "true"),
+    Mutant("countchangeignored", RD, "stored.migrainesLogged == log.entries.count", "true"),
     # A predictor an earlier version kept asking for migraines already logged.
-    Mutant("staleaskingreused", R, "!predictor.asksForMigraines(alreadyLogged: log.entries.count)", "true"),
+    Mutant("staleaskingreused", RD, "!predictor.asksForMigraines(alreadyLogged: log.entries.count)", "true"),
     Mutant("staleaskingfromtwo", "CurrentModel.swift", "count >= Self.migrainesNeeded", "count > Self.migrainesNeeded"),
-    Mutant("neverreused", R, "return CurrentModel(predictor: predictor, stored: stored)", "_ = stored", mode="stmt"),
-    Mutant("unfittedatfive", R, "log.entries.count < MigrainePredictor.migrainesNeeded", "log.entries.count <= MigrainePredictor.migrainesNeeded"),
+    Mutant("neverreused", RD, "return CurrentModel(predictor: predictor, stored: stored)", "_ = stored", mode="stmt"),
+    Mutant("unfittedatfive", RD, "log.entries.count < MigrainePredictor.migrainesNeeded", "log.entries.count <= MigrainePredictor.migrainesNeeded"),
     Mutant(
         "trainedthroughnow", "MigraineRiskService+WholeHour.swift",
         "wholeHour(before: now).addingTimeInterval(-TimeInterval(TrainingSet.defaultHorizonInHours) * 60 * 60)",
         "wholeHour(before: now)",
     ),
     Mutant("hournotwhole", "MigraineRiskService+WholeHour.swift", "(date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600", "date.timeIntervalSince1970"),
-    Mutant("nomigrainelabels", R, "log.entries.map(\\.start)", "[Date]()", nth=1),
+    Mutant("nomigrainelabels", RD, "log.entries.map(\\.start)", "[Date]()"),
     Mutant("alertforgotten", R, "alert ?? HighRiskAlert()", "HighRiskAlert()", nth=0),
     # The history read once for every kind.
     Mutant("trainingnotreused", H, "if let trainingEntries { return try trainingEntries.get() }", "", mode="stmt"),
@@ -115,8 +128,8 @@ MUTANTS = [
     Mutant("transientaslost", SR, "            return false", "            return true", mode="stmt", nth=1),
     Mutant("lostrecordunknown", SR, "HighRiskAlert()", "HighRiskAlert?.none", nth=1),
     Mutant("newkindunknown", SR, "models[kind]?.alert ?? HighRiskAlert()", "models[kind]?.alert"),
-    Mutant("alwayswritten", RN, "guard models != stored else { return }", "", mode="stmt"),
-    Mutant("neverkept", R, "await keep(kept, over: read.models)", "", mode="stmt"),
+    Mutant("alwayswritten", RN, "guard models != stored else { return true }", "", mode="stmt"),
+    Mutant("neverkept", R, "keptAll = await keep(kept, over: read.models)", "", mode="stmt"),
     # Notifying.
     Mutant("notifyignoresalert", RN, "guard alert.isDue(for: risk.level, at: now) else { return false }", "guard risk.level == .high else { return false }", mode="stmt"),
     Mutant("notifyignorespermission", RN, "guard try await notifications.permission().execute() == .allowed else { return false }", "", mode="stmt"),
@@ -163,29 +176,22 @@ MUTANTS = [
     Mutant("trainingdaysnotnextday", H, "hours.upperBound.addingTimeInterval(24 * 60 * 60)", "hours.upperBound"),
     Mutant("recentloaddropped", H, "calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()", "Optional<CalendarLoad>.none", nth=1),
     Mutant("holidaysdropped", H, "PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)", "nil"),
-    Mutant(
-        "trainingcalendargmt",
-        H,
-        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: calendar,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours),\n            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()\n        )",
-        "TrainingSet(\n            entries: try await training(hours: hours),\n            migraineStarts: migraineStarts,\n            hours: hours,\n            calendar: TrainingSet.gregorianInGMT,\n            holidays: holidays,\n            calendarLoad: try await trainingCalendarLoad(hours: hours),\n            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()\n        )",
-    ),
-    # In the training set's original branch, after the one above wraps it.
-    Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none", nth=1),
+    Mutant("trainingcalendargmt", H, TRAINING_SET, TRAINING_SET.replace("calendar: calendar,", "calendar: TrainingSet.gregorianInGMT,"), mode="stmt"),
+    Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none"),
     Mutant("featurespanoneday", R, "73 * 60 * 60", "25 * 60 * 60"),
     # Health, read once for the models and once for the risks, over the look back (HistoryReads.swift).
     Mutant("traininghealthnotreused", H, "if let trainingHealth { return try trainingHealth.get() }", "", mode="stmt"),
-    # The original, after trainingcalendargmt copies it first.
-    Mutant("traininghealthdropped", H, "trainingHealthSamples(hours: hours) ?? HealthSamples()", "HealthSamples()", nth=1),
-    Mutant("recenthealthdropped", H, "Self.healthSamples(of: hours, from: healthService) ?? HealthSamples()", "HealthSamples()"),
+    Mutant("traininghealthdropped", H, "trainingHealthSamples(hours: hours) ?? HealthSamples()", "HealthSamples()"),
+    Mutant("recenthealthdropped", H, "health ?? HealthSamples()", "HealthSamples()"),
     # A failed read left out of the risk, and the model fitted without it not kept; a cancelled one
     # stops the risk. The record a model left unkept carries is not planted: the risk replaces it
     # with the one it records (current.stored.with(recorded)) before anything is kept.
-    Mutant("healthfailurefails", H, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt"),
+    Mutant("healthfailurefails", H, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt", nth=0),
     Mutant("healthcancellationleftout", H, "            throw CancellationError()", "            return nil", mode="stmt", nth=0),
-    Mutant("fittedwithouthealthkept", R, "!reads.fittedWithoutHealth", "true"),
+    Mutant("fittedwithouthealthkept", RD, "!reads.fittedWithoutHealth", "true"),
     Mutant("healthnolookback", H, "hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack)", "hours.lowerBound"),
     # The forecast read into the hour now, and left out when it can't be read.
-    Mutant("forecastleftout", H, "Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)", "[PressureReading]()"),
+    Mutant("forecastleftout", H, "Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)", "Optional([PressureReading]())"),
     Mutant(
         "forecastfromlater", H,
         "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)",
@@ -193,7 +199,7 @@ MUTANTS = [
     ),
     Mutant(
         "forecastfailurefails", H,
-        "            logger.notice(\"Reading the forecast for the risk failed, so it is left out: \\(String(describing: error), privacy: .public)\")\n            return []",
+        "            logger.notice(\"Reading the forecast for the risk failed, so it is left out: \\(String(describing: error), privacy: .public)\")\n            return nil",
         "            throw error",
         mode="stmt",
     ),
@@ -232,4 +238,28 @@ MUTANTS = [
     ),
     Mutant("turnoffnotkept", P, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
     Mutant("preferenceonbydefault", P, "defaults.bool(forKey: Self.key)", "defaults.object(forKey: Self.key) as? Bool ?? true"),
+
+    # The risks given again while nothing they were worked out from changed (RiskInputs), and only
+    # those worked out in full.
+    Mutant("lastnevergiven", R, "lastAssessment.assessments(from: inputs)", "Optional<RiskAssessments<PainKind.Category>>.none"),
+    Mutant("unsettledgiven", R, "outcome.isSettled", "true"),
+    Mutant("lognotcompared", RD, "migraineLog.revision", "0"),
+    Mutant("historynotcompared", RD, "history.revision", "0"),
+    Mutant("hournotcompared", RD, "Self.wholeHour(before: now)", "Date.distantPast"),
+    Mutant("calendarnotcompared", RD, "calendarService.access", "CalendarAccess.allowed"),
+    Mutant("healthnotcompared", RD, "try? await healthService.featureAccess().execute()", "HealthFeatureAccess?.none"),
+    Mutant("medicationsnotcompared", RD, "try? await healthService.medicationAccess().execute()", "MedicationAccess?.none"),
+    Mutant("matchesnotcompared", RD, "matchNotification.isOn", "false"),
+    Mutant("unsettledbyhealth", R, "!reads.fittedWithoutHealth", "true"),
+    Mutant("unsettledbyunavailable", R, "!assessments.values.contains(.unavailable)", "true"),
+    # Declared, set, then read: the third is the settling's.
+    Mutant("unsettledbyunkept", R, "keptAll", "true", nth=2),
+    # The keep's catch, after the notification's own guard.
+    Mutant("failedkeepsettles", RN, "            return false", "            return true", mode="stmt", nth=1),
+    Mutant("lastcomparesnothing", "LastAssessment.swift", "$0.inputs == inputs", "true"),
+    Mutant("unsettledbyrecentreads", R, "!reads.recentLeftOutAFailedRead", "true"),
+    Mutant("recenthealthfailuresettles", H, "recentWithoutHealth = health == nil", "recentWithoutHealth = false"),
+    Mutant("forecastfailuresettles", H, "recentWithoutForecast = forecast == nil", "recentWithoutForecast = false"),
+    Mutant("timezonenotcompared", "RiskInputs.swift", "calendar.timeZone.identifier", "\"\""),
+    Mutant("regionnotcompared", "RiskInputs.swift", "(calendar.locale ?? .autoupdatingCurrent).region", "Locale.Region?.none"),
 ]

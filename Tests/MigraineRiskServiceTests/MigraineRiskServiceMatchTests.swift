@@ -74,9 +74,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -177,9 +180,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -276,9 +282,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -374,9 +383,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(true)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -482,9 +494,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willProduce { matchSwitch.isOn.withLock { $0 } }
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -587,9 +602,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(true)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -688,9 +706,12 @@ struct MigraineRiskServiceMatchTests {
             given(matchPreference).isOn.willReturn(true)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)

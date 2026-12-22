@@ -130,6 +130,7 @@ APPEND_WORK = """DeferredTask {
             guard !readings.contains(where: { $0.source == .forecast }) else {
                 throw PressureHistoryError.forecastNotKept
             }
+            defer { changes.advance() }
             try await handle.modelActor().append(readings)
         }"""
 
@@ -669,5 +670,23 @@ MUTANTS = [
     Mutant("openedholdsnone", H, "return try await modelActor.holdsRecordsUnderMissingKeys(dataKeys: dataKeys)", "return false", mode="stmt"),
     Mutant("openedremovesnothing", H, "try await modelActor.removeRecordsUnderMissingKeys(dataKeys: dataKeys)", "", mode="stmt"),
     Mutant("holdsnone", S, "DeferredTask { try await handle.holdsRecordsUnderMissingKeys() }", "DeferredTask { false }"),
-    Mutant("removesnothing", S, "DeferredTask { try await handle.removeRecordsUnderMissingKeys() }", "DeferredTask { () }"),
+    Mutant("removesnothing", S, "            try await handle.removeRecordsUnderMissingKeys()", "", mode="stmt"),
+
+    # The revision. Each `changes.advance()`, counted in the order the file holds them once
+    # appendeager has copied the append's ahead of its original: the append's copy and original (0,
+    # 1), the compaction's on a change (2) and on a failure (3), then removeAll (4), receive (5) and
+    # removeRecordsUnderMissingKeys (6). Each mutant leaves its original in place, so the later
+    # indices stay as they are. The compaction's on a failure isn't planted: a run fails part way
+    # only when SQLite fails to save a day, which no test can arrange without a hook for tests.
+    Mutant("revisionconstant", S, "changes.current", "0"),
+    Mutant("revisionnevercounts", "StoreRevision.swift", "        count.wrappingAdd(1, ordering: .releasing)", "", mode="stmt"),
+    Mutant("revisionreadsnothing", "StoreRevision.swift", "count.load(ordering: .acquiring)", "0"),
+    Mutant("appendrevisionkept", S, "changes.advance()", "", mode="stmt", nth=1),
+    Mutant("compactionrevisionkept", S, "changes.advance()", "", mode="stmt", nth=2),
+    Mutant("unchangedcompactioncounts", S, "compaction != .unchanged", "true"),
+    Mutant("removeallrevisionkept", S, "changes.advance()", "", mode="stmt", nth=4),
+    Mutant("receiverevisionkept", S, "changes.advance()", "", mode="stmt", nth=5),
+    Mutant("startoverrevisionkept", S, "changes.advance()", "", mode="stmt", nth=6),
+    # appendeager's copy first, then the original, which forecastrefusedascannotsave keeps in its else.
+    Mutant("refusedforecastcounts", S, "throw PressureHistoryError.forecastNotKept", "changes.advance()\nthrow PressureHistoryError.forecastNotKept", mode="stmt", nth=1),
 ]

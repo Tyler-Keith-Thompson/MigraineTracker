@@ -5,7 +5,8 @@ import SwiftUI
 /// The risks under the home screen's pressure: the main kind's level in large type with a symbol,
 /// what it is for and what decided it under it, all of it one sentence for VoiceOver; under it, in
 /// smaller type, a line for each other kind logged; and, while the person hasn't been asked, an offer
-/// to notify them when a risk turns high.
+/// to notify them when a risk turns high. While the risks are worked out again and it takes a
+/// while, "Updating…" under the main kind's.
 struct MigraineRiskView: View {
     /// What the view shows and speaks of the main kind's risk.
     let label: MigraineRiskLabel
@@ -15,6 +16,8 @@ struct MigraineRiskView: View {
     let kind: PainKind
     /// Whether the offer of a notification shows, and whether its button is on.
     let offer: Offer
+    /// Whether the risks shown are being worked out again, and it is taking a while.
+    let isUpdating: Bool
     /// What the offer's button does.
     let notify: () -> Void
     // The same gaps as the trend's above it, growing with the text.
@@ -57,6 +60,12 @@ struct MigraineRiskView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("migraineRisk")
+            if isUpdating {
+                Text("Updating…")
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("riskUpdating")
+            }
             if !others.isEmpty {
                 VStack(spacing: lineSpacing) {
                     ForEach(others, id: \.text) { other in

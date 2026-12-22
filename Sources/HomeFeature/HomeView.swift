@@ -39,7 +39,8 @@ import WeatherHistory
 ///
 /// Under the trend is the risk of the person's main kind of pain in the next 24 hours, in large type,
 /// and under it a smaller line for each other kind they have logged (see `MigraineRiskModel`), all of
-/// it worked out again each time an entry is logged or removed here.
+/// it worked out again each time an entry is logged or removed here. The risks and the forecast stay
+/// in `HomeModel` between appearances, so the screen shows them again at once.
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person has let the app use their
@@ -104,11 +105,10 @@ public struct HomeView: View {
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
     @State private var logState = MigraineLogState.ready
-    @State private var riskModel = MigraineRiskModel()
+    // Held rather than made: it outlives the screen, which the tab bar makes again each time.
+    @ConstructorInjected(Container.homeModel) private var model: HomeModel
     // Apart from `state` and `logState`: it shows over whatever the barometer and the log are doing.
     @State private var startOver = StartOverModel()
-    // Apart from `state`, which the barometer changes each second: read for its weather reading.
-    @State private var forecast = HomeForecast.none
     // An input to how a reading renders rather than a state of its own. The preference isn't
     // observable, so the screen reads it when it is made and again each time it appears.
     @State private var unit: PressureUnit
@@ -142,8 +142,8 @@ public struct HomeView: View {
 
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
-    /// kept yet, home clock, migraine risk service, main kind preference, key sharing and weather
-    /// forecast.
+    /// kept yet, home clock, migraine risk service, main kind preference, key sharing, weather
+    /// forecast and the model it keeps its risks and forecast in.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -170,7 +170,7 @@ public struct HomeView: View {
                         PressureAndRisk(spacing: sectionSpacing) {
                             content
                         } risk: {
-                            riskModel.view(mainKind: mainKind, unit: unit, locale: locale)
+                            model.risk.view(mainKind: mainKind, unit: unit, locale: locale)
                         }
                         if dynamicTypeSize.isAccessibilitySize {
                             otherKindButton
@@ -240,13 +240,13 @@ public struct HomeView: View {
         .task(id: logState) {
             await advance(from: logState)
         }
-        // Read again for each weather reading the fill stores (every 15 minutes at most), rather
-        // than on a timer of its own; never kept in the history, which holds what was.
+        // Read again for each newer weather reading the fill stores (every 15 minutes at most),
+        // rather than on a timer of its own; never kept in the history, which holds what was.
         .task(id: state.weather) {
-            guard let latest = state.weather else { return }
+            guard let latest = state.weather, !model.holdsForecast(for: latest) else { return }
             let read = await HomeForecast.reading(for: latest, from: forecastService, clock: homeClock)
             guard !Task.isCancelled else { return }
-            forecast = read
+            model.keep(read, readFor: latest)
         }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it.
@@ -256,9 +256,9 @@ public struct HomeView: View {
             triggerNaming = nil
             startOver.screenLeft()
         }
-        .followingMigraineRisk(riskModel, from: riskService)
+        .followingMigraineRisk(model.risk, from: riskService, clock: homeClock)
         // A new history holds no entry, so the risks are worked out again.
-        .followingStartOver(startOver, sharing: keySharing, history: historyStore, log: migraineLog) { riskModel.logChanged() }
+        .followingStartOver(startOver, sharing: keySharing, history: historyStore, log: migraineLog) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
@@ -270,7 +270,7 @@ public struct HomeView: View {
             VStack(spacing: sectionSpacing) {
                 ShownPressureView(shown: shown, unit: unit, locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName)
                 PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
-                if let latest = shown.weather, let ahead = forecast.dayAhead(from: latest, clock: clock) {
+                if let latest = shown.weather, let ahead = model.forecast.dayAhead(from: latest, clock: clock) {
                     PressureOutlookView(
                         label: PressureOutlookLabel(ahead.outlook, now: ahead.now, in: unit, locale: locale, calendar: calendar, timeZone: timeZone)
                     )
@@ -371,7 +371,7 @@ public struct HomeView: View {
             result.abandon(health: healthService, unkept: unkept, queue: healthQueue)
             return
         }
-        if result.changesTheLog { riskModel.logChanged() }
+        if result.changesTheLog { model.risk.logChanged() }
         if case .failed = result { startOver.storeFailed() }
         // The toggles follow the entry offered: new for each one logged, gone with one taken back.
         if triggers?.entry.id != result.taggable?.id {

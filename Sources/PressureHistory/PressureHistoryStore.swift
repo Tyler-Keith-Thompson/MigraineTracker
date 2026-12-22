@@ -26,6 +26,14 @@ import Mockable
 /// history does (none, ``PressureHistoryCompaction/unchanged``, or nothing to do) without making one.
 @Mockable
 public protocol PressureHistoryStore: Sendable {
+    /// A number that changes each time a call that can change what a read returns finishes, read
+    /// without waiting: ``append(_:)``, ``receive(_:)``, ``removeAll()``,
+    /// ``removeRecordsUnderMissingKeys()``, and ``compact(now:)`` when it changed something. A
+    /// reader that keeps what it read with the revision it read first knows it is current while the
+    /// revision is the same. It counts from the store's making, in this process alone, and never
+    /// changes on a read or on marking records synced.
+    var revision: Int { get }
+
     /// Keeps `readings`, as work that runs when it is executed.
     ///
     /// Every reading is kept, a duplicate of one already kept included. The history holds what was
@@ -203,6 +211,14 @@ public protocol PressureHistoryStore: Sendable {
 // fit SwiftData, and would leave the synced records in the clear.
 struct _PressureHistoryStore: PressureHistoryStore {
     private let handle: PressureHistoryModelActorHandle
+    // Advanced after a call ends, whether it kept its change or failed part way, never before: a
+    // reader that read the revision, then the history, while a write ran then holds an older
+    // revision than the write's and reads again, rather than a newer one over what it read before.
+    private let changes = StoreRevision()
+
+    var revision: Int {
+        changes.current
+    }
 
     /// A store kept in `storage`, its readings sealed under the key `dataKeys` gives; nothing is
     /// opened until the first call.
@@ -212,12 +228,14 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func append(_ readings: [PressureReading]) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        let changes = changes
         return DeferredTask {
             // Checked before the store is opened, so the refusal doesn't wait on the disk or the
             // Keychain, and is the same whatever state they're in.
             guard !readings.contains(where: { $0.source == .forecast }) else {
                 throw PressureHistoryError.forecastNotKept
             }
+            defer { changes.advance() }
             try await handle.modelActor().append(readings)
         }
     }
@@ -234,12 +252,26 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func compact(now: Date) -> any AsynchronousUnitOfWork<PressureHistoryCompaction> {
         let handle = handle
-        return DeferredTask { try await handle.modelActorWithoutMakingAKey()?.compact(now: now) ?? .unchanged }
+        let changes = changes
+        return DeferredTask {
+            do {
+                let compaction = try await handle.modelActorWithoutMakingAKey()?.compact(now: now) ?? .unchanged
+                // A run that changed nothing reads back the same history, so readers keep theirs.
+                if compaction != .unchanged { changes.advance() }
+                return compaction
+            } catch {
+                // A run that failed part way keeps the days it finished.
+                changes.advance()
+                throw error
+            }
+        }
     }
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        let changes = changes
         return DeferredTask {
+            defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
             try await modelActor.removeAll()
         }
@@ -262,7 +294,11 @@ struct _PressureHistoryStore: PressureHistoryStore {
         let handle = handle
         // A key of its own, as a write: the sync hands over only records under a key this device
         // holds, so opening never makes one for them.
-        return DeferredTask { try await handle.modelActor().receive(records) }
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            try await handle.modelActor().receive(records)
+        }
     }
 
     func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
@@ -280,7 +316,11 @@ struct _PressureHistoryStore: PressureHistoryStore {
 
     func removeRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.removeRecordsUnderMissingKeys() }
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            try await handle.removeRecordsUnderMissingKeys()
+        }
     }
 }
 

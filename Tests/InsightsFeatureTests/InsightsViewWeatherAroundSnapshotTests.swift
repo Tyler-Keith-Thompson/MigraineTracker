@@ -3,6 +3,7 @@ import AfluentTesting
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
+import Clocks
 import DependencyInjection
 import InsightsModule
 import Foundation
@@ -94,6 +95,7 @@ struct InsightsViewWeatherAroundSnapshotTests {
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_809_400))
             Container.migraineLogClock.register { clock }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             // Opened once the screen's task reads the log: by then the screen has appeared and listens
             // for the inspection, which a notice sent earlier would miss for good.
             let asked = SingleValueSubject<Void>()
@@ -108,12 +110,16 @@ struct InsightsViewWeatherAroundSnapshotTests {
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
@@ -126,6 +132,8 @@ struct InsightsViewWeatherAroundSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.insightsModel.useProduction()
+            Container.insightsClock.register { AnyClock(TestClock()) }
             let width: CGFloat = onIPad ? 1_194 : 390
             let height: CGFloat = onIPad ? 1_500 : 2_300
 

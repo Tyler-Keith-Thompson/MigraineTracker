@@ -2419,8 +2419,6 @@
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
       "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
       "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
@@ -2437,8 +2435,6 @@
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
       "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
       "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
@@ -2457,8 +2453,6 @@
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
       "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
       "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
@@ -2475,8 +2469,6 @@
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
       "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
       "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
@@ -2495,8 +2487,6 @@
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourBothRecordedIsSummedUpAsTheIPhonesAloneAndTheIPadsAreRemoved()",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/anIPadsSummaryGivesWayToTheIPhonesReadingOfItsHour()",
       "PressureHistoryDeviceFamilyTests/anIPhoneReadingBeforeTheIntervalStillDisplacesTheIPadsOfItsMinute()",
       "PressureHistoryDeviceFamilyTests/anIPhonesSummaryHidesTheIPadsReadingsOfItsHourAndCompactionRemovesThem()",
@@ -2574,8 +2564,6 @@
       "PressureHistoryDeviceFamilyLayoutTests/eachReadingsFamilyComesBackFromTheFileAndAWeatherReadingHasNone()",
       "PressureHistoryDeviceFamilyTests/aRecordOfAnHourHeldHereIsPassedOverUnlessItIsTheIPhonesAndWhatIsHeldTheIPads(heldFamily:heldIsSummary:sentFamily:sentIsSummary:sentKept:)",
       "PressureHistoryDeviceFamilyTests/anHourOnlyTheIPadRecordedIsSummedUpAsTheIPads()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEdgeIsPlacedByTheIPhonesFixBeforeIt()",
-      "PressureHistoryDeviceFamilyTests/anIPadsReadingAtAPagesEndIsPlacedByTheIPhonesFixAfterIt()",
       "PressureHistoryDeviceFamilyTests/ofAMinuteBothRecordedReadsGiveTheIPhonesAndAMinuteOnlyTheIPadRecordedGivesTheIPads()",
       "PressureHistoryDeviceFamilyTests/readsMatchTheNaiveFamilyAndPlaceReference()",
       "PressureHistoryEntryDeviceFamilyTests/anIPhoneReadingDisplacesTheIPadsSummaryOfItsHourButAnIPadReadingDoesNot()",
@@ -3183,6 +3171,74 @@
       "PressureHistoryMissingKeyTests/aKeySharedSinceAMissingKeyWasFoundOpensTheStoreOnceTheCheckFindsItHeld()",
       "PressureHistoryMissingKeyTests/aStoreWithSealedReadingsAndNoKeyHeldHoldsRecordsUnderMissingKeys()",
       "PressureHistoryMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()"
+    ]
+  },
+  "revisionconstant": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aCompactionThatThinsReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/appendingReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/receivingRecordsChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingEveryReadingChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "revisionnevercounts": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aCompactionThatThinsReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/appendingReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/receivingRecordsChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingEveryReadingChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "revisionreadsnothing": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aCompactionThatThinsReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/appendingReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/receivingRecordsChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingEveryReadingChangesTheRevision()",
+      "PressureHistoryRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "appendrevisionkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/appendingReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "compactionrevisionkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aCompactionThatThinsReadingsChangesTheRevision()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "unchangedcompactioncounts": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aCompactionThatChangesNothingLeavesTheRevisionAsItWas()",
+      "PressureHistoryRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "removeallrevisionkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/removingEveryReadingChangesTheRevision()"
+    ]
+  },
+  "receiverevisionkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/receivingRecordsChangesTheRevision()"
+    ]
+  },
+  "startoverrevisionkept": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()"
+    ]
+  },
+  "refusedforecastcounts": {
+    "//Tests/PressureHistoryTests:PressureHistoryTests": [
+      "PressureHistoryRevisionTests/aForecastRefusedBeforeTheStoreOpensLeavesTheRevisionAsItWas()"
     ]
   }
 }

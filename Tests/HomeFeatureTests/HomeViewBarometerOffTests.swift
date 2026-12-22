@@ -56,6 +56,7 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -140,6 +141,7 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -234,6 +236,7 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -306,6 +309,7 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -390,6 +394,7 @@ struct HomeViewBarometerOffTests {
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

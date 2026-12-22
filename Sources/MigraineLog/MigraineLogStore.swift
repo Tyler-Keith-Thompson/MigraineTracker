@@ -19,6 +19,14 @@ import Mockable
 /// entries, ``MigraineLogError/entryNotFound``, or nothing to do) without making one.
 @Mockable
 public protocol MigraineLogStore: Sendable {
+    /// A number that changes each time a call that can change what a read returns finishes, read
+    /// without waiting: ``append(_:)``, ``remove(_:)``, ``updateTriggers(of:to:)``, ``removeAll()``,
+    /// ``receive(_:)`` and ``removeRecordsUnderMissingKeys()``. A reader that keeps what it read
+    /// with the revision it read first knows it is current while the revision is the same. It counts
+    /// from the store's making, in this process alone, and never changes on a read or on marking
+    /// records synced.
+    var revision: Int { get }
+
     /// Keeps `entry`, as work that runs when it is executed.
     ///
     /// Every entry is kept, one already kept included: the log holds it twice. The first entry
@@ -192,6 +200,14 @@ public protocol MigraineLogStore: Sendable {
 // the app's own sync instead, which reaches the store through the calls below.
 struct _MigraineLogStore: MigraineLogStore {
     private let handle: MigraineLogModelActorHandle
+    // Advanced after a call ends, whether it kept its change or failed, never before: a reader that
+    // read the revision, then the log, while a write ran then holds an older revision than the
+    // write's and reads again, rather than a newer one over what it read before.
+    private let changes = StoreRevision()
+
+    var revision: Int {
+        changes.current
+    }
 
     /// A store kept in `storage`, its entries sealed under the key `dataKeys` gives; nothing is
     /// opened until the first call.
@@ -201,12 +217,18 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func append(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            try await handle.modelActor(for: .personLogged).append(entry)
+        }
     }
 
     func remove(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        let changes = changes
         return DeferredTask {
+            defer { changes.advance() }
             // An empty log, with no key to open it, holds no entry to remove.
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.remove(entry)
@@ -215,7 +237,9 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func updateTriggers(of entry: MigraineEntry, to triggers: Triggers) -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        let changes = changes
         return DeferredTask {
+            defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.updateTriggers(of: entry, to: triggers)
         }
@@ -223,7 +247,9 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func removeAll() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
+        let changes = changes
         return DeferredTask {
+            defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }
             try await modelActor.removeAll()
         }
@@ -251,7 +277,11 @@ struct _MigraineLogStore: MigraineLogStore {
         let handle = handle
         // A key of its own, as a write: the sync hands over only records under a key this device
         // holds, so opening never makes one for them.
-        return DeferredTask { try await handle.modelActor(for: .background).receive(records) }
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            try await handle.modelActor(for: .background).receive(records)
+        }
     }
 
     func markAllUnsynced() -> any AsynchronousUnitOfWork<Void> {
@@ -269,7 +299,11 @@ struct _MigraineLogStore: MigraineLogStore {
 
     func removeRecordsUnderMissingKeys() -> any AsynchronousUnitOfWork<Void> {
         let handle = handle
-        return DeferredTask { try await handle.removeRecordsUnderMissingKeys() }
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            try await handle.removeRecordsUnderMissingKeys()
+        }
     }
 }
 

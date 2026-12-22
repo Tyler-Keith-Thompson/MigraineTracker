@@ -78,8 +78,7 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogPropertyTests/appendsAndRemovalsKeepWhatAnArrayWould()",
       "MigraineLogRemoveTests/anEntryAtTheEdgeOfTimeOrWithNoValidStartIsRemoved(_:)",
-      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()",
-      "MigraineLogRemoveTests/removingOneOfSeveralEntriesInTheSameHourKeepsTheRest()"
+      "MigraineLogRemoveTests/nothingIsRemovedUntilTheWorkIsExecuted()"
     ]
   },
   "removeskipped": {
@@ -1653,7 +1652,6 @@
       "MigraineLogTriggerUpdateTests/nothingChangesUntilTheWorkIsExecuted()",
       "MigraineLogTriggerUpdateTests/onlyTheTriggersChangeWhateverElseTheEntryPassedHolds()",
       "MigraineLogTriggerUpdateTests/triggersChangedAgainReplaceTheLastOnes()",
-      "TriggerNameTests/aNameIsKeptExactlyWhenTheNaiveCheckPasses()",
       "TriggerNameTests/aNameOf65BytesThrowsTooLong()",
       "TriggerNameTests/theLimitIs64Bytes()"
     ]
@@ -2493,6 +2491,81 @@
       "MigraineLogMissingKeyTests/keysThatCannotBeReadRemoveNothing(failure:expectedError:)",
       "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysKeepsThoseUnderAKeyHeldAndMakesNoKey()",
       "MigraineLogMissingKeyTests/removingRecordsUnderMissingKeysLeavesNoneUnderTheOldKeyAndNewEntriesKeptUnderANewOneReadBack()"
+    ]
+  },
+  "revisionconstant": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/aRemovalThatFailsStillChangesTheRevision()",
+      "MigraineLogRevisionTests/appendingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/changingAnEntrysTriggersChangesTheRevision()",
+      "MigraineLogRevisionTests/receivingRecordsChangesTheRevision()",
+      "MigraineLogRevisionTests/removingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingEveryEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "revisionnevercounts": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/aRemovalThatFailsStillChangesTheRevision()",
+      "MigraineLogRevisionTests/appendingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/changingAnEntrysTriggersChangesTheRevision()",
+      "MigraineLogRevisionTests/receivingRecordsChangesTheRevision()",
+      "MigraineLogRevisionTests/removingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingEveryEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "revisionreadsnothing": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/aRemovalThatFailsStillChangesTheRevision()",
+      "MigraineLogRevisionTests/appendingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/changingAnEntrysTriggersChangesTheRevision()",
+      "MigraineLogRevisionTests/receivingRecordsChangesTheRevision()",
+      "MigraineLogRevisionTests/removingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingEveryEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "appendrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/appendingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "removerevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/aRemovalThatFailsStillChangesTheRevision()",
+      "MigraineLogRevisionTests/removingAnEntryChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "triggersrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/changingAnEntrysTriggersChangesTheRevision()",
+      "MigraineLogRevisionTests/theRevisionCountsTheChangingCallsAndNothingElse()"
+    ]
+  },
+  "removeallrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/removingEveryEntryChangesTheRevision()"
+    ]
+  },
+  "receiverevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/receivingRecordsChangesTheRevision()"
+    ]
+  },
+  "startoverrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/removingRecordsUnderMissingKeysChangesTheRevision()"
+    ]
+  },
+  "markedsyncedcounts": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogRevisionTests/readingAndMarkingRecordsSyncedLeaveTheRevisionAsItWas()"
     ]
   }
 }

@@ -1,0 +1,60 @@
+import CalendarService
+import Foundation
+import HealthService
+
+// The stores' revisions rather than what they hold: reading the history to compare it would cost
+// what working the risk out costs. The access and the switch rather than the data they let in: the
+// calendar's and Health's data change on their own, and are read again when the hour moves; a
+// change of what the person shares is one they expect to see at once.
+// The time zone and the region as plain values rather than the calendar: the service's calendar is
+// the autoupdating one, which compares equal to itself whatever zone or region it stands for, so a
+// move would give the risk of the days as they were counted before it. Rejected: keeping the
+// Calendar (equal across a move, as above), and its whole locale (a change of language alone
+// changes no day and no holiday).
+/// What the risks of now are worked out from, as far as the service can tell without reading it:
+/// the log's and the history's revisions, the whole hour of now, the time zone and region the days
+/// and holidays are counted in, what the person lets the app read, and whether they asked to be
+/// told of a forecast match.
+struct RiskInputs: Hashable, Sendable {
+    /// The migraine log's revision.
+    let logRevision: Int
+    /// The pressure history's revision.
+    let historyRevision: Int
+    /// The whole UTC hour now falls in, which the fit and the recent example are counted from.
+    let hour: Date
+    /// The identifier of the time zone the person's days are counted in, as it stands now.
+    let timeZone: String
+    /// The region whose public holidays count, as it stands now, or `nil` when the locale has none.
+    let region: Locale.Region?
+    /// Whether the person lets the app read their calendar.
+    let calendarAccess: CalendarAccess
+    /// Whether the person was asked for their Health data, or `nil` when that can't be told.
+    let healthAccess: HealthFeatureAccess?
+    /// How many medications the person shares, or `nil` when that can't be told.
+    let medicationAccess: MedicationAccess?
+    /// Whether the person asked to be told when the forecast matches their episodes.
+    let tellsOfMatches: Bool
+
+    /// The inputs of the risks worked out in `calendar` from the other values given, its time zone
+    /// and its locale's region (the device's when it has no locale) read as they stand now.
+    init(
+        logRevision: Int,
+        historyRevision: Int,
+        hour: Date,
+        calendar: Calendar,
+        calendarAccess: CalendarAccess,
+        healthAccess: HealthFeatureAccess?,
+        medicationAccess: MedicationAccess?,
+        tellsOfMatches: Bool
+    ) {
+        self.logRevision = logRevision
+        self.historyRevision = historyRevision
+        self.hour = hour
+        timeZone = calendar.timeZone.identifier
+        region = (calendar.locale ?? .autoupdatingCurrent).region
+        self.calendarAccess = calendarAccess
+        self.healthAccess = healthAccess
+        self.medicationAccess = medicationAccess
+        self.tellsOfMatches = tellsOfMatches
+    }
+}

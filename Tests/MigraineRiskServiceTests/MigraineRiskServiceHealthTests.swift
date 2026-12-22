@@ -73,9 +73,12 @@ struct MigraineRiskServiceHealthTests {
             }
             let samples = HealthSamples([.steps: steps, .sleep: sleep])
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { samples }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             let clock = MockWallClock()
@@ -158,9 +161,12 @@ struct MigraineRiskServiceHealthTests {
                 try await Container.migraineLogStore().append(jointPain).execute()
             }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             let clock = MockWallClock()
@@ -222,9 +228,12 @@ struct MigraineRiskServiceHealthTests {
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in
                 DeferredTask { () throws -> HealthSamples in throw HealthServiceError.cannotRead }.eraseToAnyUnitOfWork()
             }
@@ -307,10 +316,13 @@ struct MigraineRiskServiceHealthTests {
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let failing = Mutex(true)
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in
                 let fails = failing.withLock { $0 }
                 return DeferredTask { () throws -> HealthSamples in
@@ -334,6 +346,87 @@ struct MigraineRiskServiceHealthTests {
             let sut = Container.migraineRiskService()
             _ = try await sut.assessment().execute()
             failing.withLock { $0 = false }
+            _ = try await sut.assessment().execute()
+            let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
+
+            #expect(actual?.predictor == expected)
+            verify(healthService).healthSamples(in: .value(trainingSpan)).called(.exactly(expectedTrainingReads))
+        }
+    }
+
+    // The fit's Health read fails and the recent hours' read doesn't: the risk is still not given
+    // again, as the model was fitted without Health, so the second risk fits it again.
+    @Test func aModelFittedWithoutHealthIsFittedAgainThoughTheRecentHoursReadIt() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            // No place known, so the risk is worked out without a forecast, which isn't asked for.
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_GB")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            func reading(at hour: Int) -> PressureReading {
+                PressureReading(
+                    pressure: Measurement(value: 1_010 + Double(hour % 7), unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather,
+                    conditions: WeatherConditions(relativeHumidity: 50 + Double(hour % 11) * 2)
+                )
+            }
+            let readings = (0 ..< 75 * 24).map(reading)
+            let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
+            try await Container.pressureHistoryStore().append(readings).execute()
+            for start in starts {
+                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
+            }
+            let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
+            let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
+            let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let reads = Mutex(0)
+            let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
+            // The first read is the fit's: only it fails.
+            given(healthService).healthSamples(in: .any).willProduce { _ in
+                let fails = reads.withLock { count in
+                    count += 1
+                    return count == 1
+                }
+                return DeferredTask { () throws -> HealthSamples in
+                    guard !fails else { throw HealthServiceError.cannotRead }
+                    return HealthSamples()
+                }.eraseToAnyUnitOfWork()
+            }
+            Container.healthService.register { healthService }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(now)
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+            let trainingSet = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
+            let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
+            let trainingSpan = DateInterval(start: hours.lowerBound.addingTimeInterval(-62 * 24 * 3_600), end: hours.upperBound)
+            let expectedTrainingReads = 2
+
+            let sut = Container.migraineRiskService()
+            _ = try await sut.assessment().execute()
             _ = try await sut.assessment().execute()
             let actual = try await Container.migraineModelStore().models().execute()[PainKind.migraine.category]
 
@@ -380,9 +473,12 @@ struct MigraineRiskServiceHealthTests {
             }
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in
                 DeferredTask { () throws -> HealthSamples in throw CancellationError() }.eraseToAnyUnitOfWork()
             }
@@ -454,6 +550,7 @@ struct MigraineRiskServiceHealthTests {
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let clock = MockWallClock()

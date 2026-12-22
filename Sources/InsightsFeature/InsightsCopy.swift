@@ -14,6 +14,7 @@ enum InsightsCopy {
     static let note = "These are patterns, not causes. With few episodes, some can be chance. This isn't medical advice: share it with your doctor."
 
     static let loading = "Looking for patterns…"
+    static let updating = "Updating…"
 
     static let failed = "Your insights can't be shown right now. Try again later."
 

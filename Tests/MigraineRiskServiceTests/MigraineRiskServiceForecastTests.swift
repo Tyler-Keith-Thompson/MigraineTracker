@@ -52,9 +52,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -79,6 +82,7 @@ struct MigraineRiskServiceForecastTests {
             ] as [String: Any]))
             let readings = [PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)]
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
@@ -137,9 +141,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -164,6 +171,7 @@ struct MigraineRiskServiceForecastTests {
             ] as [String: Any]))
             let readings = [PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)]
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
@@ -223,9 +231,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -250,6 +261,7 @@ struct MigraineRiskServiceForecastTests {
             ] as [String: Any]))
             let readings = [PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)]
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
@@ -299,9 +311,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -326,6 +341,7 @@ struct MigraineRiskServiceForecastTests {
             ] as [String: Any]))
             let readings = [PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)]
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
@@ -379,9 +395,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -406,6 +425,7 @@ struct MigraineRiskServiceForecastTests {
             ] as [String: Any]))
             let readings = [PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)]
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let kept = StoredMigraineModel(
@@ -455,9 +475,12 @@ struct MigraineRiskServiceForecastTests {
             given(matchPreference).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchPreference }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             var gregorian = Calendar(identifier: .gregorian)
@@ -479,6 +502,7 @@ struct MigraineRiskServiceForecastTests {
                 )
             }
             let history = MockPressureHistoryStore()
+            given(history).revision.willReturn(0)
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let store = MockMigraineModelStore()

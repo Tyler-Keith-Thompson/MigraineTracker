@@ -93,6 +93,7 @@ struct MigraineRiskServiceMedicationTests {
             Container.healthService.useProduction()
             Container.healthServiceStore.register { store }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let clock = MockWallClock()

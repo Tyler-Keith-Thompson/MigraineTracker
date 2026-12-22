@@ -3,6 +3,7 @@ import AfluentTesting
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
+import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
@@ -75,6 +76,7 @@ struct InsightsViewPatternSnapshotTests {
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             // Opened once the screen's task reads the log: by then the screen has appeared and listens
             // for the inspection, which a notice sent earlier would miss for good.
             let asked = SingleValueSubject<Void>()
@@ -89,12 +91,16 @@ struct InsightsViewPatternSnapshotTests {
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
@@ -107,6 +113,8 @@ struct InsightsViewPatternSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.insightsModel.useProduction()
+            Container.insightsClock.register { AnyClock(TestClock()) }
             let words = "Checked 3 things; 2 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_200 : 1_400
 
@@ -199,6 +207,7 @@ struct InsightsViewPatternSnapshotTests {
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             // Opened once the screen's task reads the log: by then the screen has appeared and listens
             // for the inspection, which a notice sent earlier would miss for good.
             let asked = SingleValueSubject<Void>()
@@ -213,12 +222,16 @@ struct InsightsViewPatternSnapshotTests {
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.insightsCalendar.register { TrainingSet.gregorianInGMT }
@@ -231,6 +244,8 @@ struct InsightsViewPatternSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.insightsModel.useProduction()
+            Container.insightsClock.register { AnyClock(TestClock()) }
             let words = "You've logged 2 headaches. Log 3 more headaches and Headfront will start looking for patterns."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_600 : 2_000
 
@@ -304,6 +319,7 @@ struct InsightsViewPatternSnapshotTests {
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             // Opened once the screen's task reads the log: by then the screen has appeared and listens
             // for the inspection, which a notice sent earlier would miss for good.
             let asked = SingleValueSubject<Void>()
@@ -318,12 +334,16 @@ struct InsightsViewPatternSnapshotTests {
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
             Container.calendarService.register { calendarService }
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).healthSamples(in: .any).willProduce { _ in
                 DeferredTask { HealthSamples([.menstrualFlow: flow]) }.eraseToAnyUnitOfWork()
             }
@@ -338,6 +358,8 @@ struct InsightsViewPatternSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.insightsModel.useProduction()
+            Container.insightsClock.register { AnyClock(TestClock()) }
             let words = "Checked 2 things; 1 stood out."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 900
 

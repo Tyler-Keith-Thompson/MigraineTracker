@@ -114,8 +114,13 @@ J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
 MK = "RecordsUnderMissingKeys.swift"
 
-# The removal's and the trigger update's work, which their eager mutants run at once.
+# The append's, the removal's and the trigger update's work, which their eager mutants run at once.
+APPEND_WORK = """DeferredTask {
+            defer { changes.advance() }
+            try await handle.modelActor(for: .personLogged).append(entry)
+        }"""
 REMOVE_WORK = """DeferredTask {
+            defer { changes.advance() }
             // An empty log, with no key to open it, holds no entry to remove.
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.remove(entry)
@@ -124,6 +129,7 @@ REMOVE_WORK = """DeferredTask {
 # with no key held, ends at.
 NO_KEY_GUARD = "guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }"
 TRIGGERS_WORK = """DeferredTask {
+            defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.updateTriggers(of: entry, to: triggers)
         }"""
@@ -133,10 +139,7 @@ MUTANTS = [
     Mutant("defaultnotcached", S, ".cached", "Scope.unique as Scope", nth=0),
     # An eager append: it starts keeping the entry as soon as the work is made, and again when the
     # work is executed.
-    Mutant("appendeager", S,
-           "return DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }",
-           "let work = DeferredTask { try await handle.modelActor(for: .personLogged).append(entry) }\nwork.run()\nreturn work",
-           mode="stmt"),
+    Mutant("appendeager", S, "return " + APPEND_WORK, "let work = " + APPEND_WORK + "\nwork.run()\nreturn work", mode="stmt"),
     # The mutant before this one writes the append into its new text, so this one's `old` is the
     # second occurrence.
     Mutant("appendskipped", S, "try await handle.modelActor(for: .personLogged).append(entry)", "_ = try await handle.modelActor(for: .personLogged)",
@@ -559,5 +562,21 @@ MUTANTS = [
     Mutant("openedholdsnone", H, "return try await modelActor.holdsRecordsUnderMissingKeys(dataKeys: dataKeys)", "return false", mode="stmt"),
     Mutant("openedremovesnothing", H, "try await modelActor.removeRecordsUnderMissingKeys(dataKeys: dataKeys)", "", mode="stmt"),
     Mutant("holdsnone", S, "DeferredTask { try await handle.holdsRecordsUnderMissingKeys() }", "DeferredTask { false }"),
-    Mutant("removesnothing", S, "DeferredTask { try await handle.removeRecordsUnderMissingKeys() }", "DeferredTask { () }"),
+    Mutant("removesnothing", S, "            try await handle.removeRecordsUnderMissingKeys()", "", mode="stmt"),
+
+    # The revision. Each `changes.advance()` in its call's defer, counted in the order the file holds
+    # them once appendeager, removeeager and updatetriggerseager have copied theirs ahead of each
+    # original: the append's copy and original (0, 1), the removal's (2, 3), the trigger update's (4,
+    # 5), then removeAll (6), receive (7) and removeRecordsUnderMissingKeys (8). Each mutant leaves
+    # its original in place, so the later indices stay as they are.
+    Mutant("revisionconstant", S, "changes.current", "0"),
+    Mutant("revisionnevercounts", "StoreRevision.swift", "        count.wrappingAdd(1, ordering: .releasing)", "", mode="stmt"),
+    Mutant("revisionreadsnothing", "StoreRevision.swift", "count.load(ordering: .acquiring)", "0"),
+    Mutant("appendrevisionkept", S, "changes.advance()", "", mode="stmt", nth=1),
+    Mutant("removerevisionkept", S, "changes.advance()", "", mode="stmt", nth=3),
+    Mutant("triggersrevisionkept", S, "changes.advance()", "", mode="stmt", nth=5),
+    Mutant("removeallrevisionkept", S, "changes.advance()", "", mode="stmt", nth=6),
+    Mutant("receiverevisionkept", S, "changes.advance()", "", mode="stmt", nth=7),
+    Mutant("startoverrevisionkept", S, "changes.advance()", "", mode="stmt", nth=8),
+    Mutant("markedsyncedcounts", S, "try await modelActor.markSynced(records)", "try await modelActor.markSynced(records)\nchanges.advance()", mode="stmt"),
 ]

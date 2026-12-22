@@ -42,14 +42,16 @@ extension _MigraineRiskService {
         return await post(.highRisk(of: kind))
     }
 
-    /// Keeps `models` unless they are `stored`, the ones kept already; a failure is logged, and the
-    /// models are fitted again next time.
-    func keep(_ models: [PainKind.Category: StoredMigraineModel], over stored: [PainKind.Category: StoredMigraineModel]) async {
-        guard models != stored else { return }
+    /// Keeps `models` unless they are `stored`, the ones kept already, and says whether they are
+    /// kept; a failure is logged, and the models are fitted again next time.
+    func keep(_ models: [PainKind.Category: StoredMigraineModel], over stored: [PainKind.Category: StoredMigraineModel]) async -> Bool {
+        guard models != stored else { return true }
         do {
             try await modelStore.keep(models).execute()
+            return true
         } catch {
             Self.logger.error("Keeping the models failed: \(String(describing: error), privacy: .public)")
+            return false
         }
     }
 

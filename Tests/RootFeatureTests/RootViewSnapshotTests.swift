@@ -54,12 +54,22 @@ struct RootViewSnapshotTests {
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
-            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.pressureHistoryStore.register {
+                let history = MockPressureHistoryStore()
+                given(history).revision.willReturn(0)
+                return history
+            }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
-            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogStore.register {
+                let log = MockMigraineLogStore()
+                given(log).revision.willReturn(0)
+                return log
+            }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
@@ -88,6 +98,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -162,6 +173,7 @@ struct RootViewSnapshotTests {
             let asked = SingleValueSubject<Void>()
             let never = SingleValueSubject<Void>()
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in
                 DeferredTask {
                     try await never.execute()
@@ -176,6 +188,7 @@ struct RootViewSnapshotTests {
             }
             Container.pressureHistoryStore.register { historyStore }
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             given(migraineLog).entries(in: .any).willProduce { _ in
                 DeferredTask {
                     try? asked.send()
@@ -186,6 +199,8 @@ struct RootViewSnapshotTests {
             Container.migraineLogStore.register { migraineLog }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
@@ -216,6 +231,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -280,12 +296,22 @@ struct RootViewSnapshotTests {
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
-            Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+            Container.pressureHistoryStore.register {
+                let history = MockPressureHistoryStore()
+                given(history).revision.willReturn(0)
+                return history
+            }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
-            Container.migraineLogStore.register { MockMigraineLogStore() }
+            Container.migraineLogStore.register {
+                let log = MockMigraineLogStore()
+                given(log).revision.willReturn(0)
+                return log
+            }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
@@ -314,6 +340,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -390,6 +417,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             // The history and the calendar never answer either: the screen reads them beside the log.
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in SingleValueSubject<[PressureHistoryEntry]>().eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { locationService }
@@ -398,10 +426,13 @@ struct RootViewSnapshotTests {
             // the root view has state ViewInspector can't read, so the root can't wait for a later
             // one; InsightsFeature's own snapshots pin those.
             let migraineLog = MockMigraineLogStore()
+            given(migraineLog).revision.willReturn(0)
             given(migraineLog).entries(in: .any).willProduce { _ in SingleValueSubject<[MigraineEntry]>().eraseToAnyUnitOfWork() }
             Container.migraineLogStore.register { migraineLog }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
@@ -432,6 +463,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -445,6 +477,7 @@ struct RootViewSnapshotTests {
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
             let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
             given(calendarService)
                 .access.willReturn(.notDetermined)
                 .load(in: .any, calendar: .any).willProduce { _, _ in SingleValueSubject<CalendarLoad?>().eraseToAnyUnitOfWork() }
@@ -458,6 +491,8 @@ struct RootViewSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.insightsModel.useProduction()
+            Container.insightsClock.register { AnyClock(TestClock()) }
             Container.insightsCalendar.register {
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = .gmt

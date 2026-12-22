@@ -73,6 +73,7 @@ struct HomeViewIPadSnapshotTests {
             given(wallClock).now.willReturn(now.addingTimeInterval(60))
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -204,6 +205,7 @@ struct HomeViewIPadSnapshotTests {
             given(wallClock).now.willReturn(now.addingTimeInterval(60))
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -318,6 +320,7 @@ struct HomeViewIPadSnapshotTests {
             given(wallClock).now.willReturn(now.addingTimeInterval(60))
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in

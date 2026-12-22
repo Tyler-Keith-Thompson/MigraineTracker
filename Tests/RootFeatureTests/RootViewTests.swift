@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import BarometerService
 import CalendarService
 import Clocks
@@ -8,7 +9,6 @@ import DependencyInjection
 import Foundation
 import HealthService
 import HistoryBackfill
-import InsightsFeature
 import KeySharing
 import LocationService
 import MigraineLog
@@ -24,6 +24,7 @@ import Testing
 import UsageAnalytics
 import ViewInspector
 import WeatherHistory
+@testable import InsightsFeature
 @testable import RootFeature
 
 // withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a
@@ -57,10 +58,18 @@ struct RootViewTests {
                 given(onboardingRecord).markFinished().willReturn()
                 Container.onboardingRecord.register { onboardingRecord }
                 Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.pressureHistoryStore.register {
+                    let history = MockPressureHistoryStore()
+                    given(history).revision.willReturn(0)
+                    return history
+                }
                 Container.locationService.register { MockLocationService() }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
-                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogStore.register {
+                    let log = MockMigraineLogStore()
+                    given(log).revision.willReturn(0)
+                    return log
+                }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
@@ -73,6 +82,7 @@ struct RootViewTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -134,10 +144,18 @@ struct RootViewTests {
                 Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
-                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.pressureHistoryStore.register {
+                    let history = MockPressureHistoryStore()
+                    given(history).revision.willReturn(0)
+                    return history
+                }
                 Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
-                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogStore.register {
+                    let log = MockMigraineLogStore()
+                    given(log).revision.willReturn(0)
+                    return log
+                }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
@@ -150,6 +168,7 @@ struct RootViewTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -222,12 +241,17 @@ struct RootViewTests {
                 Container.onboardingRecord.register { onboardingRecord }
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
-                Container.migraineLogStore.register { MockMigraineLogStore() }
+                Container.migraineLogStore.register {
+                    let log = MockMigraineLogStore()
+                    given(log).revision.willReturn(0)
+                    return log
+                }
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
@@ -242,6 +266,7 @@ struct RootViewTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -302,6 +327,7 @@ struct RootViewTests {
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
@@ -322,6 +348,7 @@ struct RootViewTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -335,6 +362,7 @@ struct RootViewTests {
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
                 let calendarService = MockCalendarService()
+                given(calendarService).access.willReturn(.allowed)
                 given(calendarService)
                     .access.willReturn(.notDetermined)
                     .load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
@@ -347,6 +375,8 @@ struct RootViewTests {
                 let summaryWriter = MockSummaryWriter()
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
+                Container.insightsModel.useProduction()
+                Container.insightsClock.register { AnyClock(TestClock()) }
                 Container.insightsCalendar.register { Calendar(identifier: .gregorian) }
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
@@ -388,6 +418,12 @@ struct RootViewTests {
                         actualSelections.append(selected(in: view))
                         try view.find(button: "Insights").tap()
                     }
+                    // The insights' refresh outlives the screen, so it is let end here, in this
+                    // test's container, before the screen goes.
+                    try await wait(
+                        until: await MainActor.run { Container.insightsModel().state != .loading },
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         actualScreens.append(visible(in: view))
                         actualSelections.append(selected(in: view))

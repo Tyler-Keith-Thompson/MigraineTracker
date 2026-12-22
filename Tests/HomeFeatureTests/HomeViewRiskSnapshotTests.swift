@@ -72,6 +72,7 @@ struct HomeViewRiskSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -181,6 +182,7 @@ struct HomeViewRiskSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -300,6 +302,7 @@ struct HomeViewRiskSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
+            Container.homeModel.useProduction()
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -400,7 +403,8 @@ struct HomeViewRiskSnapshotTests {
                 ),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "nothingMatches": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -418,7 +422,8 @@ struct HomeViewRiskSnapshotTests {
                 ),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "highWithOffer": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -429,7 +434,20 @@ struct HomeViewRiskSnapshotTests {
                 ),
                 others: [],
                 kind: .migraine,
-                offer: .shown
+                offer: .shown,
+                isUpdating: false
+            ) {},
+            "updating": MigraineRiskView(
+                label: MigraineRiskLabel(
+                    MigraineRisk(probability: 0.2, median: 0.2, interval: 0.2 ... 0.2, usualProbability: 0.4, migrainesLogged: 8),
+                    of: .migraine,
+                    unit: .inchesOfMercury,
+                    locale: Locale(identifier: "en_US")
+                ),
+                others: [KindRiskLabel(.insufficientData(.migraines(remaining: 2)), of: .headache)],
+                kind: .migraine,
+                offer: .none,
+                isUpdating: true
             ) {},
             "model": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -440,31 +458,36 @@ struct HomeViewRiskSnapshotTests {
                 ),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "firstMigraine": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1), of: .migraine),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "threeMoreMigraines": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 3), of: .migraine),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "migraineHours": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraineHours, of: .migraine),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "noRecentWeather": MigraineRiskView(
                 label: .noRecentWeather(of: .migraine),
                 others: [],
                 kind: .migraine,
-                offer: .none
+                offer: .none,
+                isUpdating: false
             ) {},
             "jointPainWithOtherKinds": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -482,7 +505,8 @@ struct HomeViewRiskSnapshotTests {
                     KindRiskLabel(.insufficientData(.migraineHours), of: .backPain)
                 ],
                 kind: .jointPain(nil),
-                offer: .shown
+                offer: .shown,
+                isUpdating: false
             ) {}
         ]
 

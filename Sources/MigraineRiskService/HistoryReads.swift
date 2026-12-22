@@ -55,10 +55,14 @@ struct HistoryReads {
     let calendar: Calendar
     /// The public holidays where the person is, if the app knows them.
     let holidays: PublicHolidays?
+    /// The timing of each read and build, in the device's log.
+    let timing: StageTiming
     private var trainingEntries: Result<[PressureHistoryEntry], any Error>?
     private var trainingLoad: Result<CalendarLoad?, any Error>?
     private var trainingHealth: Result<HealthSamples?, any Error>?
     private var recent: Result<TrainingExample?, any Error>?
+    private var recentWithoutHealth = false
+    private var recentWithoutForecast = false
     private var matchExamples: Result<[TrainingExample], any Error>?
 
     // The person's calendar and its region, taken as each risk is worked out, so with the
@@ -66,8 +70,8 @@ struct HistoryReads {
     /// The reads of `history`, `calendarService`, `healthService` and the forecast of
     /// `forecastService` at the place `locationService` last knew, waited for on `clock`, for the
     /// risks at `now`, the days
-    /// counted in `calendar` and the holidays its locale's region keeps, if known; nothing is read
-    /// until asked for.
+    /// counted in `calendar` and the holidays its locale's region keeps, if known, each read and
+    /// build timed by `timing`; nothing is read until asked for.
     init(
         history: PressureHistoryStore,
         calendarService: CalendarService,
@@ -76,7 +80,8 @@ struct HistoryReads {
         forecastService: WeatherForecastService,
         clock: AnyClock<Duration>,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        timing: StageTiming
     ) {
         self.history = history
         self.calendarService = calendarService
@@ -86,6 +91,7 @@ struct HistoryReads {
         self.clock = clock
         self.now = now
         self.calendar = calendar
+        self.timing = timing
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
@@ -93,14 +99,19 @@ struct HistoryReads {
     /// of `hours` and the feature span before them, the calendar's load of their days, and the
     /// Health data of `hours` and the span before them it looks back over.
     mutating func trainingSet(hours: Range<Date>, migraineStarts: [Date]) async throws -> TrainingSet {
-        try TrainingSet(
-            entries: try await training(hours: hours),
+        let entries = try await training(hours: hours)
+        let calendarLoad = try await trainingCalendarLoad(hours: hours)
+        let health = try await trainingHealthSamples(hours: hours) ?? HealthSamples()
+        let stage = timing.begin("Building the training set")
+        defer { timing.end(stage) }
+        return try TrainingSet(
+            entries: entries,
             migraineStarts: migraineStarts,
             hours: hours,
             calendar: calendar,
             holidays: holidays,
-            calendarLoad: try await trainingCalendarLoad(hours: hours),
-            health: try await trainingHealthSamples(hours: hours) ?? HealthSamples()
+            calendarLoad: calendarLoad,
+            health: health
         )
     }
 
@@ -111,10 +122,22 @@ struct HistoryReads {
         return true
     }
 
+    // No known place isn't counted: the forecast can't be read until a located reading is stored,
+    // which changes the history's revision and so works the risk out again anyway. A failed or slow
+    // forecast, or Health that couldn't be read, may answer the next time with nothing else changed.
+    /// Whether the recent example was built with the Health data or the forecast left out, as either
+    /// couldn't be read or the forecast didn't answer in time; a risk worked out from it is not to be
+    /// given again, so the next one reads them again.
+    var recentLeftOutAFailedRead: Bool {
+        recentWithoutHealth || recentWithoutForecast
+    }
+
     /// The Health data a model of `hours` is fitted to, read once, or `nil` when it can't be read.
     private mutating func trainingHealthSamples(hours: Range<Date>) async throws -> HealthSamples? {
         if let trainingHealth { return try trainingHealth.get() }
         let read: Result<HealthSamples?, any Error>
+        let stage = timing.begin("Reading Health for the fit")
+        defer { timing.end(stage) }
         do {
             read = .success(try await Self.healthSamples(of: hours, from: healthService))
         } catch {
@@ -165,6 +188,8 @@ struct HistoryReads {
             end: hours.upperBound.addingTimeInterval(TimeInterval(TrainingExample.LowAhead.hours) * 60 * 60)
         )
         let read: Result<[PressureHistoryEntry], any Error>
+        let stage = timing.begin("Reading the year of history for the fit and the match")
+        defer { timing.end(stage) }
         do {
             read = .success(try await history.entries(in: span).execute())
         } catch {
@@ -179,13 +204,17 @@ struct HistoryReads {
     mutating func recentExample() async throws -> TrainingExample? {
         if let recent { return try recent.get() }
         let read: Result<TrainingExample?, any Error>
+        let stage = timing.begin("Reading the recent hours, the forecast and their example")
+        defer { timing.end(stage) }
         do {
             let span = DateInterval(start: now.addingTimeInterval(-_MigraineRiskService.featureSpan), end: now)
             let recent = try await history.entries(in: span).execute()
             let hours = now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now.addingTimeInterval(1)
             let load = try await calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()
-            let health = try await Self.healthSamples(of: hours, from: healthService) ?? HealthSamples()
+            let health = try await Self.healthSamples(of: hours, from: healthService)
+            recentWithoutHealth = health == nil
             let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
+            recentWithoutForecast = forecast == nil
             let examples = try TrainingSet(
                 entries: recent,
                 migraineStarts: [],
@@ -193,8 +222,8 @@ struct HistoryReads {
                 calendar: calendar,
                 holidays: holidays,
                 calendarLoad: load,
-                health: health,
-                forecast: forecast
+                health: health ?? HealthSamples(),
+                forecast: forecast ?? []
             ).examples
             read = .success(examples.last)
         } catch {
@@ -207,8 +236,8 @@ struct HistoryReads {
     /// How long the forecast is waited for before the risk is worked out without it.
     static let forecastTimeout = Duration.seconds(10)
 
-    /// The weather source's forecast from `now` at the place `locationService` last knew, or none
-    /// when it knows no place, the forecast can't be read, or it doesn't answer within
+    /// The weather source's forecast from `now` at the place `locationService` last knew, none when
+    /// it knows no place, or `nil` when the forecast can't be read or doesn't answer within
     /// `forecastTimeout` on `clock`.
     ///
     /// - Throws: `CancellationError` alone, when the read was cancelled.
@@ -217,7 +246,7 @@ struct HistoryReads {
         locationService: LocationService,
         forecastService: WeatherForecastService,
         clock: AnyClock<Duration>
-    ) async throws -> [PressureReading] {
+    ) async throws -> [PressureReading]? {
         do {
             guard let place = try await locationService.lastKnownLocation().execute() else {
                 logger.notice("No place is known for the forecast, so the risk is worked out without it")
@@ -237,7 +266,7 @@ struct HistoryReads {
             }
             // A WeatherHistoryError, payload-free, or nothing else.
             logger.notice("Reading the forecast for the risk failed, so it is left out: \(String(describing: error), privacy: .public)")
-            return []
+            return nil
         }
     }
 
@@ -264,9 +293,12 @@ struct HistoryReads {
         if let matchExamples { return try matchExamples.get() }
         let read: Result<[TrainingExample], any Error>
         do {
+            let entries = try await training(hours: hours)
+            let stage = timing.begin("Building the match's examples")
+            defer { timing.end(stage) }
             let first = min(max(hours.lowerBound, _MigraineRiskService.wholeHour(before: loggingStart)), hours.upperBound)
             read = .success(try TrainingSet(
-                entries: try await training(hours: hours),
+                entries: entries,
                 migraineStarts: [],
                 hours: first ..< hours.upperBound,
                 calendar: calendar,

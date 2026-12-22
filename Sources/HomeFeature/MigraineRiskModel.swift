@@ -1,3 +1,4 @@
+import Clocks
 import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
@@ -5,11 +6,12 @@ import Observation
 import PressureUnits
 import SwiftUI
 
-// A class the home screen holds rather than state of its own: ViewInspector reads a view's `@State`
-// only at its initial value, so the view tests, which inspect a copy of the screen, would never see
-// a risk the screen's tasks wrote into its own state; the copy holds the same model, and so sees what
-// it holds now. Main actor, as the screen is: every change comes from the screen's tasks or a tap.
-// It takes the service from the screen, which injects it, rather than injecting it a second time.
+// A class the home screen's model holds rather than state of the screen's own: ViewInspector reads a
+// view's `@State` only at its initial value, so the view tests, which inspect a copy of the screen,
+// would never see a risk the screen's tasks wrote into its own state; the copy holds the same model,
+// and so sees what it holds now. Kept in HomeModel, so the risks shown outlive the screen. Main
+// actor, as the screen is: every change comes from the screen's tasks or a tap. It takes the
+// service from the screen, which injects it, rather than injecting it a second time.
 /// What the home screen's risk shows: the latest risks of each kind the service worked out, and where
 /// the offer to notify the person of a high risk stands.
 ///
@@ -32,6 +34,19 @@ final class MigraineRiskModel {
     /// How many times the person has changed the migraine log on the screen; each change works the
     /// risk out again, as it changes the count the model is fitted for.
     private(set) var logChanges = 0
+    /// Whether the risks shown are being worked out again and it has taken longer than
+    /// ``updatingDelay``.
+    private(set) var isUpdating = false
+    /// How many follows of the risk were started; the latest is the one that says it is updating.
+    @ObservationIgnored private var followsStarted = 0
+
+    // Two seconds, as the insights screen waits: a risk that comes sooner replaces the one shown
+    // before a line about it would be read.
+    /// How long working the risks out again runs before the section says it is updating.
+    static let updatingDelay = Duration.seconds(2)
+
+    /// A model with no risk yet; made off the main actor, by the container that keeps it.
+    nonisolated init() { }
 
     /// The risk of `mainKind`, or what it waits for, with a line for each other kind logged under
     /// it, or nothing while the first risks are worked out.
@@ -52,7 +67,8 @@ final class MigraineRiskModel {
             label: MigraineRiskLabel(assessments.assessment(of: main), of: main.kind, unit: unit, locale: locale),
             others: others,
             kind: main.kind,
-            offer: shownOffer
+            offer: shownOffer,
+            isUpdating: isUpdating
         ) { [weak self] in
             self?.offer = .asking
         }
@@ -63,12 +79,34 @@ final class MigraineRiskModel {
         logChanges += 1
     }
 
-    /// Shows the risks `riskService` works out, from the ones it works out now, until the task ends.
+    // The risks shown stay while the service works them out again: it gives the last ones at once
+    // when nothing changed, and a line says it is updating only once that runs past the delay.
+    // Numbered, so only the latest follow sets or clears the line: a follow the screen cancelled for
+    // a log change, or one of a screen going away while the next appears, ends after the next began.
+    /// Shows the risks `riskService` works out, from the ones it works out now, until the task ends,
+    /// saying it is updating over the risks shown once the first takes ``updatingDelay`` on `clock`.
     ///
-    /// - Parameter riskService: The service that works out the risks.
-    func followRisk(from riskService: MigraineRiskService) async {
+    /// - Parameters:
+    ///   - riskService: The service that works out the risks.
+    ///   - clock: The clock the delay is timed on.
+    func followRisk(from riskService: MigraineRiskService, clock: AnyClock<Duration>) async {
+        followsStarted += 1
+        let follow = followsStarted
+        let updating = Task { [weak self] in
+            guard (try? await clock.sleep(for: Self.updatingDelay)) != nil, let self else { return }
+            guard followsStarted == follow, state != .waiting else { return }
+            isUpdating = true
+        }
+        defer {
+            updating.cancel()
+            if followsStarted == follow {
+                isUpdating = false
+            }
+        }
         for await assessments in riskService.risks() {
-            guard !Task.isCancelled else { return }
+            updating.cancel()
+            guard !Task.isCancelled, followsStarted == follow else { return }
+            isUpdating = false
             state = .assessed(assessments)
             // The permission is read once a risk shows, where the offer would go.
             if state.showsRisk, offer == .unread {
@@ -118,10 +156,11 @@ extension View {
     /// - Parameters:
     ///   - model: The model to keep up to date.
     ///   - riskService: The service that works out the risk and holds the permission.
+    ///   - clock: The clock the wait before saying it is updating is timed on.
     /// - Returns: The view, with the tasks that do it.
-    func followingMigraineRisk(_ model: MigraineRiskModel, from riskService: MigraineRiskService) -> some View {
+    func followingMigraineRisk(_ model: MigraineRiskModel, from riskService: MigraineRiskService, clock: AnyClock<Duration>) -> some View {
         task(id: model.logChanges) {
-            await model.followRisk(from: riskService)
+            await model.followRisk(from: riskService, clock: clock)
         }
         .task(id: model.offer) {
             await model.advance(from: model.offer, with: riskService)
