@@ -56,6 +56,8 @@ swift_library(
         # unused there, so a release binary holds none of their code (release_binary_test).
         ":optimized": [],
         "//conditions:default": [
+            # The drawer's Medication events entry, installed in MigraineTrackerApp.swift.
+            "//Sources/MedicationEventsDrawer",
             # The drawer's Sample Data entries, installed in MigraineTrackerApp.swift.
             "//Sources/SampleDataDrawer",
             # The drawer's destination for usage analytics, registered in MigraineTrackerApp.swift.
@@ -152,8 +154,8 @@ config_setting(
 )
 
 # The app's own debug tools stay out of a release binary: an optimized build of the app holds no
-# symbol or name of SampleData or SampleDataDrawer, and a debug build does, which shows the check
-# finds them. `just test-release` runs it optimized, `just test` in debug.
+# symbol or name of SampleData, SampleDataDrawer, UsageAnalyticsDrawer or MedicationEventsDrawer,
+# and a debug build does, which shows the check finds them. `just test-release` runs it optimized, `just test` in debug.
 python_test(
     name = "release_binary_test",
     size = "small",

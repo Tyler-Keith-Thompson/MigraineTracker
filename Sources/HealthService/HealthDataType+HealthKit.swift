@@ -278,14 +278,16 @@ extension StateOfMindGroup {
 }
 
 extension StoredMedicationDose {
-    /// The dose event HealthKit's `event` records: its medication, its start, what the person
-    /// logged and how, and the time its reminder was set for.
+    /// The dose event HealthKit's `event` records: its sample's identifier, its medication, its
+    /// start and end, what the person logged and how, and the time its reminder was set for.
     ///
     /// - Parameter event: The dose event HealthKit gave back.
     init(_ event: HKMedicationDoseEvent) {
         self.init(
+            sampleIdentifier: event.uuid,
             medication: MedicationConceptIdentifier(event.medicationConceptIdentifier),
             date: event.startDate,
+            endDate: event.endDate,
             logStatus: LogStatus(event.logStatus),
             scheduleType: MedicationDose.ScheduleType(event.scheduleType),
             scheduledDate: event.scheduledDate

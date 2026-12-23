@@ -26,6 +26,7 @@ import WatchTransfer
 // Debug builds alone link them (BUILD.bazel), so a release binary holds none of the sample data
 // and none of the drawer's analytics destination.
 #if DEBUG
+    import MedicationEventsDrawer
     import SampleDataDrawer
     import UsageAnalyticsDrawer
 #endif
@@ -150,6 +151,8 @@ struct MigraineTrackerApp: App {
             // Made after the stores on disk are registered above: it resolves its stores as it is
             // made, so it seeds and clears those.
             DebugDrawer.shared.registerGlobal(SampleDataPlugin())
+            // The raw dose events HealthKit returns, to see how it records an undone dose (MT-95).
+            DebugDrawer.shared.registerGlobal(MedicationEventsPlugin())
         #endif
     }
 

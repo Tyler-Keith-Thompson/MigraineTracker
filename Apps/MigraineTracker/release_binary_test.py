@@ -1,8 +1,9 @@
 """The app's executable holds the debug-only modules in a debug build and none of them optimized.
 
-The sample data (Sources/SampleData), the drawer's Sample Data entries (Sources/SampleDataDrawer)
-and the drawer's usage analytics destination (Sources/UsageAnalyticsDrawer) are linked into debug
-builds alone: BUILD.bazel adds SampleDataDrawer and UsageAnalyticsDrawer to the app's dependencies
+The sample data (Sources/SampleData), the drawer's Sample Data entries (Sources/SampleDataDrawer),
+the drawer's usage analytics destination (Sources/UsageAnalyticsDrawer) and its Medication events
+entry (Sources/MedicationEventsDrawer) are linked into debug builds alone: BUILD.bazel adds
+SampleDataDrawer, UsageAnalyticsDrawer and MedicationEventsDrawer to the app's dependencies
 except under --compilation_mode=opt, and MigraineTrackerApp.swift imports and installs them under
 `#if DEBUG`. This reads the executable out of the built .ipa and looks for the modules' names, which
 Swift writes into every symbol it mangles from them and into each module's own metadata, so a
@@ -20,7 +21,7 @@ import zipfile
 
 # The modules a release binary must not hold, each as Swift mangles a module's name: its length,
 # then the name.
-MODULES = ["SampleData", "SampleDataDrawer", "UsageAnalyticsDrawer"]
+MODULES = ["SampleData", "SampleDataDrawer", "UsageAnalyticsDrawer", "MedicationEventsDrawer"]
 
 # The app's bundle and executable inside the .ipa.
 EXECUTABLE = "Payload/MigraineTracker.app/MigraineTracker"
