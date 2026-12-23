@@ -964,5 +964,34 @@
       "DeviceSyncHunchTests/aHunchInALaterLayoutWaitsInTheInboxAndKeepsNothing()",
       "RecordKindTests/eachKindIsWrittenInItsStoresLayout(kind:expected:)"
     ]
+  },
+  "unkeptnotreplayed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUnkeptArrivalTests/aZoneDeletionASendFoundInAPassWhoseMarkingFailedIsMarkedAndSentByTheNextPass(failing:)",
+      "DeviceSyncUnkeptArrivalTests/aZoneDeletionFetchedInAPassWhoseMarkingFailedIsMarkedAndSentByTheNextPass(failing:)",
+      "DeviceSyncUnkeptArrivalTests/recordsAnEarlierPassTookAreKeptBeforeADeletionTheNextPassTakesIsMarked()",
+      "DeviceSyncUnkeptArrivalTests/recordsFetchedInAPassWhoseStateCouldNotBeWrittenAreKeptByTheNextPass()",
+      "DeviceSyncUnkeptArrivalTests/recordsFetchedInAPassWhoseStoreFailedBeforeTheStateWasWrittenAreKeptByTheNextPass()"
+    ]
+  },
+  "unkeptlaterdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUnkeptArrivalTests/recordsAnEarlierPassTookAreKeptBeforeADeletionTheNextPassTakesIsMarked()"
+    ]
+  },
+  "accountchangekeepsunkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUnkeptArrivalTests/anAccountChangeDropsWhatAnEarlierPassTookAndDidNotKeep()"
+    ]
+  },
+  "adoptionkeepsunkept": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUnkeptArrivalTests/turningTheSyncOffDropsWhatAnEarlierPassTookAndDidNotKeep()"
+    ]
+  },
+  "unkeptnewestfirst": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUnkeptArrivalTests/recordsAnEarlierPassTookAreKeptBeforeADeletionTheNextPassTakesIsMarked()"
+    ]
   }
 }

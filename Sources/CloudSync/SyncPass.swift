@@ -21,6 +21,7 @@ struct SyncPass: Sendable {
     let history: PressureHistoryStore
     let log: MigraineLogStore
     let hunches: HunchStore
+    let unkept: UnkeptArrivals
 
     /// Turns syncing on, with the account signed in now, and runs a pass; or off, forgetting the
     /// account.
@@ -63,6 +64,7 @@ struct SyncPass: Sendable {
             state.engineState = nil
             state.inbox = []
             state.systemFields = [:]
+            unkept.removeAll()
             try? write(state)
             return afterAccountChange ? .notSyncing(.unavailable) : try await run(afterAccountChange: true)
         } catch let error as RecordSyncError {
@@ -102,6 +104,8 @@ struct SyncPass: Sendable {
             state.engineState = nil
             state.inbox = []
             state.systemFields = [:]
+            // Forgotten with the inbox: what an earlier pass took belongs to the account before.
+            unkept.removeAll()
             try write(state)
         }
 
@@ -114,6 +118,23 @@ struct SyncPass: Sendable {
         return .syncing
     }
 
+    // The live engine hands back nothing twice, so a pass cut short within a launch leaves what it
+    // took in UnkeptArrivals, whose comment says why there; a relaunch fetches it again instead.
+    /// Takes in what an earlier pass of this launch took from the engine and didn't take in, in the
+    /// order it was taken, then `arrival`, and gives back the inbox sorted for keeping.
+    ///
+    /// Each is forgotten once taken in; when one fails, it and every one after it, `arrival`
+    /// included, wait for the next pass.
+    private func takeIn(_ arrival: Arrival, into state: inout SyncState) async throws -> Arrivals {
+        unkept.append(arrival)
+        var inbox = Arrivals()
+        while let next = unkept.first {
+            inbox = try await take(next, into: &state)
+            unkept.removeFirst()
+        }
+        return inbox
+    }
+
     // The engine's state says what it has fetched, so it is written only with what it covers: the
     // records join the inbox in the same write, before any store is asked to keep them, and a
     // deleted zone has every record marked unsynced first. A pass cut short then finds the records
@@ -123,7 +144,7 @@ struct SyncPass: Sendable {
     // anything, so no send goes in place of a version this device hasn't merged.
     /// Takes in what the engine fetched, with the state that covers it and the system fields it
     /// learned, and gives back the inbox sorted for keeping.
-    private func takeIn(_ arrival: Arrival, into state: inout SyncState) async throws -> Arrivals {
+    private func take(_ arrival: Arrival, into state: inout SyncState) async throws -> Arrivals {
         if arrival.zoneDeleted {
             // What waits in the inbox came from the zone that went: kept now, before every record
             // is marked unsynced, a record this device holds goes to the zone made again rather
@@ -313,43 +334,6 @@ struct SyncPass: Sendable {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         try stateStore.write(try encoder.encode(state))
-    }
-}
-
-/// What a fetch or a send brought to take in, with the state that covers it.
-private struct Arrival {
-    /// The records iCloud holds that came: fetched, or iCloud's version of an entry or a hunch sent.
-    let records: [CloudRecord]
-    /// Whether the zone was found deleted.
-    let zoneDeleted: Bool
-    /// Where the engine stands after it, or nil when that didn't change.
-    let engineState: Data?
-    /// The system fields iCloud gave, by record name.
-    let systemFields: [String: Data]
-    /// The names of the records iCloud said it doesn't hold.
-    let deletions: [String]
-    /// The names of the pain log's entries and the hunches the send gave.
-    let sentChangingNames: Set<String>
-
-    /// What `fetched` brought.
-    init(_ fetched: FetchedChanges) {
-        records = fetched.records
-        zoneDeleted = fetched.zoneDeleted
-        engineState = fetched.state
-        systemFields = fetched.systemFields
-        deletions = fetched.deletions
-        sentChangingNames = []
-    }
-
-    /// What `sent` brought: what was fetched meanwhile, and `changeConflicts`, iCloud's version of
-    /// each of the entries and hunches named in `sentChangingNames` it held another version of.
-    init(_ sent: SentChanges, changeConflicts: [CloudRecord], sentChangingNames: Set<String>) {
-        records = sent.fetched + changeConflicts
-        zoneDeleted = sent.zoneDeleted
-        engineState = sent.state
-        systemFields = sent.systemFields
-        deletions = sent.deletions
-        self.sentChangingNames = sentChangingNames
     }
 }
 

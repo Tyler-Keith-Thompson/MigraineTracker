@@ -33,6 +33,10 @@
 # expression, which a statement mutant can't hold; `cancellationasstatus` plants the same bug where
 # the pass catches a cancellation itself.
 #
+# Not planted: UnkeptArrivals.removeFirst. Its guard is never false, as the one caller removes only
+# after `first` gave one; without its removal every pass takes the same arrival in for ever, a hang
+# that only the time limit ends.
+#
 # Not planted: the scope of each Factory (`.cached`). A second resolution of the in-memory state
 # store or of the sync is the same object to every test that resolves it once.
 #
@@ -54,6 +58,8 @@ C = "CloudRecord+CloudKit.swift"
 F = "SyncStateStore.swift"
 Q = "SyncPasses.swift"
 G = "SyncEngineEvents.swift"
+U = "UnkeptArrivals.swift"
+A = "Arrival.swift"
 
 MUTANTS = [
     # Settings' switch. `state.engineState = nil` and `state.inbox = []` occur when the account
@@ -99,11 +105,11 @@ MUTANTS = [
     Mutant("adoptionlognotresent", P, "try await log.markAllUnsynced().execute()", "", mode="stmt", nth=0),
     Mutant("zonedeletedhistorynotresent", P, "try await history.markAllUnsynced().execute()", "", mode="stmt", nth=1),
     Mutant("zonedeletedlognotresent", P, "try await log.markAllUnsynced().execute()", "", mode="stmt", nth=1),
-    Mutant("zonedeletedignored", P, "fetched.zoneDeleted", "false"),
-    # `sent.zoneDeleted` occurs where what a send saved is marked, then where its findings are taken
+    Mutant("zonedeletedignored", A, "fetched.zoneDeleted", "false"),
+    # `sent.zoneDeleted` occurs where what a send saved is marked, and where its findings are taken
     # in (Arrival).
-    Mutant("sendzonedeletedmarkssent", P, "sent.zoneDeleted", "false", nth=0),
-    Mutant("sendzonedeletedignored", P, "sent.zoneDeleted", "false", nth=1),
+    Mutant("sendzonedeletedmarkssent", P, "sent.zoneDeleted", "false"),
+    Mutant("sendzonedeletedignored", A, "sent.zoneDeleted", "false"),
     # What waited in the inbox came from the zone that went, and is kept before the marking.
     Mutant("zonedeletedinboxkeptafter", P, "state.inbox = try await keep(arrivals(in: state.inbox))", "", mode="stmt"),
 
@@ -126,7 +132,7 @@ MUTANTS = [
     Mutant("inboxnotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=0),
     Mutant("sendfetchednotkept", P, "state.inbox = try await keep(inbox)", "", mode="stmt", nth=1),
     Mutant("sendbroughtnotkept", P, "!sent.fetched.isEmpty || !changeConflicts.isEmpty", "false"),
-    Mutant("sendfetcheddropped", P, "records = sent.fetched + changeConflicts", "records = changeConflicts", mode="stmt"),
+    Mutant("sendfetcheddropped", A, "records = sent.fetched + changeConflicts", "records = changeConflicts", mode="stmt"),
     # `arrivals.waiting.append(record)` occurs for a later envelope or a key not held, then for a
     # kind or layout a later version writes.
     Mutant("waitingdropped", P, "arrivals.waiting.append(record)", "", mode="stmt", nth=0),
@@ -142,7 +148,7 @@ MUTANTS = [
     # `Self.batchSize - entries.count` is the hunches' limit, then the start of the readings'.
     Mutant("batchoverfilled", P, "Self.batchSize - entries.count", "Self.batchSize", nth=1),
     Mutant("emptysent", P, "guard !entries.isEmpty || !rules.isEmpty || !readings.isEmpty else { return }", "", mode="stmt"),
-    Mutant("sendstatenotkept", P, "sent.state", "Optional<Data>.none"),
+    Mutant("sendstatenotkept", A, "sent.state", "Optional<Data>.none"),
     Mutant("readingconflictsunheld", P, "sent.conflicts.map(\\.name).filter { !changingNames.contains($0) }", "[String]()"),
     Mutant("entryconflictsheld", P, "!changingNames.contains($0)", "true"),
     Mutant("readingconflictskeptasentries", P, "sent.conflicts.filter { changingNames.contains($0.name) }", "sent.conflicts"),
@@ -161,11 +167,11 @@ MUTANTS = [
     # The entries' system fields, kept between launches in the write that takes in what came.
     Mutant("inboxentriesunnamed", P, "arrival.sentChangingNames.union(inbox.entries.map(\\.name))", "arrival.sentChangingNames"),
     Mutant("sententriesunnamed", P, "Set(entries.map(\\.name))", "Set<String>()"),
-    Mutant("sententriesnotgiven", P, "self.sentChangingNames = sentChangingNames", "self.sentChangingNames = []", mode="stmt"),
-    Mutant("fetchedfieldsnotkept", P, "fetched.systemFields", "[String: Data]()"),
-    Mutant("fetcheddeletionsignored", P, "fetched.deletions", "[String]()"),
-    Mutant("sentfieldsnotkept", P, "sent.systemFields", "[String: Data]()"),
-    Mutant("sentdeletionsignored", P, "sent.deletions", "[String]()"),
+    Mutant("sententriesnotgiven", A, "self.sentChangingNames = sentChangingNames", "self.sentChangingNames = []", mode="stmt"),
+    Mutant("fetchedfieldsnotkept", A, "fetched.systemFields", "[String: Data]()"),
+    Mutant("fetcheddeletionsignored", A, "fetched.deletions", "[String]()"),
+    Mutant("sentfieldsnotkept", A, "sent.systemFields", "[String: Data]()"),
+    Mutant("sentdeletionsignored", A, "sent.deletions", "[String]()"),
     Mutant("keptfieldsnotsent", P, "state.systemFields.filter { changingNames.contains($0.key) }", "[String: Data]()"),
     Mutant("readingfieldskept", P, "changingNames.contains(name)", "true"),
     Mutant("knownentryfieldsnotupdated", P, "systemFields[name] != nil", "false"),
@@ -300,4 +306,13 @@ MUTANTS = [
     Mutant("hunchconflictasreading", P, "rules.map(\\.name)", "[String]()"),
     Mutant("hunchfetchedfieldsdropped", P, "inbox.hunches.map(\\.name)", "[String]()"),
     Mutant("hunchlayoutlater", K, "HunchRecord.layout", "HunchRecord.layout + 1"),
+    # MT-92: what a pass took from the engine and didn't take in waits for the next pass of the
+    # launch. `unkept.removeAll()` occurs when the account changes under a pass, then when an
+    # account is first taken (which turning the sync off and on leads to).
+    Mutant("arrivalnotunkept", P, "unkept.append(arrival)", "", mode="stmt"),
+    Mutant("unkeptnotreplayed", P, "inbox = try await take(next, into: &state)", "inbox = try await take(arrival, into: &state)"),
+    Mutant("unkeptlaterdropped", P, "unkept.removeFirst()", "unkept.removeAll()", mode="stmt"),
+    Mutant("accountchangekeepsunkept", P, "unkept.removeAll()", "", mode="stmt", nth=0),
+    Mutant("adoptionkeepsunkept", P, "unkept.removeAll()", "", mode="stmt", nth=1),
+    Mutant("unkeptnewestfirst", U, "$0.append(arrival)", "$0.insert(arrival, at: 0)"),
 ]

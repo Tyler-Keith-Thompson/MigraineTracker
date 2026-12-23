@@ -65,6 +65,7 @@ struct _DeviceSync: DeviceSync {
     @ConstructorInjected(Container.migraineLogStore) private var log: MigraineLogStore
     @ConstructorInjected(Container.hunchStore) private var hunches: HunchStore
     private let passes = SyncPasses()
+    private let unkept = UnkeptArrivals()
 
     var status: SyncStatus? {
         passes.status
@@ -87,7 +88,15 @@ struct _DeviceSync: DeviceSync {
     }
 
     private var pass: SyncPass {
-        SyncPass(recordSync: recordSync, stateStore: stateStore, dataKeyStore: dataKeyStore, history: history, log: log, hunches: hunches)
+        SyncPass(
+            recordSync: recordSync,
+            stateStore: stateStore,
+            dataKeyStore: dataKeyStore,
+            history: history,
+            log: log,
+            hunches: hunches,
+            unkept: unkept
+        )
     }
 }
 
