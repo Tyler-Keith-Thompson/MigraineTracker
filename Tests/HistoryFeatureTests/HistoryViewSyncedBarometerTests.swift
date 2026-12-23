@@ -101,7 +101,7 @@ struct HistoryViewSyncedBarometerTests {
                 ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try view.find(ViewType.DisclosureGroup.self).expand()
+                            try view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)

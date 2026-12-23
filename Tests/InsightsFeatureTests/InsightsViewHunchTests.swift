@@ -115,7 +115,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)
@@ -245,7 +247,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)
@@ -351,7 +355,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)
@@ -469,7 +475,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)
@@ -589,7 +597,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)
@@ -691,7 +701,9 @@ struct InsightsViewHunchTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
                         }) != nil,
                         timeout: .seconds(5)

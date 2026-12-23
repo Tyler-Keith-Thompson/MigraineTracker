@@ -374,8 +374,12 @@ struct HistoryViewTimelineTests {
                 try await Container.pressureHistoryStore().append(readings).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
                 let heading = "Time at each pressure"
-                let named: Set<String> = ["historySeries", "weatherTimeline", "migraineMarkers", "weatherHistogram", "barometerHistogram", "yourLog"]
-                let expectedOrder = ["historySeries", "weatherTimeline", "migraineMarkers", "weatherHistogram", "barometerHistogram", "yourLog"]
+                let named: Set<String> = [
+                    "historySeries", "weatherTimeline", "migraineMarkers", "histograms", "weatherHistogram", "barometerHistogram", "yourLog"
+                ]
+                let expectedOrder = [
+                    "historySeries", "weatherTimeline", "migraineMarkers", "histograms", "weatherHistogram", "barometerHistogram", "yourLog"
+                ]
                 let expectedLabelHistograms = 0
                 var actualOrder: [String]?
                 var actualHeadingIsHeader: Bool?
@@ -387,7 +391,9 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                             _ = try view.find(viewWithAccessibilityIdentifier: "migraineMarkers")
                         }) != nil,
@@ -402,11 +408,9 @@ struct HistoryViewTimelineTests {
                             return nil
                         }
                         // The chips share one identifier, so a name found twice in a row counts once.
-                        // ViewInspector walks a DisclosureGroup's content before its label, so the heading
-                        // is checked as the label apart from the order.
                         let names = view.findAll { name(of: $0) != nil }.compactMap(name)
                         actualOrder = names.enumerated().filter { $0.offset == 0 || names[$0.offset - 1] != $0.element }.map(\.element)
-                        let label = try view.find(ViewType.DisclosureGroup.self).labelView()
+                        let label = try view.find(viewWithAccessibilityIdentifier: "histograms")
                         actualHeadingIsHeader = try label.find(text: heading).accessibilityTraits().contains(.isHeader)
                         actualLabelHistograms = label.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true }).count
                     }
@@ -461,7 +465,9 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)
@@ -534,7 +540,9 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             try view.find(button: emptyChip).tap()
                             _ = try view.find(text: nothing)
                         }) != nil,

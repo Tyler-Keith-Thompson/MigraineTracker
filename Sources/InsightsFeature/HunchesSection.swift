@@ -37,7 +37,7 @@ struct HunchesSection: View {
     @Binding var isOpen: Bool
 
     var body: some View {
-        SectionDisclosure(title: title, isOpen: $isOpen) {
+        SectionDisclosure(title: title, isOpen: $isOpen, identifier: "hunches") {
             switch shown {
             case .unreadable:
                 sentence(InsightsCopy.hunchesUnreadable)
@@ -82,7 +82,6 @@ struct HunchesSection: View {
                     .leadingReadableWidth()
             }
         }
-        .accessibilityIdentifier("hunches")
         .task(id: editing) { await keepWhenSaving() }
         .task(id: removal) { await removeWhenRemoving() }
         .task(id: alertStep) { await askWhenTurnedOn() }

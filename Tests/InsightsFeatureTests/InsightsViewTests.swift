@@ -791,7 +791,7 @@ struct InsightsViewTests {
                     )
                     try await sut.inspection.inspect { view in
                         closedShowsIt = (try? view.find(text: expected)) != nil
-                        try view.find(viewWithAccessibilityIdentifier: "noted").find(ViewType.DisclosureGroup.self).expand()
+                        try view.find(viewWithAccessibilityIdentifier: "noted").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: expected).string()
@@ -1555,7 +1555,7 @@ struct InsightsViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").find(ViewType.DisclosureGroup.self).expand()
+                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         // The summary leads, a paragraph of its own, then the cards.
@@ -1695,7 +1695,7 @@ struct InsightsViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").find(ViewType.DisclosureGroup.self).expand()
+                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: "Your latest migraine")

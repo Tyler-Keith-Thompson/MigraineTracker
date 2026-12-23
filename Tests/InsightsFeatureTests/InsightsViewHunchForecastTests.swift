@@ -136,7 +136,9 @@ struct InsightsViewHunchForecastTests {
                     @Sendable func advancedAndShown() async -> Bool {
                         await testClock.advance(by: .seconds(10))
                         return (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil
                     }
@@ -248,7 +250,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil,
                         timeout: .seconds(5)
@@ -367,7 +371,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil,
                         timeout: .seconds(5)
@@ -500,7 +506,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await firstInspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: firstShown)
                         }) != nil,
                         timeout: .seconds(5)
@@ -511,7 +519,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil,
                         timeout: .seconds(5)
@@ -643,7 +653,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await firstInspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: firstShown)
                         }) != nil,
                         timeout: .seconds(5)
@@ -654,7 +666,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil,
                         timeout: .seconds(5)
@@ -776,7 +790,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await firstInspection.inspect { view in
-                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "hunches").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
+                            }
                             _ = try view.find(text: expected)
                         }) != nil,
                         timeout: .seconds(5)
@@ -787,7 +803,7 @@ struct InsightsViewHunchForecastTests {
                     // The access is the last of the inputs read, so the second screen has compared them.
                     try await wait(until: medicationReads.withLock { $0 } == 2, timeout: .seconds(5))
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                        try view.find(viewWithAccessibilityIdentifier: "hunches").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: expected).string()

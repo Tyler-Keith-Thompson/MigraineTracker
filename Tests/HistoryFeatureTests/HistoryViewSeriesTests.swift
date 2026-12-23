@@ -374,7 +374,7 @@ struct HistoryViewSeriesTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualClosed = view.findAll(PressureHistogramPanel.self).count
-                        try view.find(ViewType.DisclosureGroup.self).expand()
+                        try view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         actualOpen = view.findAll(PressureHistogramPanel.self).count

@@ -91,7 +91,9 @@ struct HistoryViewPressureTests {
                 ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityLabel: expectedWeekLabel)
                         }) != nil,
                         timeout: .seconds(5)
@@ -102,7 +104,9 @@ struct HistoryViewPressureTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityLabel: expectedDayLabel)
                         }) != nil,
                         timeout: .seconds(5)
@@ -263,7 +267,9 @@ struct HistoryViewPressureTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityLabel: expectedLabel)
                         }) != nil,
                         timeout: .seconds(5)
@@ -423,7 +429,9 @@ struct HistoryViewPressureTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)
@@ -499,7 +507,9 @@ struct HistoryViewPressureTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            if (try? view.find(viewWithAccessibilityIdentifier: "histograms").accessibilityValue().string()) == "Hidden" {
+                                try? view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
+                            }
                             _ = try view.find(viewWithAccessibilityLabel: expectedLabel)
                         }) != nil,
                         timeout: .seconds(5)

@@ -115,24 +115,24 @@ struct KindSection: View {
                 if let look = signs {
                     SectionDisclosure(
                         title: InsightsCopy.counted(InsightsCopy.alsoBeforeHeading(episodes: look.starts.count), look.signs.count),
-                        isOpen: $opened.isOpen(.alsoBefore(kind.category))
+                        isOpen: $opened.isOpen(.alsoBefore(kind.category)),
+                        identifier: "alsoBefore"
                     ) {
                         cardLayout {
                             earlySigns(look.signs, in: look, kind: painKind)
                         }
                     }
-                    .accessibilityIdentifier("alsoBefore")
                 }
                 if !triggers.isEmpty {
                     SectionDisclosure(
                         title: InsightsCopy.counted(InsightsCopy.notedHeading, triggers.count),
-                        isOpen: $opened.isOpen(.noted(kind.category))
+                        isOpen: $opened.isOpen(.noted(kind.category)),
+                        identifier: "noted"
                     ) {
                         ForEach(triggers, id: \.trigger) { count in
                             sentence(InsightsCopy.noted(count, of: kind.insights.episodes, kind: painKind))
                         }
                     }
-                    .accessibilityIdentifier("noted")
                 }
             }
         }

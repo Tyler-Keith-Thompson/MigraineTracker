@@ -524,13 +524,18 @@ struct HistoryViewSnapshotTests {
                 }) != nil,
                 timeout: .seconds(5)
             )
+            // The tap opens the histograms with the slide a person sees, so the picture waits until
+            // the window draws something other than the closed histograms and has drawn the same for
+            // a quarter of a second.
+            let drawing = SettledDrawing(window: window)
             try await inspection.inspect { view in
-                try view.find(ViewType.DisclosureGroup.self).expand()
+                try view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram") }) != nil,
                 timeout: .seconds(5)
             )
+            try await wait(until: await drawing.settled(), timeout: .seconds(5))
 
             assertBazelSnapshot(
                 of: controller,
@@ -1024,5 +1029,37 @@ struct HistoryViewSnapshotTests {
                 named: "\(colorScheme)-\(dynamicTypeSize)"
             )
         }
+    }
+}
+
+// What a window draws, followed from one look to the next, so a test can wait for a motion to end.
+@MainActor
+private final class SettledDrawing {
+    private let window: UIWindow
+    private let before: Data?
+    private var last: Data?
+    private var since = ContinuousClock.now
+
+    init(window: UIWindow) {
+        self.window = window
+        before = Self.drawing(of: window)
+    }
+
+    // Whether the window draws other than it did at first, and has drawn the same for 0.25 s. Each
+    // look puts the pending changes on screen first, so a motion moves on between looks.
+    func settled() -> Bool {
+        let now = Self.drawing(of: window)
+        if now != last {
+            last = now
+            since = .now
+        }
+        return now != before && since.duration(to: .now) >= .milliseconds(250)
+    }
+
+    private static func drawing(of window: UIWindow) -> Data? {
+        UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        .pngData()
     }
 }

@@ -6,8 +6,7 @@ import SwiftUI
 
 // What a person reads when they want more than the glance: closed until they open it, so the screen's
 // job (what the pressure is doing, the risk, the button) fits on one screen, and open again on the
-// next appearance if they left it open (HomeModel). Rejected: a DisclosureGroup, whose label and
-// chevron are the system's and whose content a view test can't open.
+// next appearance if they left it open (HomeModel), under DesignSystem's Disclosure.
 // In a regular width there is room to show them, so they are a card beside the risk's with no
 // button, and the main risk in full goes in the risk's own card (MigraineRiskView's inFull).
 /// The home screen's details, under a "Details" button that opens and closes them: the barometer's
@@ -34,7 +33,6 @@ struct HomeDetails: View {
     let risk: RiskDetails?
     @ScaledSpacing(.betweenItems) private var itemSpacing
     @ScaledSpacing(.withinItem) private var lineSpacing
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Whether there is anything to show, without which the button doesn't show either.
@@ -55,30 +53,19 @@ struct HomeDetails: View {
             }
             .accessibilityIdentifier("homeDetailsCard")
         } else if holdsAnything {
-            VStack(alignment: .leading, spacing: lineSpacing) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .smooth) {
-                        isOpen.toggle()
-                    }
-                } label: {
-                    HStack(spacing: lineSpacing) {
-                        Text("Details")
-                        Image(systemName: "chevron.down")
-                            .rotationEffect(.degrees(isOpen ? 180 : 0))
-                            .accessibilityHidden(true)
-                    }
+            Disclosure(
+                isExpanded: $isOpen,
+                hint: "\(isOpen ? "Hides" : "Shows") the barometer, the day's change and the risk in full.",
+                identifier: "homeDetails"
+            ) {
+                Card {
+                    content
                 }
-                .buttonStyle(.leadingText)
-                .accessibilityLabel("Details")
-                .accessibilityValue(isOpen ? "Shown" : "Hidden")
-                .accessibilityHint("\(isOpen ? "Hides" : "Shows") the barometer, the day's change and the risk in full.")
-                .accessibilityIdentifier("homeDetails")
-                if isOpen {
-                    Card {
-                        content
-                    }
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                }
+                .padding(.top, .withinItem)
+            } label: {
+                Text("Details")
+                    .font(.bodyEmphasized)
+                    .foregroundStyle(Color.front)
             }
         }
     }

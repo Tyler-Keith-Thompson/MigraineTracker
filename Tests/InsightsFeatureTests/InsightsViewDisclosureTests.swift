@@ -288,11 +288,10 @@ struct InsightsViewDisclosureTests {
                     )
                     try await inspection.inspect { view in
                         actualHeadings = try ["alsoBefore", "noted", "hunches"].map { identifier in
-                            try view.find(viewWithAccessibilityIdentifier: identifier).find(ViewType.DisclosureGroup.self)
-                                .labelView().find(ViewType.Text.self).string()
+                            try view.find(viewWithAccessibilityIdentifier: identifier).find(ViewType.Text.self).string()
                         }
                         actualClosed = try ["alsoBefore", "noted", "hunches"].map { identifier in
-                            try !view.find(viewWithAccessibilityIdentifier: identifier).find(ViewType.DisclosureGroup.self).isExpanded()
+                            try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string() == "Hidden"
                         }
                         // Closed, nothing of theirs shows: no sign's card, no note, no hunch's card.
                         actualClosed.append(view.findAll(PatternCard.self).isEmpty)
@@ -302,7 +301,7 @@ struct InsightsViewDisclosureTests {
                     // One a visit, as a person opens them one tap at a time.
                     for identifier in ["alsoBefore", "noted", "hunches"] {
                         try await inspection.inspect { view in
-                            try view.find(viewWithAccessibilityIdentifier: identifier).find(ViewType.DisclosureGroup.self).expand()
+                            try view.find(viewWithAccessibilityIdentifier: identifier).button().tap()
                         }
                     }
                     try await inspection.inspect { view in
@@ -447,7 +446,7 @@ struct InsightsViewDisclosureTests {
                             around.spoken
                         ].joined(separator: ". ")
                         let button = try card.find(viewWithAccessibilityIdentifier: "episodeCard")
-                        actualLabel = try button.accessibilityLabel().string()
+                        actualLabel = try button.find(viewWithAccessibilityLabel: expectedLabel ?? "").accessibilityLabel().string()
                         actualValue = try button.accessibilityValue().string()
                         actualNextDayBefore = card.findAll(ViewType.Text.self) { try $0.string().hasPrefix("Next day:") }.count
                         actualLinesBefore = card.findAll(ViewType.Text.self).count

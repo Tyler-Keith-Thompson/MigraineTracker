@@ -252,12 +252,9 @@ struct PressureChartsSection<Adding: View>: View {
     /// The histograms under their heading, while either has a bar.
     @ViewBuilder private func histograms(_ charts: PressureCharts) -> some View {
         if !(charts.weather.buckets.isEmpty && charts.barometer.buckets.isEmpty) {
-            DisclosureGroup(isExpanded: $showsHistograms) {
-                // Only while open, so a closed group holds nothing to read or find.
-                if showsHistograms {
-                    histogramPanels(charts)
-                        .padding(.top, .betweenItems)
-                }
+            Disclosure(isExpanded: $showsHistograms, identifier: "histograms") {
+                histogramPanels(charts)
+                    .padding(.top, .betweenItems)
             } label: {
                 Text("Time at each pressure")
                     .font(.sectionHeading)
@@ -267,7 +264,6 @@ struct PressureChartsSection<Adding: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             }
-            .accessibilityIdentifier("histograms")
         }
     }
 
