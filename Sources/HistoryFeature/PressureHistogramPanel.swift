@@ -1,16 +1,21 @@
 import BarometerService
-import Charts
 import DesignSystem
 import PressureHistogramModule
 import PressureUnits
 import SwiftUI
 
-/// One of the history screen's two histograms: its title, what its bars count, and the bars;
+/// One of the history screen's two histograms: its title, what its bars count, and a bar for each
+/// of at most six ranges of pressure, highest first, each named by its range in the person's unit
+/// ("29.85–30.00 inHg") and ending in the share of the time the pressure stood in it ("32%");
 /// nothing when the period holds no reading of the source, which the source's line chart, above
 /// both histograms, says.
 ///
-/// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
-/// the one the pressure stood at most often.
+/// The longest bar is the range the pressure stood in most often, and the others are drawn to its
+/// scale. At the accessibility text sizes each range's name stands over its bar rather than beside
+/// it, so the bar keeps the width.
+///
+/// VoiceOver reads the bars as one element: its name and period, then the range of pressures and
+/// the narrow range the pressure stood at most often.
 struct PressureHistogramPanel: View {
     /// The histogram to draw.
     let histogram: PressureHistogram
@@ -20,7 +25,7 @@ struct PressureHistogramPanel: View {
     // child view outside SwiftUI, where an @Environment property holds the host's value only when the
     // library's byte-pattern injection finds exactly one match in the struct's bytes; when it
     // doesn't, the property reads the simulator's.
-    /// The locale the axes and VoiceOver write a pressure in.
+    /// The locale the ranges, the shares and VoiceOver write a pressure in.
     let locale: Locale
     /// Whether the barometer readings were taken on this device, rather than synced from the
     /// person's iPhone to one with no barometer, which the title then names.
@@ -28,9 +33,14 @@ struct PressureHistogramPanel: View {
     /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
     let deviceName: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-    // Tall enough to read the bars at every size, and growing with the axis labels' text.
-    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 220
+    @ScaledSpacing(.withinItem) private var lineSpacing
+    @ScaledSpacing(.betweenItems) private var barSpacing
+    @ScaledSpacing(.withinItem) private var nameSpacing
+
+    // Six at most: wide enough apart that each bar reads as a place the pressure sat, rather than
+    // the narrow buckets' comb of slivers, and few enough to take in at a glance.
+    /// The most bars the histogram draws.
+    private static let barLimit = 6
 
     var body: some View {
         // Nothing rather than the line chart's sentence again: it stands a few lines up, and a title
@@ -38,101 +48,83 @@ struct PressureHistogramPanel: View {
         if !histogram.buckets.isEmpty {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 Text(histogram.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName))
-                    .font(.titleBold)
-                    .foregroundStyle(Color.textPrimary)
+                    .font(.bodyRegular.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("\(histogram.source.countName) at each pressure, in \(histogram.unit.dimension.symbol)")
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
+                InlineNote("Share of the \(histogram.source.countName.lowercased()) in each range of pressure")
                     .accessibilityHidden(true)
-                chart
-                if dynamicTypeSize.isAccessibilitySize {
-                    ends
-                }
+                bars
             }
-            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var chart: some View {
-        Chart(histogram.buckets, id: \.lowerBound) { bucket in
-            // A rectangle rather than a BarMark: a histogram's bar spans a range of pressures across
-            // and runs from zero up, which BarMark takes only one of at a time.
-            RectangleMark(
-                xStart: .value("Pressure", bucket.lowerBound.value),
-                xEnd: .value("Pressure", bucket.upperBound.value),
-                yStart: .value(histogram.source.countName, 0),
-                yEnd: .value(histogram.source.countName, bucket.count)
-            )
-            .foregroundStyle(Color.chartBar)
+    // Plain views rather than a chart: each range's name in text that wraps and grows, which a
+    // chart's axis would truncate at the largest sizes, and the share written at the bar's end.
+    private var bars: some View {
+        let ranges = histogram.ranges(atMost: Self.barLimit)
+        let total = max(ranges.map(\.count).reduce(0, +), 1)
+        let largest = max(ranges.map(\.count).max() ?? 1, 1)
+        // Highest first, as a pressure axis rises.
+        let shown = ranges.reversed().map { range in
+            Bar(name: name(of: range), share: share(of: range.count, in: total), length: Double(range.count) / Double(largest))
         }
-        .chartXScale(domain: domain)
-        // Aligned, so the first and last labels sit inside the chart rather than cut off at its
-        // edges. At the accessibility sizes even two pressures don't fit under the bars, so the
-        // chart's ends are written under it instead (`ends`).
-        .chartXAxis {
-            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine()
-                AxisTick()
-                if !dynamicTypeSize.isAccessibilitySize, let pressure = value.as(Double.self) {
-                    AxisValueLabel {
-                        Text(Measurement(value: pressure, unit: histogram.unit.dimension).formatted(style).digits)
-                            .font(.bodyRegular)
-                            .foregroundStyle(Color.textSecondary)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: barSpacing) {
+                    ForEach(shown, id: \.name) { bar in
+                        VStack(alignment: .leading, spacing: nameSpacing) {
+                            rangeName(bar)
+                            ShareBar(share: bar.share, length: bar.length)
+                        }
+                    }
+                }
+            } else {
+                Grid(alignment: .leading, horizontalSpacing: barSpacing, verticalSpacing: barSpacing) {
+                    ForEach(shown, id: \.name) { bar in
+                        GridRow(alignment: .center) {
+                            rangeName(bar)
+                            ShareBar(share: bar.share, length: bar.length)
+                        }
                     }
                 }
             }
         }
-        .chartYAxis {
-            AxisMarks(values: .automatic(desiredCount: axisLabelCount)) { _ in
-                AxisGridLine()
-                AxisTick()
-                AxisValueLabel()
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
-            }
-        }
-        .frame(height: chartHeight)
+        .padding(.top, .withinItem)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(spokenName), \(period.span)")
         .accessibilityValue(summary)
         .accessibilityIdentifier(histogram.source.chartIdentifier)
     }
 
+    private func rangeName(_ bar: Bar) -> some View {
+        Text(bar.name)
+            .font(.bodyRegular.monospacedDigit())
+            .foregroundStyle(Color.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A range as its bar names it: "29.85–30.00 inHg", "1010–1015 hPa".
+    private func name(of range: PressureRange) -> String {
+        let lower = range.lowerBound.formatted(style).digits
+        let upper = range.upperBound.formatted(style).digits
+        return "\(lower)–\(upper) \(histogram.unit.dimension.symbol)"
+    }
+
+    // A range the pressure stood in for a moment says so, rather than "0%" beside a bar of nothing.
+    /// `count` of `total` as a whole percentage, "32%", or "<1%" for one above none that rounds to
+    /// none.
+    private func share(of count: Int, in total: Int) -> String {
+        let percent = FloatingPointFormatStyle<Double>.Percent(locale: locale).precision(.fractionLength(0))
+        let share = Double(count) / Double(total)
+        guard count == 0 || share >= 0.005 else { return "<\(0.01.formatted(percent))" }
+        return share.formatted(percent)
+    }
+
     /// The chart's name as VoiceOver says it.
     private var spokenName: String {
         histogram.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)
-    }
-
-    // At the accessibility sizes the counts' numbers grow taller than a quarter of the chart, so it
-    // labels fewer of them rather than letting them run into each other.
-    /// How many counts the side of the chart labels.
-    private var axisLabelCount: Int {
-        dynamicTypeSize.isAccessibilitySize ? 2 : 4
-    }
-
-    /// The pressures at the chart's two ends, under its left and right edges, for the accessibility
-    /// sizes, where the chart has no room to label its pressures.
-    private var ends: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(Measurement(value: domain.lowerBound, unit: histogram.unit.dimension).formatted(style).digits)
-            Spacer(minLength: lineSpacing)
-            Text(Measurement(value: domain.upperBound, unit: histogram.unit.dimension).formatted(style).digits)
-        }
-        .font(.bodyRegular)
-        .foregroundStyle(Color.textSecondary)
-        .accessibilityHidden(true)
-    }
-
-    /// The pressures the chart spans, from the lowest bucket's lower bound to the highest's upper
-    /// bound.
-    private var domain: ClosedRange<Double> {
-        // The panel draws a chart only when there are buckets, so both ends exist; zero to one would
-        // only ever draw an empty chart.
-        let lowest = histogram.buckets.first?.lowerBound.value ?? 0
-        let highest = histogram.buckets.last?.upperBound.value ?? 1
-        return lowest ... highest
     }
 
     /// How the axes and VoiceOver write a pressure: the histogram's unit, the screen's locale.
@@ -190,7 +182,7 @@ extension PressureSource {
         }
     }
 
-    /// What each bar counts, as the axis names it: "Hours" or "Minutes".
+    /// What each bar counts: "Hours" or "Minutes".
     fileprivate var countName: String {
         switch self {
         case .weather, .forecast: "Hours"
@@ -215,5 +207,42 @@ extension PressureSource {
         case .barometer: "barometerHistogram"
         case .forecast: "forecastHistogram"
         }
+    }
+}
+
+extension PressureHistogramPanel {
+    /// One bar as drawn: its range's name, its share in words, and its length against the longest.
+    fileprivate struct Bar {
+        let name: String
+        let share: String
+        /// From 0 to 1, the longest bar's 1.
+        let length: Double
+    }
+}
+
+/// A bar in `Color.front` as long as `length` of the room, with `share` written at its end.
+private struct ShareBar: View {
+    let share: String
+    let length: Double
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 28
+    // Room for "100%" at the end of the longest bar, growing with the text.
+    @ScaledMetric(relativeTo: .body) private var shareWidth: CGFloat = 52
+    @ScaledSpacing(.withinItem) private var gap
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: gap) {
+                Rectangle()
+                    .fill(Color.front)
+                    .frame(width: max(0, geometry.size.width - shareWidth - gap) * length)
+                Text(share)
+                    .font(.bodyRegular.monospacedDigit())
+                    .foregroundStyle(Color.ink)
+                    .fixedSize()
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
     }
 }

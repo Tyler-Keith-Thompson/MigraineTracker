@@ -6,6 +6,11 @@ import InsightsModule
 import PressureUnits
 
 extension InsightsCopy {
+    /// What VoiceOver says tapping a closed episode's card does.
+    static let episodeOpenHint = "Shows the next day and how rare the change was."
+    /// What VoiceOver says tapping an open episode's card does.
+    static let episodeCloseHint = "Hides the next day and how rare the change was."
+
     /// The heading of one episode's card: "Dec 19, logged 10:10 PM".
     static func episodeHeading(_ start: Date, units: InsightUnits) -> String {
         "\(units.day(start)), logged \(units.time(start))"

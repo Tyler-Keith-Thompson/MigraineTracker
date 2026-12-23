@@ -1,9 +1,12 @@
 // Draws the app icon's three appearances into the app's Icon Composer bundle: `just app-icon`.
 //
-// The icon is a barometer dial with its needle swung toward falling pressure, the change the app
-// watches for. It is drawn here in code rather than kept as a one-off image, so changing the
-// icon means changing these numbers and running the recipe again. CoreGraphics and ImageIO come
-// with macOS, so the script needs nothing installed.
+// The icon is a weather map's low: isobars, the lines of equal pressure, closing in around a low
+// whose pull bends them toward one side, and a cold front, a line with its teeth, sweeping out of it.
+// Falling pressure ahead of a front is what the app watches for. The lines are DesignSystem's front
+// blue (its dark-mode value, which reads on the night slate) and the background its night surface,
+// so the icon looks like the app. It is drawn here in code rather than kept as a one-off image, so
+// changing the icon means changing these numbers and running the recipe again. CoreGraphics and
+// ImageIO come with macOS, so the script needs nothing installed.
 //
 // Usage: swift tools/app_icon/draw-app-icon.swift <AppIcon.icon/Assets directory>
 
@@ -13,21 +16,31 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let side = 1024.0
-// Lower than the middle: the dial is open at the bottom, so this centers what is drawn.
-let center = CGPoint(x: 512, y: 440)
-let dialRadius = 336.0
-// The dial sweeps 240 degrees, open at the bottom like a gauge's face.
-let sweepStart = 210.0
-let sweepEnd = -30.0
-// The needle points between two ticks on the low side of the dial: pressure falling.
-let needleAngle = 165.0
+// CoreGraphics' origin is the bottom left: the low sits left of the middle and a little low, so
+// the front has room to sweep up and right of it.
+let low = CGPoint(x: 430, y: 470)
+
+/// One isobar: its mean radius around the low, its width, and how strongly it is drawn.
+struct Isobar {
+    let radius: Double
+    let width: Double
+    let alpha: Double
+}
+
+// From the low out: the inner rings bold, so the shape holds at the size of a Settings row, the
+// outer ones fainter and running off the edge, as a map's do.
+let isobars = [
+    Isobar(radius: 110, width: 58, alpha: 1),
+    Isobar(radius: 250, width: 46, alpha: 0.85),
+    Isobar(radius: 400, width: 38, alpha: 0.6),
+    Isobar(radius: 560, width: 32, alpha: 0.38),
+]
 
 struct Palette {
     let background: [CGColor]?
-    let dial: CGColor
-    let ticks: CGColor
-    let needle: CGColor
-    let hub: CGColor
+    let isobar: CGColor
+    let front: CGColor
+    let center: CGColor
 }
 
 func rgb(_ hex: UInt32, _ alpha: Double = 1) -> CGColor {
@@ -39,26 +52,66 @@ func rgb(_ hex: UInt32, _ alpha: Double = 1) -> CGColor {
     )
 }
 
-// Light: the dial on a deep night-blue gradient. Dark: iOS draws its own dark background, so the
-// glyph alone, on transparency. Tinted: iOS tints by luminance, so the glyph in grays.
+// Light: the lines on the night slate, a little lighter at the top. Dark: iOS draws its own dark
+// background, so the lines alone, on transparency. Tinted: iOS tints by luminance, so the lines in
+// grays, the front and the low brightest.
 let appearances: [(file: String, palette: Palette)] = [
     ("AppIcon.png", Palette(
-        background: [rgb(0x23345E), rgb(0x0B1226)],
-        dial: rgb(0x5EEAD4), ticks: rgb(0xCFFAF3, 0.85), needle: rgb(0xFB7185), hub: rgb(0xF8FAFC)
+        background: [rgb(0x1E2A40), rgb(0x0F1622)],
+        isobar: rgb(0x7FB2F0), front: rgb(0xB9D5F7), center: rgb(0xE6E9EF)
     )),
     ("AppIcon-Dark.png", Palette(
         background: nil,
-        dial: rgb(0x5EEAD4), ticks: rgb(0xCFFAF3, 0.85), needle: rgb(0xFB7185), hub: rgb(0xF8FAFC)
+        isobar: rgb(0x7FB2F0), front: rgb(0xB9D5F7), center: rgb(0xE6E9EF)
     )),
     ("AppIcon-Tinted.png", Palette(
         background: nil,
-        dial: rgb(0xE5E5E5), ticks: rgb(0xBDBDBD), needle: rgb(0xFFFFFF), hub: rgb(0xA8A8A8)
+        isobar: rgb(0xBDBDBD), front: rgb(0xFFFFFF), center: rgb(0xFFFFFF)
     )),
 ]
 
-func point(at degrees: Double, radius: Double) -> CGPoint {
-    let radians = degrees * .pi / 180
-    return CGPoint(x: center.x + radius * cos(radians), y: center.y + radius * sin(radians))
+// An isobar's radius at `angle` around its own center: an oval leaning along the front, with a
+// trough bent out toward the front's side, more so the farther out.
+func radius(of isobar: Isobar, at angle: Double) -> Double {
+    let reach = isobar.radius / 560
+    let lean = 1 + 0.16 * reach * cos(2 * (angle - .pi / 4))
+    let trough = 1 + 0.18 * reach * exp(-pow(remainder(angle - .pi / 4, 2 * .pi) / 0.55, 2))
+    return isobar.radius * lean * trough
+}
+
+// Each ring's center drifts down and left of the low the farther out it is, so the lines crowd
+// together on the front's side, where the pressure changes fastest, and spread on the other.
+func center(of isobar: Isobar) -> CGPoint {
+    let drift = 0.2 * isobar.radius
+    return CGPoint(x: low.x - drift * cos(.pi / 4), y: low.y - drift * sin(.pi / 4))
+}
+
+func isobarPath(_ isobar: Isobar) -> CGPath {
+    let path = CGMutablePath()
+    let steps = 720
+    let middle = center(of: isobar)
+    for step in 0 ..< steps {
+        let angle = Double(step) / Double(steps) * 2 * .pi
+        let distance = radius(of: isobar, at: angle)
+        let point = CGPoint(x: middle.x + distance * cos(angle), y: middle.y + distance * sin(angle))
+        if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
+    }
+    path.closeSubpath()
+    return path
+}
+
+// The cold front: a curve from the low's edge out to the upper right, bowed toward the top, with
+// triangles along its leading side, the way a map draws it.
+let frontStart = CGPoint(x: 560, y: 600)
+let frontControl = CGPoint(x: 700, y: 800)
+let frontEnd = CGPoint(x: 1060, y: 880)
+
+func frontPoint(at t: Double) -> CGPoint {
+    let u = 1 - t
+    return CGPoint(
+        x: u * u * frontStart.x + 2 * u * t * frontControl.x + t * t * frontEnd.x,
+        y: u * u * frontStart.y + 2 * u * t * frontControl.y + t * t * frontEnd.y
+    )
 }
 
 func draw(_ palette: Palette, in context: CGContext) {
@@ -67,45 +120,49 @@ func draw(_ palette: Palette, in context: CGContext) {
         context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: side), end: CGPoint(x: side, y: 0), options: [])
     }
 
-    // The dial's arc.
     context.setLineCap(.round)
-    context.setStrokeColor(palette.dial)
-    context.setLineWidth(56)
-    context.addArc(
-        center: center, radius: dialRadius,
-        startAngle: sweepStart * .pi / 180, endAngle: sweepEnd * .pi / 180, clockwise: true
-    )
-    context.strokePath()
-
-    // Nine ticks inside the arc, the middle and the two ends longer.
-    context.setStrokeColor(palette.ticks)
-    for index in 0 ... 8 {
-        let angle = sweepStart + (sweepEnd - sweepStart) * Double(index) / 8
-        let major = index % 4 == 0
-        context.setLineWidth(major ? 26 : 18)
-        context.move(to: point(at: angle, radius: dialRadius - 70))
-        context.addLine(to: point(at: angle, radius: dialRadius - (major ? 150 : 120)))
+    context.setLineJoin(.round)
+    // Each ring drawn opaque in a layer that is then faded, so where the stroke meets itself it
+    // doesn't darken into spots.
+    for isobar in isobars.reversed() {
+        context.saveGState()
+        context.setAlpha(isobar.alpha)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        context.setStrokeColor(palette.isobar)
+        context.setLineWidth(isobar.width)
+        context.addPath(isobarPath(isobar))
         context.strokePath()
+        context.endTransparencyLayer()
+        context.restoreGState()
     }
 
-    // The needle: a long tapered blade from a short tail through the hub.
-    let tip = point(at: needleAngle, radius: dialRadius - 86)
-    let tail = point(at: needleAngle + 180, radius: 104)
-    let leftBase = point(at: needleAngle + 90, radius: 34)
-    let rightBase = point(at: needleAngle - 90, radius: 34)
-    context.setFillColor(palette.needle)
-    context.move(to: tip)
-    context.addLine(to: leftBase)
-    context.addLine(to: tail)
-    context.addLine(to: rightBase)
-    context.closePath()
-    context.fillPath()
+    // The front's line, then its teeth on the side it moves toward (down and right).
+    context.setStrokeColor(palette.front)
+    context.setLineWidth(40)
+    context.move(to: frontStart)
+    context.addQuadCurve(to: frontEnd, control: frontControl)
+    context.strokePath()
+    context.setFillColor(palette.front)
+    for t in [0.28, 0.58] {
+        let base = frontPoint(at: t)
+        let ahead = frontPoint(at: t + 0.09)
+        let behind = frontPoint(at: t - 0.09)
+        let dx = ahead.x - behind.x
+        let dy = ahead.y - behind.y
+        let length = (dx * dx + dy * dy).squareRoot()
+        // The normal on the right of the line's direction, toward lower pressure's warm side.
+        let normal = CGPoint(x: dy / length, y: -dx / length)
+        let tip = CGPoint(x: base.x + normal.x * 110, y: base.y + normal.y * 110)
+        context.move(to: ahead)
+        context.addLine(to: tip)
+        context.addLine(to: behind)
+        context.closePath()
+        context.fillPath()
+    }
 
-    // The hub over the needle's pivot.
-    context.setFillColor(palette.hub)
-    context.fillEllipse(in: CGRect(x: center.x - 58, y: center.y - 58, width: 116, height: 116))
-    context.setFillColor(palette.needle)
-    context.fillEllipse(in: CGRect(x: center.x - 24, y: center.y - 24, width: 48, height: 48))
+    // The low itself, a solid core.
+    context.setFillColor(palette.center)
+    context.fillEllipse(in: CGRect(x: low.x - 46, y: low.y - 46, width: 92, height: 92))
 }
 
 guard CommandLine.arguments.count == 2 else {

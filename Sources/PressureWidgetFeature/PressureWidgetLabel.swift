@@ -1,18 +1,40 @@
 import Foundation
 import MigrainePrediction
 import PressureTrend
+import PressureUnits
 import WatchTransfer
 
-/// The words and symbols the complications show and speak for one entry: the pressure trend, the
-/// migraine risk, and how old the report is once it is old.
+// The report carries the pressure, its three-hour change, the trend and the risk, and no series, so
+// the rectangular face draws the trend's arrow and change rather than a curve of the day: the watch
+// protocol (WatchTransfer) stays as it is.
+/// The words and symbols the complications show and speak for one entry: the pressure trend and its
+/// change, the migraine risk, and how old the report is once it is old.
 struct PressureWidgetLabel: Equatable {
+    /// How much the trend asks of the person's attention, which colors its arrow as the iPhone's home
+    /// screen does.
+    enum Tone: Equatable {
+        /// Rising or steady, in the front blue.
+        case calm
+        /// Falling, in amber.
+        case notable
+        /// Falling fast, in the signal red.
+        case strong
+    }
+
     /// The trend's arrow, or `nil` when there is no trend to draw. It only decorates: the words say
     /// the same.
     let trendSymbolName: String?
+    /// How the trend's arrow is colored.
+    let tone: Tone
     /// The trend in words: "Falling fast", "No trend yet", or "--" before any report.
     let trend: String
+    /// The change over three hours in the report's unit, "-2.4 hPa in 3 h", or `nil` when the report
+    /// has none.
+    let change: String?
     /// The risk in words, "High risk", or `nil` when the report has none.
     let risk: String?
+    /// The risk's level, which picks its symbol and color, or `nil` when the report has none.
+    let riskLevel: RiskLevel?
     /// How old the report is, "4 hours ago", once it is older than ``staleAge``; `nil` before.
     let age: String?
     /// The symbol in the middle of the circular and corner faces: a clock once the report is old,
@@ -42,8 +64,11 @@ extension PressureWidgetLabel {
     init(_ entry: PressureWidgetEntry, locale: Locale, calendar: Calendar) {
         guard let report = entry.report else {
             trendSymbolName = nil
+            tone = .calm
             trend = "--"
+            change = nil
             risk = nil
+            riskLevel = nil
             age = nil
             faceSymbolName = nil
             faceCaption = nil
@@ -53,8 +78,14 @@ extension PressureWidgetLabel {
         }
         let age = entry.isStale ? Self.age(of: report, at: entry.date, locale: locale, calendar: calendar) : nil
         trendSymbolName = report.trend.symbolName
+        tone = report.trend.tone
         trend = report.trend.title
+        change = report.threeHourChange.map { change in
+            let written = PressureChangeFormatStyle(unit: report.unit, locale: locale).format(change)
+            return "\(written.digits) \(written.symbol) in 3 h"
+        }
         risk = report.risk.map { "\($0.title) risk" }
+        riskLevel = report.risk
         self.age = age?.full
         faceSymbolName = age == nil ? report.trend.symbolName : "clock"
         faceCaption = age?.short ?? report.risk?.title
@@ -104,6 +135,15 @@ extension PressureTendency.Trend {
         case .falling: "arrow.down"
         case .fallingFast: "arrow.down.circle.fill"
         case .unknown: nil
+        }
+    }
+
+    /// How much the trend asks of the person's attention, as the iPhone's home screen colors it.
+    fileprivate var tone: PressureWidgetLabel.Tone {
+        switch self {
+        case .rising, .steady, .unknown: .calm
+        case .falling: .notable
+        case .fallingFast: .strong
         }
     }
 

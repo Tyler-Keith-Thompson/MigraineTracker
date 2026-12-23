@@ -66,6 +66,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -131,6 +135,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await checking.execute()
                     try await sut.inspection.inspect { view in
                         disabledWhileChecking = try view.find(button: "Use your medications for predictions").isDisabled()
@@ -189,6 +197,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
                         timeout: .seconds(5)
@@ -250,6 +262,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -317,6 +333,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -382,6 +402,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -445,6 +469,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -500,6 +528,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
                         timeout: .seconds(5)
@@ -574,6 +606,10 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your medications for predictions")
@@ -586,10 +622,16 @@ struct SettingsViewMedicationTests {
                     }
                     try await firstAskShown.execute()
                     try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         try view.find(button: "Sources").tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Back").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
@@ -657,12 +699,22 @@ struct SettingsViewMedicationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await firstCheckStarted.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Sources").tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Back").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

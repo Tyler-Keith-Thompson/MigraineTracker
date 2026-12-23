@@ -93,9 +93,13 @@ struct SettingsViewSyncTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualWhat = try view.find(text: expectedWhat).string()
-                        actualWords = try view.find(viewWithAccessibilityIdentifier: "syncStatus").text().string()
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "syncStatus").find(ViewType.Text.self).string()
                         let row = try view.find(viewWithAccessibilityIdentifier: "syncSwitch").button()
                         actualOn = try row.accessibilityValue().string() == "On"
                         actualDisabled = row.isDisabled()
@@ -157,8 +161,12 @@ struct SettingsViewSyncTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "syncStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "syncStatus").find(ViewType.Text.self).string()
                         disabledBefore = try view.find(viewWithAccessibilityIdentifier: "syncSwitch").button().isDisabled()
                     }
                     try release.send()
@@ -218,6 +226,10 @@ struct SettingsViewSyncTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "syncSwitch").button().tap()
                     }
@@ -276,6 +288,10 @@ struct SettingsViewSyncTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "syncSwitch").button().tap()
                     }
@@ -336,8 +352,12 @@ struct SettingsViewSyncTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "syncStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "syncStatus").find(ViewType.Text.self).string()
                     }
                     continuation.yield(.notSyncing(.offline))
                     try await wait(
@@ -345,7 +365,7 @@ struct SettingsViewSyncTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualAfter = try view.find(viewWithAccessibilityIdentifier: "syncStatus").text().string()
+                        actualAfter = try view.find(viewWithAccessibilityIdentifier: "syncStatus").find(ViewType.Text.self).string()
                     }
                 }
                 continuation.finish()

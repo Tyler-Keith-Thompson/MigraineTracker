@@ -51,6 +51,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -121,6 +123,10 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The match and how sure the risk is are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -159,8 +165,7 @@ struct HomeViewRiskTests {
                     )
 
                     try await sut.inspection.inspect { view in
-                        let risk = try view.find(viewWithAccessibilityIdentifier: "migraineRisk")
-                        _ = try risk.find(text: expectedBasis)
+                        _ = try view.find(text: expectedBasis)
                     }
                 }
             }
@@ -187,6 +192,10 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The match and how sure the risk is are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -241,9 +250,8 @@ struct HomeViewRiskTests {
                     )
 
                     try await sut.inspection.inspect { view in
-                        let risk = try view.find(viewWithAccessibilityIdentifier: "migraineRisk")
-                        _ = try risk.find(text: expectedMatch)
-                        _ = try risk.find(text: expectedCertainty)
+                        _ = try view.find(text: expectedMatch)
+                        _ = try view.find(text: expectedCertainty)
                     }
                 }
             }
@@ -270,6 +278,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -339,6 +349,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -401,6 +413,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -455,6 +469,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -524,6 +540,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -592,6 +610,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -679,6 +699,8 @@ struct HomeViewRiskTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)

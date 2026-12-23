@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import BazelSnapshotTesting
 import CalendarService
 import CloudSync
@@ -13,6 +14,7 @@ import SwiftUI
 import Testing
 import UIKit
 import UsageAnalytics
+import ViewInspector
 @testable import SettingsFeature
 
 // The calendar section once the person answered: the words for an allowed calendar, a refused
@@ -22,8 +24,8 @@ import UsageAnalytics
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SettingsViewCalendarSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func settingsViewWithTheCalendarAllowed(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
-        try withTestContainer {
+    func settingsViewWithTheCalendarAllowed(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
             let analytics = MockAnalyticsClient()
             given(analytics).isGranted.willReturn(false)
             Container.analyticsClient.register { analytics }
@@ -45,10 +47,13 @@ struct SettingsViewCalendarSnapshotTests {
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             let healthService = MockHealthService()
+            // Asked as the screen shows, which shows the screen is up and listening for inspections.
+            let checked = SingleValueSubject<Void>()
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
+                    try? checked.send()
                     // Open until the section's task is cancelled, which ends the wait.
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
@@ -69,10 +74,21 @@ struct SettingsViewCalendarSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -80,6 +96,17 @@ struct SettingsViewCalendarSnapshotTests {
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
+            try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
 
             assertBazelSnapshot(
                 of: controller,
@@ -97,8 +124,8 @@ struct SettingsViewCalendarSnapshotTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func settingsViewWithTheCalendarRefused(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
-        try withTestContainer {
+    func settingsViewWithTheCalendarRefused(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
             let analytics = MockAnalyticsClient()
             given(analytics).isGranted.willReturn(false)
             Container.analyticsClient.register { analytics }
@@ -120,10 +147,13 @@ struct SettingsViewCalendarSnapshotTests {
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             let healthService = MockHealthService()
+            // Asked as the screen shows, which shows the screen is up and listening for inspections.
+            let checked = SingleValueSubject<Void>()
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
+                    try? checked.send()
                     // Open until the section's task is cancelled, which ends the wait.
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
@@ -144,10 +174,21 @@ struct SettingsViewCalendarSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -155,6 +196,17 @@ struct SettingsViewCalendarSnapshotTests {
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
+            try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
 
             assertBazelSnapshot(
                 of: controller,
@@ -172,8 +224,8 @@ struct SettingsViewCalendarSnapshotTests {
     }
 
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func settingsViewWithTheCalendarRestricted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
-        try withTestContainer {
+    func settingsViewWithTheCalendarRestricted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
             let analytics = MockAnalyticsClient()
             given(analytics).isGranted.willReturn(false)
             Container.analyticsClient.register { analytics }
@@ -195,10 +247,13 @@ struct SettingsViewCalendarSnapshotTests {
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             let healthService = MockHealthService()
+            // Asked as the screen shows, which shows the screen is up and listening for inspections.
+            let checked = SingleValueSubject<Void>()
             // Health's check never answers, so its section shows the same, checking, whenever the image
             // is taken; SettingsViewHealthSnapshotTests pins its answers.
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
+                    try? checked.send()
                     // Open until the section's task is cancelled, which ends the wait.
                     let (never, keptOpen) = AsyncStream<Never>.makeStream()
                     for await _ in never { }
@@ -219,10 +274,21 @@ struct SettingsViewCalendarSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -230,6 +296,17 @@ struct SettingsViewCalendarSnapshotTests {
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
+            try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
 
             assertBazelSnapshot(
                 of: controller,

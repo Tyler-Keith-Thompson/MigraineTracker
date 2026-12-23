@@ -32,67 +32,66 @@ struct MigraineStartConfirmation: View {
     let add: () -> Void
     /// Closes the panel without adding it.
     let cancel: () -> Void
-    // The gaps and the buttons' height grow with the text; the padding stays fixed, since padding
-    // that grew would squeeze the largest text sizes into a narrow column.
-    private let padding: CGFloat = 16
-    @ScaledMetric(relativeTo: .title) private var sectionSpacing: CGFloat = 24
-    @ScaledMetric(relativeTo: .title) private var lineSpacing: CGFloat = 4
-    @ScaledMetric(relativeTo: .title) private var cornerRadius: CGFloat = 16
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 60
+    // The gaps grow with the text; the card's padding stays fixed (Card).
+    @ScaledSpacing(.betweenSections) private var sectionSpacing
+    @ScaledSpacing(.withinItem) private var lineSpacing
+    @ScaledSpacing(.betweenItems) private var stepSpacing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var startIsFocused: Bool
 
     // In the screen under the readout rather than a sheet, so the chart and the moment the person
     // picked stay in sight while they move the start.
+    // A card, as Home's panel for another kind is: one question, apart from the charts around it.
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        VStack(alignment: .leading, spacing: sectionSpacing) {
-            Text("Add a migraine")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            start
-            // Buttons that step the start rather than a DatePicker: the system's wheels keep one
-            // small size at every text size, and its compact control opens a calendar and a clock
-            // in popovers; a large earlier and later button for each step grows with the text and
-            // takes one tap.
-            VStack(spacing: lineSpacing * 3) {
-                ForEach(StartStep.allCases, id: \.self) { step in
-                    stepRow(step)
-                }
-            }
-            if let nearby {
-                Text("You logged one at \(nearby.formatted(dates.timeOfDay)). Add another?")
-                    .font(.title2Bold)
-                    .foregroundStyle(Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("nearbyMigraine")
-            }
-            addButton
-            cancelButton
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(padding)
-        .overlay {
-            shape.strokeBorder(Color.actionPrimary, lineWidth: 2)
+        Card {
+            content
         }
         // The panel appears where the person tapped, but VoiceOver stays on the button or the line
         // whose action opened it unless it is sent on.
         .onAppear { startIsFocused = true }
     }
 
+    private var content: some View {
+        VStack(alignment: .leading, spacing: sectionSpacing) {
+            Text("Add a migraine")
+                .font(.sectionHeading)
+                .foregroundStyle(Color.ink)
+                .accessibilityAddTraits(.isHeader)
+            start
+            // Buttons that step the start rather than a DatePicker: the system's wheels keep one
+            // small size at every text size, and its compact control opens a calendar and a clock
+            // in popovers; a large earlier and later button for each step grows with the text and
+            // takes one tap.
+            VStack(spacing: stepSpacing) {
+                ForEach(StartStep.allCases, id: \.self) { step in
+                    stepRow(step)
+                }
+            }
+            if let nearby {
+                Text("You logged one at \(nearby.formatted(dates.timeOfDay)). Add another?")
+                    .font(.bodyEmphasized)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("nearbyMigraine")
+            }
+            VStack(spacing: stepSpacing) {
+                addButton
+                cancelButton
+            }
+        }
+    }
+
     private var start: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             Text("It started")
-                .font(.title2Regular)
-                .foregroundStyle(Color.textSecondary)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.inkMuted)
             Text(backdate.start.formatted(dates.day))
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
+                .font(.sectionHeading)
+                .foregroundStyle(Color.ink)
             Text(backdate.start.formatted(dates.timeOfDay))
-                .font(.largeTitleBold)
-                .foregroundStyle(Color.textPrimary)
+                .font(.screenTitle)
+                .foregroundStyle(Color.ink)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
@@ -104,15 +103,15 @@ struct MigraineStartConfirmation: View {
     // the accessibility sizes the name has no room between them, so it stands over both.
     @ViewBuilder private func stepRow(_ step: StartStep) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: lineSpacing * 2) {
+            VStack(alignment: .leading, spacing: lineSpacing) {
                 stepName(step)
-                HStack(spacing: lineSpacing * 3) {
+                HStack(spacing: stepSpacing) {
                     stepButton(step, by: -1)
                     stepButton(step, by: 1)
                 }
             }
         } else {
-            HStack(spacing: lineSpacing * 3) {
+            HStack(spacing: stepSpacing) {
                 stepButton(step, by: -1)
                 stepName(step)
                     .multilineTextAlignment(.center)
@@ -125,46 +124,33 @@ struct MigraineStartConfirmation: View {
     // VoiceOver reads the step in each button's label, so the name alone would say it twice.
     private func stepName(_ step: StartStep) -> some View {
         Text(step.title)
-            .font(.title2Bold)
-            .foregroundStyle(Color.textPrimary)
+            .font(.bodyEmphasized)
+            .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityHidden(true)
     }
 
+    // Outlined, each a third of the row with the step's name between, so the two directions are
+    // large targets; faded and off at the end of the range the start can move in.
     private func stepButton(_ step: StartStep, by direction: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
         let atEnd = direction < 0 ? backdate.start <= backdate.range.lowerBound : backdate.start >= backdate.range.upperBound
-        let color = atEnd ? Color.textSecondary : Color.actionSecondary
         return Button {
             self.step(step.component, direction * step.count)
         } label: {
             Image(systemName: direction < 0 ? "minus" : "plus")
-                .font(.titleBold)
-                .frame(minWidth: buttonHeight, maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: buttonHeight)
-                .foregroundStyle(color)
-                .overlay {
-                    shape.strokeBorder(color, lineWidth: 2)
-                }
-                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.compact)
         .disabled(atEnd)
         .accessibilityLabel("\(step.title) \(direction < 0 ? "earlier" : "later")")
         .accessibilityIdentifier("\(step.identifier)\(direction < 0 ? "Earlier" : "Later")")
     }
 
-    // Filled, as the one thing the panel is for; Cancel is outlined under it.
+    // Filled, as the one thing the panel is for; Cancel is the words alone under it.
     private var addButton: some View {
         Button(action: add) {
             Text("Add the migraine")
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
         }
-        // The prominent style draws its label in white, which the text color must not override.
-        .buttonStyle(.borderedProminent)
-        .tint(Color.actionPrimary)
+        .buttonStyle(.primary)
         .disabled(isBusy)
         .accessibilityLabel("Add the migraine")
         .accessibilityHint("Logs a migraine starting at the time shown.")
@@ -172,20 +158,10 @@ struct MigraineStartConfirmation: View {
     }
 
     private var cancelButton: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button(action: cancel) {
+        Button(action: cancel) {
             Text("Cancel")
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(Color.actionSecondary)
-                .overlay {
-                    shape.strokeBorder(Color.actionSecondary, lineWidth: 2)
-                }
-                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.text)
         .accessibilityLabel("Cancel")
         .accessibilityHint("Closes this without adding a migraine.")
         .accessibilityIdentifier("cancelAddedMigraine")

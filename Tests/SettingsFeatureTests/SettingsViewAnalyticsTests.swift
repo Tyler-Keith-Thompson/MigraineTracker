@@ -81,10 +81,16 @@ struct SettingsViewAnalyticsTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAnalytics").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualWhat = try view.find(text: expectedWhat).string()
-                        headerIsHeader = try view.find(text: "Help improve Headfront").accessibilityTraits().contains(.isHeader)
-                        actualWords = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").text().string()
+                        // The page's title; the list's row under it says the same, as a button.
+                        headerIsHeader = view.findAll(ViewType.Text.self) { try $0.string() == "Help improve Headfront" }
+                            .contains { (try? $0.accessibilityTraits().contains(.isHeader)) == true }
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").find(ViewType.Text.self).string()
                         let row = try view.find(viewWithAccessibilityIdentifier: "analyticsSwitch").button()
                         actualValue = try row.accessibilityValue().string()
                         actualLabel = try row.accessibilityLabel().string()
@@ -150,8 +156,12 @@ struct SettingsViewAnalyticsTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        actualWords = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAnalytics").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").find(ViewType.Text.self).string()
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "analyticsSwitch").button().accessibilityValue().string()
                     }
                 }
@@ -212,6 +222,10 @@ struct SettingsViewAnalyticsTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAnalytics").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "analyticsSwitch").button().tap()
                     }
@@ -273,6 +287,10 @@ struct SettingsViewAnalyticsTests {
 
                     let sut = SettingsView()
                     try await ViewHosting.host(sut.tracker(tracker)) {
+                        // Its page, pushed from the list.
+                        try await sut.inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                        }
                         try await sut.inspection.inspect { view in
                             try view.find(button: "Hectopascals (hPa)").tap()
                         }
@@ -329,6 +347,10 @@ struct SettingsViewAnalyticsTests {
 
                     let sut = SettingsView()
                     try await ViewHosting.host(sut.tracker(tracker)) {
+                        // Its page, pushed from the list.
+                        try await sut.inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                        }
                         try await sut.inspection.inspect { view in
                             try view.find(viewWithAccessibilityIdentifier: "syncSwitch").button().tap()
                         }

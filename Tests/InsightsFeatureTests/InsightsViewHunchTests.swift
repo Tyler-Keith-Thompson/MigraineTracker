@@ -99,7 +99,10 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -211,7 +214,10 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -299,7 +305,10 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -399,7 +408,10 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -501,7 +513,10 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -585,12 +600,15 @@ struct InsightsViewHunchTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "checkAHunch")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
                         actualOff = try view.find(viewWithAccessibilityIdentifier: "hunchAlertStatus").text().string()
-                        try view.find(viewWithAccessibilityIdentifier: "hunchAlertSwitch").find(ViewType.Button.self).tap()
+                        try view.find(viewWithAccessibilityIdentifier: "hunchAlertSwitch").find(ViewType.Toggle.self).tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedOn) }) != nil,

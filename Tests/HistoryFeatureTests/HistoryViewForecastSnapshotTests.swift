@@ -116,14 +116,15 @@ struct HistoryViewForecastSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 16_000 : 4_200
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_400 : 1_400
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
             let controller = UIHostingController(
                 rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
@@ -139,8 +140,8 @@ struct HistoryViewForecastSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: newest)
-                    _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                    _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
+                    _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                     let panels = view.findAll(PressureTimelinePanel.self)
                     let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
                     guard try panel.actualView().forecast?.segments.isEmpty == false else {

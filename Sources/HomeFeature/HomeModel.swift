@@ -7,8 +7,8 @@ import Observation
 // kept where the next screen finds them and show at once. The pressure isn't kept: the readings'
 // stream gives the latest as the screen appears. Main actor, as the screen is: every change comes
 // from its tasks or a tap.
-/// What the home screen keeps between its appearances: the risks last shown, and the forecast last
-/// read with the weather reading it was read for.
+/// What the home screen keeps between its appearances: the risks last shown, the forecast last read
+/// with the weather reading it was read for, and whether the details show.
 @MainActor
 @Observable
 public final class HomeModel {
@@ -16,6 +16,10 @@ public final class HomeModel {
     let risk: MigraineRiskModel
     /// The forecast last read, or none.
     private(set) var forecast = HomeForecast.none
+    // Here rather than in the screen's @State, so the details stay open or closed as the person left
+    // them when the tab bar makes the screen again, and a view test reads the open details live.
+    /// Whether the screen's details show.
+    var showsDetails = false
     // Not observed: the screen reads it only to decide whether to read the forecast again.
     @ObservationIgnored private var forecastReading: PressureReading?
 

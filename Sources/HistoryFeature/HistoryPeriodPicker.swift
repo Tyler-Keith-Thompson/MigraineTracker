@@ -1,66 +1,49 @@
 import DesignSystem
 import SwiftUI
 
-/// The four large buttons that pick how far back the pressure charts reach: Day, Week, Month and
-/// All.
-///
-/// The chosen one differs by more than its color: bold text, a fill behind it, and VoiceOver's
-/// "selected". The buttons sit in one row at the standard text sizes, two rows of two at the larger
-/// ones, and one column at the accessibility sizes, so every name fits on its button.
+// The system's segmented control: four short names that fit a row, and a control people already
+// know. At the accessibility text sizes its segments would cut the names short, so the same choice
+// shows as chips in a row that scrolls sideways, as the kinds and the charts do. Rejected: DesignSystem's
+// choice buttons, a row of boxes as tall as a button each, which wrapped to two rows at the larger
+// text sizes.
+/// The control that picks how far back the charts reach: Day, Week, Month and All, a segmented
+/// control, or chips at the accessibility text sizes.
 struct HistoryPeriodPicker: View {
     /// The period the charts show.
     @Binding var selection: HistoryPeriod
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 8
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount), spacing: spacing) {
-            ForEach(HistoryPeriod.allCases, id: \.self) { period in
-                button(period)
-            }
-        }
-    }
-
-    // Four names in a row fit the narrowest iPhone up to the large size, the default; two do up to
-    // the largest standard size.
-    /// How many buttons go in a row at the person's text size.
-    private var columnCount: Int {
         if dynamicTypeSize.isAccessibilitySize {
-            1
-        } else if dynamicTypeSize <= .large {
-            4
+            ChipRow {
+                ForEach(HistoryPeriod.allCases, id: \.self) { period in
+                    Button {
+                        selection = period
+                    } label: {
+                        Text(period.title)
+                    }
+                    .buttonStyle(.chip(isSelected: period == selection))
+                    .accessibilityLabel(period.title)
+                    .accessibilityHint(hint)
+                    .accessibilityAddTraits(period == selection ? .isSelected : [])
+                }
+            }
+            .accessibilityIdentifier("historyPeriodChips")
         } else {
-            2
+            Picker("Period", selection: $selection) {
+                ForEach(HistoryPeriod.allCases, id: \.self) { period in
+                    Text(period.title)
+                        .tag(period)
+                }
+            }
+            .pickerStyle(.segmented)
+            .tint(Color.front)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Period")
+            .accessibilityHint(hint)
+            .accessibilityIdentifier("historyPeriod")
         }
     }
 
-    private func button(_ period: HistoryPeriod) -> some View {
-        let isSelected = period == selection
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button {
-            selection = period
-        } label: {
-            Text(period.title)
-                .font(isSelected ? .title2Bold : .title2Regular)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(isSelected ? Color.selectedContent : Color.textSecondary)
-                .background {
-                    if isSelected {
-                        shape.fill(Color.selectedFill)
-                    }
-                }
-                .overlay {
-                    shape.strokeBorder(isSelected ? Color.selectedContent : Color.textSecondary, lineWidth: 1)
-                }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(period.title)
-        .accessibilityHint("Charts the pressure, \(period.span)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("historyPeriod")
-    }
+    private var hint: String { "Charts the past day, week or month, or all time" }
 }

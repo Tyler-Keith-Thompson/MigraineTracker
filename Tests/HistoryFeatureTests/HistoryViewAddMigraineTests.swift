@@ -100,7 +100,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -127,6 +128,7 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: expectedWords)
                             _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == expectedDeleteLabel })
                         }) != nil,
@@ -139,7 +141,7 @@ struct HistoryViewAddMigraineTests {
                 }
 
                 #expect(actualPanelWords == ["It started", "Tuesday, December 15, 2026", "2:00\u{202F}PM"])
-                #expect(actualMarks == [expectedMarks, expectedMarks])
+                #expect(actualMarks == [expectedMarks])
                 #expect(actualPanelAfter == false)
                 verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
             }
@@ -217,7 +219,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -327,7 +330,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -447,7 +451,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -550,7 +555,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -642,7 +648,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -744,7 +751,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -776,6 +784,7 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: expectedWords)
                             if view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" }).count != 1 {
                                 throw InspectionError.notSupported("The list hasn't been read again yet")
@@ -874,7 +883,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -997,7 +1007,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1089,7 +1100,7 @@ struct HistoryViewAddMigraineTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let addedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
-                let expectedWords = "That migraine wasn't removed. You can delete it in the list below."
+                let expectedWords = "That migraine wasn't removed. You can delete it in your log."
                 let expectedLabels = [
                     "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM",
                     "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
@@ -1107,7 +1118,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1240,7 +1252,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1363,7 +1376,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1408,6 +1422,7 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             if (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil {
                                 throw InspectionError.notSupported("Undo still shows")
                             }
@@ -1520,7 +1535,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1677,7 +1693,8 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -1872,7 +1889,8 @@ struct HistoryViewAddMigraineTests {
                     var disappearancesIterator = disappearances.makeAsyncIterator()
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -2009,7 +2027,8 @@ struct HistoryViewAddMigraineTests {
                     var disappearancesIterator = disappearances.makeAsyncIterator()
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)

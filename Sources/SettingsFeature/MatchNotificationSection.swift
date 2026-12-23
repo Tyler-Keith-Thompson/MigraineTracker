@@ -4,16 +4,15 @@ import MigraineRiskService
 import os
 import SwiftUI
 
-/// The settings screen's switch for a notification when the forecast looks like the days of the
-/// person's own episodes: a heading, one line on what it does, a large row that turns it on and off,
-/// and where it stands in plain words.
+/// The Notifications page's switch for a notification when the forecast looks like the days of the
+/// person's own episodes: one line on what it does, a large row that turns it on and off, and where
+/// it stands in plain words.
 ///
 /// It is off until the person turns it on. Turning it on asks the system to let Headfront send
 /// notifications, the first time with the system's question; once allowed, a notification goes out
 /// at most once a day for each kind of pain the person logs, when the weather comes to look like the
 /// days of that kind's episodes.
 struct MatchNotificationSection: View {
-    private static let logger = Logger(subsystem: "SettingsFeature", category: "MatchNotificationSection")
     /// Where the switch stands, the settings' own.
     @Binding var step: MatchNotificationStep
     // The settings' own, resolved in their container: SwiftUI builds this section from their
@@ -28,17 +27,13 @@ struct MatchNotificationSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
+    @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Forecast notifications")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
             Text("Headfront compares the weather around now with the days around your own entries.")
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             SwitchRow(
                 title: "Tell me when the forecast looks like my \(mainKind.category.kind.name) days",
@@ -54,31 +49,16 @@ struct MatchNotificationSection: View {
             }
             // While the system asks: the row answers once the person has.
             .disabled(step == .asking)
-            Text(step.words(deviceName: deviceName))
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote(step.words(deviceName: deviceName))
                 .accessibilityIdentifier("matchNotificationStatus")
-        }
-        // The ask starts from the step, so the row is drawn on before the system's question shows.
-        .task(id: step) {
-            guard step == .asking else { return }
-            let permission: NotificationPermission
-            do {
-                permission = try await preference.turnOn().execute()
-            } catch {
-                // Only cancellation is thrown: the settings went away meanwhile, and the pick is kept.
-                Self.logger.debug("Asking for notifications was cancelled")
-                return
-            }
-            guard !Task.isCancelled else { return }
-            step = permission == .allowed ? .on : .refused
         }
     }
 }
 
 /// Where the forecast notification's switch stands.
 enum MatchNotificationStep: Hashable {
+    private static let logger = Logger(subsystem: "SettingsFeature", category: "MatchNotificationStep")
+
     /// Off: no notification goes out.
     case off
     /// Turned on, while the system asks to allow notifications.
@@ -98,6 +78,28 @@ enum MatchNotificationStep: Hashable {
     /// Whether the row shows on.
     var isOn: Bool {
         self != .off
+    }
+
+    // SettingsView runs it from the step, on the whole screen rather than the page, so the row is
+    // drawn on before the system's question shows.
+    /// Turns the notification on and asks to allow notifications when the person turned it on, and
+    /// returns where it stands once they answer; nil when there is nothing to do or the wait was
+    /// cancelled.
+    ///
+    /// - Parameter preference: The preference the switch turns on.
+    /// - Returns: The step after this one, or nil.
+    func outcome(preference: MatchNotificationPreference) async -> MatchNotificationStep? {
+        guard self == .asking else { return nil }
+        let permission: NotificationPermission
+        do {
+            permission = try await preference.turnOn().execute()
+        } catch {
+            // Only cancellation is thrown: the settings went away meanwhile, and the pick is kept.
+            Self.logger.debug("Asking for notifications was cancelled")
+            return nil
+        }
+        guard !Task.isCancelled else { return nil }
+        return permission == .allowed ? .on : .refused
     }
 
     /// Where it stands in words, naming the device whose Settings allow notifications.

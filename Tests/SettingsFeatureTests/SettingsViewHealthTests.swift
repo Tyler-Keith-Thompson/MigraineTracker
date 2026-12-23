@@ -64,6 +64,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -125,6 +129,10 @@ struct SettingsViewHealthTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await checking.execute()
                     try await sut.inspection.inspect { view in
                         buttonDisabled = try view.find(button: "Use your Health data for predictions").isDisabled()
@@ -176,6 +184,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -237,6 +249,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
                         timeout: .seconds(5)
@@ -288,6 +304,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
                         timeout: .seconds(5)
@@ -341,6 +361,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -399,6 +423,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -472,6 +500,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -550,6 +582,10 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             let button = try view.find(button: "Use your Health data for predictions")
@@ -562,10 +598,16 @@ struct SettingsViewHealthTests {
                     }
                     try await firstAskShown.execute()
                     try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         try view.find(button: "Sources").tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Back").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
@@ -632,12 +674,22 @@ struct SettingsViewHealthTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await firstCheckStarted.execute()
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Sources").tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Back").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

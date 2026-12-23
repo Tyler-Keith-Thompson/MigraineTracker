@@ -3,30 +3,24 @@ import InsightsModule
 import MigraineLog
 import SwiftUI
 
-// History's picker, written again without its chart symbols, which belong to History's marks: a
+// History's chips, written again without its chart symbols, which belong to History's marks: a
 // screen module depending on another for one control would tie the two screens together.
-/// The large buttons that pick which kinds of pain the insights show: "All kinds", then one for
-/// each kind logged; nothing while the log holds fewer than two kinds.
+/// The chips that pick which kinds of pain the insights show: "All kinds", then one for each kind
+/// logged, in one row that scrolls sideways; nothing while the log holds fewer than two kinds.
 ///
-/// The chosen one differs by more than its color: bold text, a fill behind it, and VoiceOver's
-/// "selected". Two to a row at the standard text sizes, one at the accessibility sizes.
+/// The chosen one differs by more than its color: a fill and a thicker outline, and VoiceOver's
+/// "selected".
 struct KindPicker: View {
     /// The categories the log holds, in the order to offer them.
     let categories: [PainKind.Category]
     /// The person's pick.
     @Binding var filter: PainKindFilter
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 8
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
-    private let padding: CGFloat = 8
 
     var body: some View {
-        let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         let choices = PainKindFilter.choices(among: categories)
+        // Nothing at all, rather than an empty row, so the screen keeps no gap for it.
         if !choices.isEmpty {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount), spacing: spacing) {
+            ChipRow {
                 ForEach(choices, id: \.self) { choice in
                     button(choice)
                 }
@@ -36,28 +30,10 @@ struct KindPicker: View {
 
     private func button(_ choice: PainKindFilter) -> some View {
         let isSelected = choice == filter.resolved(among: categories)
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button {
+        return Button(choice.title) {
             filter = choice
-        } label: {
-            Text(choice.title)
-                .font(isSelected ? .title2Bold : .title2Regular)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(padding)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(isSelected ? Color.selectedContent : Color.textSecondary)
-                .background {
-                    if isSelected {
-                        shape.fill(Color.selectedFill)
-                    }
-                }
-                .overlay {
-                    shape.strokeBorder(isSelected ? Color.selectedContent : Color.textSecondary, lineWidth: 1)
-                }
-                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.chip(isSelected: isSelected))
         .accessibilityLabel(choice.title)
         .accessibilityHint(choice.hint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

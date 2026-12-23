@@ -2,8 +2,8 @@ import DesignSystem
 import SwiftUI
 import UsageAnalytics
 
-/// The settings screen's switch for usage analytics: a heading, what is noted and what never is, a
-/// large row that turns it on and off, and what that means now in plain words.
+/// The "Help improve Headfront" page's switch for usage analytics: what is noted and what never is,
+/// a large row that turns it on and off, and what that means now in plain words.
 ///
 /// It is off until the person turns it on, here or at the end of the onboarding. Turning it off
 /// drops what was noted and not yet sent, and notes nothing after.
@@ -20,15 +20,10 @@ struct AnalyticsSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
+    @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Help improve Headfront")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
             // What it lists must match UsageAnalytics' events.
             Text("""
                 Notes how you use Headfront: which screens you open, whether you finished the \
@@ -37,16 +32,13 @@ struct AnalyticsSection: View {
                 data or your risk.
                 """)
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             SwitchRow(title: "Share how you use Headfront", isOn: granted, identifier: "analyticsSwitch") {
                 granted.toggle()
                 analytics.setGranted(granted)
             }
-            Text(granted ? Self.onWords(deviceName: deviceName) : Self.offWords)
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote(granted ? Self.onWords(deviceName: deviceName) : Self.offWords)
                 .accessibilityIdentifier("analyticsStatus")
         }
     }

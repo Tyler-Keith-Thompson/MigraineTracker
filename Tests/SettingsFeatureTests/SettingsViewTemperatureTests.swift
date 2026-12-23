@@ -61,6 +61,10 @@ struct SettingsViewTemperatureTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         fahrenheitSelected = try view.find(button: "Fahrenheit (°F)").accessibilityTraits().contains(.isSelected)
                         celsiusSelected = try view.find(button: "Celsius (°C)").accessibilityTraits().contains(.isSelected)
@@ -120,6 +124,10 @@ struct SettingsViewTemperatureTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Celsius (°C)").tap()
                     }
@@ -176,6 +184,10 @@ struct SettingsViewTemperatureTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actual = try ["Fahrenheit (°F)", "Celsius (°C)"].map { try view.find(button: $0).accessibilityLabel().string() }
                     }

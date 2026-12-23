@@ -234,6 +234,60 @@ struct WatchHomeViewTests {
         }
     }
 
+    @Test func theReportsRiskShowsAsABadgeNamingItsKind() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let report = PressureReport(
+                    pressure: Measurement(value: 1_018, unit: .hectopascals),
+                    timestamp: hour,
+                    threeHourChange: Measurement(value: -2.44, unit: .hectopascals),
+                    unit: .hectopascals,
+                    risk: .high,
+                    mainKind: .headache
+                )
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { $0.finish(throwing: .unavailable) })
+                Container.barometerService.register { barometerService }
+                let (contexts, context) = AsyncStream<[String: Data]>.makeStream()
+                context.yield(report.applicationContext)
+                let session = MockWatchSession()
+                given(session).receivedApplicationContext.willReturn(contexts)
+                given(session).transferUserInfo(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                Container.watchSession.register { session }
+                Container.pressureReportReceiver.useProduction()
+                Container.barometerRecorder.useProduction()
+                Container.migraineSender.useProduction()
+                Container.migraineLogStore.useProduction()
+                Container.watchTransferClock.register { AnyClock(TestClock()) }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(hour.addingTimeInterval(1_200))
+                Container.migraineLogClock.register { clock }
+                let receiver = Container.pressureReportReceiver()
+                let receiving = Task { await receiver.run() }
+                let expectedTitle = "High headache risk"
+                let expectedLabel = "High headache risk for the next 24 hours"
+                let sut = WatchHomeView()
+                let inspection = sut.inspection
+                var actualLabel: String?
+
+                try await ViewHosting.host(sut.environment(\.scenePhase, .active).environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedTitle) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "migraineRisk").accessibilityLabel().string()
+                    }
+                }
+                context.finish()
+                await receiving.value
+
+                #expect(actualLabel == expectedLabel)
+            }
+        }
+    }
+
     // The screen, WatchReadings and the recorder together: the readings at 0 and 1 seconds share a
     // minute, so only the first goes, and the batch of two is short of ten, so it goes as the screen
     // goes away and ends the recording.

@@ -6,28 +6,28 @@ import URLMacro
 /// air quality from the CAMS European air quality forecasts' ENSEMBLE data through Open-Meteo, both
 /// under Creative Commons Attribution 4.0, each with a link to its page.
 struct DataSourcesSection: View {
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var linkSpacing: CGFloat = 4
+    @ScaledSpacing(.betweenItems) private var rowSpacing
+    @ScaledSpacing(.withinItem) private var linkSpacing
+    @ScaledMetric(relativeTo: .footnote) private var linkHeight: CGFloat = 44
 
+    // A footnote's size, as a credit is, under the screen's last heading; each link in front and
+    // underlined, and at least 44 points tall, so a small line is still easy to hit.
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Data sources")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeading("Data sources")
             ForEach(DataSource.allCases, id: \.self) { source in
                 VStack(alignment: .leading, spacing: linkSpacing) {
-                    Text(source.credit)
-                        .font(.title2Regular)
-                        .foregroundStyle(Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    InlineNote(source.credit)
                     Link(destination: source.link) {
                         Text(source.linkTitle)
-                            .font(.title2Bold)
+                            .font(.footnoteRegular.weight(.semibold))
                             .underline()
-                            .foregroundStyle(Color.actionSecondary)
+                            .foregroundStyle(Color.front)
                             // A link centres text that wraps; the section reads down its leading edge.
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: linkHeight, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel(source.linkTitle)
                     .accessibilityIdentifier(source.identifier)

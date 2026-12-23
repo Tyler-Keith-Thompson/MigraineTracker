@@ -5,6 +5,7 @@
 // words are the label's `line`, which PressureWidgetLabelTests pins.
 #if os(watchOS)
 import Foundation
+import MigrainePrediction
 import SwiftUI
 import Testing
 import ViewInspector
@@ -16,8 +17,11 @@ struct PressureFaceViewTests {
     @Test func theCornerFaceShowsTheTrendsArrowAndReadsAsOneSentence() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.down.circle.fill",
+            tone: .strong,
             trend: "Falling fast",
+            change: nil,
             risk: "High risk",
+            riskLevel: .high,
             age: nil,
             faceSymbolName: "arrow.down.circle.fill",
             faceCaption: "High",
@@ -38,8 +42,11 @@ struct PressureFaceViewTests {
     @Test func theCornerFaceShowsAClockOnceTheReportIsOld() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.down",
+            tone: .notable,
             trend: "Falling",
+            change: nil,
             risk: "Low risk",
+            riskLevel: .low,
             age: "4 hours ago",
             faceSymbolName: "clock",
             faceCaption: "4h",
@@ -60,8 +67,11 @@ struct PressureFaceViewTests {
     @Test func theCornerFaceShowsAPlaceholderBeforeAnyReport() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: nil,
+            tone: .calm,
             trend: "--",
+            change: nil,
             risk: nil,
+            riskLevel: nil,
             age: nil,
             faceSymbolName: nil,
             faceCaption: nil,
@@ -79,18 +89,21 @@ struct PressureFaceViewTests {
         #expect(actualLabel == expectedLabel)
     }
 
-    @Test func theRectangularFaceShowsTheTrendTheRiskAndTheAge() throws {
+    @Test func theRectangularFaceShowsTheTrendItsAgeOnceOldAndTheRisk() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.down",
+            tone: .notable,
             trend: "Falling",
+            change: nil,
             risk: "Low risk",
+            riskLevel: .low,
             age: "4 hours ago",
             faceSymbolName: "clock",
             faceCaption: "4h",
             line: "Falling, 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
-        let expectedTexts = ["Falling", "Low risk", "4 hours ago"]
+        let expectedTexts = ["Falling", "4 hours ago", "Low risk"]
         let expectedSymbol = "arrow.down"
         let expectedLabel = "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         let sut = PressureRectangularView(label: label)
@@ -104,11 +117,39 @@ struct PressureFaceViewTests {
         #expect(actualLabel == expectedLabel)
     }
 
+    @Test func theRectangularFaceShowsTheChangeUnderTheTrendWhileTheReportIsFresh() throws {
+        let label = PressureWidgetLabel(
+            trendSymbolName: "arrow.down.circle.fill",
+            tone: .strong,
+            trend: "Falling fast",
+            change: "-2.4 hPa in 3 h",
+            risk: "High risk",
+            riskLevel: .high,
+            age: nil,
+            faceSymbolName: "arrow.down.circle.fill",
+            faceCaption: "High",
+            line: "Falling fast · High risk",
+            accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
+        )
+        let expectedTexts = ["Falling fast", "-2.4 hPa in 3 h", "High risk"]
+        let expectedSymbols = ["arrow.down.circle.fill", "exclamationmark.triangle.fill"]
+        let sut = PressureRectangularView(label: label)
+
+        let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
+        let actualSymbols = try sut.inspect().findAll(ViewType.Image.self).map { try $0.actualImage().name() }
+
+        #expect(actualTexts == expectedTexts)
+        #expect(actualSymbols == expectedSymbols)
+    }
+
     @Test func theCircularFaceShowsTheArrowOverTheRisk() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.up",
+            tone: .calm,
             trend: "Rising",
+            change: nil,
             risk: "Moderate risk",
+            riskLevel: .moderate,
             age: nil,
             faceSymbolName: "arrow.up",
             faceCaption: "Moderate",
@@ -132,8 +173,11 @@ struct PressureFaceViewTests {
     @Test func theInlineFaceShowsOneLine() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.right",
+            tone: .calm,
             trend: "Steady",
+            change: nil,
             risk: "High risk",
+            riskLevel: .high,
             age: nil,
             faceSymbolName: "arrow.right",
             faceCaption: "High",

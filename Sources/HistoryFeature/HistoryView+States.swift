@@ -61,13 +61,3 @@ extension HistoryView {
         }
     }
 }
-
-extension HistoryView {
-    /// What VoiceOver's focus returns to when the dialog closes.
-    enum Focus: Hashable {
-        /// The header of the list of migraines.
-        case header
-        /// The Delete button of the migraine with this identifier.
-        case deleteButton(MigraineEntry.ID)
-    }
-}

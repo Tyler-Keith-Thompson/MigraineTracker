@@ -89,23 +89,26 @@ struct HistoryViewPressureTests {
                 ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityLabel: expectedWeekLabel)
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
                         actualWeekValue = try view.find(viewWithAccessibilityIdentifier: "weatherHistogram").accessibilityValue().string()
-                        try view.find(button: "Day").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.day)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityLabel: expectedDayLabel)
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
                         actualDayValue = try view.find(viewWithAccessibilityIdentifier: "weatherHistogram").accessibilityValue().string()
-                        actualDaySelected = try view.find(button: "Day").accessibilityTraits().contains(.isSelected)
+                        actualDaySelected = try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker()
+                            .selectedValue(HistoryPeriod.self) == .day
                     }
                 }
 
@@ -167,7 +170,7 @@ struct HistoryViewPressureTests {
                 let sut = HistoryView()
                 try await ViewHosting.host(sut.environment(\.calendar, calendar)) {
                     try await sut.inspection.inspect { view in
-                        try view.find(button: period.title).tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: period)
                     }
                     try await wait(until: asked.isCompleted, timeout: .seconds(5))
                 }
@@ -252,10 +255,11 @@ struct HistoryViewPressureTests {
                 ) {
                     try await wait(until: weekAsked.isCompleted, timeout: .seconds(5))
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "Day").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.day)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityLabel: expectedLabel)
                         }) != nil,
                         timeout: .seconds(5)
@@ -413,6 +417,7 @@ struct HistoryViewPressureTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)
@@ -483,10 +488,11 @@ struct HistoryViewPressureTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "All").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.all)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityLabel: expectedLabel)
                         }) != nil,
                         timeout: .seconds(5)
@@ -540,8 +546,11 @@ struct HistoryViewPressureTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualBarometer = try view.find(text: expectedBarometer).string()
                         actualCharts = view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true }).count
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBarometer = try view.find(text: expectedBarometer).string()
                     }
                 }
 
@@ -591,6 +600,7 @@ struct HistoryViewPressureTests {
                 try await ViewHosting.host(sut) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: expected)
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
@@ -607,7 +617,7 @@ struct HistoryViewPressureTests {
         }
     }
 
-    @Test func theWeekIsChosenToStartAndOnlyItIsSelected() async throws {
+    @Test func theWeekIsChosenToStart() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let unitPreference = MockPressureUnitPreference()
@@ -632,15 +642,13 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
-                let expected = ["Day": false, "Week": true, "Month": false, "All": false]
-                var actual: [String: Bool] = [:]
+                let expected = HistoryPeriod.week
+                var actual: HistoryPeriod?
 
                 let sut = HistoryView()
                 try await ViewHosting.host(sut) {
                     try await sut.inspection.inspect { view in
-                        for button in view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "historyPeriod" }) {
-                            actual[try button.accessibilityLabel().string()] = try button.accessibilityTraits().contains(.isSelected)
-                        }
+                        actual = try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().selectedValue(HistoryPeriod.self)
                     }
                 }
 

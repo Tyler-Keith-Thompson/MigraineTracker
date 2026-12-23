@@ -9,7 +9,7 @@ struct PressureInlineView: View {
     let label: PressureWidgetLabel
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: WidgetSpacing.withinItem) {
             if let symbolName = label.trendSymbolName {
                 Image(systemName: symbolName)
                     .accessibilityHidden(true)

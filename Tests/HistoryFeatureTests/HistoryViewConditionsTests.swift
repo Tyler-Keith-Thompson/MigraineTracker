@@ -71,9 +71,10 @@ struct HistoryViewConditionsTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
-                let expectedTemperatureValue = "From 10 to 14 degrees Celsius. 1 migraine marked."
-                let expectedHumidityValue = "From 40 to 60 percent. 1 migraine marked."
-                let expectedAirQualityValue = "From 30 to 60, moderate. 1 migraine marked."
+                let expectedValues = [
+                    "From 10 to 14 degrees Celsius. 1 migraine marked.", "From 40 to 60 percent. 1 migraine marked.",
+                    "From 30 to 60, moderate. 1 migraine marked."
+                ]
                 let expectedLabels = [
                     "Temperature over time, past week", "Relative humidity over time, past week", "US Air Quality Index over time, past week"
                 ]
@@ -82,11 +83,11 @@ struct HistoryViewConditionsTests {
                     "Temperature in °C. Dashed lines: migraines", "Relative humidity in %. Dashed lines: migraines",
                     "US Air Quality Index, 0 to 500. Dashed lines: migraines"
                 ]
-                var actualHumidityValue: String?
-                var actualAirQualityValue: String?
-                var actualLabels: [String]?
-                var actualMarks: [[Date]]?
-                var actualCaptions: [Bool]?
+                let charts = [("Temperature", "temperatureTimeline"), ("Humidity", "humidityTimeline"), ("Air", "airQualityTimeline")]
+                var actualValues: [String] = []
+                var actualLabels: [String] = []
+                var actualMarks: [[Date]] = []
+                var actualCaptions: [String] = []
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -94,29 +95,32 @@ struct HistoryViewConditionsTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(button: "Temperature").tap()
                             _ = try view.find { chart in
                                 try chart.accessibilityIdentifier() == "temperatureTimeline"
-                                    && chart.accessibilityValue().string() == expectedTemperatureValue
+                                    && chart.accessibilityValue().string() == expectedValues[0]
                             }
                         }) != nil,
                         timeout: .seconds(10)
                     )
-                    try await sut.inspection.inspect { view in
-                        actualHumidityValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
-                        actualAirQualityValue = try view.find(viewWithAccessibilityIdentifier: "airQualityTimeline").accessibilityValue().string()
-                        actualLabels = try ["temperatureTimeline", "humidityTimeline", "airQualityTimeline"].map {
-                            try view.find(viewWithAccessibilityIdentifier: $0).accessibilityLabel().string()
+                    for (chip, identifier) in charts {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: chip).tap()
                         }
-                        actualMarks = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
-                        actualCaptions = expectedCaptions.map { (try? view.find(text: $0)) != nil }
+                        try await sut.inspection.inspect { view in
+                            let chart = try view.find(viewWithAccessibilityIdentifier: identifier)
+                            actualValues.append(try chart.accessibilityValue().string())
+                            actualLabels.append(try chart.accessibilityLabel().string())
+                            actualMarks.append(try view.find(ConditionTimelinePanel.self).actualView().marks.marked.map(\.start))
+                            actualCaptions.append(contentsOf: expectedCaptions.filter { (try? view.find(text: $0)) != nil })
+                        }
                     }
                 }
 
-                #expect(actualHumidityValue == expectedHumidityValue)
-                #expect(actualAirQualityValue == expectedAirQualityValue)
+                #expect(actualValues == expectedValues)
                 #expect(actualLabels == expectedLabels)
                 #expect(actualMarks == expectedMarks)
-                #expect(actualCaptions == [true, true, true])
+                #expect(actualCaptions == expectedCaptions)
             }
         }
     }
@@ -166,6 +170,7 @@ struct HistoryViewConditionsTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(button: "Temperature").tap()
                             _ = try view.find { chart in
                                 try chart.accessibilityIdentifier() == "temperatureTimeline" && chart.accessibilityValue().string() == expectedValue
                             }
@@ -183,7 +188,7 @@ struct HistoryViewConditionsTests {
     }
 
     // 2:00 PM holds 12 °C, 55 percent and an index of 42, which the EPA calls good.
-    @Test func aSelectedMomentShowsTheWeathersTemperatureHumidityAndAirQualityInTheReadoutAndOnEveryChart() async throws {
+    @Test func aSelectedMomentShowsTheWeathersTemperatureHumidityAndAirQualityInTheReadoutAndStaysOnEachChartPicked() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -249,21 +254,30 @@ struct HistoryViewConditionsTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(button: "Humidity").tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(10)
                     )
                     try await sut.inspection.inspect { view in
                         let panel = try view.find(ConditionTimelinePanel.self)
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         let texts = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
                         actualRows = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 6, texts.count)]) }
-                        actualStarts = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                        actualStarts = [try view.find(ConditionTimelinePanel.self).actualView().selected?.interval.start]
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
+                    }
+                    for chip in ["Temperature", "Air"] {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: chip).tap()
+                        }
+                        try await sut.inspection.inspect { view in
+                            actualStarts?.append(try view.find(ConditionTimelinePanel.self).actualView().selected?.interval.start)
+                        }
                     }
                 }
 
@@ -307,10 +321,10 @@ struct HistoryViewConditionsTests {
                 let expectedSentences = [
                     "No temperature data for this period yet.", "No humidity data for this period yet.", "No air quality data for this period yet."
                 ]
-                let expectedTitles = ["Temperature, over time", "Humidity, over time", "Air quality, over time"]
-                var actualSentences: [Bool]?
-                var actualTitles: [Bool]?
-                var actualCharts: [Bool]?
+                let expectedTitles = ["Temperature", "Humidity", "Air quality"]
+                var actualSentences: [String] = []
+                var actualTitles: [String] = []
+                var actualCharts: [Bool] = []
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -322,23 +336,27 @@ struct HistoryViewConditionsTests {
                         }) != nil,
                         timeout: .seconds(10)
                     )
-                    try await sut.inspection.inspect { view in
-                        actualSentences = expectedSentences.map { (try? view.find(text: $0)) != nil }
-                        actualTitles = expectedTitles.map { (try? view.find(text: $0)) != nil }
-                        actualCharts = ["temperatureTimeline", "humidityTimeline", "airQualityTimeline"].map { identifier in
-                            (try? view.find(viewWithAccessibilityIdentifier: identifier)) != nil
+                    let charts = [("Temperature", "temperatureTimeline"), ("Humidity", "humidityTimeline"), ("Air", "airQualityTimeline")]
+                    for (chip, identifier) in charts {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: chip).tap()
+                        }
+                        try await sut.inspection.inspect { view in
+                            actualSentences.append(contentsOf: expectedSentences.filter { (try? view.find(text: $0)) != nil })
+                            actualTitles.append(try view.find(ChartHeader.self).actualView().title)
+                            actualCharts.append((try? view.find(viewWithAccessibilityIdentifier: identifier)) != nil)
                         }
                     }
                 }
 
-                #expect(actualSentences == [true, true, true])
-                #expect(actualTitles == [true, true, true])
+                #expect(actualSentences == expectedSentences)
+                #expect(actualTitles == expectedTitles)
                 #expect(actualCharts == [false, false, false])
             }
         }
     }
 
-    @Test func theButtonHidesTheMarksOnTheConditionsLinesTooAndShowsThemAgain() async throws {
+    @Test func theButtonHidesTheMarksOnAConditionsLineTooAndShowsThemAgain() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -376,8 +394,8 @@ struct HistoryViewConditionsTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let hiddenValue = "All at 80 percent. Migraines hidden."
-                let expectedHidden: [[Date]] = [[], [], []]
-                let expectedShown = [[migraine], [migraine], [migraine]]
+                let expectedHidden: [[Date]] = [[]]
+                let expectedShown = [[migraine]]
                 var actualHidden: [[Date]]?
                 var actualHiddenValue: String?
                 var actualShownAgain: [[Date]]?
@@ -388,6 +406,7 @@ struct HistoryViewConditionsTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(button: "Humidity").tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
                             _ = try view.find(button: "Hide migraines")
                         }) != nil,
@@ -413,7 +432,8 @@ struct HistoryViewConditionsTests {
         }
     }
 
-    // VoiceOver's swipe up on the humidity line selects the first moment, 2:00 PM, on every line.
+    // VoiceOver's swipe up on the humidity line selects the first moment, 2:00 PM, on every chart picked
+    // after it.
     @Test func voiceOverStepsTheSelectionOnEveryLineFromAConditionsLine() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -461,6 +481,7 @@ struct HistoryViewConditionsTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(button: "Humidity").tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline")
                         }) != nil,
                         timeout: .seconds(10)
@@ -471,10 +492,19 @@ struct HistoryViewConditionsTests {
                         })
                         try panel.actualView().adjust(.increment)
                     }
-                    try await sut.inspection.inspect { view in
-                        actualPressureStarts = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
-                        actualConditionStarts = try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                    var pressureStarts: [Date?] = []
+                    var conditionStarts: [Date?] = []
+                    for chip in ["Pressure", "Barometer", "Temperature", "Humidity", "Air"] {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: chip).tap()
+                        }
+                        try await sut.inspection.inspect { view in
+                            pressureStarts += try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                            conditionStarts += try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                        }
                     }
+                    actualPressureStarts = pressureStarts
+                    actualConditionStarts = conditionStarts
                 }
 
                 #expect(actualPressureStarts == expectedPressureStarts)

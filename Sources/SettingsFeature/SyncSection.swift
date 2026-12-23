@@ -7,17 +7,16 @@ import SwiftUITracking
 import Trackers
 import UsageAnalytics
 
-/// The settings screen's switch that syncs the person's log and pressure history with their other
-/// devices: a heading, one line on what it does, a large row that turns it on and off, and where syncing stands in plain
-/// words.
+/// The Sync page's switch that syncs the person's log and pressure history with their other
+/// devices: one line on what it does, a large row that turns it on and off, and where syncing stands
+/// in plain words.
 ///
 /// It is on until the person turns it off. Turning it off stops syncing; turning it on again syncs
 /// with the iCloud account the device is signed in to now. Where syncing stands follows each pass
-/// that ends while the section shows. When syncing can't run (no iCloud
+/// that ends while the settings show. When syncing can't run (no iCloud
 /// account, iCloud full or out of reach, another account), the words say why, and that everything
 /// still works on this device.
 struct SyncSection: View {
-    private static let logger = Logger(subsystem: "SettingsFeature", category: "SyncSection")
     /// Where the switch stands, the settings' own.
     @Binding var step: SyncStep
     // The settings' own, resolved in their container: SwiftUI builds this section from their
@@ -30,40 +29,21 @@ struct SyncSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
+    @ScaledSpacing(.betweenItems) private var rowSpacing
     @Environment(\.tracker) private var tracker
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Your other devices")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
             Text("""
                 Keeps your log and pressure history the same on each device signed in to your iCloud \
                 account, sealed so only your devices can read them.
                 """)
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             switchRow
-            Text(step.words(deviceName: deviceName))
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote(step.words(deviceName: deviceName))
                 .accessibilityIdentifier("syncStatus")
-        }
-        // The work starts from the step, so the switch is drawn as it was flipped before the change
-        // runs. Leaving the settings mid-change stops only the wait for it: the change runs to its
-        // end. Leaving mid-check cancels that pass, which the next one at the front makes up for.
-        .task(id: step) {
-            await work(from: step)
-        }
-        // A pass the app runs meanwhile, as it comes to the front, says where syncing stands too.
-        .task {
-            for await status in deviceSync.statusUpdates() where step.takesUpdates {
-                step = .settled(status)
-            }
         }
     }
 
@@ -76,33 +56,12 @@ struct SyncSection: View {
         // While a pass or a change runs: the row answers once it ends.
         .disabled(!step.isSettled)
     }
-
-    /// Runs the pass or the change `step` calls for, and shows where syncing stands after it.
-    private func work(from step: SyncStep) async {
-        let work: any AsynchronousUnitOfWork<SyncStatus>
-        switch step {
-        case .checking:
-            work = deviceSync.run()
-        case .changing(let enabled):
-            work = deviceSync.setEnabled(enabled)
-        case .settled:
-            return
-        }
-        let status: SyncStatus
-        do {
-            status = try await work.execute()
-        } catch {
-            // Only cancellation is thrown: the settings went away meanwhile.
-            Self.logger.debug("Syncing was cancelled")
-            return
-        }
-        guard !Task.isCancelled else { return }
-        self.step = .settled(status)
-    }
 }
 
 /// Where the sync section stands: checking, changing, or where syncing stands.
 enum SyncStep: Hashable {
+    private static let logger = Logger(subsystem: "SettingsFeature", category: "SyncStep")
+
     /// No pass has ended this launch: one runs.
     case checking
     /// The person flipped the switch: the change runs.
@@ -134,6 +93,48 @@ enum SyncStep: Hashable {
     /// Whether where another pass left syncing shows.
     var takesUpdates: Bool {
         if case .changing = self { false } else { true }
+    }
+
+    // SettingsView runs it from the step, on the whole screen rather than the page, so the switch is
+    // drawn as it was flipped before the change runs, and the list says where syncing stands. Leaving
+    // the settings mid-change stops only the wait for it: the change runs to its end. Leaving
+    // mid-check cancels that pass, which the next one at the front makes up for.
+    /// Runs the pass or the change this step calls for, and returns where syncing stands after it; nil
+    /// when nothing runs or the wait was cancelled.
+    ///
+    /// - Parameter deviceSync: The sync that runs.
+    /// - Returns: The step after this one, or nil.
+    func outcome(deviceSync: DeviceSync) async -> SyncStep? {
+        let work: any AsynchronousUnitOfWork<SyncStatus>
+        switch self {
+        case .checking:
+            work = deviceSync.run()
+        case .changing(let enabled):
+            work = deviceSync.setEnabled(enabled)
+        case .settled:
+            return nil
+        }
+        let status: SyncStatus
+        do {
+            status = try await work.execute()
+        } catch {
+            // Only cancellation is thrown: the settings went away meanwhile.
+            Self.logger.debug("Syncing was cancelled")
+            return nil
+        }
+        guard !Task.isCancelled else { return nil }
+        return .settled(status)
+    }
+
+    /// What the list's row says: on, off, checking, or that it isn't syncing.
+    var value: String {
+        switch self {
+        case .checking, .changing: "Checking…"
+        case .settled(.off): "Off"
+        case .settled(.syncing): "On"
+        case .settled(.waitingForKey): "Waiting"
+        case .settled(.noAccount), .settled(.notSyncing): "Not syncing"
+        }
     }
 
     /// What the section says, calling this device `deviceName` ("iPhone" or "iPad").

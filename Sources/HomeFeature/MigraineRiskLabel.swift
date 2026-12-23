@@ -12,13 +12,19 @@ import PressureUnits
 /// and all of it as one sentence for VoiceOver; or, before there is a risk, what it waits for. Each
 /// names the kind: "High migraine risk", "High joint pain risk".
 struct MigraineRiskLabel: Equatable {
+    /// The level of the risk, or `nil` when there's no level to show.
+    let level: RiskLevel?
+
     /// The SF Symbol drawn beside the level, or `nil` when there's no level to show. It only
     /// decorates: the words say the same.
-    let symbolName: String?
+    var symbolName: String? { level?.symbolName }
     /// The level in words, "High migraine risk", or what the section is when there's none.
     let title: String
-    /// The lines under the title: the span the risk is for, how the weather compares with the
-    /// episodes' and how sure the risk is, or why there's no risk to show.
+    /// The line under the title at a glance: how the weather compares with the episodes' in a few
+    /// words, or why there's no risk to show.
+    let summary: [String]
+    /// The lines the screen's details hold: the span the risk is for, how the weather compares with
+    /// the episodes' in full and how sure the risk is; none when there's no risk to show.
     let details: [String]
     /// The title and the details as one sentence for VoiceOver.
     let accessibilityLabel: String
@@ -34,8 +40,9 @@ struct MigraineRiskLabel: Equatable {
         let title = risk.level.title(of: kind)
         let match = MigraineMatchSentence(risk.match, of: kind, unit: unit, locale: locale)
         let certainty = Self.certainty(risk.certainty, from: risk.migrainesLogged, of: kind)
-        symbolName = risk.level.symbolName
+        level = risk.level
         self.title = title
+        summary = [match.summary]
         details = [Self.span, match.text, certainty]
         accessibilityLabel = "\(title) for the next 24 hours. \(match.accessibilityText) \(certainty)"
     }
@@ -67,15 +74,15 @@ struct MigraineRiskLabel: Equatable {
         switch missing {
         case .migraines(let remaining):
             let sentence = "Log \(kind.toLog(remaining: remaining)) and Headfront will start estimating your risk."
-            self.init(symbolName: nil, title: sentence, details: [], accessibilityLabel: sentence)
+            self.init(level: nil, title: sentence, summary: [], accessibilityLabel: sentence)
         case .migraineHours:
             let hours = BayesianLogisticRegression.minimumHours
             let detail = "Headfront will start estimating your risk once it has \(hours) hours of weather "
                 + "from the days before your \(kind.plural)."
-            self.init(symbolName: nil, title: "\(kind.title) risk", details: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
+            self.init(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
         case .loggingTooRecent:
             let detail = "Headfront will start estimating your risk a day after you started logging."
-            self.init(symbolName: nil, title: "\(kind.title) risk", details: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
+            self.init(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
         }
     }
 
@@ -86,7 +93,7 @@ struct MigraineRiskLabel: Equatable {
     /// - Parameter kind: The kind of pain it is the risk of.
     static func noRecentWeather(of kind: PainKind) -> MigraineRiskLabel {
         let detail = "It shows once weather data for the last 3 hours is in."
-        return MigraineRiskLabel(symbolName: nil, title: "\(kind.title) risk", details: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
+        return MigraineRiskLabel(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
     }
 
     /// The label when the history or the log couldn't be read for the risk of `kind`.
@@ -94,7 +101,7 @@ struct MigraineRiskLabel: Equatable {
     /// - Parameter kind: The kind of pain it is the risk of.
     static func unavailable(of kind: PainKind) -> MigraineRiskLabel {
         let detail = "The risk couldn't be worked out. It tries again when new weather data comes in."
-        return MigraineRiskLabel(symbolName: nil, title: "\(kind.title) risk", details: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
+        return MigraineRiskLabel(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
     }
 
     /// The label of `assessment`, the risk of `kind`, its pressures in `unit`, written for `locale`.
@@ -113,10 +120,12 @@ struct MigraineRiskLabel: Equatable {
         }
     }
 
-    private init(symbolName: String?, title: String, details: [String], accessibilityLabel: String) {
-        self.symbolName = symbolName
+    // A label with no risk tells what it waits for at a glance, and its details hold nothing more.
+    private init(level: RiskLevel?, title: String, summary: [String], accessibilityLabel: String) {
+        self.level = level
         self.title = title
-        self.details = details
+        self.summary = summary
+        details = []
         self.accessibilityLabel = accessibilityLabel
     }
 

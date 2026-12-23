@@ -3,3 +3,20 @@ type_name:
   allowed_symbols: ["_"]
 identifier_name:
   min_length: 2
+# Every gap and padding is a DesignSystem Spacing named for what it parts, and every height a named
+# value (a DesignSystem component's, or a view's own @ScaledMetric, such as a chart's), so no screen
+# outside DesignSystem writes a number into `.padding(`, a stack's `spacing:` or a frame's height.
+# Zero is allowed: a stack with no gap and an invisible marker are not spacing. The watch's modules,
+# which DesignSystem (iOS alone) can't reach, name their few gaps in a file of their own.
+custom_rules:
+  spacing_literal:
+    name: "Spacing literal"
+    included: "Sources/.*\\.swift$"
+    excluded: "Sources/DesignSystem/"
+    regex: '(\.padding\((\.\w+\s*,\s*|\[[^\]]*\]\s*,\s*)?-?[0-9]*\.?[0-9]*[1-9])|([sS]pacing:\s*-?[0-9]*\.?[0-9]*[1-9])|(\.frame\([^)]*\b(height|minHeight|maxHeight|idealHeight):\s*[0-9]*\.?[0-9]*[1-9])'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Use a DesignSystem Spacing (@ScaledSpacing or .padding(_:_: Spacing)) or a named @ScaledMetric instead of a number."
+    severity: error

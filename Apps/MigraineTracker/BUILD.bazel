@@ -99,6 +99,9 @@ ios_application(
         "ipad",
     ],
     infoplists = ["Info.plist"],
+    # The launch screen's color (Info.plist's UILaunchScreen names it), DesignSystem's surface in light
+    # and dark mode, so the app opens on the color its screens are drawn on.
+    resources = glob(["Resources/**"]),
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned.
     provisioning_profile = select({
@@ -170,6 +173,7 @@ python_test(
     data = [
         "Info.plist",
         "MigraineTracker.entitlements",
+        "Resources/Assets.xcassets/Surface.colorset/Contents.json",
         "MigraineTrackerApp.swift",
         "Simulator.entitlements",
     ],

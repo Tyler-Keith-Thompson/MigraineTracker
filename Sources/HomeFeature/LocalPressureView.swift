@@ -11,10 +11,11 @@ struct LocalPressureView: View {
 
     var body: some View {
         Text(label.text)
-            .font(.bodyRegular)
-            .foregroundStyle(Color.textSecondary)
-            .multilineTextAlignment(.center)
+            .font(.bodyRegular.monospacedDigit())
+            .foregroundStyle(Color.inkMuted)
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("localPressure")
     }

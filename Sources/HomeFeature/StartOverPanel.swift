@@ -13,16 +13,16 @@ struct StartOverPanel: View {
     let model: StartOverModel
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title) private var buttonHeight: CGFloat = 72
-    @ScaledMetric(relativeTo: .title) private var cornerRadius: CGFloat = 16
-    @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
+    @ScaledSpacing(.betweenItems) private var itemSpacing
+    @ScaledSpacing(.withinItem) private var lineSpacing
 
     var body: some View {
         if state.isShown {
-            VStack(spacing: messageSpacing) {
-                words
-                buttons
+            Card {
+                VStack(alignment: .leading, spacing: itemSpacing) {
+                    words
+                    buttons
+                }
             }
             .accessibilityIdentifier("startOver")
         }
@@ -32,77 +32,49 @@ struct StartOverPanel: View {
 
     private var words: some View {
         let shown = copy(deviceName: deviceName)
-        return VStack(spacing: messageSpacing) {
+        return VStack(alignment: .leading, spacing: lineSpacing) {
             Text(shown.title)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
+                .font(.sectionHeading)
+                .foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(shown.details, id: \.self) { detail in
                 Text(detail)
                     .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
+                    .foregroundStyle(Color.inkMuted)
             }
         }
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }
 
+    // The panel's one way on is filled; once it asks, removing is outlined in the signal red, made
+    // for words and too pale in dark mode to carry them on a fill, and Not now beside it in the front
+    // blue.
     @ViewBuilder private var buttons: some View {
         switch state {
         case .offered:
-            prominentButton("Start a new history", hint: "Asks before anything is removed.", action: model.startNewHistory)
+            button("Start a new history", style: .primary, hint: "Asks before anything is removed.", action: model.startNewHistory)
         case .confirming:
-            outlinedButton(
-                "Start over",
-                color: .actionDestructive,
-                hint: "Removes the earlier history from this \(deviceName).",
-                action: model.confirm
-            )
-            outlinedButton("Not now", color: .actionSecondary, hint: nil, action: model.notNow)
+            button("Start over", style: .destructive, hint: "Removes the earlier history from this \(deviceName).", action: model.confirm)
+            button("Not now", style: .secondary, hint: "", action: model.notNow)
         case .startingOver:
             ProgressView()
+                .tint(Color.front)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel("Starting a new history")
         case .failed:
-            prominentButton("Try again", hint: "Starts a new history.", action: model.tryAgain)
+            button("Try again", style: .primary, hint: "Starts a new history.", action: model.tryAgain)
         case .unneeded, .checking, .started:
             EmptyView()
         }
     }
 
-    private func prominentButton(_ title: String, hint: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-        }
-        // The prominent style draws its label in white, which the text color must not override.
-        .buttonStyle(.borderedProminent)
-        .tint(Color.actionPrimary)
-        .controlSize(.extraLarge)
-        .accessibilityLabel(title)
-        .accessibilityHint(hint)
-    }
-
-    // Outlined, and the color its words are in: the destructive color is made for words, and too pale
-    // in dark mode to carry white ones on a fill.
-    private func outlinedButton(_ title: String, color: Color, hint: String?, action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button(action: action) {
-            Text(title)
-                .font(.titleBold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(color)
-                .overlay { shape.strokeBorder(color, lineWidth: 2) }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityHint(hint ?? "")
+    private func button(_ title: String, style: some ButtonStyle, hint: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(style)
+            .accessibilityLabel(title)
+            .accessibilityHint(hint)
     }
 }
 

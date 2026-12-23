@@ -78,7 +78,7 @@ struct HistoryViewSyncedBarometerTests {
                 given(barometerService).isAvailable.willReturn(isAvailable)
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
-                let expectedTimelineTitle = "\(expectedTitle), over time"
+                let expectedTimelineTitle = expectedTitle
                 let expectedChartLabel = "\(expectedSpokenName) over time, past week"
                 let expectedHistogramLabel = "\(expectedSpokenName), past week"
                 // What VoiceOver says of the barometer in a moment selected among its readings.
@@ -100,22 +100,27 @@ struct HistoryViewSyncedBarometerTests {
                 ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualTimelineTitle = try view.find(text: expectedTimelineTitle).string()
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualTimelineTitle = try view.find(ChartHeader.self).actualView().title
                         let histogram = try view.find(PressureHistogramPanel.self) { try $0.actualView().histogram.source == .barometer }
                         actualHistogramTitle = try histogram.find(text: expectedTitle).string()
-                        actualReadoutTitle = try view.find(MomentReadout.self).find(text: expectedTitle).string()
                         actualChartLabel = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityLabel().string()
                         actualHistogramLabel = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram").accessibilityLabel().string()
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         try panel.actualView().scrub(.drag(now.addingTimeInterval(-600)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
+                        actualReadoutTitle = try view.find(MomentReadout.self).find(text: expectedTitle).string()
                         actualSpokenMoment = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
@@ -195,7 +200,7 @@ struct HistoryViewSyncedBarometerTests {
                 Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
                 try await Container.pressureHistoryStore().append(readings).execute()
-                let expectedTimelineTitle = "Barometer, from your iPad and iPhone, over time"
+                let expectedTimelineTitle = "Barometer, from your iPad and iPhone"
                 let expectedSegments: [[Double]] = [
                     [Double](repeating: 1_013, count: 10),
                     [Double](repeating: 1_000, count: 10),
@@ -216,12 +221,15 @@ struct HistoryViewSyncedBarometerTests {
                 ) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualTimelineTitle = try view.find(text: expectedTimelineTitle).string()
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualTimelineTitle = try view.find(ChartHeader.self).actualView().title
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         let segments = try panel.actualView().timeline.segments

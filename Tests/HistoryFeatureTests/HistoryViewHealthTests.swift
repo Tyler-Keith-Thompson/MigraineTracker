@@ -65,7 +65,10 @@ struct HistoryViewHealthTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -155,7 +158,10 @@ struct HistoryViewHealthTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -231,7 +237,10 @@ struct HistoryViewHealthTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -298,7 +307,10 @@ struct HistoryViewHealthTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in

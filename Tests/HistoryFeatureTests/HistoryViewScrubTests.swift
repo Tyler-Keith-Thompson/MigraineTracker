@@ -100,8 +100,8 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -109,6 +109,7 @@ struct HistoryViewScrubTests {
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
@@ -190,15 +191,19 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_600 + 2_000)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
@@ -210,7 +215,7 @@ struct HistoryViewScrubTests {
         }
     }
 
-    @Test func bothLineChartsMarkAndSayTheSameSelectedMoment() async throws {
+    @Test func aMomentSelectedOnOneChartIsMarkedAndSaidOnAnotherPickedAfter() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -276,21 +281,28 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(59)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualStarts = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
-                        actualValues = try ["weatherTimeline", "barometerTimeline"].map {
-                            try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string()
-                        }
+                        actualStarts = [try view.find(PressureTimelinePanel.self).actualView().selected?.interval.start]
+                        actualValues = [try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()]
+                        try view.find(button: "Pressure").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualStarts?.append(try view.find(PressureTimelinePanel.self).actualView().selected?.interval.start)
+                        actualValues?.append(try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string())
                     }
                 }
 
@@ -300,7 +312,7 @@ struct HistoryViewScrubTests {
         }
     }
 
-    @Test func withNoMomentSelectedTheReadoutSaysHowToPickOneAndItsButtonsAreOff() async throws {
+    @Test func withNoMomentSelectedNoReadoutShowsAndTheHeaderShowsTheNewestReading() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -348,19 +360,10 @@ struct HistoryViewScrubTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
-                let expected = [
-                    "Touch and slide along a chart to see any time",
-                    "Weather, sea level", "—", "Change over 3 hours: —",
-                    "Your phone's barometer", "—", "Change over 3 hours: —",
-                    "Temperature", "—", "Humidity", "—", "Air quality", "—",
-                    "Migraines: —",
-                    "Add a migraine here",
-                    "Clear the time"
-                ]
+                let expectedHeader = ["1010 hPa", "Latest: Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM"]
                 let expectedValue = "From 1010 to 1015 hectopascals. 1 migraine marked."
-                var actual: [String]?
-                var actualDisabled: Bool?
-                var actualAddDisabled: Bool?
+                var actualReadout: Bool?
+                var actualHeader: [String]?
                 var actualValue: String?
                 var actualMarks: [Bool]?
 
@@ -374,30 +377,30 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualDisabled = try view.find(viewWithAccessibilityIdentifier: "clearMoment").button().isDisabled()
-                        actualAddDisabled = try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().isDisabled()
+                        actualReadout = (try? view.find(MomentReadout.self)) != nil
+                        actualHeader = try ["chartHeaderValue", "chartHeaderTime"].map { identifier in
+                            try view.find(viewWithAccessibilityIdentifier: identifier).text().string()
+                        }
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                         actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected == nil }
                     }
                 }
 
-                #expect(actual == expected)
-                #expect(actualDisabled == true)
-                #expect(actualAddDisabled == true)
+                #expect(actualReadout == false)
+                #expect(actualHeader == expectedHeader)
                 #expect(actualValue == expectedValue)
-                #expect(actualMarks == [true, true])
+                #expect(actualMarks == [true])
             }
         }
     }
 
-    // The pulse is the value the readout's sensoryFeedback watches: each change plays one haptic.
+    // The pulse is the value the chart's sensoryFeedback watches: each change plays one haptic.
     @Test func theFeedbackPulseChangesOnANewMomentAndOnAMigrainesAndNotOtherwise() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -462,13 +465,13 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
@@ -476,7 +479,7 @@ struct HistoryViewScrubTests {
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(600)))
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
@@ -484,7 +487,7 @@ struct HistoryViewScrubTests {
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_000)))
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
@@ -492,7 +495,7 @@ struct HistoryViewScrubTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
@@ -500,7 +503,7 @@ struct HistoryViewScrubTests {
                         try panel.actualView().scrub(.drag(elevenAM))
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
@@ -508,7 +511,7 @@ struct HistoryViewScrubTests {
                         try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(3_600 + 60)))
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         // What the chart's adjustable action calls: ViewInspector can't call one on iOS 16 or later.
@@ -517,13 +520,13 @@ struct HistoryViewScrubTests {
                         try panel.actualView().adjust(.decrement)
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Clear the time").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        pulses.append(try view.find(MomentReadout.self).actualView().pulse)
+                        pulses.append(try view.find(PressureTimelinePanel.self).actualView().pulse)
                     }
                 }
 
@@ -533,7 +536,7 @@ struct HistoryViewScrubTests {
         }
     }
 
-    @Test func liftingTheFingerKeepsTheMomentUntilClearIsTapped() async throws {
+    @Test func liftingTheFingerHoldsTheMomentInTheReadoutUntilClearIsTapped() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -583,7 +586,7 @@ struct HistoryViewScrubTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedHeld = twoPM
-                let hint = "Touch and slide along a chart to see any time"
+                let expectedHeldTitle = "Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM"
                 var actualHeld: Date?
                 var actualHeldTitle: String?
                 var actualClearedTitle: String?
@@ -599,8 +602,8 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -616,15 +619,15 @@ struct HistoryViewScrubTests {
                         try view.find(button: "Clear the time").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualClearedTitle = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        actualClearedTitle = try? view.find(MomentReadout.self).find(ViewType.Text.self).string()
                         actualCleared = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
                     }
                 }
 
                 #expect(actualHeld == expectedHeld)
-                #expect(actualHeldTitle != hint)
-                #expect(actualClearedTitle == hint)
-                #expect(actualCleared == [nil, nil])
+                #expect(actualHeldTitle == expectedHeldTitle)
+                #expect(actualClearedTitle == nil)
+                #expect(actualCleared == [nil])
             }
         }
     }
@@ -678,7 +681,7 @@ struct HistoryViewScrubTests {
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let hint = "Touch and slide along a chart to see any time"
+                let expectedBefore = "Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM"
                 let dayLabel = "Weather sea-level pressure over time, past day"
                 var actualBefore: String?
                 var actualAfter: String?
@@ -694,8 +697,8 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -707,7 +710,7 @@ struct HistoryViewScrubTests {
                     }
                     try await sut.inspection.inspect { view in
                         actualBefore = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
-                        try view.find(button: "Day").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.day)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -716,14 +719,14 @@ struct HistoryViewScrubTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualAfter = try view.find(MomentReadout.self).find(ViewType.Text.self).string()
+                        actualAfter = try? view.find(MomentReadout.self).find(ViewType.Text.self).string()
                         actualSelected = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
                     }
                 }
 
-                #expect(actualBefore != hint)
-                #expect(actualAfter == hint)
-                #expect(actualSelected == [nil, nil])
+                #expect(actualBefore == expectedBefore)
+                #expect(actualAfter == nil)
+                #expect(actualSelected == [nil])
             }
         }
     }
@@ -795,12 +798,15 @@ struct HistoryViewScrubTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     for direction in [AccessibilityAdjustmentDirection.increment, .increment, .decrement] {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: "Barometer").tap()
+                        }
                         try await sut.inspection.inspect { view in
                             // What the chart's adjustable action calls: ViewInspector can't call one on iOS 16 or later.
                             let panels = view.findAll(PressureTimelinePanel.self)
@@ -810,7 +816,7 @@ struct HistoryViewScrubTests {
                         try await sut.inspection.inspect { view in
                             actualStarts.append(try view.find(PressureTimelinePanel.self).actualView().selected?.interval.start)
                             if actualFirst == nil {
-                                actualFirst = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
+                                actualFirst = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                             }
                         }
                     }

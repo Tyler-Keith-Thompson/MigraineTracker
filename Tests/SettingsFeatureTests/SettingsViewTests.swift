@@ -68,6 +68,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
                             .accessibilityTraits().contains(.isSelected)
@@ -117,6 +121,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         inchesOfMercurySelected = try view.find(button: "Inches of mercury (inHg)")
                             .accessibilityTraits().contains(.isSelected)
@@ -174,6 +182,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Hectopascals (hPa)").tap()
                     }
@@ -230,6 +242,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Hectopascals (hPa)").tap()
                     }
@@ -290,6 +306,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(button: title).accessibilityLabel().string()
                     }
@@ -300,8 +320,8 @@ struct SettingsViewTests {
         }
     }
 
-    @Test(arguments: ["Settings", "Pressure unit", "About Headfront"])
-    func theTitleAndTheSectionAreHeaders(text: String) async throws {
+    @Test(arguments: ["Settings", "Pressure unit", "Temperature unit"])
+    func theTitleAndTheSectionsAreHeaders(text: String) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
@@ -335,6 +355,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: text).accessibilityTraits().contains(.isHeader)
                     }
@@ -386,7 +410,8 @@ struct SettingsViewTests {
                 given(record).markFinished().willReturn()
                 Container.onboardingRecord.register { record }
                 let onboarding = "Weather is a common migraine trigger"
-                let settings = "Pressure unit"
+                // The page the person left, which shows again once the onboarding ends.
+                let settings = "How Headfront works"
                 var onboardingShown: Bool?
                 var settingsWithOnboarding: Bool?
                 var settingsAfterSkip: Bool?
@@ -394,6 +419,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "How Headfront works").tap()
                     }
@@ -453,6 +482,10 @@ struct SettingsViewTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Sources").tap()
                     }
@@ -462,7 +495,7 @@ struct SettingsViewTests {
                         try view.find(button: "Back").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        settingsAfterBack = (try? view.find(text: "Pressure unit")) != nil
+                        settingsAfterBack = (try? view.find(button: "How Headfront works")) != nil
                     }
                 }
 

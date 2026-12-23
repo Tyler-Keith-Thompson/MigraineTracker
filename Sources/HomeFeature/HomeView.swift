@@ -16,38 +16,40 @@ import SwiftUI
 import TriggerFeature
 import WeatherHistory
 
-/// The home screen: the air pressure now, in very large type and the person's unit, with the time
-/// it was read, and under it whether the pressure is rising, steady or falling.
+/// The home screen: the air pressure now, in the person's unit, with the time it was read, the
+/// curve of its last day and what it is doing, then the risk of the person's main kind of pain and the
+/// button that logs it. At the default text size it fits an iPhone's screen without scrolling.
 ///
-/// The large figure is the weather source's newest sea-level pressure for where the person is, and
-/// under it, in smaller type, the phone barometer's newest reading of the pressure right where the
-/// phone is. Until the history holds a weather reading, the barometer's reading is the large figure,
-/// labelled as the phone barometer's. Weather readings the weather fill stores while the screen
-/// shows replace the figure and the trend as they arrive.
+/// The figure is the weather source's newest sea-level pressure for where the person is, over faint
+/// contours of its day, with the day's curve under it (the forecast's day after dashed), drawn on as
+/// the screen appears unless Reduce Motion is on. Until the history holds a weather reading, the
+/// barometer's is the figure, labelled as such. Weather readings stored while the screen shows replace
+/// the figure and the trend as they arrive.
 ///
-/// The trend is the change over the last three hours, with an arrow and in words, and over the last
-/// twenty-four, from the weather source's sea-level readings in the history alone, never from the
-/// barometer, which moves with the person's altitude. Until the history holds weather readings from
-/// about three hours before the newest reading, the screen says so instead.
+/// One line under the curve says what the pressure did and will do: an arrow colored by how much it
+/// asks of the person (and shaped by its direction, so the color is never alone), the change over the
+/// last three hours, then the forecast's day ahead from the newest weather reading, read at its place,
+/// over its hours after now by the log's clock: "↓ -1.5 hPa in 3 h · falling 0.20 by 6:00 PM
+/// tomorrow". The trend comes from the weather source's sea-level readings in the history alone,
+/// never from the barometer, which moves with the person's altitude; until the history holds a
+/// reading from about three hours before the newest, the line says so instead. The forecast shows
+/// nothing without a place, or when it fails or takes over ten seconds. The unit is the one the
+/// person picked in Settings, read again each time the screen appears.
 ///
-/// Under the trend, in large type, is the forecast's day ahead from the newest weather reading, read
-/// at its place, over its hours after now by the log's clock: "Falling 0.20 inHg by 6:00 PM tomorrow"
-/// or "Steady for the next day". Nothing shows without a place, or when it fails or takes over ten seconds.
-///
-/// The unit is the one the person picked in Settings, read again each time the screen appears.
-///
-/// Under the trend is the risk of the person's main kind of pain in the next 24 hours, in large type,
-/// and under it a smaller line for each other kind they have logged (see `MigraineRiskModel`), all of
-/// it worked out again each time an entry is logged or removed here. The risks and the forecast stay
-/// in `HomeModel` between appearances, so the screen shows them again at once.
+/// Under the trend is the risk of the person's main kind of pain in the next 24 hours as a badge,
+/// with one line on why (see `MigraineRiskModel`), worked out again each time an entry is logged or
+/// removed here, and, until the person answers or puts it away, a row offering a notification when
+/// it turns high. "Details" opens the rest: the barometer's reading, the change over 24 hours, which
+/// of the person's days the forecast looks like and how sure the risk is, and the other kinds'
+/// risks. The risks, the forecast and whether the details are open stay in `HomeModel` between
+/// appearances, so the screen shows them again at once.
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
-/// pressure history, with roughly where it was taken when the person has let the app use their
-/// location.
+/// pressure history, with roughly where it was taken when the person lets the app use their location.
 /// On a device with no barometer, such as an iPad, the weather source's pressure shows alone, and
 /// nothing is recorded; until the history holds a weather reading, the screen says it is waiting for
 /// the weather. When the person has turned motion access off, the weather's pressure shows with a
-/// line under it saying why the barometer's doesn't; with no weather reading either, the screen says
+/// line in the details saying why the barometer's doesn't; with no weather reading either, the screen says
 /// motion access is off and offers a button that opens the app's page in Settings.
 ///
 /// In a regular width, a full-screen iPad's, the risk stands beside the pressure rather than under
@@ -56,12 +58,12 @@ import WeatherHistory
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
 /// "I have a migraine" until they pick another, then "I have joint pain", "I have a headache", and
-/// so on. Above the pressure, the screen then says in large text when it was logged, or that it
+/// so on. Above the pressure, the screen then says when it was logged, or that it
 /// wasn't saved, naming its kind. The button is off while an entry is being saved, so a double tap
 /// logs one; each tap after the confirmation logs another. An entry tapped for is kept even when the
 /// person leaves the screen before it is saved.
 ///
-/// Under it, a smaller full-width "Log another kind of pain" button opens a panel at the top of what
+/// Under it, a "Log another kind of pain" text button opens a panel at the top of what
 /// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
 /// At the accessibility text sizes that button is at the end of what scrolls instead, so the large
 /// button and the words above it keep the room.
@@ -99,6 +101,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.homeDefaults) private var homeDefaults: UserDefaults
     private let startOverServices = StartOverServices()
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
@@ -121,14 +124,11 @@ public struct HomeView: View {
     @State private var triggers: TriggerSelection?
     // The name being typed for Other among the triggers, while its field shows.
     @State private var triggerNaming: TriggerPicker.Naming?
-    // The gaps between lines grow with the text; the side margin stays fixed, since a margin that
-    // grew would squeeze the largest text sizes into a narrow column.
-    private let margin: CGFloat = 24
-    @ScaledMetric(relativeTo: .title) private var sectionSpacing: CGFloat = 32
-    @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+    // The gaps between sections grow with the text; the side margin stays fixed (Spacing.margin).
+    @ScaledSpacing(.betweenSections) private var sectionSpacing
+    @ScaledSpacing(.withinItem) private var lineSpacing
     // The words' environment is read here and handed to the views that write it, rather than read
-    // again in a child view: see ShownPressureView.
+    // again in a child view: see PressureSection.
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -151,12 +151,12 @@ public struct HomeView: View {
     }
 
     public var body: some View {
-        // Centered when it fits, and scrolling rather than truncating when the largest text sizes
-        // make it taller than the space above the button.
+        // One column from the top, as a page is read, scrolling rather than truncating when the
+        // largest text sizes make it taller than the space above the button.
         GeometryReader { geometry in
             ScrollViewReader { scroller in
                 ScrollView {
-                    VStack(spacing: sectionSpacing) {
+                    VStack(alignment: .leading, spacing: sectionSpacing) {
                         Group {
                             StartOverPanel(model: startOver, deviceName: deviceName)
                             painKindPicker
@@ -164,20 +164,27 @@ public struct HomeView: View {
                             LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
                         }
                         // On an iPad, the words and the panels over the figures keep to the width
-                        // a line reads well at.
-                        .readableContentWidth()
+                        // a line reads well at, from the pressure's leading edge.
+                        .leadingReadableWidth()
                         PressureAndRisk(spacing: sectionSpacing) {
                             content
                         } risk: {
-                            model.risk.view(mainKind: mainKind, unit: unit, locale: locale)
+                            model.risk.view(
+                                mainKind: mainKind,
+                                unit: unit,
+                                locale: locale,
+                                dismissal: NotificationOfferDismissal(defaults: homeDefaults)
+                            )
                         }
+                        HomeDetails(model: model, state: state, mainKind: mainKind, unit: unit, locale: locale, deviceName: deviceName)
+                            .leadingReadableWidth()
                         if dynamicTypeSize.isAccessibilitySize {
                             otherKindButton
-                                .readableContentWidth()
+                                .leadingReadableWidth()
                         }
                     }
-                    .padding(margin)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                    .padding(Spacing.margin)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
                     // A mark at the top of what scrolls, apart from the content, to scroll to.
                     .overlay(alignment: .top) { Color.clear.frame(height: 0).id(Self.topID) }
                 }
@@ -218,12 +225,15 @@ public struct HomeView: View {
                     otherKindButton
                 }
             }
-            // As wide as the words over the figures on an iPad, rather than the whole screen.
-            .readableContentWidth()
-            .padding(.horizontal, margin)
-            .padding(.vertical, lineSpacing)
-            .background(.background)
+            // As wide as the words over the figures on an iPad, from the pressure's leading edge.
+            .leadingReadableWidth()
+            .padding(.horizontal, Spacing.margin)
+            .padding(.vertical, .betweenItems)
+            .background(Color.surface)
         }
+        .background(Color.surface)
+        // A tap that logs is felt as well as seen; Undo's time running out isn't a tap's answer.
+        .sensoryFeedback(.success, trigger: logState) { _, new in new.isJustLogged }
         .animation(reduceMotion ? nil : .smooth, value: state)
         .animation(reduceMotion ? nil : .smooth, value: logState)
         .task {
@@ -255,7 +265,7 @@ public struct HomeView: View {
             triggerNaming = nil
             startOver.screenLeft()
         }
-        .followingMigraineRisk(model.risk, from: riskService, clock: homeClock)
+        .followingMigraineRisk(model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults), clock: homeClock)
         // A new history holds no entry, so the risks are worked out again.
         .followingStartOver(startOver, with: startOverServices) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -265,16 +275,22 @@ public struct HomeView: View {
         switch state {
         case .waiting:
             PressureMessage(title: "Reading the air pressure", detail: "It shows here in a moment.")
-        case .reading(let shown, let tendency):
-            VStack(spacing: sectionSpacing) {
-                ShownPressureView(shown: shown, unit: unit, locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName)
-                PressureTendencyView(label: PressureTendencyLabel(tendency, in: unit, locale: locale))
-                if let latest = shown.weather, let ahead = model.forecast.dayAhead(from: latest, clock: clock) {
-                    PressureOutlookView(
-                        label: PressureOutlookLabel(ahead.outlook, now: ahead.now, in: unit, locale: locale, calendar: calendar, timeZone: timeZone)
-                    )
-                }
-            }
+        case .reading(let shown, let tendency, let weather):
+            PressureSection(
+                shown: shown,
+                tendency: PressureTendencyLabel(tendency, in: unit, locale: locale),
+                outlook: shown.weather.flatMap { model.forecast.dayAhead(from: $0, clock: clock) }.map { ahead in
+                    PressureOutlookLabel(ahead.outlook, now: ahead.now, in: unit, locale: locale, calendar: calendar, timeZone: timeZone)
+                },
+                sparkline: shown.weather.flatMap { latest in
+                    PressureSparkline(weather: weather, latest: latest, forecast: model.forecast.readings(at: latest))
+                },
+                unit: unit,
+                locale: locale,
+                calendar: calendar,
+                timeZone: timeZone,
+                deviceName: deviceName
+            )
         case .waitingForWeather:
             PressureMessage(title: "Waiting for the weather", detail: "The pressure from the weather service shows here shortly.")
         case .notAuthorized:
@@ -287,14 +303,8 @@ public struct HomeView: View {
 
     @ViewBuilder private var migraineLogAnswer: some View {
         if let words = logState.homeWords(timeOfDay) {
-            VStack(spacing: messageSpacing) {
-                Text(words)
-                    .font(.titleBold)
-                    .foregroundStyle(Color.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("migraineLog")
-                undoButton
+            LogAnswerCard(words: words, isLogged: logState.isLogged, undoable: logState.undoable, isBusy: logState.isBusy) { entry in
+                logState = .removing(entry)
             }
         }
     }
@@ -317,15 +327,6 @@ public struct HomeView: View {
     private var otherKindButton: some View {
         OtherKindButton(isBusy: logState.isBusy) {
             picking = PainKindPicker.Choice()
-        }
-    }
-
-    @ViewBuilder private var undoButton: some View {
-        if let entry = logState.undoable {
-            UndoButton(kind: entry.kind) {
-                logState = .removing(entry)
-            }
-            .disabled(logState.isBusy)
         }
     }
 

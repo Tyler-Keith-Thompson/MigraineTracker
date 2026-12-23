@@ -1,15 +1,14 @@
+import DesignSystem
 import SwiftUI
 
-/// The bar along the bottom of the app: four large buttons, Home, History, Insights and Settings,
-/// each a quarter of its width, the one showing marked.
+/// The bar along the bottom of the app: four buttons, Home, History, Insights and Settings, each a
+/// symbol over its name and a quarter of its width, the one showing in the front blue.
 ///
 /// Its text grows with Dynamic Type until the four names no longer fit side by side at one width;
 /// past that it stays at the largest size at which they do, and a long press shows a name larger.
 struct TabBar: View {
     /// The screen showing, which a tap changes.
     @Binding var selection: Screen
-    // Four buttons share a narrow phone's width, so the gaps stay small.
-    private let spacing: CGFloat = 4
 
     var body: some View {
         // Four equal buttons side by side keep the bar shallow and each button easy to hit; at the
@@ -22,10 +21,12 @@ struct TabBar: View {
             buttons.dynamicTypeSize(...DynamicTypeSize.large)
             buttons.dynamicTypeSize(...DynamicTypeSize.xSmall)
         }
-        .padding(spacing)
-        .background(.bar)
+        .padding(.top, .withinItem)
+        // The screens' own surface rather than the system's frosted bar, parted from them by a
+        // hairline, so the bar reads as the instrument's edge rather than a layer over it.
+        .background(Color.surface)
         .overlay(alignment: .top) {
-            Divider()
+            Hairline()
         }
         // A named group rather than the tab bar trait: under that trait UIKit makes the icon and
         // the name in each button buttons of their own, so each screen's button would be found
@@ -35,7 +36,7 @@ struct TabBar: View {
     }
 
     private var buttons: some View {
-        EqualWidthHStack(spacing: spacing) {
+        EqualWidthHStack(spacing: 0) {
             ForEach(Screen.allCases, id: \.self) { screen in
                 TabBarButton(screen: screen, isSelected: screen == selection) {
                     selection = screen

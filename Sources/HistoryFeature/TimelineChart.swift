@@ -4,7 +4,7 @@ import PressureTimelineModule
 import SwiftUI
 
 /// One line over the history screen's period, as the pressure and the weather conditions' panels
-/// draw it: the line's runs, the forecast's dashed after them in a shaded span labelled "Forecast"
+/// draw it: the line's runs over a fill of the front blue fading to clear, the forecast's dashed after them in a shaded span labelled "Forecast"
 /// when there is one, a dashed upright line at the start of each entry marked, in its kind's
 /// color with its kind's symbol over it once the marks hold a kind other than a migraine, and a
 /// solid one at the moment selected on the screen's lines.
@@ -47,14 +47,14 @@ struct TimelineChart: View {
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    // The screen's main charts, so taller than the histograms' 220 points: at 300 a week's daily
-    // swing and each migraine's mark read apart on a phone's width, still under a screen's height at
-    // the largest text. Scaled, rather than fixed, so it grows with the axis labels' text.
-    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 300
+    // One chart at a time, so it leaves room on a phone's screen for the header above it and the
+    // readout once a moment is held: at 200 a week's daily swing and each migraine's mark still read
+    // apart on a phone's width. Scaled, rather than fixed, so it grows with the axis labels' text.
+    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 200
     // Fixed rather than scaled: a mark's symbol stands for its kind, which the key names in text
     // that grows, and a symbol grown with the text would hide the line under it.
     private let symbolSize: CGFloat = 10
-    private let symbolSpacing: CGFloat = 4
+    @ScaledSpacing(.withinItem) private var symbolSpacing
 
     var body: some View {
         Chart {
@@ -63,6 +63,18 @@ struct TimelineChart: View {
                 forecastSpan(from: start)
             }
             ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                // Under the line, from the plot's floor up to it, fading to clear, as Home's sparkline
+                // is filled; from the floor rather than from zero, which would pull every pressure
+                // chart's scale down to zero.
+                ForEach(segment, id: \.time) { point in
+                    AreaMark(
+                        x: .value("Time", point.time),
+                        yStart: .value(valueTitle, yDomain.lowerBound),
+                        yEnd: .value(valueTitle, point.value),
+                        series: .value("Stretch", index)
+                    )
+                    .foregroundStyle(areaFill)
+                }
                 // A series per segment, so the line stops at each gap rather than crossing it.
                 ForEach(segment, id: \.time) { point in
                     LineMark(
@@ -70,13 +82,13 @@ struct TimelineChart: View {
                         y: .value(valueTitle, point.value),
                         series: .value("Stretch", index)
                     )
-                    .foregroundStyle(Color.chartLine)
+                    .foregroundStyle(Color.front)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 // A line of one point draws nothing, so a lone point shows as a dot.
                 if segment.count == 1, let point = segment.first {
                     PointMark(x: .value("Time", point.time), y: .value(valueTitle, point.value))
-                        .foregroundStyle(Color.chartLine)
+                        .foregroundStyle(Color.front)
                 }
             }
             // A series of its own after the line's, dashed in the line's color, so it reads as the same
@@ -87,7 +99,7 @@ struct TimelineChart: View {
                     y: .value(valueTitle, point.value),
                     series: .value("Stretch", segments.count)
                 )
-                .foregroundStyle(Color.chartLine)
+                .foregroundStyle(Color.front)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
             }
             ForEach(Array(marks.marked.enumerated()), id: \.offset) { _, entry in
@@ -115,25 +127,27 @@ struct TimelineChart: View {
             // so it reads apart from the blue line and the dashed red migraines.
             if let selected {
                 RuleMark(x: .value("Selected", selected.interval.start))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.ink)
                     .lineStyle(StrokeStyle(lineWidth: 3))
             }
         }
         .chartXScale(domain: span.domain)
         .chartXSelection(value: selection)
-        .chartYScale(domain: .automatic(includesZero: false))
+        .chartYScale(domain: yDomain)
         // Aligned, so the first and last labels sit inside the chart rather than cut off at its
         // edges. At the accessibility sizes even two dates don't fit under the line, so the
         // chart's ends are written under it instead (`TimelineEnds`).
         .chartXAxis {
             AxisMarks(preset: .aligned, values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine()
+                    .foregroundStyle(Color.hairline)
                 AxisTick()
+                    .foregroundStyle(Color.hairline)
                 if !dynamicTypeSize.isAccessibilitySize, let time = value.as(Date.self) {
                     AxisValueLabel {
                         Text(time.formatted(span.timeStyle))
-                            .font(.bodyRegular)
-                            .foregroundStyle(Color.textSecondary)
+                            .font(.footnoteRegular)
+                            .foregroundStyle(Color.inkMuted)
                     }
                 }
             }
@@ -141,12 +155,14 @@ struct TimelineChart: View {
         .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: dynamicTypeSize.isAccessibilitySize ? 2 : 4)) { value in
                 AxisGridLine()
+                    .foregroundStyle(Color.hairline)
                 AxisTick()
+                    .foregroundStyle(Color.hairline)
                 if let number = value.as(Double.self) {
                     AxisValueLabel {
                         Text(axisLabel(number))
-                            .font(.bodyRegular)
-                            .foregroundStyle(Color.textSecondary)
+                            .font(.footnoteRegular.monospacedDigit())
+                            .foregroundStyle(Color.inkMuted)
                     }
                 }
             }
@@ -171,6 +187,21 @@ struct TimelineChart: View {
         .accessibilityIdentifier(identifier)
     }
 
+    // The line's own range with a tenth of it either side, so the line never touches the plot's top
+    // or its floor, where the fill starts; a flat line gets a unit either side.
+    /// The values the chart's vertical axis spans.
+    private var yDomain: ClosedRange<Double> {
+        let values = (segments.flatMap(\.self) + forecast).map(\.value).filter(\.isFinite)
+        guard let low = values.min(), let high = values.max() else { return 0 ... 1 }
+        let margin = high > low ? (high - low) / 10 : 1
+        return (low - margin) ... (high + margin)
+    }
+
+    /// The fill under the line: the front blue fading to clear from the top of the plot down.
+    private var areaFill: LinearGradient {
+        LinearGradient(colors: [Color.front.opacity(0.28), Color.front.opacity(0)], startPoint: .top, endPoint: .bottom)
+    }
+
     // Labelled in the shade's top corner but at the accessibility sizes, where the word would be wider
     // than the span; the caption over the chart says it there.
     /// The span from `start` to the chart's end, shaded as the forecast's.
@@ -180,11 +211,11 @@ struct TimelineChart: View {
         if dynamicTypeSize.isAccessibilitySize {
             shade
         } else {
-            shade.annotation(position: .overlay, alignment: .topLeading, spacing: 4) {
+            shade.annotation(position: .overlay, alignment: .topLeading, spacing: symbolSpacing) {
                 Text("Forecast")
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
-                    .padding(4)
+                    .font(.footnoteRegular)
+                    .foregroundStyle(Color.inkMuted)
+                    .padding(.withinItem)
             }
         }
     }
@@ -304,7 +335,7 @@ struct TimelineSpan {
 /// sizes, where the chart has no room to label its times.
 struct TimelineEnds: View {
     let span: TimelineSpan
-    @ScaledMetric(relativeTo: .body) private var spacing: CGFloat = 8
+    @ScaledSpacing(.withinItem) private var spacing
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -312,8 +343,8 @@ struct TimelineEnds: View {
             Spacer(minLength: spacing)
             Text(span.domain.upperBound.formatted(span.timeStyle))
         }
-        .font(.bodyRegular)
-        .foregroundStyle(Color.textSecondary)
+        .font(.footnoteRegular)
+        .foregroundStyle(Color.inkMuted)
         .accessibilityHidden(true)
     }
 }

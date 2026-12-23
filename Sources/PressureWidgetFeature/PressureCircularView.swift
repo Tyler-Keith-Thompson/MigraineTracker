@@ -16,6 +16,7 @@ struct PressureCircularView: View {
                 if let symbolName = label.faceSymbolName {
                     Image(systemName: symbolName)
                         .font(.widgetSymbol)
+                        .foregroundStyle(label.age == nil ? label.tone.color : .primary)
                         .widgetAccentable()
                         .accessibilityHidden(true)
                 } else {
@@ -29,7 +30,7 @@ struct PressureCircularView: View {
                         .minimumScaleFactor(0.5)
                 }
             }
-            .padding(4)
+            .padding(WidgetSpacing.withinItem)
         }
         // A face has a fixed size, so its text grows only as far as the face holds it; VoiceOver
         // reads all of it at any size.

@@ -14,49 +14,49 @@ struct PainKindPicker: View {
     let pick: (PainKind) -> Void
     /// Closes the panel without logging anything.
     let cancel: () -> Void
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    @ScaledSpacing(.betweenItems) private var spacing
+    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
     @FocusState private var nameFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            Text(choice.step.question)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            switch choice.step {
-            case .kind:
-                option("Migraine") { pick(.migraine) }
-                option("Headache") { pick(.headache) }
-                option("Joint pain") { choice.step = .jointLocation }
-                option("Back pain") { pick(.backPain) }
-                option("Other", hint: "Asks for its name.") { choice.step = .name(nil) }
-            case .jointLocation:
-                ForEach(JointLocation.allCases, id: \.self) { location in
-                    option(location.title, label: PainKind.jointPain(location).title) { pick(.jointPain(location)) }
+        Card {
+            VStack(alignment: .leading, spacing: spacing) {
+                Text(choice.step.question)
+                    .font(.sectionHeading)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                switch choice.step {
+                case .kind:
+                    option("Migraine") { pick(.migraine) }
+                    option("Headache") { pick(.headache) }
+                    option("Joint pain") { choice.step = .jointLocation }
+                    option("Back pain") { pick(.backPain) }
+                    option("Other", hint: "Asks for its name.") { choice.step = .name(nil) }
+                case .jointLocation:
+                    ForEach(JointLocation.allCases, id: \.self) { location in
+                        option(location.title, label: PainKind.jointPain(location).title) { pick(.jointPain(location)) }
+                    }
+                    option("Don't say where", label: "Joint pain, without saying where") { pick(.jointPain(nil)) }
+                case .name(let problem):
+                    nameField(problem)
                 }
-                option("Don't say where", label: "Joint pain, without saying where") { pick(.jointPain(nil)) }
-            case .name(let problem):
-                nameField(problem)
+                cancelButton
             }
-            cancelButton
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("painKindPicker")
     }
 
     private func nameField(_ problem: InvalidPainName?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)
         return VStack(alignment: .leading, spacing: spacing) {
             TextField("Like sinus pain", text: $choice.name)
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.ink)
                 .padding(spacing)
-                .frame(minHeight: buttonHeight)
-                .overlay { shape.strokeBorder(Color.textSecondary, lineWidth: 2) }
+                .frame(minHeight: fieldHeight)
+                .background(shape.fill(Color.surface))
+                .overlay { shape.strokeBorder(Color.inkMuted, lineWidth: 1) }
                 .submitLabel(.done)
                 .focused($nameFocused)
                 .onSubmit(logNamed)
@@ -64,12 +64,15 @@ struct PainKindPicker: View {
                 .accessibilityIdentifier("painName")
             if let problem {
                 Text(problem.words)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.actionDestructive)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.signal)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("painNameProblem")
             }
-            option("Log it", label: "Log pain with this name") { logNamed() }
+            Button("Log it", action: logNamed)
+                .buttonStyle(.compact)
+                .accessibilityLabel("Log it")
+                .accessibilityHint("Logs pain with this name.")
         }
         .onAppear { nameFocused = true }
     }
@@ -84,30 +87,18 @@ struct PainKindPicker: View {
         }
     }
 
-    // Outlined and full width, like Undo, so they read as lesser than the button that logs with one
-    // tap; the whole width is the target.
+    // Choices rather than buttons of their own, as each is one of a few answers to the question
+    // above them; the whole width is the target.
     private func option(_ title: String, label: String? = nil, hint: String = "", action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button(action: action) {
-            Text(title)
-                .font(.title2Bold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(Color.actionSecondary)
-                .overlay { shape.strokeBorder(Color.actionSecondary, lineWidth: 2) }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label ?? title)
-        .accessibilityHint(hint)
+        Button(title, action: action)
+            .buttonStyle(.choice(isSelected: false))
+            .accessibilityLabel(label ?? title)
+            .accessibilityHint(hint)
     }
 
     private var cancelButton: some View {
         Button("Cancel", action: cancel)
-            .font(.title2Bold)
-            .frame(maxWidth: .infinity, minHeight: buttonHeight)
-            .foregroundStyle(Color.textPrimary)
+            .buttonStyle(.text)
             .accessibilityLabel("Cancel")
             .accessibilityHint("Closes this without logging anything.")
     }

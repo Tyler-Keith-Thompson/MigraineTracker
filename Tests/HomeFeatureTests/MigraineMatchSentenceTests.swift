@@ -34,11 +34,21 @@ struct MigraineMatchSentenceTests {
             + "temperature dropping over the next 6 hours, pressure falling 0.21 inHg over the next 12 hours."
         let expectedSpoken = "The forecast looks like the days of your 2 migraines: pressure falling 0.35 inches of mercury to a low "
             + "within a day, temperature dropping over the next 6 hours, pressure falling 0.21 inches of mercury over the next 12 hours."
+        let expectedSummary = "The forecast looks like your migraine days."
 
         let actual = MigraineMatchSentence(match, of: .migraine, unit: .inchesOfMercury, locale: Locale(identifier: "en_US"))
 
         #expect(actual.text == expectedText)
         #expect(actual.accessibilityText == expectedSpoken)
+        #expect(actual.summary == expectedSummary)
+    }
+
+    @Test func beforeAnyEpisodeCanBeComparedTheSummarySaysTheLoggingIsTooShort() {
+        let expected = "Not enough logging yet to compare with your headache days."
+
+        let actual = MigraineMatchSentence(.cannotCompareYet, of: .headache, unit: .hectopascals, locale: Locale(identifier: "en_US")).summary
+
+        #expect(actual == expected)
     }
 
     @Test func thePressureIsWrittenInThePersonsUnit() throws {
@@ -134,6 +144,7 @@ struct MigraineMatchSentenceTests {
 
         #expect(actual.text == expected)
         #expect(actual.accessibilityText == expected)
+        #expect(actual.summary == expected)
     }
 
     // The same windows with the next 6 hours' pressure change from the forecast: nothing matched,
@@ -159,6 +170,7 @@ struct MigraineMatchSentenceTests {
 
         #expect(actual.text == expected)
         #expect(actual.accessibilityText == expected)
+        #expect(actual.summary == expected)
     }
 
     // A front in the last day alone, as when the forecast couldn't be read: the sentence says the last

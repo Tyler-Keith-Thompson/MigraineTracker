@@ -11,7 +11,6 @@ import SwiftUI
 /// says the app uses it; once they refuse, where to turn it on; when a restriction on the device
 /// forbids it, that a restriction turned it off. The app works the same either way.
 struct CalendarSection: View {
-    private static let logger = Logger(subsystem: "SettingsFeature", category: "CalendarSection")
     /// Where the person's answer stands, the settings' own.
     @Binding var step: CalendarStep
     // The settings' own, resolved in their container: SwiftUI builds this section from their
@@ -24,44 +23,20 @@ struct CalendarSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
+    @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Your calendar")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeading("Your calendar")
             Text("""
                 Headfront can learn whether busy days come before your pain. \
                 It reads only how busy each day is, on this \(deviceName), and never what's on it.
                 """)
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             answer
         }
-        // Asking starts from the step, so the button is drawn as pressed before the system's
-        // question shows, and leaving the settings mid-question stops waiting for the answer.
-        .task(id: step) {
-            await ask(from: step)
-        }
-    }
-
-    /// Asks for the calendar when `step` says the person tapped to, and shows their answer.
-    private func ask(from step: CalendarStep) async {
-        guard step == .asking else { return }
-        let access: CalendarAccess
-        do {
-            access = try await calendarService.requestAccess().execute()
-        } catch {
-            // Only cancellation is thrown: the settings went away mid-question.
-            Self.logger.debug("Asking for the calendar was cancelled")
-            return
-        }
-        guard !Task.isCancelled else { return }
-        self.step = CalendarStep(access)
     }
 
     @ViewBuilder private var answer: some View {
@@ -69,34 +44,22 @@ struct CalendarSection: View {
         case .undecided, .asking:
             Button { step = .asking } label: {
                 Text("Use your calendar")
-                    .font(.title2Bold)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, minHeight: rowHeight)
             }
-            .buttonStyle(.bordered)
-            .tint(Color.textPrimary)
+            .buttonStyle(.compact)
+            .tint(Color.front)
             // Once asked, until the person answers the system's question.
             .disabled(step == .asking)
             .accessibilityLabel("Use your calendar")
             .accessibilityHint("Asks to read how busy each day of your calendar is.")
             .accessibilityIdentifier("useCalendar")
         case .allowed:
-            Text("Headfront uses how busy each day of your calendar is.")
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote("Headfront uses how busy each day of your calendar is.")
                 .accessibilityIdentifier("calendarAnswer")
         case .refused:
-            Text("Calendar access is off. You can turn it on in the Settings app, under Headfront.")
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote("Calendar access is off. You can turn it on in the Settings app, under Headfront.")
                 .accessibilityIdentifier("calendarAnswer")
         case .restricted:
-            Text("Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time.")
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            InlineNote("Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time.")
                 .accessibilityIdentifier("calendarAnswer")
         }
     }
@@ -104,6 +67,8 @@ struct CalendarSection: View {
 
 /// Where the calendar section stands: what the person has answered, or that the question is up.
 enum CalendarStep: Hashable {
+    private static let logger = Logger(subsystem: "SettingsFeature", category: "CalendarStep")
+
     /// The person hasn't been asked: the section offers to ask.
     case undecided
     /// The system's question is showing.
@@ -123,5 +88,32 @@ enum CalendarStep: Hashable {
         case .refused: self = .refused
         case .restricted: self = .restricted
         }
+    }
+
+    // SettingsView runs it from the step, on the whole screen rather than the page, so the button is
+    // drawn as pressed before the system's question shows, going back to the list doesn't stop the
+    // wait, and leaving the settings does.
+    /// Asks for the calendar when the person tapped to, and returns where the section stands once
+    /// they answer; nil when there is nothing to do or the wait was cancelled.
+    ///
+    /// - Parameter calendarService: The service that asks.
+    /// - Returns: The step after this one, or nil.
+    func outcome(calendarService: CalendarService) async -> CalendarStep? {
+        guard self == .asking else { return nil }
+        let access: CalendarAccess
+        do {
+            access = try await calendarService.requestAccess().execute()
+        } catch {
+            // Only cancellation is thrown: the settings went away mid-question.
+            Self.logger.debug("Asking for the calendar was cancelled")
+            return nil
+        }
+        guard !Task.isCancelled else { return nil }
+        return CalendarStep(access)
+    }
+
+    /// Whether the person lets the app read their calendar.
+    var isInUse: Bool {
+        self == .allowed
     }
 }

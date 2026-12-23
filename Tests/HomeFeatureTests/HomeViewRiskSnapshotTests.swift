@@ -74,6 +74,8 @@ struct HomeViewRiskSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -121,7 +123,7 @@ struct HomeViewRiskSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(viewWithAccessibilityIdentifier: "notifyMe")
                 }) != nil,
                 timeout: .seconds(5)
@@ -185,6 +187,10 @@ struct HomeViewRiskSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            // The other kinds' risks and the barometer's line are in the details, opened here.
+            Container.homeModel().showsDetails = true
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -242,7 +248,7 @@ struct HomeViewRiskSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
                 timeout: .seconds(5)
@@ -306,6 +312,8 @@ struct HomeViewRiskSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -347,7 +355,7 @@ struct HomeViewRiskSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(text: "Log 3 more migraines and Headfront will start estimating your risk.")
                 }) != nil,
                 timeout: .seconds(5)
@@ -405,11 +413,11 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "nothingMatches": MigraineRiskView(
                 label: MigraineRiskLabel(
                     MigraineRisk(
@@ -424,11 +432,11 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "highWithOffer": MigraineRiskView(
                 label: MigraineRiskLabel(
                     MigraineRisk(probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 6),
@@ -436,11 +444,11 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .shown,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "updating": MigraineRiskView(
                 label: MigraineRiskLabel(
                     MigraineRisk(probability: 0.2, median: 0.2, interval: 0.2 ... 0.2, usualProbability: 0.4, migrainesLogged: 8),
@@ -448,11 +456,11 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [KindRiskLabel(.insufficientData(.migraines(remaining: 2)), of: .headache)],
                 kind: .migraine,
+                offerNamesAKind: false,
                 offer: .none,
                 isUpdating: true
-            ) {},
+            ) {} dismiss: {},
             "model": MigraineRiskView(
                 label: MigraineRiskLabel(
                     MigraineRisk(probability: 0.2, median: 0.2, interval: 0.2 ... 0.2, usualProbability: 0.4, migrainesLogged: 8),
@@ -460,39 +468,39 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "firstMigraine": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1), of: .migraine),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "threeMoreMigraines": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 3), of: .migraine),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "migraineHours": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraineHours, of: .migraine),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "noRecentWeather": MigraineRiskView(
                 label: .noRecentWeather(of: .migraine),
-                others: [],
                 kind: .migraine,
+                offerNamesAKind: true,
                 offer: .none,
                 isUpdating: false
-            ) {},
+            ) {} dismiss: {},
             "jointPainWithOtherKinds": MigraineRiskView(
                 label: MigraineRiskLabel(
                     MigraineRisk(probability: 0.9, median: 0.9, interval: 0.9 ... 0.9, usualProbability: 0.4, migrainesLogged: 9),
@@ -500,18 +508,11 @@ struct HomeViewRiskSnapshotTests {
                     unit: .inchesOfMercury,
                     locale: Locale(identifier: "en_US")
                 ),
-                others: [
-                    KindRiskLabel(.insufficientData(.migraines(remaining: 2)), of: .migraine),
-                    KindRiskLabel(
-                        .risk(MigraineRisk(probability: 0.6, median: 0.6, interval: 0.6 ... 0.6, usualProbability: 0.4, migrainesLogged: 7)),
-                        of: .headache
-                    ),
-                    KindRiskLabel(.insufficientData(.migraineHours), of: .backPain)
-                ],
                 kind: .jointPain(nil),
+                offerNamesAKind: false,
                 offer: .shown,
                 isUpdating: false
-            ) {}
+            ) {} dismiss: {}
         ]
 
         for name in states.keys.sorted() {

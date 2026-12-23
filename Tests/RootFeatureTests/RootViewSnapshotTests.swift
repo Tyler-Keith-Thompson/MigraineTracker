@@ -100,6 +100,8 @@ struct RootViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "RootViewSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -234,6 +236,8 @@ struct RootViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "RootViewSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -313,11 +317,12 @@ struct RootViewSnapshotTests {
             }
             // Not asked yet, so loading the screen writes nothing to Health.
             let healthService = MockHealthService()
-            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
-            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
-            // Health's check never answers, so its section shows the same, checking, whenever the image
-            // is taken; SettingsViewHealthSnapshotTests pins its answers.
+            // Health's check never answers, so the list's Data and permissions reads "Off" (each check
+            // still running) whenever the image is taken, rather than "Health on" once a check that
+            // answered had been written, which raced the snapshot. Mockable answers a call with each
+            // stub in turn, so no other featureAccess() stub comes before this one;
+            // SettingsViewHealthSnapshotTests pins its answers.
             given(healthService).featureAccess().willProduce {
                 DeferredTask { () async throws -> HealthFeatureAccess in
                     // Open until the section's task is cancelled, which ends the wait.
@@ -344,6 +349,8 @@ struct RootViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "RootViewSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -383,7 +390,7 @@ struct RootViewSnapshotTests {
                 try view.find(button: "Settings").tap()
             }
             try await sut.inspection.inspect { view in
-                _ = try view.find(text: "Pressure unit")
+                _ = try view.find(viewWithAccessibilityIdentifier: "settingsUnits")
             }
 
             assertBazelSnapshot(
@@ -468,6 +475,8 @@ struct RootViewSnapshotTests {
             Container.historyClock.register { AnyClock(TestClock()) }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "RootViewSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

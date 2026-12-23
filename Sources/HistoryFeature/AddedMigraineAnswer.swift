@@ -13,22 +13,24 @@ struct AddedMigraineAnswer: View {
     let words: String?
     /// Removes the migraine just added.
     let undo: () -> Void
-    @ScaledMetric(relativeTo: .title) private var spacing: CGFloat = 12
+    @ScaledSpacing(.betweenItems) private var spacing
 
+    // A card, as Home's words after a tap are: what was just done, and Undo for it.
     var body: some View {
         if let words {
-            VStack(alignment: .leading, spacing: spacing) {
-                Text(words)
-                    .font(.titleBold)
-                    .foregroundStyle(Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("addedMigraine")
-                if state.undoable != nil {
-                    UndoButton(action: undo)
-                        .disabled(state.isBusy)
+            Card {
+                VStack(alignment: .leading, spacing: spacing) {
+                    Text(words)
+                        .font(.sectionHeading)
+                        .foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("addedMigraine")
+                    if state.undoable != nil {
+                        UndoButton(action: undo)
+                            .disabled(state.isBusy)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -47,7 +49,7 @@ extension MigraineLogState {
         case .removed(let entry):
             "\(entry.kind.title) removed"
         case .notRemoved(let entry):
-            "That \(entry.kind.name) wasn't removed. You can delete it in the list below."
+            "That \(entry.kind.name) wasn't removed. You can delete it in your log."
         }
     }
 }

@@ -4,15 +4,16 @@ import PressureTimelineModule
 import PressureUnits
 import SwiftUI
 
-/// One source's pressure over the history screen's period, as a line, going on dashed over the
-/// forecast's hours in a shaded span labelled "Forecast" when it has a forecast, with a dashed upright line at
-/// the start of each entry logged in the period that the filter shows, in its kind's color, while
-/// the marks are shown, or, under the same title, a sentence saying the period holds no reading of
-/// the source.
+/// One source's pressure over the history screen's period, under a header that shows its newest
+/// pressure, or the pressure at the moment selected, as a line over a soft fill, going on dashed
+/// over the forecast's hours in a shaded span labelled "Forecast" when it has a forecast, with a
+/// dashed upright line at the start of each entry logged in the period that the filter shows, in its
+/// kind's color, while the marks are shown; or, under the same title, a sentence saying the period
+/// holds no reading of the source.
 ///
 /// The line breaks where the history has a gap, and a point with no neighbor shows as a dot. A
-/// finger dragged along the chart selects the moment under it, which a solid upright line marks on
-/// this chart and the screen's other line alike; lifting the finger keeps it selected.
+/// finger dragged along the chart selects the moment under it, which a solid upright line marks and
+/// the header shows; lifting the finger keeps it selected.
 ///
 /// VoiceOver reads the chart as one element: its name and period, then the range of pressures and
 /// how many of each kind are marked, that they're hidden, or that they can't be shown when the log
@@ -37,6 +38,13 @@ struct PressureTimelinePanel: View {
     let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
+    // On the chart, which is there while a finger drags, rather than on the readout, which shows
+    // only once it lifts.
+    /// The haptics the scrub has called for, which the feedback plays on each change of: a light tick
+    /// for a move into another moment, a stronger tap for one holding a migraine or a break in a
+    /// line. It changes only under a finger, so nothing plays when VoiceOver steps or the selection
+    /// is cleared.
+    let pulse: TimelineScrub.Pulse
     // The locale, calendar, time zone and device the words are written for come from the formatter,
     // which the screen made from its environment, rather than from @Environment here: ViewInspector
     // builds a child view outside SwiftUI, where an @Environment property holds the host's value only
@@ -50,7 +58,7 @@ struct PressureTimelinePanel: View {
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+    @ScaledSpacing(.withinItem) private var lineSpacing
 
     private var locale: Locale { formatter.locale }
     private var calendar: Calendar { formatter.calendar }
@@ -60,18 +68,17 @@ struct PressureTimelinePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            Text("\(timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)), over time")
-                .font(.title2Bold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            ChartHeader(
+                title: timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName),
+                reading: headerReading
+            )
             if timeline.segments.isEmpty {
                 Text(timeline.source.nothingToChart(barometerIsOnThisDevice: barometerIsOnThisDevice))
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
-            } else {
-                Text(caption)
                     .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                InlineNote(caption)
                     .accessibilityHidden(true)
                 chart
                 if dynamicTypeSize.isAccessibilitySize {
@@ -81,6 +88,9 @@ struct PressureTimelinePanel: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sensoryFeedback(trigger: pulse) { _, new in
+            new.feedback.map(\.sensoryFeedback)
+        }
     }
 
     private var chart: TimelineChart {
@@ -103,6 +113,21 @@ struct PressureTimelinePanel: View {
             scrub: scrub,
             addMigraine: addMigraine
         )
+    }
+
+    // The weather's row in a moment still to come holds the forecast's pressure, as the readout's does.
+    /// What the header shows: the pressure at the moment selected, or the line's newest with when it
+    /// was; nil while the line has no point.
+    private var headerReading: ChartHeader.Reading? {
+        if let selected {
+            let shown = timeline.source == .weather && selected.isForecast ? PressureSource.forecast : timeline.source
+            let reading = selected.readings.first { $0.source == shown }
+            return ChartHeader.Reading(value: reading.map(formatter.pressure(of:)) ?? "No reading", time: formatter.time(of: selected))
+        }
+        guard let latest = timeline.segments.last?.points.last else { return nil }
+        let pressure = latest.pressure.converted(to: timeline.unit.dimension).formatted(style)
+        let interval = DateInterval(start: latest.time, duration: timeline.bucketWidth)
+        return ChartHeader.Reading(value: "\(pressure.digits) \(pressure.symbol)", time: "Latest: \(formatter.time(of: interval))")
     }
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.

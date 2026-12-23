@@ -53,6 +53,8 @@ struct HomeViewKeptTests {
                 let testClock = TestClock()
                 Container.homeClock.register { AnyClock(testClock) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKeptTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -109,7 +111,7 @@ struct HomeViewKeptTests {
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
-                        actualUpdatingAt = try view.find(viewWithAccessibilityIdentifier: "riskUpdating").text().string()
+                        actualUpdatingAt = try view.find(viewWithAccessibilityIdentifier: "riskUpdating").find(ViewType.Text.self).string()
                     }
                     continuation.yield(.assessed([PainKind.migraine.category: .insufficientData(.migraines(remaining: 2))]))
                     continuation.finish()
@@ -152,6 +154,8 @@ struct HomeViewKeptTests {
                 let testClock = TestClock()
                 Container.homeClock.register { AnyClock(testClock) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKeptTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -257,6 +261,8 @@ struct HomeViewKeptTests {
                 Container.migraineLogClock.register { wallClock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKeptTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

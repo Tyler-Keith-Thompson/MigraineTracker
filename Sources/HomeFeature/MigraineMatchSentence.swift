@@ -16,6 +16,10 @@ import PressureUnits
 /// the last day looks like …". Or, before any episode can be compared, that it needs a few more days
 /// of logging.
 struct MigraineMatchSentence: Equatable {
+    /// The reason in a line, under the risk's badge: "The forecast looks like your migraine days.",
+    /// "Nothing in the forecast looks like your migraine days.", "Not enough logging yet to compare
+    /// with your migraine days."
+    let summary: String
     /// The sentence as the screen shows it.
     let text: String
     /// The sentence as VoiceOver says it, the units in words.
@@ -32,7 +36,7 @@ struct MigraineMatchSentence: Equatable {
     init(_ match: MigraineMatch, of kind: PainKind, unit: PressureUnit, locale: Locale) {
         guard case .compared(let comparison) = match else {
             let sentence = "Headfront needs a few more days of logging to compare the forecast with your \(kind.name) days."
-            self.init(text: sentence, accessibilityText: sentence)
+            self.init(summary: "Not enough logging yet to compare with your \(kind.name) days.", text: sentence, accessibilityText: sentence)
             return
         }
         // What was compared, named: the forecast when its hours were weighed, the last day when the
@@ -42,24 +46,27 @@ struct MigraineMatchSentence: Equatable {
         let matched = comparison.matches.count
         guard matched > 0 else {
             let sentence = "Nothing in \(compared) looks like your \(kind.name) days."
-            self.init(text: sentence, accessibilityText: sentence)
+            self.init(summary: sentence, text: sentence, accessibilityText: sentence)
             return
         }
         let head = "\(opening) looks like \(Self.days(matched: matched, of: comparison.episodes.count, kind: kind))"
+        let summary = "\(opening) looks like your \(kind.name) days."
         let phrases = comparison.drivers.compactMap { feature in
             comparison.nowValue(of: feature).map { feature.phrase(now: $0, unit: unit, locale: locale) }
         }
         guard !phrases.isEmpty else {
-            self.init(text: head + ".", accessibilityText: head + ".")
+            self.init(summary: summary, text: head + ".", accessibilityText: head + ".")
             return
         }
         self.init(
+            summary: summary,
             text: head + ": " + phrases.map(\.written).joined(separator: ", ") + ".",
             accessibilityText: head + ": " + phrases.map(\.spoken).joined(separator: ", ") + "."
         )
     }
 
-    private init(text: String, accessibilityText: String) {
+    private init(summary: String, text: String, accessibilityText: String) {
+        self.summary = summary
         self.text = text
         self.accessibilityText = accessibilityText
     }

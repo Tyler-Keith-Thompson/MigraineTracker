@@ -116,7 +116,8 @@ struct HistoryViewCatchUpTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -258,7 +259,8 @@ struct HistoryViewCatchUpTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -396,7 +398,8 @@ struct HistoryViewCatchUpTests {
                     var disappearancesIterator = disappearances.makeAsyncIterator()
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)

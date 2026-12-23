@@ -15,6 +15,7 @@ struct PressureCornerView: View {
             if let symbolName = label.faceSymbolName {
                 Image(systemName: symbolName)
                     .font(.widgetSymbol)
+                    .foregroundStyle(label.age == nil ? label.tone.color : .primary)
                     .widgetAccentable()
                     .accessibilityHidden(true)
             } else {

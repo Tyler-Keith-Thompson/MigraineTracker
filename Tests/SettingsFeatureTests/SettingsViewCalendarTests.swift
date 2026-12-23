@@ -63,6 +63,10 @@ struct SettingsViewCalendarTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualWhy = try view.find(text: expectedWhy).string()
                         buttonDisabled = try view.find(button: "Use your calendar").isDisabled()
@@ -113,6 +117,10 @@ struct SettingsViewCalendarTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Use your calendar").tap()
                     }
@@ -171,6 +179,10 @@ struct SettingsViewCalendarTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Use your calendar").tap()
                     }
@@ -178,6 +190,10 @@ struct SettingsViewCalendarTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
                         timeout: .seconds(5)
                     )
+                    // The units' page, from the list still under the calendar's.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsUnits").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Hectopascals (hPa)").tap()
                     }
@@ -236,6 +252,10 @@ struct SettingsViewCalendarTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Use your calendar").tap()
                     }
@@ -292,6 +312,10 @@ struct SettingsViewCalendarTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualWords = try view.find(text: words).string()
                         buttonGone = (try? view.find(button: "Use your calendar")) == nil

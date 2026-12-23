@@ -8,8 +8,11 @@ import SwiftUI
 // One section under every kind's, rather than one under each: a hunch about every kind counts all
 // their episodes together, which no one kind's section holds, and the person's own rules read apart
 // from what Headfront found, so the two don't blur. The kind picker narrows it as it does the rest.
-/// The person's hunches: a card for each about the kinds shown, the builder or the button that opens
-/// it, and, once one is kept, the switch that tells the person when one holds.
+// Closed until opened, with its count, as the screen's other closed sections are: the hunches are
+// the person's own rules, which they open to check, not what the screen leads with.
+/// The person's hunches under "Your hunches (N)", closed until opened: a card for each about the
+/// kinds shown, the builder or the button that opens it, and, once one is kept, the switch that
+/// tells the person when one holds.
 struct HunchesSection: View {
     private static let logger = Logger(subsystem: "InsightsFeature", category: "HunchesSection")
     /// The hunches, checked, or that they couldn't be read.
@@ -30,14 +33,11 @@ struct HunchesSection: View {
     @Binding var removal: HunchRemoval
     /// Where the notification's switch stands, the screen's.
     @Binding var alertStep: HunchAlertStep
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 16
+    /// Whether the section is open, the screen's.
+    @Binding var isOpen: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            Text(InsightsCopy.hunchesHeading)
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+        SectionDisclosure(title: title, isOpen: $isOpen) {
             switch shown {
             case .unreadable:
                 sentence(InsightsCopy.hunchesUnreadable)
@@ -55,9 +55,11 @@ struct HunchesSection: View {
                 }
             }
             if editing == .closed {
-                LargeButton(title: InsightsCopy.checkAHunch, hint: InsightsCopy.checkAHunchHint) {
+                Button(InsightsCopy.checkAHunch) {
                     editing = .editing(HunchDraft(kinds: kinds, units: units), problem: nil)
                 }
+                .buttonStyle(.compact)
+                .accessibilityHint(InsightsCopy.checkAHunchHint)
                 .accessibilityIdentifier("checkAHunch")
             } else {
                 HunchBuilder(editing: $editing, units: units)
@@ -73,15 +75,25 @@ struct HunchesSection: View {
                 }
                 .disabled(alertStep == .asking)
                 Text(InsightsCopy.hunchAlertWords(alertStep, deviceName: deviceName))
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("hunchAlertStatus")
             }
         }
+        .accessibilityIdentifier("hunches")
         .task(id: editing) { await keepWhenSaving() }
         .task(id: removal) { await removeWhenRemoving() }
         .task(id: alertStep) { await askWhenTurnedOn() }
+    }
+
+    /// The heading, with how many hunches show: "Your hunches (2)"; without a count when they can't
+    /// be read.
+    private var title: String {
+        switch shown {
+        case .unreadable: InsightsCopy.hunchesHeading
+        case .checked(let all, _): InsightsCopy.counted(InsightsCopy.hunchesHeading, all.count { kinds.showsHunch(about: $0.hunch.kinds) })
+        }
     }
 
     /// Keeps the hunch being saved, closing the builder, or says it wasn't saved.
@@ -116,8 +128,8 @@ struct HunchesSection: View {
 
     private func sentence(_ words: String) -> some View {
         Text(words)
-            .font(.title2Regular)
-            .foregroundStyle(Color.textPrimary)
+            .font(.bodyRegular)
+            .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

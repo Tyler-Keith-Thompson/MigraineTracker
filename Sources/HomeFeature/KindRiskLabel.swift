@@ -8,9 +8,12 @@ import MigrainePrediction
 /// of another kind the person has logged: its level, or how many more of it to log, or why it
 /// doesn't show yet.
 struct KindRiskLabel: Equatable {
+    /// The level of the risk, or `nil` when there's no level to show.
+    let level: RiskLevel?
+
     /// The SF Symbol drawn beside the level, or `nil` when there's no level to show. It only
     /// decorates: the words say the same.
-    let symbolName: String?
+    var symbolName: String? { level?.symbolName }
     /// The line: "High headache risk", "Log 4 more episodes of back pain to see your back pain risk."
     let text: String
     /// The line as VoiceOver says it.
@@ -25,7 +28,7 @@ struct KindRiskLabel: Equatable {
         switch assessment {
         case .risk(let risk):
             let text = risk.level.title(of: kind)
-            self.init(symbolName: risk.level.symbolName, text: text, accessibilityLabel: "\(text) for the next 24 hours.")
+            self.init(level: risk.level, text: text, accessibilityLabel: "\(text) for the next 24 hours.")
         case .insufficientData(.migraines(let remaining)):
             self.init(text: "Log \(kind.toLog(remaining: remaining)) to see your \(kind.name) risk.")
         case .insufficientData(.migraineHours):
@@ -42,11 +45,11 @@ struct KindRiskLabel: Equatable {
 
     /// A line with no level, which VoiceOver says as it reads.
     private init(text: String) {
-        self.init(symbolName: nil, text: text, accessibilityLabel: text)
+        self.init(level: nil, text: text, accessibilityLabel: text)
     }
 
-    private init(symbolName: String?, text: String, accessibilityLabel: String) {
-        self.symbolName = symbolName
+    private init(level: RiskLevel?, text: String, accessibilityLabel: String) {
+        self.level = level
         self.text = text
         self.accessibilityLabel = accessibilityLabel
     }

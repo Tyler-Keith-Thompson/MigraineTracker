@@ -96,11 +96,11 @@ struct HistoryViewTimelineTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        let panels = view.findAll(PressureTimelinePanel.self)
-                        let weather = try panels.first { try $0.actualView().timeline.source == .weather }
-                        actualWeatherMarks = try weather?.actualView().marks.marked.map(\.start)
-                        let barometer = try panels.first { try $0.actualView().timeline.source == .barometer }
-                        actualBarometerMarks = try barometer?.actualView().marks.marked.map(\.start)
+                        actualWeatherMarks = try view.find(PressureTimelinePanel.self).actualView().marks.marked.map(\.start)
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBarometerMarks = try view.find(PressureTimelinePanel.self).actualView().marks.marked.map(\.start)
                         actualBarometerValue = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
@@ -114,7 +114,7 @@ struct HistoryViewTimelineTests {
         }
     }
 
-    @Test func theButtonHidesTheMarksOnBothChartsAndShowsThemAgain() async throws {
+    @Test func theButtonHidesTheMarksOnTheChartAndShowsThemAgain() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -150,8 +150,8 @@ struct HistoryViewTimelineTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let shownValue = "From 1010 to 1012 hectopascals. 1 migraine marked."
                 let hiddenValue = "From 1010 to 1012 hectopascals. Migraines hidden."
-                let expectedShown = [[migraine], [migraine]]
-                let expectedHidden: [[Date]] = [[], []]
+                let expectedShown = [[migraine]]
+                let expectedHidden: [[Date]] = [[]]
                 var actualHidden: [[Date]]?
                 var actualHiddenValue: String?
                 var actualShowButton: Bool?
@@ -230,6 +230,7 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: nothing)
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
@@ -286,7 +287,7 @@ struct HistoryViewTimelineTests {
                 let failedLog = "Your migraines can't be shown right now. Try again later."
                 let expectedWeatherValue = "From 1010 to 1012 hectopascals. Migraines can't be shown right now."
                 let expectedBarometerValue = "All at 1001 hectopascals. Migraines can't be shown right now."
-                let expectedMarks: [[Date]] = [[], []]
+                let expectedMarks: [[Date]] = [[]]
                 var actualWeatherValue: String?
                 var actualBarometerValue: String?
                 var actualMarks: [[Date]]?
@@ -299,6 +300,7 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: failedLog)
                             _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                         }) != nil,
@@ -306,10 +308,13 @@ struct HistoryViewTimelineTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualWeatherValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
-                        actualBarometerValue = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                         actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.marked.map(\.start) }
                         actualButton = (try? view.find(viewWithAccessibilityIdentifier: "migraineMarkers")) != nil
                         actualCaptions = try view.findAll(ViewType.Text.self).map { try $0.string() }.filter { $0.hasPrefix("Pressure in") }
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBarometerValue = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
 
@@ -324,7 +329,7 @@ struct HistoryViewTimelineTests {
         }
     }
 
-    @Test func theLineChartsComeFirstUnderTheButtonPressureThenConditionsThenTheHeadingThenBothHistograms() async throws {
+    @Test func theChipsAndTheChartComeFirstThenTheMarksButtonThenTheHistogramsUnderTheirHeadingThenTheLogsRow() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -362,17 +367,13 @@ struct HistoryViewTimelineTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
-                let heading = "How often the pressure stood in each range"
-                let named: Set<String> = [
-                    "migraineMarkers", "weatherTimeline", "barometerTimeline", "temperatureTimeline", "humidityTimeline", "weatherHistogram",
-                    "barometerHistogram"
-                ]
-                let expectedOrder = [
-                    "migraineMarkers", "weatherTimeline", "barometerTimeline", "temperatureTimeline", "humidityTimeline", heading,
-                    "weatherHistogram", "barometerHistogram"
-                ]
+                let heading = "Time at each pressure"
+                let named: Set<String> = ["historySeries", "weatherTimeline", "migraineMarkers", "weatherHistogram", "barometerHistogram", "yourLog"]
+                let expectedOrder = ["historySeries", "weatherTimeline", "migraineMarkers", "weatherHistogram", "barometerHistogram", "yourLog"]
+                let expectedLabelHistograms = 0
                 var actualOrder: [String]?
                 var actualHeadingIsHeader: Bool?
+                var actualLabelHistograms: Int?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -380,6 +381,7 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                             _ = try view.find(viewWithAccessibilityIdentifier: "migraineMarkers")
                         }) != nil,
@@ -391,23 +393,27 @@ struct HistoryViewTimelineTests {
                             if let identifier = try? found.accessibilityIdentifier(), named.contains(identifier) {
                                 return identifier
                             }
-                            if let text = try? found.text().string(), text == heading {
-                                return text
-                            }
                             return nil
                         }
-                        actualOrder = view.findAll { name(of: $0) != nil }.compactMap(name)
-                        actualHeadingIsHeader = try view.find(text: heading).accessibilityTraits().contains(.isHeader)
+                        // The chips share one identifier, so a name found twice in a row counts once.
+                        // ViewInspector walks a DisclosureGroup's content before its label, so the heading
+                        // is checked as the label apart from the order.
+                        let names = view.findAll { name(of: $0) != nil }.compactMap(name)
+                        actualOrder = names.enumerated().filter { $0.offset == 0 || names[$0.offset - 1] != $0.element }.map(\.element)
+                        let label = try view.find(ViewType.DisclosureGroup.self).labelView()
+                        actualHeadingIsHeader = try label.find(text: heading).accessibilityTraits().contains(.isHeader)
+                        actualLabelHistograms = label.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true }).count
                     }
                 }
 
                 #expect(actualOrder == expectedOrder)
                 #expect(actualHeadingIsHeader == true)
+                #expect(actualLabelHistograms == expectedLabelHistograms)
             }
         }
     }
 
-    @Test func eachLineChartStandsTallerThanEitherHistogram() async throws {
+    @Test func eachHistogramNamesItsRangesHighestFirstWithTheirShareOfTheTime() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -439,8 +445,8 @@ struct HistoryViewTimelineTests {
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(readings).execute()
-                var actualLineHeights: [CGFloat]?
-                var actualHistogramHeights: [CGFloat]?
+                let expected = ["1012–1013 hPa", "50%", "1011–1012 hPa", "0%", "1010–1011 hPa", "50%"]
+                var actual: [String]?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -448,26 +454,19 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
                             _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualLineHeights = try ["weatherTimeline", "barometerTimeline"].map {
-                            try view.find(viewWithAccessibilityIdentifier: $0).fixedHeight()
-                        }
-                        actualHistogramHeights = try ["weatherHistogram", "barometerHistogram"].map {
-                            try view.find(viewWithAccessibilityIdentifier: $0).fixedHeight()
-                        }
+                        actual = try view.find(viewWithAccessibilityIdentifier: "weatherHistogram")
+                            .findAll(ViewType.Text.self)
+                            .map { try $0.string() }
                     }
                 }
 
-                let lines = try #require(actualLineHeights)
-                let histograms = try #require(actualHistogramHeights)
-                let tallestHistogram = try #require(histograms.max())
-                #expect(lines.count == 2)
-                #expect(histograms.count == 2)
-                #expect(lines.allSatisfy { $0 > tallestHistogram })
+                #expect(actual == expected)
             }
         }
     }
@@ -511,14 +510,13 @@ struct HistoryViewTimelineTests {
                 let nothing = empty == .weather
                     ? "No weather data for this period yet."
                     : "No barometer readings in this period. The app reads the barometer while it's open."
-                let heading = "How often the pressure stood in each range"
+                let heading = "Time at each pressure"
                 let expectedTimelines = empty == .weather ? ["barometerTimeline"] : ["weatherTimeline"]
                 let expectedHistograms = empty == .weather ? ["barometerHistogram"] : ["weatherHistogram"]
-                let expectedSentenceInPanels = empty == .weather ? [true, false] : [false, true]
                 let expectedSentences = 1
+                let (emptyChip, otherChip) = empty == .weather ? ("Pressure", "Barometer") : ("Barometer", "Pressure")
                 var actualTimelines: [String]?
                 var actualHistograms: [String]?
-                var actualSentenceInPanels: [Bool]?
                 var actualSentences: Int?
                 var actualHeading: Bool?
 
@@ -528,26 +526,27 @@ struct HistoryViewTimelineTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try? view.find(ViewType.DisclosureGroup.self).expand()
+                            try view.find(button: emptyChip).tap()
                             _ = try view.find(text: nothing)
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        func identifiers(endingIn suffix: String) -> [String] {
-                            view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix(suffix)) == true })
-                                .compactMap { try? $0.accessibilityIdentifier() }
-                        }
-                        actualTimelines = identifiers(endingIn: "Timeline")
-                        actualHistograms = identifiers(endingIn: "Histogram")
-                        actualSentenceInPanels = view.findAll(PressureTimelinePanel.self).map { (try? $0.find(text: nothing)) != nil }
+                        actualHistograms = view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true })
+                            .compactMap { try? $0.accessibilityIdentifier() }
                         actualSentences = view.findAll(ViewType.Text.self, where: { (try? $0.string()) == nothing }).count
                         actualHeading = (try? view.find(text: heading)) != nil
+                        try view.find(button: otherChip).tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualTimelines = view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Timeline")) == true })
+                            .compactMap { try? $0.accessibilityIdentifier() }
                     }
                 }
 
                 #expect(actualTimelines == expectedTimelines)
                 #expect(actualHistograms == expectedHistograms)
-                #expect(actualSentenceInPanels == expectedSentenceInPanels)
                 #expect(actualSentences == expectedSentences)
                 #expect(actualHeading == true)
             }
@@ -581,11 +580,9 @@ struct HistoryViewTimelineTests {
                 Container.barometerService.register { barometerService }
                 let weather = "No weather data for this period yet."
                 let barometer = "No barometer readings in this period. The app reads the barometer while it's open."
-                let heading = "How often the pressure stood in each range"
-                let expectedPanelSentences = [[true, false], [false, true]]
-                let expectedSentences = 2
-                var actualPanelSentences: [[Bool]]?
-                var actualSentences: Int?
+                let heading = "Time at each pressure"
+                var actualWeather: Bool?
+                var actualBarometer: Bool?
                 var actualHeading: Bool?
                 var actualHistograms: Int?
 
@@ -596,23 +593,22 @@ struct HistoryViewTimelineTests {
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             _ = try view.find(text: weather)
-                            _ = try view.find(text: barometer)
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualPanelSentences = view.findAll(PressureTimelinePanel.self).map { panel in
-                            [(try? panel.find(text: weather)) != nil, (try? panel.find(text: barometer)) != nil]
-                        }
-                        let sentences = [weather, barometer]
-                        actualSentences = view.findAll(ViewType.Text.self, where: { (try? sentences.contains($0.string())) == true }).count
+                        actualWeather = (try? view.find(PressureTimelinePanel.self).find(text: weather)) != nil
                         actualHeading = (try? view.find(text: heading)) != nil
                         actualHistograms = view.findAll(where: { (try? $0.accessibilityIdentifier().hasSuffix("Histogram")) == true }).count
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBarometer = (try? view.find(PressureTimelinePanel.self).find(text: barometer)) != nil
                     }
                 }
 
-                #expect(actualPanelSentences == expectedPanelSentences)
-                #expect(actualSentences == expectedSentences)
+                #expect(actualWeather == true)
+                #expect(actualBarometer == true)
                 #expect(actualHeading == false)
                 #expect(actualHistograms == 0)
             }

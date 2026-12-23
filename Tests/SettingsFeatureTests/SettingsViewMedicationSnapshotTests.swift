@@ -8,7 +8,7 @@ import Testing
 import UIKit
 @testable import SettingsFeature
 
-// The medication section alone, as the settings show it with their margin: with no medication
+// The medication section alone, as its page shows it, under the page's title on the surface: with no medication
 // shared, two shared, after HealthKit couldn't ask and on a device without Health data, each in
 // light and dark at the smallest and largest text sizes. Each step is one the section asks nothing
 // in, so the mock is never called. The window is tall enough at both text sizes to hold the section.
@@ -18,11 +18,13 @@ struct SettingsViewMedicationSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func medicationSectionNoneShared(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let healthService = MockHealthService()
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 560
 
-        let sut = MedicationSection(step: .constant(.noneShared), healthService: healthService)
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
+
+            MedicationSection(step: .constant(.noneShared), healthService: healthService)
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -49,11 +51,13 @@ struct SettingsViewMedicationSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func medicationSectionTwoShared(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let healthService = MockHealthService()
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 560
 
-        let sut = MedicationSection(step: .constant(.shared(count: 2)), healthService: healthService)
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
+
+            MedicationSection(step: .constant(.shared(count: 2)), healthService: healthService)
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -80,11 +84,13 @@ struct SettingsViewMedicationSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func medicationSectionFailed(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let healthService = MockHealthService()
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 560
 
-        let sut = MedicationSection(step: .constant(.failed), healthService: healthService)
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
+
+            MedicationSection(step: .constant(.failed), healthService: healthService)
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -111,11 +117,13 @@ struct SettingsViewMedicationSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func medicationSectionUnavailable(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let healthService = MockHealthService()
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 560
 
-        let sut = MedicationSection(step: .constant(.unavailable), healthService: healthService)
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
+
+            MedicationSection(step: .constant(.unavailable), healthService: healthService)
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)

@@ -54,6 +54,10 @@ struct HomeViewKindRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKindRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The barometer's line and the other kinds' risks are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -137,6 +141,10 @@ struct HomeViewKindRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKindRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The barometer's line and the other kinds' risks are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -212,6 +220,10 @@ struct HomeViewKindRiskTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKindRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The barometer's line and the other kinds' risks are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)

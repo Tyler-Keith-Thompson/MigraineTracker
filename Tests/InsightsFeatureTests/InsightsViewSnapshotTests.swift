@@ -112,8 +112,7 @@ struct InsightsViewSnapshotTests {
                 return off
             }
             Container.insightsClock.register { AnyClock(TestClock()) }
-            let words = "You've logged 2 migraines. Headfront can compare 1 of them with ordinary days so far. 1 of them came too soon "
-                + "after you started logging to compare with the weeks before. Log 4 more migraines and Headfront will start looking for patterns."
+            let words = "Log 4 more migraines and Headfront will start looking for patterns."
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_200 : 900
 
             let sut = InsightsView()

@@ -8,6 +8,6 @@ enum NotificationOffer: Hashable {
     case offered
     /// The person tapped the offer and the system is asking them.
     case asking
-    /// The person has answered, now or before: the offer doesn't show.
+    /// The person has answered, now or before, or dismissed the offer: it doesn't show.
     case answered
 }

@@ -14,48 +14,63 @@ struct HunchBuilder: View {
     @Binding var editing: HunchEditing
     /// The units thresholds are typed and shown in.
     let units: InsightUnits
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var fieldHeight: CGFloat = 56
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    @ScaledSpacing(.betweenItems) private var spacing
+    @ScaledSpacing(.betweenGroups) private var groupSpacing
+    @ScaledSpacing(.betweenItems) private var choiceSpacing
+    @ScaledSpacing(.withinItem) private var lineSpacing
+    // Over the 44-point minimum target at every text size, and growing with the text.
+    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
+        // A card: the builder is one unit the person is working in, as History's open row is.
         if let draft = editing.draft {
-            VStack(alignment: .leading, spacing: spacing) {
-                Text(InsightsCopy.builderHeading(changing: draft.id != nil))
-                    .font(.titleBold)
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(InsightsCopy.about(draft.kinds))
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ForEach(draft.conditions.indices, id: \.self) { index in
-                    conditionForm(index, of: draft)
-                }
-                if draft.canAddCondition {
-                    LargeButton(title: InsightsCopy.addCondition, hint: "All of a hunch's conditions hold at once.") {
-                        change { $0.conditions.append(HunchDraft.Condition(starting: .temperature, measure: .twentyFourHourChange, units: units)) }
+            Card {
+                VStack(alignment: .leading, spacing: groupSpacing) {
+                    VStack(alignment: .leading, spacing: lineSpacing) {
+                        Text(InsightsCopy.builderHeading(changing: draft.id != nil))
+                            .font(.sectionHeading)
+                            .foregroundStyle(Color.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(InsightsCopy.about(draft.kinds))
+                            .font(.bodyRegular)
+                            .foregroundStyle(Color.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .accessibilityIdentifier("addCondition")
+                    ForEach(draft.conditions.indices, id: \.self) { index in
+                        conditionForm(index, of: draft)
+                    }
+                    VStack(alignment: .leading, spacing: spacing) {
+                        if draft.canAddCondition {
+                            Button(InsightsCopy.addCondition) {
+                                let added = HunchDraft.Condition(starting: .temperature, measure: .twentyFourHourChange, units: units)
+                                change { $0.conditions.append(added) }
+                            }
+                            .buttonStyle(.compact)
+                            .accessibilityHint("All of a hunch's conditions hold at once.")
+                            .accessibilityIdentifier("addCondition")
+                        }
+                        if case .editing(_, let problem?) = editing {
+                            Text(InsightsCopy.problem(problem))
+                                .font(.bodyRegular)
+                                .foregroundStyle(Color.signal)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("hunchProblem")
+                        }
+                        Button(InsightsCopy.saveHunch) { save(draft) }
+                            .buttonStyle(.primary)
+                            .accessibilityHint("Keeps this hunch and counts it against your history.")
+                            .accessibilityIdentifier("saveHunch")
+                        Button(InsightsCopy.cancelHunch) { editing = .closed }
+                            .buttonStyle(.text)
+                            .accessibilityHint("Closes this without keeping it.")
+                            .accessibilityIdentifier("cancelHunch")
+                    }
                 }
-                if case .editing(_, let problem?) = editing {
-                    Text(InsightsCopy.problem(problem))
-                        .font(.title2Regular)
-                        .foregroundStyle(Color.actionDestructive)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("hunchProblem")
-                }
-                LargeButton(title: InsightsCopy.saveHunch, style: .primary, hint: "Keeps this hunch and counts it against your history.") {
-                    save(draft)
-                }
-                .accessibilityIdentifier("saveHunch")
-                LargeButton(title: InsightsCopy.cancelHunch, hint: "Closes this without keeping it.") { editing = .closed }
-                    .accessibilityIdentifier("cancelHunch")
             }
             .disabled(isSaving)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("hunchBuilder")
         }
     }
@@ -71,36 +86,26 @@ struct HunchBuilder: View {
         return VStack(alignment: .leading, spacing: spacing) {
             conditionHeader(index, removable: draft.conditions.count > 1)
             label(InsightsCopy.seriesHeading)
-            grid {
-                ForEach(HunchCondition.Series.allCases, id: \.self) { series in
-                    ChoiceButton(
-                        title: InsightsCopy.seriesTitle(series),
-                        isSelected: condition.series == series,
-                        hint: InsightsCopy.seriesHint(series)
-                    ) {
-                        change { $0.conditions[index] = $0.conditions[index].picking(series, units: units) }
-                    }
-                    .accessibilityIdentifier("series\(place)-\(InsightsCopy.seriesTitle(series))")
+            grid(HunchCondition.Series.allCases) { series in
+                choice(InsightsCopy.seriesTitle(series), isSelected: condition.series == series, hint: InsightsCopy.seriesHint(series)) {
+                    change { $0.conditions[index] = $0.conditions[index].picking(series, units: units) }
                 }
+                .accessibilityIdentifier("series\(place)-\(InsightsCopy.seriesTitle(series))")
             }
             label(InsightsCopy.measureHeading)
-            grid {
-                ForEach(HunchCondition.Measure.allCases, id: \.self) { measure in
-                    ChoiceButton(title: InsightsCopy.measureTitle(measure), isSelected: condition.measure == measure) {
-                        change { $0.conditions[index] = $0.conditions[index].picking(measure, units: units) }
-                    }
-                    .accessibilityIdentifier("measure\(place)-\(InsightsCopy.measureTitle(measure))")
+            grid(HunchCondition.Measure.allCases) { measure in
+                choice(InsightsCopy.measureTitle(measure), isSelected: condition.measure == measure) {
+                    change { $0.conditions[index] = $0.conditions[index].picking(measure, units: units) }
                 }
+                .accessibilityIdentifier("measure\(place)-\(InsightsCopy.measureTitle(measure))")
             }
             label(InsightsCopy.directionHeading)
-            grid {
-                ForEach(HunchCondition.Direction.allCases, id: \.self) { direction in
-                    let title = InsightsCopy.directionTitle(direction, measure: condition.measure)
-                    ChoiceButton(title: title, isSelected: condition.direction == direction) {
-                        change { $0.conditions[index].direction = direction }
-                    }
-                    .accessibilityIdentifier("direction\(place)-\(title)")
+            grid(HunchCondition.Direction.allCases) { direction in
+                let title = InsightsCopy.directionTitle(direction, measure: condition.measure)
+                choice(title, isSelected: condition.direction == direction) {
+                    change { $0.conditions[index].direction = direction }
                 }
+                .accessibilityIdentifier("direction\(place)-\(title)")
             }
             thresholdRow(index, condition: condition)
         }
@@ -115,16 +120,17 @@ struct HunchBuilder: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         return header {
             Text(InsightsCopy.conditionHeading(place))
-                .font(.title2Bold)
-                .foregroundStyle(Color.textPrimary)
+                .font(.bodyRegular.weight(.semibold))
+                .foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if removable {
                 Button(InsightsCopy.removeCondition) { change { $0.conditions.remove(at: index) } }
-                    .font(.title2Bold)
-                    .foregroundStyle(Color.actionDestructive)
+                    .font(.bodyRegular.weight(.semibold))
+                    .foregroundStyle(Color.signal)
                     .frame(minHeight: fieldHeight)
+                    .contentShape(Rectangle())
                     .accessibilityLabel("Remove condition \(place)")
                     .accessibilityIdentifier("removeCondition\(place)")
             }
@@ -135,14 +141,16 @@ struct HunchBuilder: View {
     private func thresholdRow(_ index: Int, condition: HunchDraft.Condition) -> some View {
         let place = index + 1
         let field = thresholdField(index, condition: condition)
-        let lower = LargeButton(title: "−", spokenTitle: InsightsCopy.lowerThreshold, hint: "Lowers condition \(place)'s threshold by one step.") {
-            change { $0.conditions[index] = $0.conditions[index].stepped(-1, units: units) }
-        }
-        .accessibilityIdentifier("lower\(place)")
-        let raise = LargeButton(title: "+", spokenTitle: InsightsCopy.raiseThreshold, hint: "Raises condition \(place)'s threshold by one step.") {
-            change { $0.conditions[index] = $0.conditions[index].stepped(1, units: units) }
-        }
-        .accessibilityIdentifier("raise\(place)")
+        let lower = Button("−") { change { $0.conditions[index] = $0.conditions[index].stepped(-1, units: units) } }
+            .buttonStyle(.compact)
+            .accessibilityLabel(InsightsCopy.lowerThreshold)
+            .accessibilityHint("Lowers condition \(place)'s threshold by one step.")
+            .accessibilityIdentifier("lower\(place)")
+        let raise = Button("+") { change { $0.conditions[index] = $0.conditions[index].stepped(1, units: units) } }
+            .buttonStyle(.compact)
+            .accessibilityLabel(InsightsCopy.raiseThreshold)
+            .accessibilityHint("Raises condition \(place)'s threshold by one step.")
+            .accessibilityIdentifier("raise\(place)")
         return VStack(alignment: .leading, spacing: spacing) {
             label(InsightsCopy.thresholdHeading)
                 .accessibilityHidden(true)
@@ -154,9 +162,9 @@ struct HunchBuilder: View {
                 }
             } else {
                 HStack(spacing: spacing) {
-                    lower.frame(maxWidth: fieldHeight * 1.5)
+                    lower.frame(maxWidth: fieldHeight * 1.75)
                     field
-                    raise.frame(maxWidth: fieldHeight * 1.5)
+                    raise.frame(maxWidth: fieldHeight * 1.75)
                 }
             }
         }
@@ -165,8 +173,8 @@ struct HunchBuilder: View {
     /// The name of a group of choices, over it.
     private func label(_ words: String) -> some View {
         Text(words)
-            .font(.title2Regular)
-            .foregroundStyle(Color.textSecondary)
+            .font(.bodyRegular)
+            .foregroundStyle(Color.inkMuted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -181,7 +189,7 @@ struct HunchBuilder: View {
         let place = index + 1
         let symbol = units.thresholdSymbol(series: condition.series, measure: condition.measure)
         let spokenUnit = units.spokenThresholdUnit(series: condition.series, measure: condition.measure)
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)
         return HStack(spacing: spacing) {
             TextField(
                 InsightsCopy.thresholdHeading,
@@ -189,31 +197,39 @@ struct HunchBuilder: View {
                     get: { editing.draft?.conditions[safe: index]?.threshold ?? "" },
                     set: { typed in change { $0.conditions[index].threshold = typed } }
                 ),
-                prompt: Text(InsightsCopy.thresholdPrompt).font(.title2Regular)
+                prompt: Text(InsightsCopy.thresholdPrompt).font(.bodyRegular)
             )
-            .font(.title2Bold)
-            .foregroundStyle(Color.textPrimary)
+            .font(.bodyEmphasized.monospacedDigit())
+            .foregroundStyle(Color.ink)
             .keyboardType(.decimalPad)
             .accessibilityLabel(InsightsCopy.thresholdLabel(place, unit: spokenUnit))
             .accessibilityIdentifier("threshold\(place)")
             if !symbol.isEmpty {
                 Text(symbol)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textSecondary)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.inkMuted)
                     .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, spacing)
         .frame(maxWidth: .infinity, minHeight: fieldHeight)
-        .overlay { shape.strokeBorder(Color.textSecondary, lineWidth: 2) }
+        .background(shape.fill(Color.surface))
+        .overlay { shape.strokeBorder(Color.inkMuted, lineWidth: 1) }
     }
 
-    /// Choices two to a row, or one where the controls stack.
-    private func grid(@ViewBuilder _ content: () -> some View) -> some View {
-        let columnCount = stacks ? 1 : 2
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columnCount), spacing: spacing) {
-            content()
-        }
+    /// A choice for each of `items`, two to a row, or one where the controls stack.
+    private func grid<Item: Hashable>(_ items: [Item], @ViewBuilder choice: @escaping (Item) -> some View) -> some View {
+        ChoiceRows(items, columns: stacks ? 1 : 2, spacing: choiceSpacing, choice: choice)
+    }
+
+    /// A choice reading `title`, chosen or not, that runs `action` when picked; it says it is chosen
+    /// to VoiceOver as well as by its look.
+    private func choice(_ title: String, isSelected: Bool, hint: String = "", action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.choice(isSelected: isSelected))
+            .accessibilityLabel(title)
+            .accessibilityHint(hint)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// Changes what is written by `edit`, clearing the problem said, while it is being written.

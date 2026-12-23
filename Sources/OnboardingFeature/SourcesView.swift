@@ -5,10 +5,12 @@ import SwiftUI
 /// the study, and a button back.
 public struct SourcesView: View {
     private let onBack: () -> Void
-    // The gaps grow with the text; the side margin stays fixed, as on the onboarding's pages.
-    private let margin: CGFloat = 24
-    @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
-    @ScaledMetric(relativeTo: .title2) private var citationSpacing: CGFloat = 8
+    // The gaps grow with the text; the side margin stays fixed (Spacing.margin), as on the
+    // onboarding's pages.
+    @ScaledSpacing(.betweenGroups) private var spacing
+    @ScaledSpacing(.withinItem) private var citationSpacing
+    @ScaledSpacing(.betweenItems) private var buttonSpacing
+    @ScaledMetric(relativeTo: .body) private var linkHeight: CGFloat = 44
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -22,44 +24,62 @@ public struct SourcesView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: sectionSpacing) {
+            VStack(alignment: .leading, spacing: spacing) {
                 Text(OnboardingCopy.sourcesTitle)
-                    .font(.largeTitleBold)
-                    .foregroundStyle(Color.textPrimary)
+                    .font(.screenTitle)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
 
                 Text(OnboardingCopy.sourcesIntroduction)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
 
+                // A list parted by hairlines, as the history's log is: a box for each study would
+                // read as a wall of frames.
                 ForEach(Citation.all) { citation in
                     VStack(alignment: .leading, spacing: citationSpacing) {
                         Text(citation.reference)
-                            .font(.title2Regular)
-                            .foregroundStyle(Color.textPrimary)
+                            .font(.bodyRegular)
+                            .foregroundStyle(Color.ink)
+                            .fixedSize(horizontal: false, vertical: true)
                         Link(destination: citation.link) {
                             Text(OnboardingCopy.open(citation))
-                                .font(.title2Bold)
+                                .font(.bodyRegular.weight(.semibold))
                                 .underline()
-                                .foregroundStyle(Color.actionSecondary)
+                                .foregroundStyle(Color.front)
                                 // A link centres text that wraps; the list reads down its leading edge.
                                 .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(minHeight: linkHeight, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel(OnboardingCopy.open(citation))
                     }
+                    .padding(.bottom, citationSpacing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) {
+                        Hairline()
+                    }
                 }
-
-                FullWidthButton(title: OnboardingCopy.back, hint: OnboardingCopy.backHint, prominence: .primary, action: onBack)
-                    .padding(.top, 8)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // On an iPad, held to the width a line reads well at.
-            .readableContentWidth()
-            .padding(margin)
+            // On an iPad, held to the width a line reads well at, from the title's edge.
+            .leadingReadableWidth()
+            .padding(Spacing.margin)
             // The header above names the screen where it stands alone; this names it wherever a
             // navigation container hosts it.
             .navigationTitle(OnboardingCopy.sourcesTitle)
         }
+        // Pinned, as the onboarding's own actions are, so the way back is on screen without scrolling.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PageButton(title: OnboardingCopy.back, hint: OnboardingCopy.backHint, style: .primary, action: onBack)
+                .leadingReadableWidth()
+                .padding(.horizontal, Spacing.margin)
+                .padding(.vertical, buttonSpacing)
+                .background(Color.surface)
+        }
+        .background(Color.surface)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 }

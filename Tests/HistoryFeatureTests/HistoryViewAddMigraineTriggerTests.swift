@@ -96,7 +96,8 @@ struct HistoryViewAddMigraineTriggerTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -121,6 +122,7 @@ struct HistoryViewAddMigraineTriggerTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(text: expectedWords)
                             _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == expectedDeleteLabel })
                         }) != nil,
@@ -228,7 +230,8 @@ struct HistoryViewAddMigraineTriggerTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "editTriggers")
                         }) != nil,
                         timeout: .seconds(5)

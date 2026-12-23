@@ -429,7 +429,7 @@ struct InsightsViewKeptTests {
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
-                        actualAt = try view.find(viewWithAccessibilityIdentifier: "insightsUpdating").text().string()
+                        actualAt = try view.find(viewWithAccessibilityIdentifier: "insightsUpdating").find(ViewType.Text.self).string()
                     }
                     try refreshAnswer.send()
                     try await wait(

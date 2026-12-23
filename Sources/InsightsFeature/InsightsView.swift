@@ -8,25 +8,26 @@ import SwiftUI
 /// The insights screen: what tended to come before the person's episodes of each kind of pain, in
 /// plain words, with how sure each is.
 ///
-/// Under the title, a note that stays: these are patterns, not causes; with few episodes some can be
-/// chance; this isn't medical advice, and to share it with a doctor. Once the log holds two kinds or
-/// more, large buttons pick "All kinds", the first pick, or one kind alone.
+/// Under the title, one short line that stays, "Patterns, not causes. Not medical advice.", beside a
+/// button that shows the method notes under it: the note in full (with few episodes some can be
+/// chance; share it with a doctor), how the patterns and the latest episodes are compared, and the
+/// hours a card's changes span. Once the log holds two kinds or more, a row of chips picks "All
+/// kinds", the first pick, or one kind alone. Each part stands under a heading of its own, so the
+/// screen scans by heading; in a regular width it keeps to the readable width at the title's edge.
 ///
-/// For each kind shown (named above its part when more than one shows): until five can be compared
-/// with ordinary days (an episode with the history at its hour and a week before and after it, so
-/// not one from the last week), how many are logged, why some wait or can't be compared (the weeks
-/// after them, the weather at their hour or around it, other episodes too close), and the day
-/// patterns can start, how many more to log, or, when episodes too close together hold them back,
-/// what Headfront needs; from then, how many things were checked and how many stood out ("Checked
-/// 19 things; 2 stood out."), and a card for each that did, strongest first, in one sentence of
-/// large text with its counts against ordinary days, in the person's units, and how sure it is
-/// (`Insights`). Then, under "Your latest migraines", an early look at the latest three episodes
-/// the patterns don't cover yet (every one while fewer than five can be compared), none within a
-/// day of another: a card for each rare event that came before them, with how often it comes before
-/// ordinary days and "too early to tell", led by a summary of what they had in common (written on
-/// the device by `SummaryWriter`, the template's words where it can't) and followed by a card for
-/// each with the weather before and after it. Under them, what the person noted before the kind's
-/// episodes, each with how many it came before. VoiceOver reads each card as one.
+/// For each kind shown (named above its part when more than one shows), first, under "Your latest
+/// migraines", an early look at the latest three episodes the patterns don't cover yet (every one
+/// while fewer than five can be compared), none within a day of another: a summary of what they had
+/// in common (written on the device by `SummaryWriter`, the template's words where it can't) and a
+/// card for each, its day and two lines of figures, tapped open for the day after and how rare its
+/// change was. Then, under "Patterns", until five can be compared with ordinary days, three short
+/// lines at most: how many are logged, why some wait or can't be compared, and the day patterns can
+/// start, how many more to log, or what Headfront needs; from then, how many things were checked and
+/// how many stood out ("Checked 19 things; 2 stood out."), and a card for each that did, strongest
+/// first, in one sentence with its counts against ordinary days, in the person's units, and how sure
+/// it is (`Insights`). Last, closed until opened with how many each holds, "Also before them (N)",
+/// a card for each rare event that came before the latest episodes, and "What you noted (N)"; then,
+/// after every kind, "Your hunches (N)".
 ///
 /// The screen reads the log, the pressure history of the year before now (with the four weeks
 /// before it its controls reach into) and, once the person allows them, the calendar's load and the
@@ -47,9 +48,11 @@ public struct InsightsView: View {
     @State private var hunchEditing = HunchEditing.closed
     @State private var hunchRemoval = HunchRemoval.idle
     @State private var hunchAlertStep: HunchAlertStep
-    // The gaps grow with the text; the side margin stays fixed, as History's does.
-    private let margin: CGFloat = 24
-    @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
+    // What the person opened: the method notes, a kind's closed sections, the hunches, an episode's card.
+    @State private var opened: Set<InsightsDisclosure> = []
+    // The gaps grow with the text; the side margin stays fixed (Spacing.margin), as History's does.
+    @ScaledSpacing(.betweenSections) private var sectionSpacing
+    @ScaledSpacing(.withinItem) private var noteSpacing
     @Environment(\.locale) private var locale
     @Environment(\.deviceName) private var deviceName
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
@@ -74,22 +77,30 @@ public struct InsightsView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: sectionSpacing) {
-                Text(InsightsCopy.title)
-                    .font(.largeTitleBold)
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                sentence(InsightsCopy.note, color: .textSecondary)
-                    .accessibilityIdentifier("insightsNote")
-                if model.isUpdating {
-                    sentence(InsightsCopy.updating, color: .textSecondary)
-                        .accessibilityIdentifier("insightsUpdating")
+                VStack(alignment: .leading, spacing: noteSpacing) {
+                    Text(InsightsCopy.title)
+                        .font(.screenTitle)
+                        .foregroundStyle(Color.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    MethodNotes(isOpen: $opened.isOpen(.methodNotes))
+                    if model.isUpdating {
+                        InlineNote(InsightsCopy.updating)
+                            .accessibilityIdentifier("insightsUpdating")
+                    }
                 }
-                content
+                .leadingReadableWidth()
+                // On an iPad, the note and everything under it keep to the readable width at the title's
+                // edge, as History's choices and log do; the pattern cards stand two to a row within it.
+                VStack(alignment: .leading, spacing: sectionSpacing) {
+                    content
+                }
+                .leadingReadableWidth()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(margin)
+            .padding(Spacing.margin)
             .navigationTitle(InsightsCopy.title)
         }
+        .background(Color.surface)
         .task { await model.appeared(locale: locale) }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
@@ -97,14 +108,14 @@ public struct InsightsView: View {
     @ViewBuilder private var content: some View {
         switch model.state {
         case .loading:
-            sentence(InsightsCopy.loading, color: .textSecondary)
+            sentence(InsightsCopy.loading, color: .inkMuted)
         case .insights(let kinds, let hunches, let units):
             let categories = kinds.map(\.category)
             let resolved = filter.resolved(among: categories)
             let shown = kinds.filter { resolved.shows($0.category) }
             KindPicker(categories: categories, filter: $filter)
             ForEach(shown, id: \.category) { kind in
-                KindSection(kind: kind, showsName: shown.count > 1, units: units)
+                KindSection(kind: kind, showsName: shown.count > 1, units: units, opened: $opened)
             }
             HunchesSection(
                 shown: hunches,
@@ -115,16 +126,17 @@ public struct InsightsView: View {
                 locale: locale,
                 editing: $hunchEditing,
                 removal: $hunchRemoval,
-                alertStep: $hunchAlertStep
+                alertStep: $hunchAlertStep,
+                isOpen: $opened.isOpen(.hunches)
             )
         case .failed:
-            sentence(InsightsCopy.failed, color: .textPrimary)
+            sentence(InsightsCopy.failed, color: .ink)
         }
     }
 
     private func sentence(_ words: String, color: Color) -> some View {
         Text(words)
-            .font(.title2Regular)
+            .font(.bodyRegular)
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
     }

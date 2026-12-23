@@ -30,7 +30,7 @@ import WeatherHistory
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HomeViewTendencyTests {
-    @Test func aFallingHistoryShowsFallingWithADownArrowAndTheChange() async throws {
+    @Test func aFallingHistoryShowsADownArrowAndTheChange() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_200)
@@ -68,6 +68,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -75,8 +77,7 @@ struct HomeViewTendencyTests {
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
-                let expectedTrend = "Falling"
-                let expectedChange = "-1.5 hPa in 3 hours"
+                let expectedChange = "-1.5 hPa in 3 h"
                 let expectedSymbol = "arrow.down"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -94,13 +95,12 @@ struct HomeViewTendencyTests {
                     continuation.yield(reading)
                     try await saved.execute()
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedTrend) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedChange) }) != nil,
                         timeout: .seconds(5)
                     )
 
                     try await sut.inspection.inspect { view in
                         let tendency = try view.find(viewWithAccessibilityIdentifier: "pressureTendency")
-                        _ = try tendency.find(text: expectedTrend)
                         _ = try tendency.find(text: expectedChange)
                         actualSymbol = try tendency.find(ViewType.Image.self).actualImage().name()
                     }
@@ -154,6 +154,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -178,7 +180,7 @@ struct HomeViewTendencyTests {
                     continuation.yield(reading)
                     try await saved.execute()
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: "Falling fast") }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "-2.5 hPa in 3 h") }) != nil,
                         timeout: .seconds(5)
                     )
 
@@ -230,6 +232,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -238,7 +242,7 @@ struct HomeViewTendencyTests {
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 // 1.5 hPa is 0.044 inHg.
-                let expected = "-0.04 inHg in 3 hours"
+                let expected = "-0.04 inHg in 3 h"
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
@@ -299,6 +303,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -370,6 +376,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -448,6 +456,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -455,7 +465,7 @@ struct HomeViewTendencyTests {
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
-                let expectedFirst = "Falling"
+                let expectedFirst = "-1.5 hPa in 3 h"
                 let expectedSecond = "No trend yet"
 
                 let unitPreference = MockPressureUnitPreference()
@@ -528,6 +538,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -602,6 +614,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -688,6 +702,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -695,8 +711,7 @@ struct HomeViewTendencyTests {
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
-                let expectedTrend = "Falling"
-                let expectedDetail = "-1.5 hPa in 3 hours"
+                let expectedDetail = "-1.5 hPa in 3 h"
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -712,13 +727,12 @@ struct HomeViewTendencyTests {
                     continuation.yield(reading)
                     try await saved.execute()
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedTrend) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedDetail) }) != nil,
                         timeout: .seconds(5)
                     )
 
                     try await sut.inspection.inspect { view in
                         let tendency = try view.find(viewWithAccessibilityIdentifier: "pressureTendency")
-                        _ = try tendency.find(text: expectedTrend)
                         _ = try tendency.find(text: expectedDetail)
                     }
                 }
@@ -780,6 +794,10 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The barometer's line and the other kinds' risks are in the details, opened here.
+                Container.homeModel().showsDetails = true
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -793,7 +811,7 @@ struct HomeViewTendencyTests {
                 // barometer's newest the line under it.
                 let expectedLocalPressure = "Here, by your phone's barometer: 1010 hPa"
                 let expectedPendingTrend = "No trend yet"
-                let expectedTrend = "Falling"
+                let expectedTrend = "-1.5 hPa in 3 h"
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -890,6 +908,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -897,7 +917,7 @@ struct HomeViewTendencyTests {
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
-                let expectedTrend = "Falling"
+                let expectedTrend = "-1.5 hPa in 3 h"
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
@@ -969,6 +989,8 @@ struct HomeViewTendencyTests {
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTendencyTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

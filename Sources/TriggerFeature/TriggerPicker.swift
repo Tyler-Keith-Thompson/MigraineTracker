@@ -14,7 +14,7 @@ import SwiftUI
 /// Other, once named, shows the name, and a tap on it takes the name off. Nothing here is required:
 /// the screen goes on whatever is tapped. The toggles sit two to a row, and in one column at the
 /// accessibility text sizes. A toggle that is on differs by more than its color: bold text, a fill,
-/// a check mark, and VoiceOver's "selected".
+/// a thicker outline, a check mark, and VoiceOver's "selected" (`ChoiceButtonStyle`).
 ///
 /// The selection and the name being typed are the screen's, so the screen's tests read them as they
 /// change.
@@ -24,11 +24,9 @@ public struct TriggerPicker: View {
     /// The name being typed for Other, while its field shows.
     @Binding var naming: Naming?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var buttonHeight: CGFloat = 56
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
-    private let padding: CGFloat = 8
+    @ScaledSpacing(.betweenItems) private var spacing
+    @ScaledSpacing(.withinItem) private var symbolSpacing
+    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
     @FocusState private var nameFocused: Bool
 
     /// The question and its toggles over `selection`, with the name typed for Other in `naming`.
@@ -43,11 +41,7 @@ public struct TriggerPicker: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
-            Text("Anything that came before it?")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeading("Anything that came before it?")
             // Rows of an HStack rather than a LazyVGrid: a lazy grid in a ScrollView settles its
             // height a frame late, moving what's under it, and nine toggles gain nothing from it.
             VStack(spacing: spacing) {
@@ -59,6 +53,8 @@ public struct TriggerPicker: View {
                             Color.clear.frame(maxWidth: .infinity, maxHeight: 0).accessibilityHidden(true)
                         }
                     }
+                    // As tall as its tallest toggle, which each toggle then fills.
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let naming {
@@ -66,8 +62,8 @@ public struct TriggerPicker: View {
             }
             if selection.failed {
                 Text(Self.notSaved)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.actionDestructive)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.signal)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("triggersNotSaved")
             }
@@ -124,34 +120,18 @@ public struct TriggerPicker: View {
     }
 
     private func chip(_ title: String, isOn: Bool, hint: String = "", action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button(action: action) {
-            HStack(spacing: padding) {
+        Button(action: action) {
+            HStack(spacing: symbolSpacing) {
                 // Decoration: the "selected" trait says it to VoiceOver.
                 if isOn {
                     Image(systemName: "checkmark")
-                        .font(.title2Bold)
+                        .font(.bodyEmphasized)
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(isOn ? .title2Bold : .title2Regular)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(padding)
-            .frame(maxWidth: .infinity, minHeight: buttonHeight)
-            .foregroundStyle(isOn ? Color.selectedContent : Color.textPrimary)
-            .background {
-                if isOn {
-                    shape.fill(Color.selectedFill)
-                }
-            }
-            .overlay {
-                shape.strokeBorder(isOn ? Color.selectedContent : Color.textSecondary, lineWidth: isOn ? 2 : 1)
-            }
-            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.choice(isSelected: isOn))
         .disabled(selection.isSaving)
         .accessibilityLabel(title)
         .accessibilityHint(hint)
@@ -160,14 +140,15 @@ public struct TriggerPicker: View {
     }
 
     private func nameField(_ naming: Naming) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)
         return VStack(alignment: .leading, spacing: spacing) {
             TextField("Like a long drive", text: Binding { naming.text } set: { self.naming?.text = $0 })
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.ink)
                 .padding(spacing)
-                .frame(minHeight: buttonHeight)
-                .overlay { shape.strokeBorder(Color.textSecondary, lineWidth: 2) }
+                .frame(minHeight: fieldHeight)
+                .background(shape.fill(Color.raised))
+                .overlay { shape.strokeBorder(Color.inkMuted, lineWidth: 1) }
                 .submitLabel(.done)
                 .focused($nameFocused)
                 .onSubmit(addNamed)
@@ -175,14 +156,19 @@ public struct TriggerPicker: View {
                 .accessibilityIdentifier("triggerName")
             if let problem = naming.problem {
                 Text(problem.words)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.actionDestructive)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.signal)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("triggerNameProblem")
             }
-            outlined("Add it", label: "Add what you typed", color: .actionSecondary, action: addNamed)
+            Button("Add it", action: addNamed)
+                .buttonStyle(.compact)
                 .disabled(selection.isSaving)
-            outlined("Cancel", label: "Cancel", color: .textPrimary) { self.naming = nil }
+                .accessibilityLabel("Add it")
+                .accessibilityHint("Adds what you typed.")
+            Button("Cancel") { self.naming = nil }
+                .buttonStyle(.text)
+                .accessibilityLabel("Cancel")
         }
         .onAppear { nameFocused = true }
     }
@@ -199,23 +185,6 @@ public struct TriggerPicker: View {
             self.naming?.problem = error
             AccessibilityNotification.Announcement(error.words).post()
         }
-    }
-
-    // Outlined and full width, like Undo, so they read as lesser than the toggles above them.
-    private func outlined(_ title: String, label: String, color: Color, action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        return Button(action: action) {
-            Text(title)
-                .font(.title2Bold)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: buttonHeight)
-                .foregroundStyle(color)
-                .overlay { shape.strokeBorder(color, lineWidth: 2) }
-                .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

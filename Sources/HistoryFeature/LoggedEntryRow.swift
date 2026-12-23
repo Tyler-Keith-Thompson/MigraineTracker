@@ -1,23 +1,32 @@
 import DesignSystem
 import SwiftUI
 
-/// One row of the history's list: what it holds, stacked, inside a thin outline.
+// Quiet rows rather than a box each: a long log of outlined boxes reads as a wall of frames, and the
+// rows are one list, parted by a hairline. The row whose toggles are open is a unit the person is
+// working in, so it alone is a card.
+/// One row of the history's list: what it holds, stacked, over a hairline; or, while it holds the
+/// toggles for what came before its entry, in a card.
 struct LoggedEntryRow<Content: View>: View {
+    /// Whether the row holds the toggles for what came before its entry.
+    let isOpen: Bool
     @ViewBuilder let content: Content
-    // The gaps grow with the text; the padding stays fixed, since padding that grew would squeeze
-    // the largest text sizes into a narrow column.
-    private let padding: CGFloat = 16
-    @ScaledMetric(relativeTo: .title2) private var spacing: CGFloat = 16
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
+    @ScaledSpacing(.betweenItems) private var spacing
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
+        let stack = VStack(alignment: .leading, spacing: spacing) {
             content
         }
-        .padding(padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay {
-            RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.textSecondary, lineWidth: 1)
+        if isOpen {
+            Card {
+                stack
+            }
+        } else {
+            stack
+                .padding(.bottom, .betweenItems)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) {
+                    Hairline()
+                }
         }
     }
 }

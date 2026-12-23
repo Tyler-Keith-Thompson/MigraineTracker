@@ -67,6 +67,8 @@ struct HomeViewWeatherSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewWeatherSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -143,6 +145,8 @@ struct HomeViewWeatherSnapshotTests {
             Container.migraineLogClock.register { MockWallClock() }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewWeatherSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -222,6 +226,10 @@ struct HomeViewWeatherSnapshotTests {
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewWeatherSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
+            // The barometer's line and the other kinds' risks are in the details, opened here.
+            Container.homeModel().showsDetails = true
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

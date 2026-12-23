@@ -50,7 +50,7 @@ struct InsightsCopyTests {
                     pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"),
                     calendar: Calendar(identifier: .gregorian)
                 )
-            ),
+            ).joined(separator: " "),
             InsightsCopy.latestHeading(.migraine, episodes: 3),
             InsightsCopy.nothingUnusual(checked: 26, episodes: 2, kind: .migraine),
             InsightsCopy.baseRate(BaseRate(ordinaryDays: 100, exposedOrdinaryDays: 10), episodes: 1),
@@ -77,6 +77,53 @@ struct InsightsCopyTests {
         let actual = InsightsCopy.note
 
         #expect(actual == expected)
+    }
+
+    // The line under the title says the two things that must never be missed; the notes behind its
+    // button open on the note in full, then say how the counts are worked out.
+    @Test func theShortNoteLeadsAndTheMethodNotesOpenOnTheFullNote() {
+        let expectedShortNote = "Patterns, not causes. Not medical advice."
+        let expectedNotes = [
+            "These are patterns, not causes. With few episodes, some can be chance. This isn't medical advice: share it with your doctor.",
+            "Patterns compare each episode's hour with the same hour and weekday 1 to 4 weeks before and after it, leaving out weeks "
+                + "within a day of another episode or before you started logging, so an episode counts once the weeks after it are in.",
+            "Your latest episodes are compared with your ordinary days in the 90 days before them, leaving out days within a day of another "
+                + "episode.",
+            "Each change is the biggest up to 8 hours after the logged time; the low looks a day ahead."
+        ]
+
+        let actual = (InsightsCopy.shortNote, InsightsCopy.methodNotes)
+
+        #expect(actual.0 == expectedShortNote)
+        #expect(actual.1 == expectedNotes)
+    }
+
+    // Every reason at once still reads in three lines: the count, the reasons in one, the outcome.
+    @Test func theWaitNeverRunsPastThreeLines() {
+        let units = InsightUnits(
+            pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        let counts = (0 ... 1).flatMap { waiting in
+            (0 ... 1).flatMap { withoutWeather in
+                (0 ... 1).flatMap { crowded in
+                    (0 ... 1).map { tooSoon in
+                        EpisodeCounts(
+                            usable: 1,
+                            awaitingWeekAfter: Array(repeating: Date(timeIntervalSince1970: 1_798_365_600), count: waiting),
+                            withoutWeather: withoutWeather,
+                            incomparable: crowded + tooSoon + 1,
+                            crowded: crowded,
+                            tooSoonAfterLoggingBegan: tooSoon
+                        )
+                    }
+                }
+            }
+        }
+        let expectedMost = 3
+
+        let actual = counts.map { InsightsCopy.waiting($0, logged: 6, kind: .migraine, units: units).count }
+
+        #expect(actual.allSatisfy { $0 <= expectedMost }, "\(actual)")
     }
 
     @Test func checkedThingsAreCountedInWords() {
@@ -467,8 +514,9 @@ struct InsightsCopyTests {
         #expect(actual == expected)
     }
 
-    // Until five can be compared: how many are logged, why some wait, and when patterns can start or
-    // how many more to log; with none logged, how many to log; with one, "your migraine", not "each".
+    // Until five can be compared, three short lines: how many are logged, why some wait, and when
+    // patterns can start or how many more to log; with none logged, how many to log; with one, "it",
+    // not a count.
     @Test func theWaitSaysWhyEpisodesDontCountYet() {
         let units = InsightUnits(
             pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
@@ -476,19 +524,35 @@ struct InsightsCopyTests {
         // 27 December 2026, 10:00 UTC, and the four days before it.
         let last = Date(timeIntervalSince1970: 1_798_365_600)
         let waiting = (0 ..< 4).map { last.addingTimeInterval(-Double($0) * 86_400) }
-        let expected = [
-            "Log 5 migraines and Headfront will start looking for patterns.",
-            "You've logged 6 migraines. Headfront can compare 1 of them with ordinary days so far. Headfront compares each with the same "
-                + "hour in the weeks before and after it, so it can use one once the weeks after it are in. Headfront has no weather from "
-                + "when 1 of them started. Patterns can start on Dec 27.",
-            "You've logged 2 headaches. Headfront compares each with the same hour in the weeks before and after it, so it can use one "
-                + "once the weeks after it are in. Log 3 more headaches and Headfront will start looking for patterns.",
-            "You've logged 1 migraine. Headfront compares your migraine with the same hour in the weeks before and after it, so it can "
-                + "use it once the weeks after it are in. Log 4 more migraines and Headfront will start looking for patterns.",
-            "You've logged 1 episode of back pain. Headfront has no weather from when it started. Log 5 more episodes of back pain and "
-                + "Headfront will start looking for patterns.",
-            "You've logged 3 migraines. Headfront has no weather from when they started. Log 5 more migraines and Headfront will start "
-                + "looking for patterns."
+        let expected: [[String]] = [
+            [
+                "Log 5 migraines and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 6 migraines; 1 can be compared so far.",
+                "4 wait for the weeks after them; 1 has no weather from when it started.",
+                "Patterns can start on Dec 27."
+            ],
+            [
+                "You've logged 2 headaches.",
+                "2 wait for the weeks after them.",
+                "Log 3 more headaches and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 1 migraine.",
+                "It waits for the weeks after it.",
+                "Log 4 more migraines and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 1 episode of back pain.",
+                "It has no weather from when it started.",
+                "Log 5 more episodes of back pain and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 3 migraines.",
+                "3 have no weather from when they started.",
+                "Log 5 more migraines and Headfront will start looking for patterns."
+            ]
         ]
 
         let actual = [
@@ -539,14 +603,22 @@ struct InsightsCopyTests {
         let units = InsightUnits(
             pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
         )
-        let expected = [
-            "You've logged 2 migraines. Each came too soon after you started logging to compare with the weeks before. Log 5 more "
-                + "migraines and Headfront will start looking for patterns.",
-            "You've logged 1 migraine. It came too soon after you started logging to compare with the weeks before. Log 5 more "
-                + "migraines and Headfront will start looking for patterns.",
-            "You've logged 4 migraines. Headfront can compare 1 of them with ordinary days so far. 2 of them came too soon after you "
-                + "started logging to compare with the weeks before. Headfront has no weather from the weeks around 1 of them. Log 4 more "
-                + "migraines and Headfront will start looking for patterns."
+        let expected: [[String]] = [
+            [
+                "You've logged 2 migraines.",
+                "2 came too soon after you started logging.",
+                "Log 5 more migraines and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 1 migraine.",
+                "It came too soon after you started logging.",
+                "Log 5 more migraines and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 4 migraines; 1 can be compared so far.",
+                "2 came too soon after you started logging; 1 has no weather from the weeks around it.",
+                "Log 4 more migraines and Headfront will start looking for patterns."
+            ]
         ]
 
         let actual = [
@@ -583,20 +655,32 @@ struct InsightsCopyTests {
         )
         // 27 December 2026, 10:00 UTC.
         let last = Date(timeIntervalSince1970: 1_798_365_600)
-        let expected = [
-            "You've logged 30 headaches. Headfront can compare 2 of them with ordinary days so far. 28 of them came too close to another "
-                + "one to compare with ordinary days. Patterns need 3 more headaches with no other headache around the same time 1 to 4 "
-                + "weeks before and after.",
-            "You've logged 4 migraines. Each came too close to another one to compare with ordinary days. Patterns need 5 more "
-                + "migraines with no other migraine around the same time 1 to 4 weeks before and after.",
-            "You've logged 3 migraines. Headfront can compare 2 of them with ordinary days so far. Headfront has no weather from the "
-                + "weeks around 1 of them. Log 3 more migraines and Headfront will start looking for patterns.",
-            "You've logged 1 episode of back pain. Headfront has no weather from the weeks around it. Log 5 more episodes of back pain "
-                + "and Headfront will start looking for patterns.",
-            "You've logged 8 migraines. Headfront can compare 4 of them with ordinary days so far. Headfront compares each with the same "
-                + "hour in the weeks before and after it, so it can use one once the weeks after it are in. 2 of them came too close to "
-                + "another one to compare with ordinary days. Headfront has no weather from the weeks around 1 of them. Patterns can start "
-                + "on Dec 27."
+        let expected: [[String]] = [
+            [
+                "You've logged 30 headaches; 2 can be compared so far.",
+                "28 came too close to another one.",
+                "Patterns need 3 more headaches with no other headache around the same time 1 to 4 weeks before and after."
+            ],
+            [
+                "You've logged 4 migraines.",
+                "4 came too close to another one.",
+                "Patterns need 5 more migraines with no other migraine around the same time 1 to 4 weeks before and after."
+            ],
+            [
+                "You've logged 3 migraines; 2 can be compared so far.",
+                "1 has no weather from the weeks around it.",
+                "Log 3 more migraines and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 1 episode of back pain.",
+                "It has no weather from the weeks around it.",
+                "Log 5 more episodes of back pain and Headfront will start looking for patterns."
+            ],
+            [
+                "You've logged 8 migraines; 4 can be compared so far.",
+                "1 waits for the weeks after it; 2 came too close to another one; 1 has no weather from the weeks around it.",
+                "Patterns can start on Dec 27."
+            ]
         ]
 
         let actual = [
@@ -643,8 +727,7 @@ struct InsightsCopyTests {
         let units = InsightUnits(pressureUnit: .hectopascals, temperatureUnit: .celsius, locale: Locale(identifier: "en_US"), calendar: calendar)
         let start = Date(timeIntervalSince1970: 1_797_654_600)
         let counts = EpisodeCounts(usable: 4, awaitingWeekAfter: [start], withoutWeather: 0, incomparable: 0, crowded: 0)
-        let expected = "You've logged 5 migraines. Headfront can compare 4 of them with ordinary days so far. Headfront compares each with "
-            + "the same hour in the weeks before and after it, so it can use one once the weeks after it are in. Patterns can start on Dec 18."
+        let expected = ["You've logged 5 migraines; 4 can be compared so far.", "1 waits for the weeks after it.", "Patterns can start on Dec 18."]
 
         let actual = InsightsCopy.waiting(counts, logged: 5, kind: .migraine, units: units)
 

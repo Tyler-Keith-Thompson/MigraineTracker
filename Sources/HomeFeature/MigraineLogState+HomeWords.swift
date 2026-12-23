@@ -20,3 +20,18 @@ extension MigraineLogState {
         }
     }
 }
+
+extension MigraineLogState {
+    /// Whether the home screen's words say an entry was logged, which a check mark marks.
+    var isLogged: Bool {
+        switch self {
+        case .logged, .kept, .removing: true
+        case .ready, .saving, .removed, .notRemoved, .failed: false
+        }
+    }
+
+    /// Whether this is the answer to a tap that logged an entry, which the screen marks with a haptic.
+    var isJustLogged: Bool {
+        if case .logged = self { true } else { false }
+    }
+}

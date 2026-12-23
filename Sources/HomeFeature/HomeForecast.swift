@@ -49,6 +49,14 @@ enum HomeForecast: Equatable {
         return PressureOutlook(from: latest, now: now, forecast: forecast.readings).map { DayAhead(outlook: $0, now: now) }
     }
 
+    /// The forecast's readings read at `latest`'s place, or none when none was read there.
+    ///
+    /// - Parameter latest: The newest weather reading, whose place the forecast must be of.
+    func readings(at latest: PressureReading) -> [PressureReading] {
+        guard case .read(let forecast, let place) = self, latest.location == place else { return [] }
+        return forecast.readings
+    }
+
     /// How long the forecast is waited for before the screen goes without it.
     static let timeout = Duration.seconds(10)
 

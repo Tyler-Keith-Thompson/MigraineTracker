@@ -68,9 +68,13 @@ struct SettingsViewMainKindTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsMainKind").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualSelected = try rows.filter { row in
-                            try view.find(button: row).accessibilityTraits().contains(.isSelected)
+                            try view.find(viewWithAccessibilityLabel: row).accessibilityTraits().contains(.isSelected)
                         }
                     }
                 }
@@ -122,11 +126,15 @@ struct SettingsViewMainKindTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        try view.find(button: row).tap()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsMainKind").button().tap()
                     }
                     try await sut.inspection.inspect { view in
-                        rowSelected = try view.find(button: row).accessibilityTraits().contains(.isSelected)
+                        try view.find(viewWithAccessibilityLabel: row).button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        rowSelected = try view.find(viewWithAccessibilityLabel: row).accessibilityTraits().contains(.isSelected)
                     }
                 }
 
@@ -170,6 +178,10 @@ struct SettingsViewMainKindTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsMainKind").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Joint pain").tap()
                     }
@@ -220,8 +232,12 @@ struct SettingsViewMainKindTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "Other").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsMainKind").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityLabel: "Other").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.TextField.self).setInput(" Sinus pain  ")
@@ -230,7 +246,7 @@ struct SettingsViewMainKindTests {
                         try view.find(button: "Use this name").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        otherSelected = try view.find(button: "Other: Sinus pain").accessibilityTraits().contains(.isSelected)
+                        otherSelected = try view.find(viewWithAccessibilityLabel: "Other: Sinus pain").accessibilityTraits().contains(.isSelected)
                     }
                 }
                 let reopened = try #require(UserDefaults(suiteName: suiteName))
@@ -281,8 +297,12 @@ struct SettingsViewMainKindTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "Other").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsMainKind").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityLabel: "Other").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(ViewType.TextField.self).setInput(typed)

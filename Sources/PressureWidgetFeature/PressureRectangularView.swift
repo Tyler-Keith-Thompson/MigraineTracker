@@ -2,31 +2,41 @@
 import SwiftUI
 import WidgetKit
 
-/// The rectangular face, which the Smart Stack shows too: the trend with its arrow in the largest
-/// type, the risk under it, and the report's age once it is old.
+// The report carries no series to draw the day's curve from (PressureWidgetLabel), so the face leads
+// with the trend's arrow, in its color, and the change it stands for.
+/// The rectangular face, which the Smart Stack shows too: the trend's arrow and words in the largest
+/// type, the change over three hours under it (or the report's age once it is old), and the risk with
+/// its symbol.
 struct PressureRectangularView: View {
     /// What the face shows.
     let label: PressureWidgetLabel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) {
+            HStack(spacing: WidgetSpacing.withinItem) {
                 if let symbolName = label.trendSymbolName {
                     Image(systemName: symbolName)
+                        .foregroundStyle(label.tone.color)
                         .widgetAccentable()
                         .accessibilityHidden(true)
                 }
                 Text(label.trend)
             }
             .font(.widgetTrend)
-            if let risk = label.risk {
-                Text(risk)
-                    .font(.widgetWords)
-            }
-            if let age = label.age {
-                Text(age)
-                    .font(.widgetWords)
+            if let second = label.age ?? label.change {
+                Text(second)
+                    .font(.widgetWords.monospacedDigit())
                     .foregroundStyle(.secondary)
+            }
+            if let risk = label.risk, let level = label.riskLevel {
+                HStack(spacing: WidgetSpacing.withinItem) {
+                    Image(systemName: level.widgetSymbolName)
+                        .foregroundStyle(level.widgetColor)
+                        .widgetAccentable()
+                        .accessibilityHidden(true)
+                    Text(risk)
+                }
+                .font(.widgetWords)
             }
         }
         .minimumScaleFactor(0.5)

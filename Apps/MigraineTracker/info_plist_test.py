@@ -61,6 +61,7 @@ BUNDLE_ID = "io.github.tyler-keith-thompson.migrainetracker"
 # from its source too and must match.
 WEATHER_FILL_TASK = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
 
+import json
 import plistlib
 import re
 import unittest
@@ -69,6 +70,10 @@ INFO_PLIST = "Apps/MigraineTracker/Info.plist"
 ENTITLEMENTS = "Apps/MigraineTracker/MigraineTracker.entitlements"
 SIMULATOR_ENTITLEMENTS = "Apps/MigraineTracker/Simulator.entitlements"
 APP_SOURCE = "Apps/MigraineTracker/MigraineTrackerApp.swift"
+SURFACE_COLOR_SET = "Apps/MigraineTracker/Resources/Assets.xcassets/Surface.colorset/Contents.json"
+
+# DesignSystem's surface (Sources/DesignSystem/Colors.swift), light and dark, as "#RRGGBB".
+SURFACE = {"light": "#F6F7F9", "dark": "#0F1622"}
 
 
 class InfoPlistTest(unittest.TestCase):
@@ -268,6 +273,26 @@ class InfoPlistTest(unittest.TestCase):
             "UIInterfaceOrientationPortrait",
             "UIInterfaceOrientationPortraitUpsideDown",
         ]), True, False))
+
+    def test_the_launch_screen_is_the_surface_the_screens_are_drawn_on_in_light_and_dark_mode(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+        with open(SURFACE_COLOR_SET) as file:
+            colors = json.load(file)["colors"]
+
+        def hex_of(entry):
+            components = entry["color"]["components"]
+            return "#" + "".join(f"{int(components[channel], 16):02X}" for channel in ("red", "green", "blue"))
+
+        def appearance(entry):
+            return next((item["value"] for item in entry.get("appearances", []) if item["appearance"] == "luminosity"), "light")
+
+        actual = (
+            info.get("UILaunchScreen", {}).get("UIColorName"),
+            {appearance(entry): hex_of(entry) for entry in colors},
+        )
+
+        self.assertEqual(actual, ("Surface", SURFACE))
 
 
 if __name__ == "__main__":

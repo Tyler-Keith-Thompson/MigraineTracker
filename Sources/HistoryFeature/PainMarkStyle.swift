@@ -31,7 +31,7 @@ enum PainMarkStyle: CaseIterable, Hashable {
     /// The color of the style's marks.
     var color: Color {
         switch self {
-        case .migraine: .chartMarker
+        case .migraine: .signal
         case .headache: .chartMarkerHeadache
         case .jointPain: .chartMarkerJointPain
         case .backPain: .chartMarkerBackPain

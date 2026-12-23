@@ -89,6 +89,8 @@ struct HomeViewForecastSnapshotTests {
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewForecastSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             // The risk is worked out apart from what this test pins, so it never arrives.
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -128,7 +130,7 @@ struct HomeViewForecastSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                 }) != nil,
                 timeout: .seconds(5)

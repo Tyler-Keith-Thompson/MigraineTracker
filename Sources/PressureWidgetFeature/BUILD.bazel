@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The Apple Watch's complications and Smart Stack widget: the trend of the sea-level pressure the iPhone sent, rising, steady or falling, in large type, and the migraine risk for the next 24 hours, read from the report the watch app keeps for them, saying how old it is once it is old, and each face one sentence to VoiceOver.
+# The Apple Watch's complications and Smart Stack widget: the trend of the sea-level pressure the iPhone sent, rising, steady or falling, with its arrow in the app's colors and, on the rectangular face, its change over three hours, and the migraine risk for the next 24 hours with its symbol, read from the report the watch app keeps for them, saying how old it is once it is old, and each face one sentence to VoiceOver.
 swift_library(
     name = "PressureWidgetFeature",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -12,6 +12,7 @@ swift_library(
         "//Sources/WatchTransfer",
         "//Sources/MigrainePrediction",
         "//Sources/PressureTrend",
+        "//Sources/PressureUnits",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
     ],
@@ -27,6 +28,7 @@ docc_archive(
         "//Sources/WatchTransfer:WatchTransferDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",
         "//Sources/PressureTrend:PressureTrendDocumentation",
+        "//Sources/PressureUnits:PressureUnitsDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

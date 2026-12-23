@@ -12,7 +12,6 @@ import SwiftUI
 /// share, and where to change it. On a device without Health data it says so. The app works the
 /// same whatever they answer.
 struct HealthSection: View {
-    private static let logger = Logger(subsystem: "SettingsFeature", category: "HealthSection")
     /// Where the person's answer stands, the settings' own.
     @Binding var step: HealthStep
     // The settings' own, resolved in their container: SwiftUI builds this section from their
@@ -25,67 +24,19 @@ struct HealthSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
+    @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Your Health data")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeading("Your Health data")
             Text("""
                 Headfront can learn whether your sleep, heart, activity, cycle and mood come before your \
                 pain. It reads them from the Health app on this \(deviceName) and keeps nothing.
                 """)
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             answer
-        }
-        // The work starts from the step, so the button is drawn as pressed before HealthKit's sheet
-        // shows, and leaving the settings mid-question stops waiting for the answer.
-        .task(id: step) {
-            await work(from: step)
-        }
-    }
-
-    /// Finds out whether the person was asked when `step` is checking, asks when they tapped, and
-    /// shows where it stands.
-    private func work(from step: HealthStep) async {
-        switch step {
-        case .checking:
-            let access: HealthFeatureAccess
-            do {
-                access = try await healthService.featureAccess().execute()
-            } catch is CancellationError {
-                Self.logger.debug("Checking for Health was cancelled")
-                return
-            } catch {
-                // HealthKit couldn't say: offer to ask, which shows nothing to a person asked before.
-                Self.logger.notice("Checking for Health failed: \(String(describing: error), privacy: .public)")
-                access = .notRequested
-            }
-            guard !Task.isCancelled else { return }
-            self.step = HealthStep(access)
-        case .asking:
-            let next: HealthStep
-            do {
-                try await healthService.requestFeatureAuthorization().execute()
-                next = .inUse
-            } catch is CancellationError {
-                Self.logger.debug("Asking for Health was cancelled")
-                return
-            } catch HealthServiceError.unavailable {
-                next = .unavailable
-            } catch {
-                Self.logger.error("Asking for Health failed: \(String(describing: error), privacy: .public)")
-                next = .failed
-            }
-            guard !Task.isCancelled else { return }
-            self.step = next
-        case .undecided, .inUse, .unavailable, .failed:
-            return
         }
     }
 
@@ -106,12 +57,9 @@ struct HealthSection: View {
     private var askButton: some View {
         Button { step = .asking } label: {
             Text("Use your Health data for predictions")
-                .font(.title2Bold)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: rowHeight)
         }
-        .buttonStyle(.bordered)
-        .tint(Color.textPrimary)
+        .buttonStyle(.compact)
+        .tint(Color.front)
         // While the section finds out whether the person was asked, and once asked, until they
         // answer HealthKit's sheet.
         .disabled(step == .checking || step == .asking)
@@ -121,16 +69,15 @@ struct HealthSection: View {
     }
 
     private func words(_ text: String) -> some View {
-        Text(text)
-            .font(.title2Regular)
-            .foregroundStyle(Color.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
+        InlineNote(text)
             .accessibilityIdentifier("healthAnswer")
     }
 }
 
 /// Where the Health section stands: whether the person was asked, or that the question is up.
 enum HealthStep: Hashable {
+    private static let logger = Logger(subsystem: "SettingsFeature", category: "HealthStep")
+
     /// The section is finding out whether the person was asked.
     case checking
     /// The person hasn't been asked: the section offers to ask.
@@ -151,5 +98,55 @@ enum HealthStep: Hashable {
         case .notRequested: self = .undecided
         case .requested: self = .inUse
         }
+    }
+
+    // SettingsView runs it from the step, on the whole screen rather than the page, so the list says
+    // whether Health is in use, the button is drawn as pressed before HealthKit's sheet shows, and
+    // leaving the settings mid-question stops waiting for the answer.
+    /// Finds out whether the person was asked when checking, asks when they tapped, and returns where
+    /// the section stands after; nil when there is nothing to do or the wait was cancelled.
+    ///
+    /// - Parameter healthService: The service that asks.
+    /// - Returns: The step after this one, or nil.
+    func outcome(healthService: HealthService) async -> HealthStep? {
+        switch self {
+        case .checking:
+            let access: HealthFeatureAccess
+            do {
+                access = try await healthService.featureAccess().execute()
+            } catch is CancellationError {
+                Self.logger.debug("Checking for Health was cancelled")
+                return nil
+            } catch {
+                // HealthKit couldn't say: offer to ask, which shows nothing to a person asked before.
+                Self.logger.notice("Checking for Health failed: \(String(describing: error), privacy: .public)")
+                access = .notRequested
+            }
+            guard !Task.isCancelled else { return nil }
+            return HealthStep(access)
+        case .asking:
+            let next: HealthStep
+            do {
+                try await healthService.requestFeatureAuthorization().execute()
+                next = .inUse
+            } catch is CancellationError {
+                Self.logger.debug("Asking for Health was cancelled")
+                return nil
+            } catch HealthServiceError.unavailable {
+                next = .unavailable
+            } catch {
+                Self.logger.error("Asking for Health failed: \(String(describing: error), privacy: .public)")
+                next = .failed
+            }
+            guard !Task.isCancelled else { return nil }
+            return next
+        case .undecided, .inUse, .unavailable, .failed:
+            return nil
+        }
+    }
+
+    /// Whether the app reads what the person shares from Health.
+    var isInUse: Bool {
+        self == .inUse
     }
 }

@@ -27,10 +27,11 @@ struct LiveReadings {
     /// The time the history is read up to when the barometer gives no reading.
     let clock: WallClock
 
-    /// What the screen is told: the pressure to show with the trend at the newest reading's time,
-    /// or the error the barometer's readings ended with when there is no weather reading to show.
+    /// What the screen is told: the pressure to show with the trend at the newest reading's time and
+    /// the weather readings of the span before it, or the error the barometer's readings ended with
+    /// when there is no weather reading to show.
     enum Update: Equatable {
-        case reading(ShownPressure, PressureTendency)
+        case reading(ShownPressure, PressureTendency, weather: [PressureReading])
         case ended(BarometerError)
     }
 
@@ -170,9 +171,9 @@ struct LiveReadings {
     /// What the screen is told of `recent`, once the barometer's readings have ended with
     /// `barometerEnded` when they have.
     private static func update(_ recent: RecentReadings, barometerEnded: BarometerError?) -> Update {
-        guard let barometerEnded else { return .reading(recent.shown, recent.tendency) }
+        guard let barometerEnded else { return .reading(recent.shown, recent.tendency, weather: recent.weather) }
         guard let shown = recent.shown.barometerEnded(barometerEnded) else { return .ended(barometerEnded) }
-        return .reading(shown, recent.tendency)
+        return .reading(shown, recent.tendency, weather: recent.weather)
     }
 
     /// Keeps `reading` in the history, with its location, in a task of `group`'s, when `recorder`

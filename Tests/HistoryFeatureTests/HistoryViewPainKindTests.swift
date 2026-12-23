@@ -73,7 +73,10 @@ struct HistoryViewPainKindTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -166,15 +169,20 @@ struct HistoryViewPainKindTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
+                        try view.find(button: "Barometer").tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         try panel.actualView().scrub(.drag(threePM.addingTimeInterval(2_000)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         let started = try view.find(viewWithAccessibilityIdentifier: "momentStarted")

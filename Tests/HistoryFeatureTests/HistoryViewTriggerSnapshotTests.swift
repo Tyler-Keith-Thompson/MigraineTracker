@@ -70,13 +70,15 @@ struct HistoryViewTriggerSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             let addLabel = "Add what came before the migraine of Monday, December 14, 2026 at 3:42\u{202F}PM"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 8_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6_000 : 1_200
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
             let controller = UIHostingController(
                 rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
@@ -89,9 +91,15 @@ struct HistoryViewTriggerSnapshotTests {
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
+            // The log is pushed from its row; UIKit's animations off, so the push lands at once.
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
             try await asked.execute()
             try await wait(
-                until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: addLabel) }) != nil,
+                until: (try? await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                    _ = try view.find(viewWithAccessibilityLabel: addLabel)
+                }) != nil,
                 timeout: .seconds(5)
             )
             try await sut.inspection.inspect { view in

@@ -4,6 +4,7 @@ import BazelSnapshotTesting
 import CalendarService
 import Clocks
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import Hunches
@@ -149,12 +150,13 @@ struct InsightsHunchesSnapshotTests {
                 locale: Locale(identifier: "en_US"),
                 editing: .constant(.closed),
                 removal: .constant(.idle),
-                alertStep: .constant(.on)
+                alertStep: .constant(.on),
+                isOpen: .constant(true)
             )
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let controller = UIHostingController(
-                rootView: ScrollView { section.padding(16) }
+                rootView: ScrollView { section.padding(16) }.background(Color.surface)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .transaction { $0.disablesAnimations = true }
             )
@@ -248,12 +250,13 @@ struct InsightsHunchesSnapshotTests {
                 locale: Locale(identifier: "en_US"),
                 editing: .constant(.editing(draft, problem: .notANumber(condition: 3))),
                 removal: .constant(.idle),
-                alertStep: .constant(.off)
+                alertStep: .constant(.off),
+                isOpen: .constant(true)
             )
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 10_800 : 2_600
 
             let controller = UIHostingController(
-                rootView: ScrollView { section.padding(16) }
+                rootView: ScrollView { section.padding(16) }.background(Color.surface)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .transaction { $0.disablesAnimations = true }
             )

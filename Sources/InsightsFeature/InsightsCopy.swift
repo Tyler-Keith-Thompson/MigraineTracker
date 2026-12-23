@@ -11,7 +11,26 @@ import PressureUnits
 enum InsightsCopy {
     static let title = "Insights"
 
+    /// The one line under the title, which the method notes say in full.
+    static let shortNote = "Patterns, not causes. Not medical advice."
+
     static let note = "These are patterns, not causes. With few episodes, some can be chance. This isn't medical advice: share it with your doctor."
+
+    /// What the button beside the short note is called to VoiceOver.
+    static let methodNotesLabel = "How Headfront finds these"
+
+    // How the counts on the screen are worked out, out of the way until asked for: the patterns'
+    // matched weeks, the latest episodes' ordinary days, and the hours a card's changes span.
+    /// The notes the button beside the short note shows: the note in full, then how the screen's
+    /// comparisons work.
+    static let methodNotes = [
+        note,
+        "Patterns compare each episode's hour with the same hour and weekday 1 to 4 weeks before and after it, leaving out "
+            + "weeks within a day of another episode or before you started logging, so an episode counts once the weeks after it are in.",
+        "Your latest episodes are compared with your ordinary days in the 90 days before them, leaving out days within a day of another "
+            + "episode.",
+        windowNote
+    ]
 
     static let loading = "Looking for patterns…"
     static let updating = "Updating…"
@@ -19,6 +38,18 @@ enum InsightsCopy {
     static let failed = "Your insights can't be shown right now. Try again later."
 
     static let notedHeading = "What you noted"
+
+    /// A closed section's heading with how many it holds: "What you noted (3)".
+    static func counted(_ heading: String, _ count: Int) -> String {
+        "\(heading) (\(count))"
+    }
+
+    /// What VoiceOver says of a section or a card that opens: whether it is open.
+    static func openness(_ isOpen: Bool) -> String {
+        isOpen ? "Shown" : "Hidden"
+    }
+    /// The heading over a kind's patterns, or what they wait for.
+    static let patternsHeading = "Patterns"
 
     static let allKinds = "All kinds"
 
@@ -33,60 +64,62 @@ enum InsightsCopy {
     // episode waits for the weeks after it for its controls, one without weather can't be compared,
     // and one too close to others never can. When crowding holds patterns back, logging more of the
     // same won't start them, so the words say what Headfront needs instead of promising they will.
-    /// What the screen says until enough of `kind`'s episodes can be compared: how many are logged,
-    /// why some wait or can't be compared, and when patterns can start, how many more to log, or
-    /// what Headfront needs. "You've logged 6 migraines. Headfront compares each with the same hour
-    /// in the weeks before and after it, so it can use one once the weeks after it are in. Patterns
-    /// can start on Dec 27."
+    // Three short lines at most: how the comparison works is in the method notes (methodNotes).
+    /// What the screen says until enough of `kind`'s episodes can be compared, in three lines at
+    /// most: how many are logged and can be compared, why the others wait or can't be, and when
+    /// patterns can start, how many more to log, or what Headfront needs. ["You've logged 6
+    /// migraines; 1 can be compared so far.", "4 wait for the weeks after them; 1 has no weather
+    /// from when it started.", "Patterns can start on Dec 27."]
     ///
     /// - Parameters:
     ///   - counts: Where the kind's episodes stand.
     ///   - logged: How many episodes of the kind are logged.
     ///   - kind: The kind of pain.
     ///   - units: The units, whose calendar writes the day.
-    static func waiting(_ counts: EpisodeCounts, logged: Int, kind: PainKind, units: InsightUnits) -> String {
+    /// - Returns: The lines, one with nothing logged.
+    static func waiting(_ counts: EpisodeCounts, logged: Int, kind: PainKind, units: InsightUnits) -> [String] {
         guard logged > 0 else {
-            return "Log \(kind.counted(Insights.episodesNeeded)) and Headfront will start looking for patterns."
+            return ["Log \(kind.counted(Insights.episodesNeeded)) and Headfront will start looking for patterns."]
         }
-        var sentences = ["You've logged \(kind.counted(logged))."]
-        if counts.usable > 0, counts.usable < logged {
-            sentences.append("Headfront can compare \(counts.usable) of them with ordinary days so far.")
-        }
-        if !counts.awaitingWeekAfter.isEmpty {
-            let which = logged == 1 ? "your \(kind.name)" : "each"
-            let usable = logged == 1 ? "it" : "one"
-            sentences.append(
-                "Headfront compares \(which) with the same hour in the weeks before and after it, "
-                    + "so it can use \(usable) once the weeks after it are in."
-            )
-        }
-        if counts.withoutWeather > 0 {
-            let which = counts.withoutWeather < logged ? "\(counts.withoutWeather) of them" : logged == 1 ? "it" : "they"
-            sentences.append("Headfront has no weather from when \(which) started.")
-        }
-        if counts.crowded > 0 {
-            let which = counts.crowded < logged ? "\(counts.crowded) of them" : "Each"
-            sentences.append("\(which) came too close to another one to compare with ordinary days.")
-        }
-        if counts.tooSoonAfterLoggingBegan > 0 {
-            let which = counts.tooSoonAfterLoggingBegan < logged ? "\(counts.tooSoonAfterLoggingBegan) of them" : logged == 1 ? "It" : "Each"
-            sentences.append("\(which) came too soon after you started logging to compare with the weeks before.")
-        }
-        let withoutWeatherAround = counts.incomparable - counts.crowded - counts.tooSoonAfterLoggingBegan
-        if withoutWeatherAround > 0 {
-            let which = withoutWeatherAround < logged ? "\(withoutWeatherAround) of them" : logged == 1 ? "it" : "them"
-            sentences.append("Headfront has no weather from the weeks around \(which).")
-        }
-        if let start = counts.patternsStart {
-            sentences.append("Patterns can start on \(units.day(start)).")
+        let usable = counts.usable > 0 && counts.usable < logged ? "; \(counts.usable) can be compared so far" : ""
+        let reasons = waitingReasons(counts, logged: logged)
+        let outcome = if let start = counts.patternsStart {
+            "Patterns can start on \(units.day(start))."
         } else if counts.crowded > 0 {
-            sentences.append(
-                "Patterns need \(kind.counted(more: counts.moreToLog)) with no other \(kind.name) around the same time 1 to 4 weeks before and after."
-            )
+            "Patterns need \(kind.counted(more: counts.moreToLog)) with no other \(kind.name) around the same time 1 to 4 weeks before and after."
         } else {
-            sentences.append("Log \(kind.counted(more: counts.moreToLog)) and Headfront will start looking for patterns.")
+            "Log \(kind.counted(more: counts.moreToLog)) and Headfront will start looking for patterns."
         }
-        return sentences.joined(separator: " ")
+        return ["You've logged \(kind.counted(logged))\(usable)."]
+            + (reasons.isEmpty ? [] : [reasons.joined(separator: "; ").capitalizingFirstLetter + "."])
+            + [outcome]
+    }
+
+    /// Why some of the logged episodes can't be compared yet, a clause each: "4 wait for the weeks
+    /// after them", "it has no weather from when it started".
+    private static func waitingReasons(_ counts: EpisodeCounts, logged: Int) -> [String] {
+        // "It" for the one episode logged, a count otherwise, and the verb agreeing with either.
+        func subject(_ count: Int) -> String { logged == 1 ? "it" : "\(count)" }
+        func pronoun(_ count: Int) -> String { count == 1 ? "it" : "them" }
+        func verb(_ count: Int, _ one: String, _ many: String) -> String { count == 1 ? one : many }
+        let waiting = counts.awaitingWeekAfter.count
+        let withoutWeather = counts.withoutWeather
+        let crowded = counts.crowded
+        let tooSoon = counts.tooSoonAfterLoggingBegan
+        let withoutWeatherAround = counts.incomparable - crowded - tooSoon
+        return [
+            waiting > 0 ? "\(subject(waiting)) \(verb(waiting, "waits", "wait")) for the weeks after \(pronoun(waiting))" : nil,
+            withoutWeather > 0
+                ? "\(subject(withoutWeather)) \(verb(withoutWeather, "has", "have")) no weather "
+                    + "from when \(verb(withoutWeather, "it", "they")) started"
+                : nil,
+            crowded > 0 ? "\(subject(crowded)) came too close to another one" : nil,
+            tooSoon > 0 ? "\(subject(tooSoon)) came too soon after you started logging" : nil,
+            withoutWeatherAround > 0
+                ? "\(subject(withoutWeatherAround)) \(verb(withoutWeatherAround, "has", "have")) no weather "
+                    + "from the weeks around \(pronoun(withoutWeatherAround))"
+                : nil
+        ].compactMap(\.self)
     }
 
     /// How many events were checked and how many stood out: "Checked 19 things; 2 stood out."
@@ -352,5 +385,12 @@ enum InsightsCopy {
         guard pattern.exposedControls > 0, pattern.controlsWithData > 0 else { return "none" }
         let tenths = Int((Double(pattern.exposedControls) / Double(pattern.controlsWithData) * 10).rounded())
         return tenths == 0 ? "fewer than 1 in 10" : "\(tenths) in 10"
+    }
+}
+
+extension String {
+    /// The string with its first letter in upper case: "4 wait…" stays, "it has…" becomes "It has…".
+    fileprivate var capitalizingFirstLetter: String {
+        prefix(1).uppercased() + dropFirst()
     }
 }

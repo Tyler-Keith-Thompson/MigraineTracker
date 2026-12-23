@@ -54,6 +54,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -131,6 +133,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -233,6 +237,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -311,6 +317,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -353,17 +361,17 @@ struct HomeViewTriggerTests {
                         try view.find(button: "Other").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityLabel: "Add what you typed").button().tap()
+                        try view.find(viewWithAccessibilityLabel: "Add it").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         emptyProblem = try view.find(viewWithAccessibilityIdentifier: "triggerNameProblem").text().string()
                         try view.find(ViewType.TextField.self).setInput(tooLong)
-                        try view.find(viewWithAccessibilityLabel: "Add what you typed").button().tap()
+                        try view.find(viewWithAccessibilityLabel: "Add it").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         longProblem = try view.find(viewWithAccessibilityIdentifier: "triggerNameProblem").text().string()
                         try view.find(ViewType.TextField.self).setInput("  Long drive ")
-                        try view.find(viewWithAccessibilityLabel: "Add what you typed").button().tap()
+                        try view.find(viewWithAccessibilityLabel: "Add it").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -421,6 +429,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -525,6 +535,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -635,6 +647,8 @@ struct HomeViewTriggerTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewTriggerTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }

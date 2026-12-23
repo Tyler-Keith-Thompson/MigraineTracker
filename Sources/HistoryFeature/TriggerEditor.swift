@@ -56,6 +56,17 @@ struct TriggerEditor {
         naming = nil
     }
 
+    /// Stops offering the triggers of an entry in the log, as the log goes away; those of the
+    /// migraine just added, which History shows, stay.
+    func closeListed() {
+        switch editing {
+        case .opening, .listed:
+            closeAll()
+        case .closed, .added:
+            break
+        }
+    }
+
     /// The toggles for the migraine just added, while `addition` still names it.
     @ViewBuilder func added(_ addition: MigraineLogState) -> some View {
         if case .added(let selection) = editing, let entry = addition.taggable, selection.entry.id == entry.id {

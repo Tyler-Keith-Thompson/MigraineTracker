@@ -79,7 +79,10 @@ struct HistoryViewTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -137,7 +140,10 @@ struct HistoryViewTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedDay) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(text: expectedDay)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -192,7 +198,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -241,7 +250,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -292,7 +304,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                 }
@@ -350,7 +365,10 @@ struct HistoryViewTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: deleteLabel) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: deleteLabel)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -424,7 +442,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -486,7 +507,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -558,7 +582,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -583,6 +610,88 @@ struct HistoryViewTests {
 
                 #expect(actualButton == true)
                 verify(migraineLog).remove(.value(entry)).called(.once)
+            }
+        }
+    }
+
+    // The deletion fails while the log shows, and the person goes back to History: the row that opens
+    // the log says so under it, in the log's words.
+    @Test func aFailedDeletionShowsOnHistoryOnceThePersonGoesBack() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [entry] }.eraseToAnyUnitOfWork() }
+                    .remove(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.register { migraineLog }
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let expected = "That migraine wasn't deleted. Try again."
+                var actualLogShown: Bool?
+                var actual: String?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(ViewType.ConfirmationDialog.self).find(button: "Delete").tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    // The back button is the navigation stack's own, which ViewInspector can't tap.
+                    try await sut.inspection.inspect { view in
+                        try view.navigationStack().scrollView(0).navigationDestination().set(isPresented: false)
+                    }
+                    try await sut.inspection.inspect { view in
+                        // ViewInspector finds no destination once it isn't presented.
+                        actualLogShown = (try? view.navigationStack().scrollView(0).navigationDestination()) != nil
+                        actual = try view.find(viewWithAccessibilityIdentifier: "logDeleteFailure").text().string()
+                    }
+                }
+
+                #expect(actualLogShown == false)
+                #expect(actual == expected)
             }
         }
     }
@@ -655,7 +764,10 @@ struct HistoryViewTests {
                 try await ViewHosting.host(host) {
                     var disappearancesIterator = disappearances.makeAsyncIterator()
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -726,7 +838,10 @@ struct HistoryViewTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(button: "Delete") }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in

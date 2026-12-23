@@ -54,6 +54,9 @@ public struct RootView: View {
         ZStack {
             content
         }
+        // The surface behind every screen, and the front blue for every system control under it.
+        .background(Color.surface)
+        .tint(Color.front)
         // Set once here, for every screen's words under it: "this iPad" on an iPad.
         .environment(\.deviceName, UIDevice.current.userInterfaceIdiom.deviceName)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }

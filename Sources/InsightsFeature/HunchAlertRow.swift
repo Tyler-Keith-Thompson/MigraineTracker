@@ -1,52 +1,26 @@
 import DesignSystem
 import SwiftUI
 
-// Settings' SwitchRow, written again rather than shared: a screen module depending on another for one
-// control would tie the two screens together, as the kind picker says of History's.
-/// A large row that turns the hunch notification on and off: its state told by a filled checkmark,
-/// bold text and a fill as well as by color, read by VoiceOver as a switch with its value.
+// A system Toggle in the front blue rather than a drawn row: the switch's own look says on and off by
+// its position as well as its color, VoiceOver reads it as a switch with its value, and it grows with
+// the text. The binding never sets the state itself: turning it on asks the system first, which the
+// section runs.
+/// The switch that turns the hunch notification on and off, its words in body text, full width.
 struct HunchAlertRow: View {
     let isOn: Bool
     let action: () -> Void
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
-    @ScaledMetric(relativeTo: .title2) private var rowPadding: CGFloat = 16
-    @ScaledMetric(relativeTo: .title2) private var cornerRadius: CGFloat = 16
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: rowSpacing))
-            : AnyLayout(HStackLayout(spacing: rowSpacing))
-        Button(action: action) {
-            layout {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.titleBold)
-                    .accessibilityHidden(true)
-                Text(InsightsCopy.hunchAlertTitle)
-                    .font(isOn ? .title2Bold : .title2Regular)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(rowPadding)
-            .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
-            .foregroundStyle(isOn ? Color.selectedContent : Color.textPrimary)
-            .background {
-                if isOn {
-                    shape.fill(Color.selectedFill)
-                }
-            }
-            .overlay {
-                shape.strokeBorder(isOn ? Color.selectedContent : Color.textSecondary, lineWidth: 2)
-            }
-            .contentShape(shape)
+        Toggle(isOn: Binding(get: { isOn }, set: { _ in action() })) {
+            Text(InsightsCopy.hunchAlertTitle)
+                .font(.bodyRegular.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
+        .tint(Color.front)
+        .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .leading)
         .accessibilityLabel(InsightsCopy.hunchAlertTitle)
-        .accessibilityValue(isOn ? "On" : "Off")
-        .accessibilityAddTraits(.isToggle)
         .accessibilityIdentifier("hunchAlertSwitch")
     }
 }

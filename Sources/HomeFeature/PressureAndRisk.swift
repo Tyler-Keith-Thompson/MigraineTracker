@@ -18,7 +18,7 @@ struct PressureAndRisk<Pressure: View, Risk: View>: View {
         let isRegular = horizontalSizeClass == .regular
         let layout = isRegular
             ? AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
-            : AnyLayout(VStackLayout(spacing: spacing))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
         layout {
             pressure
                 .frame(maxWidth: isRegular ? .infinity : nil)

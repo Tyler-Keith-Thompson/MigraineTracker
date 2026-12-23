@@ -64,12 +64,17 @@ struct SettingsViewMatchNotificationTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsNotifications").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         let row = try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button()
                         actualLabel = try row.accessibilityLabel().string()
                         actualValue = try row.accessibilityValue().string()
-                        actualWords = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").text().string()
-                        headerIsHeader = try view.find(text: "Forecast notifications").accessibilityTraits().contains(.isHeader)
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").find(ViewType.Text.self).string()
+                        headerIsHeader = view.findAll(ViewType.Text.self) { try $0.string() == "Notifications" }
+                            .contains { (try? $0.accessibilityTraits().contains(.isHeader)) == true }
                     }
                 }
 
@@ -117,6 +122,10 @@ struct SettingsViewMatchNotificationTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsNotifications").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button().accessibilityLabel().string()
                     }
@@ -165,6 +174,10 @@ struct SettingsViewMatchNotificationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsNotifications").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button().tap()
                     }
@@ -222,6 +235,10 @@ struct SettingsViewMatchNotificationTests {
                 let sut = SettingsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsNotifications").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button().tap()
                     }
@@ -280,12 +297,16 @@ struct SettingsViewMatchNotificationTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsNotifications").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualBefore = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").find(ViewType.Text.self).string()
                         try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button().tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualAfter = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").text().string()
+                        actualAfter = try view.find(viewWithAccessibilityIdentifier: "matchNotificationStatus").find(ViewType.Text.self).string()
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "matchNotificationSwitch").button().accessibilityValue().string()
                     }
                 }

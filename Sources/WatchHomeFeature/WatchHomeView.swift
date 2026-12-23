@@ -1,6 +1,7 @@
 import BarometerService
 import DependencyInjection
 import MigraineLog
+import MigrainePrediction
 import SwiftUI
 import WatchTransfer
 
@@ -10,14 +11,15 @@ import WatchTransfer
 // words WatchPressureLabel's, where the Mac tests reach them.
 
 /// The watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the
-/// person's unit, with its trend and the watch barometer's reading under it, and the button that logs
-/// the person's main kind of pain, with Undo for ten seconds after.
+/// person's unit, beside its trend's arrow and over its change, the risk of the person's main kind of
+/// pain as a badge, and the button that logs that kind, with Undo for ten seconds after; a turn of
+/// the Digital Crown below, where the figure came from and when, and the watch barometer's reading.
 ///
 /// The figure is the newest report the iPhone sent: the weather source's sea-level pressure, the
 /// time it was for, and whether it is rising, steady or falling over three hours, in the unit the
-/// person picked on the iPhone. Once the report is more than three hours old, the screen says how
-/// old instead of the time. Under it is the watch barometer's newest reading of the pressure right
-/// where the person is. Until a report arrives, the barometer's reading is the figure, in inches of
+/// person picked on the iPhone, and the risk the iPhone worked out. Once the report is more than three
+/// hours old, the screen says how old instead of the time. Below is the watch barometer's newest
+/// reading of the pressure right where the person is. Until a report arrives, the barometer's reading is the figure, in inches of
 /// mercury, and before that the figure is "--".
 ///
 /// While the app is in front, the screen reads the watch's barometer, and the first reading of each
@@ -37,9 +39,8 @@ public struct WatchHomeView: View {
     // of each, and one enum of both would need a case for every pair.
     @State private var logState = WatchLogState.ready
     // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title3) private var logButtonHeight: CGFloat = 64
-    @ScaledMetric(relativeTo: .title3) private var undoButtonHeight: CGFloat = 48
-    @ScaledMetric(relativeTo: .headline) private var lineSpacing: CGFloat = 4
+    @ScaledMetric(relativeTo: .title3) private var logButtonHeight: CGFloat = 52
+    @ScaledMetric(relativeTo: .title3) private var undoButtonHeight: CGFloat = 44
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
@@ -52,15 +53,20 @@ public struct WatchHomeView: View {
     /// The screen, resolving its migraine sender, barometer, report receiver, recorder and clock.
     public init() {}
 
+    // The glance first, on the first screen: the figure with the trend's arrow and change, the risk
+    // as a badge, the button. Where it came from and when, and the watch's own reading, are a turn of
+    // the Digital Crown below, as a person checks them less often than they look.
     public var body: some View {
+        let label = WatchPressureLabel(state, locale: locale, calendar: calendar, timeZone: timeZone)
         ScrollView {
-            VStack(spacing: 8) {
-                Text("Headfront")
-                    .font(.watchTitle)
-                    .foregroundStyle(.secondary)
-                pressure(WatchPressureLabel(state, locale: locale, calendar: calendar, timeZone: timeZone))
+            VStack(spacing: WatchSpacing.betweenItems) {
+                pressure(label)
+                if let risk {
+                    riskBadge(risk)
+                }
                 logButton
                 logAnswer
+                source(label)
             }
             .multilineTextAlignment(.center)
         }
@@ -86,56 +92,95 @@ public struct WatchHomeView: View {
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
+    // The arrow beside the figure in the trend's color, its shape saying the direction, so the color
+    // is never alone; the change under it says the same in words.
     private func pressure(_ label: WatchPressureLabel) -> some View {
-        VStack(spacing: lineSpacing) {
-            VStack(spacing: 0) {
+        VStack(spacing: WatchSpacing.withinItem) {
+            HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
+                if let symbolName = label.trend?.symbolName {
+                    Image(systemName: symbolName)
+                        .font(.watchAction)
+                        .foregroundStyle(trendColor)
+                        .accessibilityHidden(true)
+                }
                 Text(label.figure)
                     .font(.watchFigure)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let unit = label.unit {
                     Text(unit)
-                        .font(.watchWords)
+                        .font(.watchNote)
                         .foregroundStyle(.secondary)
                 }
-                Text(label.caption)
-                    .font(.watchWords)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("pressure")
             if let trend = label.trend {
-                VStack(spacing: 0) {
-                    HStack(spacing: lineSpacing) {
-                        if let symbolName = trend.symbolName {
-                            Image(systemName: symbolName)
-                                .accessibilityHidden(true)
-                        }
-                        Text(trend.title)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.watchAction)
-                    if let change = trend.change {
-                        Text(change)
-                            .font(.watchWords)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(trend.accessibilityLabel)
-                .accessibilityIdentifier("pressureTendency")
+                Text(trend.change ?? trend.title)
+                    .font(.watchNote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(trend.accessibilityLabel)
+                    .accessibilityIdentifier("pressureTendency")
             }
+        }
+    }
+
+    /// The risk the iPhone's newest report carries, or `nil` before one or without one.
+    private var risk: WatchRiskLabel? {
+        guard case .report(let report, _, _) = state else { return nil }
+        return WatchRiskLabel(report)
+    }
+
+    // The iPhone's RiskBadge at the watch's size: the level's symbol and words in its color on a faint
+    // fill of it.
+    private func riskBadge(_ risk: WatchRiskLabel) -> some View {
+        HStack(spacing: WatchSpacing.withinItem * 2) {
+            Image(systemName: risk.symbolName)
+                .accessibilityHidden(true)
+            Text(risk.title)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.watchWords)
+        .foregroundStyle(risk.level.color)
+        .padding(.horizontal, WatchSpacing.betweenItems)
+        .padding(.vertical, WatchSpacing.withinItem * 2)
+        .background(Capsule().fill(risk.level.color.opacity(0.18)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(risk.accessibilityLabel)
+        .accessibilityIdentifier("migraineRisk")
+    }
+
+    // Below the button, a turn of the Digital Crown away: where the figure came from and when (its
+    // age once it is old), and the watch barometer's own reading.
+    private func source(_ label: WatchPressureLabel) -> some View {
+        VStack(spacing: WatchSpacing.withinItem) {
+            Text(label.caption)
+                .font(.watchNote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
             if let note = label.note {
                 Text(note.text)
-                    .font(.watchWords)
+                    .font(.watchNote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(note.accessibilityLabel)
                     .accessibilityIdentifier("localPressure")
             }
+        }
+        .padding(.top, WatchSpacing.betweenItems)
+    }
+
+    /// The trend arrow's color: the front blue rising or steady, amber falling, the signal red
+    /// falling fast.
+    private var trendColor: Color {
+        guard case .report(let report, _, _) = state else { return .watchFront }
+        switch report.trend {
+        case .rising, .steady, .unknown: return .watchFront
+        case .falling: return .watchAmber
+        case .fallingFast: return .watchSignal
         }
     }
 
@@ -218,6 +263,17 @@ public struct WatchHomeView: View {
             "\(entry.kind.title) removed"
         case .notRemoved(let entry):
             "Your \(entry.kind.name) wasn't removed. You can delete it in History on your iPhone."
+        }
+    }
+}
+
+extension RiskLevel {
+    /// The badge's color: the front blue low, amber moderate, the signal red high.
+    fileprivate var color: Color {
+        switch self {
+        case .low: .watchFront
+        case .moderate: .watchAmber
+        case .high: .watchSignal
         }
     }
 }

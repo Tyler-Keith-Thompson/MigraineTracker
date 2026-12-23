@@ -9,7 +9,7 @@ import Testing
 import UIKit
 @testable import SettingsFeature
 
-// The sync section alone, as the settings show it with their margin: before any pass has ended
+// The sync section alone, as its page shows it, under the page's title on the surface: before any pass has ended
 // (its pass waiting on a subject no test sends), syncing, turned off, with no iCloud account and
 // with iCloud full, each in light and dark at the smallest and largest text sizes. The window is
 // tall enough at both text sizes to hold the section.
@@ -27,11 +27,13 @@ struct SettingsViewSyncSnapshotTests {
                 return .syncing
             }.eraseToAnyUnitOfWork()
         }
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_300 : 560
 
-        let sut = SyncSection(step: .constant(.checking), deviceSync: deviceSync, deviceName: "iPhone")
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.sync.title) {
+
+            SyncSection(step: .constant(.checking), deviceSync: deviceSync, deviceName: "iPhone")
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -59,11 +61,13 @@ struct SettingsViewSyncSnapshotTests {
     func syncSectionSyncing(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let deviceSync = MockDeviceSync()
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_300 : 560
 
-        let sut = SyncSection(step: .constant(.settled(.syncing)), deviceSync: deviceSync, deviceName: "iPhone")
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.sync.title) {
+
+            SyncSection(step: .constant(.settled(.syncing)), deviceSync: deviceSync, deviceName: "iPhone")
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -91,11 +95,13 @@ struct SettingsViewSyncSnapshotTests {
     func syncSectionOff(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let deviceSync = MockDeviceSync()
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_300 : 560
 
-        let sut = SyncSection(step: .constant(.settled(.off)), deviceSync: deviceSync, deviceName: "iPhone")
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.sync.title) {
+
+            SyncSection(step: .constant(.settled(.off)), deviceSync: deviceSync, deviceName: "iPhone")
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -123,11 +129,13 @@ struct SettingsViewSyncSnapshotTests {
     func syncSectionWithNoICloudAccount(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let deviceSync = MockDeviceSync()
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_300 : 560
 
-        let sut = SyncSection(step: .constant(.settled(.noAccount)), deviceSync: deviceSync, deviceName: "iPhone")
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.sync.title) {
+
+            SyncSection(step: .constant(.settled(.noAccount)), deviceSync: deviceSync, deviceName: "iPhone")
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -155,11 +163,13 @@ struct SettingsViewSyncSnapshotTests {
     func syncSectionWithICloudFull(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
         let deviceSync = MockDeviceSync()
         given(deviceSync).statusUpdates().willProduce { AsyncStream { _ in } }
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1_900 : 420
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_300 : 560
 
-        let sut = SyncSection(step: .constant(.settled(.notSyncing(.iCloudFull))), deviceSync: deviceSync, deviceName: "iPhone")
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let sut = SettingsPageLayout(title: SettingsPage.sync.title) {
+
+            SyncSection(step: .constant(.settled(.notSyncing(.iCloudFull))), deviceSync: deviceSync, deviceName: "iPhone")
+
+        }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)

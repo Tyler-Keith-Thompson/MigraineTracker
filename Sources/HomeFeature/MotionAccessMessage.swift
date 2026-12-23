@@ -10,7 +10,7 @@ struct MotionAccessMessage: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(spacing: spacing) {
+        VStack(alignment: .leading, spacing: spacing) {
             PressureMessage(
                 title: "Motion access is off",
                 detail: "Turn on Motion & Fitness in Settings to read the barometer."
@@ -18,10 +18,9 @@ struct MotionAccessMessage: View {
             Button("Open Settings") {
                 openSettings()
             }
+            // Outlined: the one-tap log button pinned below stays the screen's one filled button.
+            .buttonStyle(.compact)
             .accessibilityLabel("Open Settings to turn on Motion & Fitness")
-            .font(.titleBold)
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
     }
 

@@ -4,25 +4,25 @@ import MigraineLog
 import PressureTimelineModule
 import SwiftUI
 
-/// The history screen's charts: each source's pressure over time, the weather's then the
-/// barometer's, then the weather's temperature, its humidity and the US Air Quality Index over
-/// time, with the entries of the period the filter shows marked, behind a button that hides the
-/// marks or shows them again, and the key to the marks under the lines once they mark a kind other
-/// than a migraine; then, under a heading of their own, each source's histogram in the same order;
-/// or a sentence when the history can't be read.
+/// The history screen's charts: one chart at a time, picked by chips ("Pressure", "Barometer",
+/// "Temperature", "Humidity", "Air"), under a header that shows its newest value or the value at the
+/// moment selected, with the entries of the period the filter shows marked, behind a button that
+/// hides the marks or shows them again, and the key to the marks under the chart once they mark a
+/// kind other than a migraine; then, under "Time at each pressure", closed until opened, each
+/// source's histogram; or a sentence when the history can't be read.
 ///
-/// A source with no readings in the period says so in place of its line and has no histogram, and
-/// a condition with no value says so in place of its line; the heading shows only while a histogram
-/// does. The button shows only while a line has a point to draw and the migraines are known.
+/// Every chart selects the same moment, so the moment stays while another chart is picked. Once the
+/// finger lifts, or VoiceOver steps to a moment, the readout of every value there stands above the
+/// chips, with its button that adds a migraine at the moment; what the screen shows for adding it
+/// follows the readout.
 ///
-/// Between the two pressure lines, while any line has a point, the readout of the moment selected
-/// on them: every line selects the same moment, so dragging along any moves the mark on all. Its
-/// button, and a VoiceOver action on each line, add a migraine at the moment; what the screen shows
-/// for adding it follows the readout.
+/// A series with no readings in the period says so in place of its line and has no histogram; the
+/// barometer's chip shows only on a device with a barometer or while the period holds its readings
+/// from another device. The histograms' heading shows only while a histogram has a bar. The marks'
+/// button shows only while a line has a point to draw and the migraines are known.
 ///
-/// In a regular width, such as a full-screen iPad's, below the accessibility text sizes, the lines
-/// take the width but for a column beside them, where the readout stands with what follows it, and
-/// the two histograms stand side by side.
+/// In a regular width, such as a full-screen iPad's, below the accessibility text sizes, the two
+/// histograms stand side by side.
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
@@ -40,6 +40,10 @@ struct PressureChartsSection<Adding: View>: View {
     let logHoldsOtherKinds: Bool
     /// Whether the line charts mark the migraines.
     @Binding var showsMigraines: Bool
+    /// The chart the person picked, kept across periods.
+    @Binding var series: HistorySeries
+    /// Whether the histograms show, under their heading.
+    @Binding var showsHistograms: Bool
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
@@ -66,9 +70,11 @@ struct PressureChartsSection<Adding: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // The history screen's own gap between its parts, which the columns beside each other keep.
-    @ScaledMetric(relativeTo: .largeTitle) private var sectionSpacing: CGFloat = 24
-    // Wide enough for the readout's longest line at the default text size, growing with the text.
-    @ScaledMetric(relativeTo: .title2) private var readoutWidth: CGFloat = 340
+    @ScaledSpacing(.betweenSections) private var sectionSpacing
+    // Between a group's heading and what it heads, closer than between charts, so each heading
+    // reads as its group's.
+    @ScaledSpacing(.betweenItems) private var headingSpacing
+    @ScaledSpacing(.betweenGroups) private var groupSpacing
 
     /// When each entry started, or nil while they aren't known.
     private var migraineStarts: [Date]? {
@@ -106,51 +112,46 @@ struct PressureChartsSection<Adding: View>: View {
                 charts: charts,
                 moments: moments,
                 moment: moment,
+                pulse: selection.pulse,
                 marks: marks,
                 firstEntry: loggedStarts?.filter { charts.interval.contains($0) }.min(),
                 formatter: formatter
             )
-            if migraineStarts != nil, charts.hasLines {
-                MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
+            let offered = HistorySeries.offered(in: charts, barometerIsOnThisDevice: barometerIsOnThisDevice)
+            // Only once the finger lifts, or VoiceOver steps: while it drags, the header over the
+            // chart shows the moment, and a card opening above would move the chart under it.
+            if case .held = selection.phase, let moment {
+                readout(moment, lines: lines)
+                    .leadingReadableWidth()
             }
-            // One container whose layout follows the width, rather than a stack for each, so the
-            // lines, the readout and the panel for adding a migraine keep their identity, and their
-            // state, when the size class changes; the panel would otherwise appear again and take
-            // VoiceOver's focus.
-            // Beside: the lines take the screen's width, and the readout stands next to every one
-            // of them at once. Between: above the barometer's line, which a hand dragging along it
-            // doesn't cover.
-            SideColumnLayout(sideColumnWidth: showsReadoutBeside ? readoutWidth : nil, spacing: sectionSpacing) {
-                timeline(charts.weatherTimeline, forecast: charts.forecastTimeline, lines)
-                Group {
-                    readout(lines, selection: selection)
-                    // Under the readout whose button opened it, where the person's eyes are, and
-                    // apart from it, so it stays when the moment is cleared or another is picked.
-                    adding
+            // Under the readout whose button opened it, where the person's eyes are, and apart from
+            // it, so it stays when the moment is cleared or another is picked.
+            adding
+                .leadingReadableWidth()
+            VStack(alignment: .leading, spacing: groupSpacing) {
+                HistorySeriesPicker(offered: offered, selection: $series)
+                chart(series.resolved(among: offered), lines)
+                if migraineStarts != nil, charts.hasLines {
+                    VStack(alignment: .leading, spacing: headingSpacing) {
+                        MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
+                        PainMarkLegend(marks: marks)
+                    }
+                    .leadingReadableWidth()
                 }
-                .inSideColumn()
-                timeline(charts.barometerTimeline, forecast: nil, lines)
-                // Under the pressure's lines, which are what the screen is for; the same width of
-                // time and the same marks, so a migraine's mark reads across all five.
-                conditions(lines)
-                // Under all five lines, which share it, and over the histograms, which mark nothing.
-                PainMarkLegend(marks: marks)
             }
             histograms(charts)
         case .failed:
             Text("The pressure history can't be shown right now. Try again later.")
-                .font(.title2Regular)
-                .foregroundStyle(Color.textPrimary)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    // Below the accessibility text sizes: there, a readout beside the lines would squeeze both to a
-    // few words a line, so it stands between them as on an iPhone. Split View and Slide Over are
-    // compact, and do the same.
-    /// Whether the readout stands beside the lines rather than between them: in a regular width,
-    /// such as a full-screen iPad's, below the accessibility text sizes.
-    private var showsReadoutBeside: Bool {
+    // Below the accessibility text sizes, where two side by side would squeeze each range's name.
+    /// Whether the histograms stand side by side: in a regular width, such as a full-screen iPad's,
+    /// below the accessibility text sizes.
+    private var showsHistogramsBeside: Bool {
         horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
     }
 
@@ -159,6 +160,8 @@ struct PressureChartsSection<Adding: View>: View {
         let charts: PressureCharts
         let moments: PressureMoments
         let moment: PressureMoment?
+        /// The haptics the scrub has called for.
+        let pulse: TimelineScrub.Pulse
         let marks: PainMarks
         /// When the earliest entry in the charts' period started, of any kind, whatever the filter
         /// shows.
@@ -176,69 +179,92 @@ struct PressureChartsSection<Adding: View>: View {
             marks: lines.marks,
             firstEntry: lines.firstEntry,
             selected: lines.moment,
+            pulse: lines.pulse,
             formatter: lines.formatter,
             scrub: scrub,
             addMigraine: addMigraine
         )
     }
 
-    private func conditions(_ lines: Lines) -> some View {
-        ForEach(lines.charts.conditionTimelines, id: \.condition) { timeline in
-            ConditionTimelinePanel(
-                timeline: timeline,
-                period: lines.charts.period,
-                interval: lines.charts.shownInterval,
-                marks: lines.marks,
-                firstEntry: lines.firstEntry,
-                selected: lines.moment,
-                formatter: lines.formatter,
-                scrub: scrub,
-                addMigraine: addMigraine
-            )
+    /// The chart of `series`.
+    @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines) -> some View {
+        switch series {
+        case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines)
+        case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines)
+        case .temperature: condition(lines.charts.temperatureTimeline, lines)
+        case .humidity: condition(lines.charts.humidityTimeline, lines)
+        case .airQuality: condition(lines.charts.airQualityTimeline, lines)
         }
     }
 
-    /// The readout of the moment selected, while any line has a point.
-    @ViewBuilder private func readout(_ lines: Lines, selection: TimelineScrub) -> some View {
-        if lines.moments.span != nil {
-            MomentReadout(
-                moment: lines.moment,
-                sources: [.weather, .barometer],
-                conditions: lines.charts.conditionTimelines.map(\.condition),
-                pulse: selection.pulse,
-                formatter: lines.formatter,
-                // Never at a moment still to come.
-                addMigraine: lines.moment.flatMap { moment in moment.isForecast ? nil : addMigraine.map { add in { add(moment) } } }
-            ) {
-                scrub(.clear)
-            }
+    private func condition(_ timeline: ConditionTimeline, _ lines: Lines) -> some View {
+        ConditionTimelinePanel(
+            timeline: timeline,
+            period: lines.charts.period,
+            interval: lines.charts.shownInterval,
+            marks: lines.marks,
+            firstEntry: lines.firstEntry,
+            selected: lines.moment,
+            pulse: lines.pulse,
+            formatter: lines.formatter,
+            scrub: scrub,
+            addMigraine: addMigraine
+        )
+    }
+
+    /// The readout of the moment held.
+    private func readout(_ moment: PressureMoment, lines: Lines) -> some View {
+        MomentReadout(
+            moment: moment,
+            sources: [.weather, .barometer],
+            conditions: lines.charts.conditionTimelines.map(\.condition),
+            formatter: lines.formatter,
+            // Never at a moment still to come.
+            addMigraine: moment.isForecast ? nil : addMigraine.map { add in { add(moment) } }
+        ) {
+            scrub(.clear)
         }
     }
 
     // Each line says when its source has nothing for the period, and an empty histogram draws
-    // nothing, so with both empty the heading would stand over nothing. Side by side wherever the
-    // readout stands beside the lines, one over the other otherwise.
+    // nothing, so with both empty the heading would stand over nothing. Closed until opened: the
+    // bars drop the time, which is what the chart above is for, so they wait until asked for.
     /// The histograms under their heading, while either has a bar.
     @ViewBuilder private func histograms(_ charts: PressureCharts) -> some View {
         if !(charts.weather.buckets.isEmpty && charts.barometer.buckets.isEmpty) {
-            Text("How often the pressure stood in each range")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            let layout = showsReadoutBeside
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: sectionSpacing))
-                : AnyLayout(VStackLayout(alignment: .leading, spacing: sectionSpacing))
-            layout {
-                PressureHistogramPanel(
-                    histogram: charts.weather, period: charts.period, locale: locale,
-                    barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
-                )
-                PressureHistogramPanel(
-                    histogram: charts.barometer, period: charts.period, locale: locale,
-                    barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
-                )
+            DisclosureGroup(isExpanded: $showsHistograms) {
+                // Only while open, so a closed group holds nothing to read or find.
+                if showsHistograms {
+                    histogramPanels(charts)
+                        .padding(.top, .betweenItems)
+                }
+            } label: {
+                Text("Time at each pressure")
+                    .font(.sectionHeading)
+                    .multilineTextAlignment(.leading)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
             }
+            .accessibilityIdentifier("histograms")
+        }
+    }
+
+    // Side by side wherever there is the width, one over the other otherwise.
+    private func histogramPanels(_ charts: PressureCharts) -> some View {
+        let layout = showsHistogramsBeside
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: sectionSpacing))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: sectionSpacing))
+        return layout {
+            PressureHistogramPanel(
+                histogram: charts.weather, period: charts.period, locale: locale,
+                barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
+            )
+            PressureHistogramPanel(
+                histogram: charts.barometer, period: charts.period, locale: locale,
+                barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
+            )
         }
     }
 }

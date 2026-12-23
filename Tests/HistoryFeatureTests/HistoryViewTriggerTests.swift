@@ -80,7 +80,10 @@ struct HistoryViewTriggerTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedLine) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(text: expectedLine)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -149,7 +152,10 @@ struct HistoryViewTriggerTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: addLabel) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: addLabel)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -243,7 +249,10 @@ struct HistoryViewTriggerTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: addLabel) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: addLabel)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
@@ -325,7 +334,10 @@ struct HistoryViewTriggerTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: addLabel) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: addLabel)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     // Saved after the list was read, as a save whose end the list missed leaves it.
@@ -430,7 +442,10 @@ struct HistoryViewTriggerTests {
                         .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                 ) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityLabel: addLabel) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: addLabel)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in

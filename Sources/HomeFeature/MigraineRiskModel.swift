@@ -15,13 +15,13 @@ import SwiftUI
 /// What the home screen's risk shows: the latest risks of each kind the service worked out, and where
 /// the offer to notify the person of a high risk stands.
 ///
-/// The risk of the person's main kind of pain shows in large type, with how the weather around now
-/// compares with their episodes' under it; until they have logged their first there is no risk, and
-/// the section says to log it. Under it, a smaller line for each
-/// other kind they have logged gives its level, or how many more of it to log. Under the first risk
-/// shown of any kind, while the person hasn't been asked, a button offers a notification when a risk
-/// turns high. The system asks once it is tapped, and the offer goes whatever the answer: refusing
-/// leaves the rest of the screen as it was.
+/// The risk of the person's main kind of pain shows as a badge, with how the weather around now
+/// compares with their episodes' in a line under it; until they have logged their first there is no
+/// risk, and the section says to log it. In the screen's details, a line for each other kind they
+/// have logged gives its level, or how many more of it to log. Under the first risk shown of any
+/// kind, while the person hasn't been asked and hasn't dismissed it, a row offers a notification when
+/// a risk turns high. The system asks once it is tapped, and the offer goes whatever the answer:
+/// refusing leaves the rest of the screen as it was.
 @MainActor
 @Observable
 final class MigraineRiskModel {
@@ -48,30 +48,48 @@ final class MigraineRiskModel {
     /// A model with no risk yet; made off the main actor, by the container that keeps it.
     nonisolated init() { }
 
-    /// The risk of `mainKind`, or what it waits for, with a line for each other kind logged under
-    /// it, or nothing while the first risks are worked out.
+    /// The risk of `mainKind`, or what it waits for, or nothing while the first risks are worked out.
     ///
     /// - Parameters:
-    ///   - mainKind: The kind the person logs most, whose risk shows in large type.
+    ///   - mainKind: The kind the person logs most, whose risk the badge shows.
     ///   - unit: The unit pressures show in.
     ///   - locale: The language and region the numbers are written for.
-    /// - Returns: The view of the risks, with the offer under them while it shows.
-    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale) -> MigraineRiskView? {
+    ///   - dismissal: Where a dismissal of the offer is kept.
+    /// - Returns: The view of the risk, with the offer under it while it shows.
+    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale, dismissal: NotificationOfferDismissal) -> MigraineRiskView? {
+        guard let details = details(mainKind: mainKind, unit: unit, locale: locale) else { return nil }
+        return MigraineRiskView(
+            label: details.label,
+            kind: mainKind,
+            offerNamesAKind: details.others.isEmpty,
+            offer: shownOffer,
+            isUpdating: isUpdating
+        ) { [weak self] in
+            self?.offer = .asking
+        } dismiss: { [weak self] in
+            dismissal.dismiss()
+            self?.offer = .answered
+        }
+    }
+
+    /// The risk of `mainKind` and a line for each other kind logged, as the screen's details tell
+    /// them, or `nil` while the first risks are worked out.
+    ///
+    /// - Parameters:
+    ///   - mainKind: The kind the person logs most.
+    ///   - unit: The unit pressures show in.
+    ///   - locale: The language and region the numbers are written for.
+    func details(mainKind: PainKind, unit: PressureUnit, locale: Locale) -> RiskDetails? {
         guard case .assessed(let assessments) = state else { return nil }
         let main = mainKind.category
         let others = assessments.byKind
             .filter { $0.key != main }
             .sorted { $0.key < $1.key }
             .map { KindRiskLabel($0.value, of: $0.key.kind) }
-        return MigraineRiskView(
+        return RiskDetails(
             label: MigraineRiskLabel(assessments.assessment(of: main), of: main.kind, unit: unit, locale: locale),
-            others: others,
-            kind: main.kind,
-            offer: shownOffer,
-            isUpdating: isUpdating
-        ) { [weak self] in
-            self?.offer = .asking
-        }
+            others: others
+        )
     }
 
     /// Notes that the person logged or removed an entry, which works the risks out again.
@@ -120,9 +138,14 @@ final class MigraineRiskModel {
     /// - Parameters:
     ///   - current: The offer the task was started for.
     ///   - riskService: The service that reads and asks for the permission.
-    func advance(from current: NotificationOffer, with riskService: MigraineRiskService) async {
+    ///   - dismissal: Whether the person dismissed the offer before, which keeps it from showing.
+    func advance(from current: NotificationOffer, with riskService: MigraineRiskService, dismissal: NotificationOfferDismissal) async {
         switch current {
         case .reading:
+            guard !dismissal.isDismissed else {
+                offer = .answered
+                return
+            }
             let permission = try? await riskService.notificationPermission().execute()
             guard !Task.isCancelled else { return }
             offer = permission == .undecided ? .offered : .answered
@@ -156,14 +179,29 @@ extension View {
     /// - Parameters:
     ///   - model: The model to keep up to date.
     ///   - riskService: The service that works out the risk and holds the permission.
+    ///   - dismissal: Whether the person dismissed the offer of a notification.
     ///   - clock: The clock the wait before saying it is updating is timed on.
     /// - Returns: The view, with the tasks that do it.
-    func followingMigraineRisk(_ model: MigraineRiskModel, from riskService: MigraineRiskService, clock: AnyClock<Duration>) -> some View {
+    func followingMigraineRisk(
+        _ model: MigraineRiskModel,
+        from riskService: MigraineRiskService,
+        dismissal: NotificationOfferDismissal,
+        clock: AnyClock<Duration>
+    ) -> some View {
         task(id: model.logChanges) {
             await model.followRisk(from: riskService, clock: clock)
         }
         .task(id: model.offer) {
-            await model.advance(from: model.offer, with: riskService)
+            await model.advance(from: model.offer, with: riskService, dismissal: dismissal)
         }
     }
+}
+
+/// The risks as the home screen's details tell them: the main kind's, and a line for each other kind
+/// logged, in kind order.
+struct RiskDetails: Equatable {
+    /// The main kind's risk.
+    let label: MigraineRiskLabel
+    /// A line for each other kind logged.
+    let others: [KindRiskLabel]
 }

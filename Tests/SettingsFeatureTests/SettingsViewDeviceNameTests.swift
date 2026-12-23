@@ -74,8 +74,12 @@ struct SettingsViewDeviceNameTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut.environment(\.deviceName, "iPad")) {
+                    // Its page, pushed from the list.
                     try await sut.inspection.inspect { view in
-                        actualWords = try view.find(viewWithAccessibilityIdentifier: "syncStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsSync").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "syncStatus").find(ViewType.Text.self).string()
                     }
                 }
 
@@ -84,7 +88,7 @@ struct SettingsViewDeviceNameTests {
         }
     }
 
-    @Test func onAnIPadTheCalendarHealthAndUsageAnalyticsSectionsNameTheIPad() async throws {
+    @Test func onAnIPadTheCalendarHealthAndUsageAnalyticsPagesNameTheIPad() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
@@ -127,11 +131,18 @@ struct SettingsViewDeviceNameTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut.environment(\.deviceName, "iPad")) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualCalendarWhy = try view.find(text: expectedCalendarWhy).string()
-                        actualCalendarAnswer = try view.find(viewWithAccessibilityIdentifier: "calendarAnswer").text().string()
+                        actualCalendarAnswer = try view.find(viewWithAccessibilityIdentifier: "calendarAnswer").find(ViewType.Text.self).string()
                         actualHealthWhy = try view.find(text: expectedHealthWhy).string()
-                        actualAnalytics = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").text().string()
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAnalytics").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualAnalytics = try view.find(viewWithAccessibilityIdentifier: "analyticsStatus").find(ViewType.Text.self).string()
                     }
                 }
 

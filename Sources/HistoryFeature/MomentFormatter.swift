@@ -36,7 +36,11 @@ struct MomentFormatter {
     /// When `moment` starts and ends: "Dec 15, 2026, 3:00 – 4:00 PM", or the days alone for a
     /// moment of a day or more: "Dec 13 – 14, 2026".
     func time(of moment: PressureMoment, spoken: Bool = false) -> String {
-        let interval = moment.interval
+        time(of: moment.interval, spoken: spoken)
+    }
+
+    /// When `interval` starts and ends, written as a moment's span is: "Dec 15, 2026, 3:00 – 4:00 PM".
+    func time(of interval: DateInterval, spoken: Bool = false) -> String {
         let dates: Date.FormatStyle.DateStyle = spoken ? .long : .abbreviated
         guard interval.duration < 86_400 else {
             // The last day the moment covers rather than the day after it ends.

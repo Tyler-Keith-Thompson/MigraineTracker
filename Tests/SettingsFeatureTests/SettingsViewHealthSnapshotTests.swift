@@ -69,12 +69,19 @@ struct SettingsViewHealthSnapshotTests {
                 }.eraseToAnyUnitOfWork()
             }
             Container.healthService.register { healthService }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -84,6 +91,16 @@ struct SettingsViewHealthSnapshotTests {
             defer { window.isHidden = true }
             // Once the section's task has asked, the view is live and hears the inspections below.
             try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
             try await wait(
                 until: (try? await inspection.inspect { view in
                     guard try view.find(button: "Use your Health data for predictions").isDisabled() == false else { throw CancellationError() }
@@ -150,12 +167,19 @@ struct SettingsViewHealthSnapshotTests {
                 }.eraseToAnyUnitOfWork()
             }
             Container.healthService.register { healthService }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -165,6 +189,16 @@ struct SettingsViewHealthSnapshotTests {
             defer { window.isHidden = true }
             // Once the section's task has asked, the view is live and hears the inspections below.
             try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
             try await wait(
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(
@@ -237,12 +271,19 @@ struct SettingsViewHealthSnapshotTests {
                     }.eraseToAnyUnitOfWork()
                 }
             Container.healthService.register { healthService }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 11_000 : 1_700
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_000 : 1_000
 
             let sut = SettingsView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
-            let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as the page the stack pushes takes its
+                // colors from the environment rather than the window's traits.
+                rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -252,6 +293,16 @@ struct SettingsViewHealthSnapshotTests {
             defer { window.isHidden = true }
             // Once the section's task has asked, the view is live and hears the inspections below.
             try await checked.execute()
+            UIView.setAnimationsEnabled(false)
+            defer { UIView.setAnimationsEnabled(true) }
+            // Its page, pushed from the list, with UIKit's animations off so the push lands at once.
+            try await sut.inspection.inspect { view in
+                try view.find(viewWithAccessibilityIdentifier: "settingsData").button().tap()
+            }
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
+                timeout: .seconds(5)
+            )
             try await wait(
                 until: (try? await inspection.inspect { view in
                     guard try view.find(button: "Use your Health data for predictions").isDisabled() == false else { throw CancellationError() }

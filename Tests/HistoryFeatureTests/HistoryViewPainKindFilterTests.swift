@@ -70,6 +70,7 @@ struct HistoryViewPainKindFilterTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
@@ -133,6 +134,7 @@ struct HistoryViewPainKindFilterTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find { chart in
                                 try chart.accessibilityIdentifier() == "weatherTimeline" && chart.accessibilityValue().string() == expectedValue
                             }
@@ -212,7 +214,7 @@ struct HistoryViewPainKindFilterTests {
                 let expectedButtons = ["All kinds", "Migraine", "Headache", "Joint pain"]
                 let expectedSelectedAtFirst = ["All kinds"]
                 let expectedEveryKind: Set<PainKind> = [.migraine, .headache, .jointPain(.knees)]
-                let expectedHeadacheMarks: [[PainKind]] = [[.headache], [.headache]]
+                let expectedHeadacheMarks: [[PainKind]] = [[.headache]]
                 let expectedHeadacheRows = ["Delete the headache of Tuesday, December 15, 2026 at 3:30\u{202F}PM"]
                 let expectedReadoutOfEvery = ["1 migraine started", "1 headache started"]
                 let expectedReadoutOfHeadache = "Headache started at 3:30\u{202F}PM"
@@ -237,11 +239,14 @@ struct HistoryViewPainKindFilterTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "painKindFilter")
                         }) != nil,
                         timeout: .seconds(5)
                     )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Barometer").tap()
+                    }
                     try await sut.inspection.inspect { view in
                         let buttons = view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "painKindFilter" })
                         actualButtons = try buttons.map { try $0.accessibilityLabel().string() }
@@ -253,10 +258,12 @@ struct HistoryViewPainKindFilterTests {
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(try panels.first { try $0.actualView().timeline.source == .barometer })
                         try panel.actualView().scrub(.drag(threePM.addingTimeInterval(2_000)))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         let started = try view.find(viewWithAccessibilityIdentifier: "momentStarted")
                         actualReadoutOfEvery = try started.findAll(ViewType.Text.self).map { try $0.string() }
+                        try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                         try view.find(button: "Headache").tap()
                     }
                     try await sut.inspection.inspect { view in
@@ -283,7 +290,7 @@ struct HistoryViewPainKindFilterTests {
                 #expect(actualHeadacheRows == expectedHeadacheRows)
                 #expect(actualReadoutOfHeadache?.contains(expectedReadoutOfHeadache) == true)
                 #expect(actualHeadacheSelected == true)
-                #expect(actualMarksAgain == [expectedEveryKind, expectedEveryKind])
+                #expect(actualMarksAgain == [expectedEveryKind])
                 #expect(actualRowsAgain == entries.count)
             }
         }
@@ -331,7 +338,7 @@ struct HistoryViewPainKindFilterTests {
                 for entry in entries {
                     try await Container.migraineLogStore().append(entry).execute()
                 }
-                let expectedMarks: [[Date]] = [[now - 2 * 3_600, now - 10 * 86_400], [now - 2 * 3_600, now - 10 * 86_400]]
+                let expectedMarks: [[Date]] = [[now - 2 * 3_600, now - 10 * 86_400]]
                 let expectedRows = 2
                 var actualMarks: [[Date]]?
                 var actualRows: Int?
@@ -342,6 +349,7 @@ struct HistoryViewPainKindFilterTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                             _ = try view.find(viewWithAccessibilityIdentifier: "painKindFilter")
                         }) != nil,
@@ -351,7 +359,7 @@ struct HistoryViewPainKindFilterTests {
                         try view.find(button: "Back pain").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "Month").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.month)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

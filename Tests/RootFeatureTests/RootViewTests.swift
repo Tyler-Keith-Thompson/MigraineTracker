@@ -84,6 +84,8 @@ struct RootViewTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "RootViewTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -171,6 +173,8 @@ struct RootViewTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "RootViewTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -270,6 +274,8 @@ struct RootViewTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "RootViewTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -353,6 +359,8 @@ struct RootViewTests {
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "RootViewTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 // The risk is worked out apart from what this test pins, so it never arrives.
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
@@ -401,7 +409,7 @@ struct RootViewTests {
                 let home = "Reading the air pressure"
                 let history = "History"
                 let insights = "Insights"
-                let settings = "Pressure unit"
+                let settings = "Settings"
                 let expectedSelections = ["Home", "History", "Insights", "Settings", "Home"]
                 var actualScreens = [String]()
                 var actualSelections = [String]()

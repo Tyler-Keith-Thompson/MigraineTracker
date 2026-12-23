@@ -5,6 +5,7 @@ import BazelSnapshotTesting
 import CalendarService
 import Clocks
 import DependencyInjection
+import DesignSystem
 import Foundation
 import HealthService
 import Hunches
@@ -189,8 +190,8 @@ struct InsightsViewWeatherAroundSnapshotTests {
         }
     }
 
-    // The summary and the card of the latest migraine alone at the largest text
-    // size, an iPhone's width and an iPad's, each as tall as it lays out: the owner's month as
+    // The summary and the card of the latest migraine alone, open, at the largest text size, an
+    // iPhone's width and an iPad's, each as tall as it lays out: the owner's month as
     // InsightsWeatherCopyTests gives it, logged from long before, so its rates qualify it.
     @Test(arguments: [ColorScheme.light, .dark], [false, true])
     func theSummaryAndACardAtTheLargestTextSize(colorScheme: ColorScheme, onIPad: Bool) throws {
@@ -250,14 +251,16 @@ struct InsightsViewWeatherAroundSnapshotTests {
         )
         let width: CGFloat = onIPad ? 1_194 : 390
         let card = VStack(alignment: .leading, spacing: 24) {
-            PatternCard(
-                sentence: InsightsCopy.summary(around, kind: .migraine, units: units) ?? "",
-                certainty: InsightsCopy.certainty(.tooEarlyToTell, episodes: 2, kind: .migraine)
+            WeatherSummaryParagraph(
+                summary: InsightsCopy.summary(around, kind: .migraine, units: units) ?? "",
+                certainty: InsightsCopy.certainty(.tooEarlyToTell, episodes: 2, kind: .migraine),
+                level: .tooEarlyToTell
             )
-            EpisodeCard(weather: weather, units: units)
+            EpisodeCard(weather: weather, units: units, isOpen: .constant(true))
         }
         .padding(24)
         .frame(width: width)
+        .background(Color.surface)
         .environment(\.dynamicTypeSize, dynamicTypeSize)
         .environment(\.colorScheme, colorScheme)
         .environment(\.locale, Locale(identifier: "en_US"))
@@ -276,6 +279,61 @@ struct InsightsViewWeatherAroundSnapshotTests {
                 }
             ),
             named: "\(colorScheme)-\(onIPad ? "iPad" : "iPhone")"
+        )
+    }
+
+    // The same card closed, then open, at the default text size in light mode on an iPhone: the open
+    // one adds the next day and how rare its change was.
+    @Test func aCardClosedAndOpenAtTheDefaultTextSize() throws {
+        let units = InsightUnits(
+            pressureUnit: .inchesOfMercury, temperatureUnit: .fahrenheit, locale: Locale(identifier: "en_US"), calendar: TrainingSet.gregorianInGMT
+        )
+        let starts = [Date(timeIntervalSince1970: 1_797_718_200), Date(timeIntervalSince1970: 1_797_286_800)]
+        let none = BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 0)
+        let weather = EpisodeWeather(
+            start: starts[0],
+            pressure: 1_013.5,
+            around: [
+                QuantityChange(quantity: .pressure, change: -5.4, rate: none),
+                QuantityChange(quantity: .temperature, change: -11, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 27)),
+                QuantityChange(quantity: .humidity, change: 30, rate: BaseRate(ordinaryDays: 27, exposedOrdinaryDays: 26))
+            ],
+            low: LowAhead(
+                startLevel: 1_013.5,
+                lowLevel: 1_004.4,
+                hoursToLow: 15,
+                hoursKnown: 24,
+                roseAfter: true,
+                isLowestOfWeek: true,
+                isBelowTenthPercentile: true
+            )
+        )
+        let width: CGFloat = 390
+        let card = VStack(alignment: .leading, spacing: 10) {
+            EpisodeCard(weather: weather, units: units, isOpen: .constant(false))
+            EpisodeCard(weather: weather, units: units, isOpen: .constant(true))
+        }
+        .padding(24)
+        .frame(width: width)
+        .background(Color.surface)
+        .environment(\.dynamicTypeSize, .large)
+        .environment(\.colorScheme, .light)
+        .environment(\.locale, Locale(identifier: "en_US"))
+        let controller = UIHostingController(rootView: card)
+        let height = controller.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height.rounded(.up)
+
+        assertBazelSnapshot(
+            of: controller,
+            as: .image(
+                on: ViewImageConfig(safeArea: .zero, size: CGSize(width: width, height: height), traits: .init()),
+                perceptualPrecision: 0.98,
+                traits: UITraitCollection { traits in
+                    traits.horizontalSizeClass = .compact
+                    traits.preferredContentSizeCategory = .large
+                    traits.userInterfaceStyle = .light
+                }
+            ),
+            named: "light-large"
         )
     }
 }

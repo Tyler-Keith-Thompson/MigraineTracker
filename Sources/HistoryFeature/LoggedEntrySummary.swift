@@ -15,8 +15,8 @@ struct LoggedEntrySummary: View {
     let timeOfDay: Date.FormatStyle
     /// Whether the row shows its kind's symbol: while the log holds a kind other than a migraine.
     let showsSymbol: Bool
-    @ScaledMetric(relativeTo: .title2) private var lineSpacing: CGFloat = 4
-    @ScaledMetric(relativeTo: .title2) private var symbolSpacing: CGFloat = 8
+    @ScaledSpacing(.withinItem) private var lineSpacing
+    @ScaledSpacing(.withinItem) private var symbolSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
@@ -25,19 +25,20 @@ struct LoggedEntrySummary: View {
                 if showsSymbol {
                     PainMarkSymbol(style: PainMarkStyle(entry.kind.category))
                 }
+                // Lighter than the list's heading over it, as each chart's title is under its group's.
                 Text(entry.kind.title)
-                    .font(.title2Bold)
+                    .font(.bodyRegular.weight(.semibold))
             }
             Text(entry.start.formatted(day))
-                .font(.title2Regular)
+                .font(.bodyRegular)
             Text(entry.start.formatted(timeOfDay))
-                .font(.title2Regular)
+                .font(.bodyRegular.monospacedDigit())
             if !entry.triggers.isEmpty {
                 Text("Before it: \(entry.triggers.names.joined(separator: ", "))")
-                    .font(.title2Regular)
+                    .font(.bodyRegular)
             }
         }
-        .foregroundStyle(Color.textPrimary)
+        .foregroundStyle(Color.ink)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }

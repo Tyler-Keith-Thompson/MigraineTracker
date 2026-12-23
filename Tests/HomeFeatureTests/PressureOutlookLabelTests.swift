@@ -15,7 +15,7 @@ struct PressureOutlookLabelTests {
         )
         let utc = try #require(TimeZone(identifier: "UTC"))
         // 6.8 hPa is 0.2008 inHg.
-        let expectedTitle = "Falling 0.20 inHg by 11:00\u{202F}AM tomorrow"
+        let expectedPhrase = "falling 0.20 by 11:00\u{202F}AM tomorrow"
         let expectedLabel = "Forecast: pressure falling 0.20 inches of mercury by 11:00\u{202F}AM tomorrow"
 
         let actual = PressureOutlookLabel(
@@ -27,7 +27,7 @@ struct PressureOutlookLabelTests {
             timeZone: utc
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
         #expect(actual.accessibilityLabel == expectedLabel)
     }
 
@@ -37,7 +37,7 @@ struct PressureOutlookLabelTests {
             PressureOutlook.Change(size: Measurement(value: 4.04, unit: .hectopascals), time: now.addingTimeInterval(6 * 3_600))
         )
         let utc = try #require(TimeZone(identifier: "UTC"))
-        let expectedTitle = "Rising 4.0 hPa by 9:00\u{202F}PM today"
+        let expectedPhrase = "rising 4.0 by 9:00\u{202F}PM today"
         let expectedLabel = "Forecast: pressure rising 4.0 hectopascals by 9:00\u{202F}PM today"
 
         let actual = PressureOutlookLabel(
@@ -49,14 +49,14 @@ struct PressureOutlookLabelTests {
             timeZone: utc
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
         #expect(actual.accessibilityLabel == expectedLabel)
     }
 
     @Test func aSteadyDayReadsSteadyForTheNextDay() throws {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let utc = try #require(TimeZone(identifier: "UTC"))
-        let expectedTitle = "Steady for the next day"
+        let expectedPhrase = "steady for the next day"
         let expectedLabel = "Forecast: pressure steady for the next day"
 
         let actual = PressureOutlookLabel(
@@ -68,7 +68,7 @@ struct PressureOutlookLabelTests {
             timeZone: utc
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
         #expect(actual.accessibilityLabel == expectedLabel)
     }
 
@@ -88,7 +88,7 @@ struct PressureOutlookLabelTests {
             PressureOutlook.Change(size: Measurement(value: 3, unit: .hectopascals), time: now.addingTimeInterval(hours * 3_600))
         )
         let timeZone = try #require(TimeZone(identifier: zone))
-        let expectedTitle = "Falling 3.0 hPa by \(expectedWhen)"
+        let expectedPhrase = "falling 3.0 by \(expectedWhen)"
 
         let actual = PressureOutlookLabel(
             outlook,
@@ -99,7 +99,7 @@ struct PressureOutlookLabelTests {
             timeZone: timeZone
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
     }
 
     @Test func theNumberIsWrittenForTheLocale() throws {
@@ -108,7 +108,7 @@ struct PressureOutlookLabelTests {
             PressureOutlook.Change(size: Measurement(value: 6.8, unit: .hectopascals), time: now.addingTimeInterval(20 * 3_600))
         )
         let utc = try #require(TimeZone(identifier: "UTC"))
-        let expectedTitle = "Falling 6,8 hPa by 11:00 tomorrow"
+        let expectedPhrase = "falling 6,8 by 11:00 tomorrow"
 
         let actual = PressureOutlookLabel(
             outlook,
@@ -119,7 +119,7 @@ struct PressureOutlookLabelTests {
             timeZone: utc
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
     }
 
     // 00:10 on Dec 21, the low at 03:00 the same morning, though the weather reading was 23:00 on Dec 20.
@@ -129,7 +129,7 @@ struct PressureOutlookLabelTests {
             PressureOutlook.Change(size: Measurement(value: 3, unit: .hectopascals), time: Date(timeIntervalSince1970: 1_797_822_000))
         )
         let utc = try #require(TimeZone(identifier: "UTC"))
-        let expectedTitle = "Falling 3.0 hPa by 3:00\u{202F}AM today"
+        let expectedPhrase = "falling 3.0 by 3:00\u{202F}AM today"
 
         let actual = PressureOutlookLabel(
             outlook,
@@ -140,6 +140,6 @@ struct PressureOutlookLabelTests {
             timeZone: utc
         )
 
-        #expect(actual.title == expectedTitle)
+        #expect(actual.phrase == expectedPhrase)
     }
 }

@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import BazelSnapshotTesting
 import CalendarService
 import CloudSync
@@ -14,6 +15,7 @@ import SwiftUI
 import Testing
 import UIKit
 import UsageAnalytics
+import ViewInspector
 @testable import SettingsFeature
 
 // The settings screen on an iPad, in a regular width, light and dark, at the smallest text size and
@@ -25,8 +27,8 @@ import UsageAnalytics
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct SettingsViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func settingsViewOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
-        try withTestContainer {
+    func settingsViewOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
             let analytics = MockAnalyticsClient()
             given(analytics).isGranted.willReturn(false)
             Container.analyticsClient.register { analytics }
@@ -42,10 +44,15 @@ struct SettingsViewIPadSnapshotTests {
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.notDetermined)
             Container.calendarService.register { calendarService }
+            // Followed once the screen is up, which shows it is live and hears the inspections below.
+            let listening = SingleValueSubject<Void>()
             let deviceSync = MockDeviceSync()
             given(deviceSync)
                 .status.willReturn(.syncing)
-                .statusUpdates().willProduce { AsyncStream { _ in } }
+                .statusUpdates().willProduce {
+                    try? listening.send()
+                    return AsyncStream { _ in }
+                }
             Container.deviceSync.register { deviceSync }
             let healthService = MockHealthService()
             // Health's check never answers, so its section shows the same, checking, whenever the image
@@ -72,10 +79,22 @@ struct SettingsViewIPadSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6_800 : 834
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_400 : 834
 
             let sut = SettingsView()
-            let controller = UIHostingController(rootView: sut.environment(\.deviceName, "iPad").transaction { $0.disablesAnimations = true })
+
+            // The poll below runs off the main actor, so it holds the inspection rather than the view.
+
+            let inspection = sut.inspection
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as a stack on screen takes its colors and
+                // text size from the environment rather than the snapshot's traits.
+                rootView: sut
+                    .environment(\.deviceName, "iPad")
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .transaction { $0.disablesAnimations = true }
+            )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
@@ -83,6 +102,12 @@ struct SettingsViewIPadSnapshotTests {
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
+            // Once the list answers an inspection, the stack has laid out with its bar hidden.
+            try await listening.execute()
+            try await wait(
+                until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "settingsUnits") }) != nil,
+                timeout: .seconds(5)
+            )
 
             assertBazelSnapshot(
                 of: controller,

@@ -22,14 +22,18 @@ struct PressureTendencyLabelTests {
         )
         let expectedSymbol: String? = "arrow.down"
         let expectedTitle = "Falling"
-        let expectedDetails = ["-1.5 hPa in 3 hours"]
+        let expectedThreeHours: String? = "-1.5 hPa in 3 h"
+        let expectedTwentyFourHours: String? = nil
+        let expectedTone = PressureTendencyLabel.Tone.notable
         let expectedAccessibilityLabel = "Pressure falling, -1.5 hectopascals in 3 hours"
 
         let actual = PressureTendencyLabel(tendency, in: .hectopascals, locale: Locale(identifier: "en_US"))
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.threeHours == expectedThreeHours)
+        #expect(actual.twentyFourHours == expectedTwentyFourHours)
+        #expect(actual.tone == expectedTone)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
@@ -54,19 +58,23 @@ struct PressureTendencyLabelTests {
         // 2.5 hPa is 0.074 inHg, and 6.5 hPa is 0.192 inHg.
         let expectedSymbol: String? = "arrow.down.circle.fill"
         let expectedTitle = "Falling fast"
-        let expectedDetails = ["-0.07 inHg in 3 hours", "-0.19 inHg in 24 hours"]
+        let expectedThreeHours: String? = "-0.07 inHg in 3 h"
+        let expectedTwentyFourHours: String? = "-0.19 inHg in 24 hours"
+        let expectedTone = PressureTendencyLabel.Tone.strong
         let expectedAccessibilityLabel = "Pressure falling fast, -0.07 inches of mercury in 3 hours, -0.19 inches of mercury in 24 hours"
 
         let actual = PressureTendencyLabel(tendency, in: .inchesOfMercury, locale: Locale(identifier: "en_US"))
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.threeHours == expectedThreeHours)
+        #expect(actual.twentyFourHours == expectedTwentyFourHours)
+        #expect(actual.tone == expectedTone)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
     @Test(arguments: [(1.5, "arrow.up", "Rising"), (0.5, "arrow.right", "Steady")])
-    func risingAndSteadyHaveAnArrowOfTheirOwn(change: Double, expectedSymbol: String, expectedTitle: String) {
+    func risingAndSteadyHaveAnArrowOfTheirOwnInTheCalmTone(change: Double, expectedSymbol: String, expectedTitle: String) {
         let now = Date(timeIntervalSince1970: 1_797_349_200)
         let tendency = PressureTendency(
             readings: [
@@ -80,10 +88,13 @@ struct PressureTendencyLabelTests {
             at: now
         )
 
+        let expectedTone = PressureTendencyLabel.Tone.calm
+
         let actual = PressureTendencyLabel(tendency, in: .hectopascals, locale: Locale(identifier: "en_US"))
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
+        #expect(actual.tone == expectedTone)
     }
 
     @Test func anUnknownTrendSaysWhatItWaitsForAndHasNoArrow() {
@@ -96,14 +107,16 @@ struct PressureTendencyLabelTests {
         )
         let expectedSymbol: String? = nil
         let expectedTitle = "No trend yet"
-        let expectedDetails = ["It shows once weather data for the last 3 hours is in."]
+        let expectedWaiting: String? = "It shows once weather data for the last 3 hours is in."
+        let expectedTwentyFourHours: String? = nil
         let expectedAccessibilityLabel = "No pressure trend yet. It shows once weather data for the last 3 hours is in."
 
         let actual = PressureTendencyLabel(tendency, in: .hectopascals, locale: Locale(identifier: "en_US"))
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.waiting == expectedWaiting)
+        #expect(actual.twentyFourHours == expectedTwentyFourHours)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
@@ -122,14 +135,16 @@ struct PressureTendencyLabelTests {
         )
         let expectedSymbol: String? = nil
         let expectedTitle = "No trend yet"
-        let expectedDetails = ["It shows once weather data for the last 3 hours is in.", "-6.5 hPa in 24 hours"]
+        let expectedWaiting: String? = "It shows once weather data for the last 3 hours is in."
+        let expectedTwentyFourHours: String? = "-6.5 hPa in 24 hours"
         let expectedAccessibilityLabel = "No pressure trend yet. It shows once weather data for the last 3 hours is in. -6.5 hectopascals in 24 hours"
 
         let actual = PressureTendencyLabel(tendency, in: .hectopascals, locale: Locale(identifier: "en_US"))
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.waiting == expectedWaiting)
+        #expect(actual.twentyFourHours == expectedTwentyFourHours)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 }

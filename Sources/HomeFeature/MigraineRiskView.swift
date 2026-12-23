@@ -1,28 +1,34 @@
 import DesignSystem
 import MigraineLog
+import MigrainePrediction
 import SwiftUI
 
-/// The risks under the home screen's pressure: the main kind's level in large type with a symbol,
-/// what it is for and what decided it under it, all of it one sentence for VoiceOver; under it, in
-/// smaller type, a line for each other kind logged; and, while the person hasn't been asked, an offer
-/// to notify them when a risk turns high. While the risks are worked out again and it takes a
-/// while, "Updating…" under the main kind's.
+// The level and a line of why, as a glance needs; the span, the full match, how sure and the other
+// kinds go to the screen's details (HomeDetails), so the screen's job fits on one screen. VoiceOver
+// still hears the whole risk at the badge, as one sentence, so the details' words of it are hidden
+// from it there rather than said twice.
+/// The risk under the home screen's pressure: the main kind's level as a badge with the reason under
+/// it in a line, one sentence for VoiceOver; while the risks are worked out again and it takes a
+/// while, "Updating…"; and, while the person hasn't been asked or dismissed it, a row offering to
+/// notify them when a risk turns high.
 struct MigraineRiskView: View {
     /// What the view shows and speaks of the main kind's risk.
     let label: MigraineRiskLabel
-    /// A line for each other kind logged, in the order they show.
-    let others: [KindRiskLabel]
     /// The main kind, which the offer's button names.
     let kind: PainKind
+    /// Whether the offer's button names the kind: only while it is the one kind logged, as every
+    /// kind's risk notifies.
+    let offerNamesAKind: Bool
     /// Whether the offer of a notification shows, and whether its button is on.
     let offer: Offer
     /// Whether the risks shown are being worked out again, and it is taking a while.
     let isUpdating: Bool
     /// What the offer's button does.
     let notify: () -> Void
-    // The same gaps as the trend's above it, growing with the text.
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
-    @ScaledMetric(relativeTo: .title) private var messageSpacing: CGFloat = 12
+    /// What the offer's dismiss button does.
+    let dismiss: () -> Void
+    @ScaledSpacing(.withinItem) private var lineSpacing
+    @ScaledSpacing(.betweenItems) private var itemSpacing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Whether the offer of a notification shows.
@@ -36,24 +42,13 @@ struct MigraineRiskView: View {
     }
 
     var body: some View {
-        VStack(spacing: messageSpacing) {
-            VStack(spacing: lineSpacing) {
-                // Beside the title it squeezes three words into three lines at the accessibility
-                // sizes, so there it goes above.
-                titleLayout {
-                    if let symbolName = label.symbolName {
-                        Image(systemName: symbolName)
-                            .accessibilityHidden(true)
-                    }
-                    Text(label.title)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.largeTitleBold)
-                .foregroundStyle(Color.textPrimary)
-                ForEach(label.details, id: \.self) { detail in
-                    Text(detail)
-                        .font(.bodyRegular)
-                        .foregroundStyle(Color.textSecondary)
+        VStack(alignment: .leading, spacing: itemSpacing) {
+            VStack(alignment: .leading, spacing: lineSpacing) {
+                title
+                ForEach(label.summary, id: \.self) { line in
+                    Text(line)
+                        .font(.footnoteRegular.monospacedDigit())
+                        .foregroundStyle(Color.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -61,67 +56,94 @@ struct MigraineRiskView: View {
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("migraineRisk")
             if isUpdating {
-                Text("Updating…")
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
+                InlineNote("Updating…")
                     .accessibilityIdentifier("riskUpdating")
-            }
-            if !others.isEmpty {
-                VStack(spacing: lineSpacing) {
-                    ForEach(others, id: \.text) { other in
-                        otherKindLine(other)
-                    }
-                }
             }
             if offer != .none {
                 notificationOffer
             }
         }
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // Smaller than the main kind's title, so the risk the screen is for stands out, and as large as a
-    // section's heading, so each still reads at a glance.
-    private func otherKindLine(_ other: KindRiskLabel) -> some View {
-        titleLayout {
-            if let symbolName = other.symbolName {
-                Image(systemName: symbolName)
-                    .accessibilityHidden(true)
-            }
-            Text(other.text)
+    // A badge only for a level: what the section waits for is words to read, not a state to glance at.
+    @ViewBuilder private var title: some View {
+        if let level = label.level {
+            RiskBadge(label.title, symbolName: level.symbolName, tone: level.tone)
+        } else {
+            Text(label.title)
+                .font(.bodyEmphasized)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.title2Regular)
-        .foregroundStyle(Color.textPrimary)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(other.accessibilityLabel)
-        .accessibilityIdentifier("otherKindRisk")
     }
 
-    private var titleLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: lineSpacing)) : AnyLayout(HStackLayout(spacing: lineSpacing))
-    }
-
-    // The reason comes before the system's sheet, in plain words, so the person knows what they're
-    // allowing; the sheet itself can't say it.
+    // A row rather than a paragraph and a full-width button: it offers once, says why in a line, and
+    // can be waved away for good. The reason comes before the system's sheet, so the person knows
+    // what they're allowing; the sheet itself can't say it.
     private var notificationOffer: some View {
-        VStack(spacing: lineSpacing) {
-            Text("Get a notification when the risk turns high, once a day at most.")
-                .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action: notify) {
-                Text("Notify me")
-                    .font(.title2Bold)
-                    .frame(maxWidth: .infinity)
+        offerRow
+            .padding(.leading, .betweenItems)
+            .padding(.vertical, .withinItem)
+            .background(RoundedRectangle(cornerRadius: Radius.choice, style: .continuous).fill(Color.frontTint))
+    }
+
+    // Beside the words, or at the accessibility sizes the dismissal beside them and "Notify me" on a
+    // row of its own under them: the dismissal's 44 points and the capsule's padding grow with the
+    // text, so the two buttons don't fit on one row there, and "Notify me" would break mid-word.
+    @ViewBuilder private var offerRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: itemSpacing) {
+                HStack(alignment: .top, spacing: itemSpacing) {
+                    offerWords
+                    dismissButton
+                }
+                notifyButton
             }
-            .buttonStyle(.bordered)
-            .tint(Color.actionSecondary)
-            .controlSize(.large)
+        } else {
+            HStack(alignment: .center, spacing: itemSpacing) {
+                offerWords
+                notifyButton
+                dismissButton
+            }
+        }
+    }
+
+    private var offerWords: some View {
+        Text("Get a notification when the risk turns high, once a day at most.")
+            .font(.footnoteRegular)
+            .foregroundStyle(Color.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var notifyButton: some View {
+        Button("Notify me", action: notify)
+            .buttonStyle(.compact)
             .disabled(offer == .asking)
-            // Every kind's risk notifies, so with more than one the label names none.
-            .accessibilityLabel(others.isEmpty ? "Notify me when the \(kind.name) risk turns high" : "Notify me when a risk turns high")
+            .accessibilityLabel(offerNamesAKind ? "Notify me when the \(kind.name) risk turns high" : "Notify me when a risk turns high")
             .accessibilityIdentifier("notifyMe")
+    }
+
+    private var dismissButton: some View {
+        Button(action: dismiss) {
+            Image(systemName: "xmark")
+        }
+        .buttonStyle(.icon)
+        .disabled(offer == .asking)
+        .accessibilityLabel("Don't offer notifications again")
+        .accessibilityIdentifier("dismissNotifyMe")
+    }
+}
+
+extension RiskLevel {
+    /// The badge's tone for this level.
+    fileprivate var tone: RiskBadge.Tone {
+        switch self {
+        case .low: .low
+        case .moderate: .moderate
+        case .high: .high
         }
     }
 }

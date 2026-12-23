@@ -47,14 +47,14 @@ struct MigraineRiskLabelTests {
         let missing = InsufficientData.loggingTooRecent
         let expectedSymbol: String? = nil
         let expectedTitle = "Migraine risk"
-        let expectedDetails = ["Headfront will start estimating your risk a day after you started logging."]
+        let expectedSummary = ["Headfront will start estimating your risk a day after you started logging."]
         let expectedAccessibilityLabel = "Migraine risk. Headfront will start estimating your risk a day after you started logging."
 
         let actual = MigraineRiskLabel(missing, of: .migraine)
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.summary == expectedSummary)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
@@ -63,7 +63,7 @@ struct MigraineRiskLabelTests {
         let missing = InsufficientData.migraineHours
         let expectedSymbol: String? = nil
         let expectedTitle = "Migraine risk"
-        let expectedDetails = ["Headfront will start estimating your risk once it has 24 hours of weather from the days before your migraines."]
+        let expectedSummary = ["Headfront will start estimating your risk once it has 24 hours of weather from the days before your migraines."]
         let expectedAccessibilityLabel = "Migraine risk. Headfront will start estimating your risk once it has 24 hours of weather "
             + "from the days before your migraines."
 
@@ -71,7 +71,7 @@ struct MigraineRiskLabelTests {
 
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.summary == expectedSummary)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
@@ -98,6 +98,7 @@ struct MigraineRiskLabelTests {
             "Headfront needs a few more days of logging to compare the forecast with your migraine days.",
             "How sure: strong pattern, from 7 migraines."
         ]
+        let expectedSummary = ["Not enough logging yet to compare with your migraine days."]
         let expectedAccessibilityLabel = "Moderate migraine risk for the next 24 hours. "
             + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
             + "How sure: strong pattern, from 7 migraines."
@@ -107,6 +108,7 @@ struct MigraineRiskLabelTests {
         #expect(actual.symbolName == expectedSymbol)
         #expect(actual.title == expectedTitle)
         #expect(actual.details == expectedDetails)
+        #expect(actual.summary == expectedSummary)
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
@@ -123,22 +125,22 @@ struct MigraineRiskLabelTests {
 
     @Test func noRecentWeatherSaysWhatTheRiskWaitsFor() {
         let expectedSymbol: String? = nil
-        let expectedDetails = ["It shows once weather data for the last 3 hours is in."]
+        let expectedSummary = ["It shows once weather data for the last 3 hours is in."]
 
         let actual = MigraineRiskLabel.noRecentWeather(of: .migraine)
 
         #expect(actual.symbolName == expectedSymbol)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.summary == expectedSummary)
     }
 
     @Test func anUnavailableRiskSaysItTriesAgain() {
         let expectedSymbol: String? = nil
-        let expectedDetails = ["The risk couldn't be worked out. It tries again when new weather data comes in."]
+        let expectedSummary = ["The risk couldn't be worked out. It tries again when new weather data comes in."]
 
         let actual = MigraineRiskLabel.unavailable(of: .migraine)
 
         #expect(actual.symbolName == expectedSymbol)
-        #expect(actual.details == expectedDetails)
+        #expect(actual.summary == expectedSummary)
     }
 
     @Test func eachLabelNamesTheKindItIsTheRiskOf() throws {

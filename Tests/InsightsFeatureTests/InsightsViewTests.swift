@@ -117,25 +117,29 @@ struct InsightsViewTests {
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 // The person began logging with the earlier of the two, so its weeks before aren't known.
-                let expectedWords = "You've logged 3 migraines. Headfront can compare 1 of them with ordinary days so far. "
-                    + "Headfront has no weather from when 1 of them started. 1 of them came too soon after you started logging to compare "
-                    + "with the weeks before. Log 4 more migraines and Headfront will start looking for patterns."
-                let expectedNote = "These are patterns, not causes. With few episodes, some can be chance. "
-                    + "This isn't medical advice: share it with your doctor."
+                let expectedWords = [
+                    "You've logged 3 migraines; 1 can be compared so far.",
+                    "1 has no weather from when it started; 1 came too soon after you started logging.",
+                    "Log 4 more migraines and Headfront will start looking for patterns."
+                ]
+                let expectedNote = "Patterns, not causes. Not medical advice."
+                var actualWords: [String] = []
                 var actualNote: String?
 
                 let sut = InsightsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords[2]) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualNote = try view.find(viewWithAccessibilityIdentifier: "insightsNote").text().string()
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "waiting").findAll(ViewType.Text.self).map { try $0.string() }
+                        actualNote = try view.find(viewWithAccessibilityIdentifier: "insightsNote").find(ViewType.Text.self).string()
                     }
                 }
 
+                #expect(actualWords == expectedWords)
                 #expect(actualNote == expectedNote)
             }
         }
@@ -577,10 +581,8 @@ struct InsightsViewTests {
                     return off
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
-                let migraineWords = "You've logged 5 migraines. Headfront has no weather from when they started. "
-                    + "Log 5 more migraines and Headfront will start looking for patterns."
-                let headacheWords = "You've logged 2 headaches. Headfront has no weather from when they started. "
-                    + "Log 5 more headaches and Headfront will start looking for patterns."
+                let migraineWords = "You've logged 5 migraines."
+                let headacheWords = "You've logged 2 headaches."
                 var bothShown: Bool?
                 var headachePicked: Bool?
                 var migrainesGone: Bool?
@@ -613,7 +615,7 @@ struct InsightsViewTests {
         }
     }
 
-    @Test func whatThePersonNotedIsCountedUnderItsHeading() async throws {
+    @Test func whatThePersonNotedIsClosedUnderItsCountUntilOpened() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -671,21 +673,29 @@ struct InsightsViewTests {
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let expected = "Before 2 of your 5 migraines, you noted poor sleep."
-                var heading: String?
+                let expectedHeading = "What you noted (1)"
+                var closedShowsIt: Bool?
+                var actual: String?
 
                 let sut = InsightsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedHeading) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        heading = try view.find(text: "What you noted").string()
+                        closedShowsIt = (try? view.find(text: expected)) != nil
+                        try view.find(viewWithAccessibilityIdentifier: "noted").find(ViewType.DisclosureGroup.self).expand()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(text: expected).string()
                     }
                 }
 
-                #expect(heading == "What you noted")
+                // Closed until opened, its count in its heading.
+                #expect(closedShowsIt == false)
+                #expect(actual == expected)
             }
         }
     }
@@ -897,19 +907,22 @@ struct InsightsViewTests {
                     return off
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
-                let expected = "You've logged 1 migraine. Headfront has no weather from when it started. "
-                    + "Log 5 more migraines and Headfront will start looking for patterns."
-                var actual: String?
+                let expected = [
+                    "You've logged 1 migraine.",
+                    "It has no weather from when it started.",
+                    "Log 5 more migraines and Headfront will start looking for patterns."
+                ]
+                var actual: [String] = []
 
                 let sut = InsightsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected[1]) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actual = try view.find(text: expected).string()
+                        actual = try view.find(viewWithAccessibilityIdentifier: "waiting").findAll(ViewType.Text.self).map { try $0.string() }
                     }
                 }
 
@@ -975,19 +988,22 @@ struct InsightsViewTests {
                     return off
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
-                let expected = "You've logged 1 migraine. Headfront has no weather from when it started. "
-                    + "Log 5 more migraines and Headfront will start looking for patterns."
-                var actual: String?
+                let expected = [
+                    "You've logged 1 migraine.",
+                    "It has no weather from when it started.",
+                    "Log 5 more migraines and Headfront will start looking for patterns."
+                ]
+                var actual: [String] = []
 
                 let sut = InsightsView()
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected[1]) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actual = try view.find(text: expected).string()
+                        actual = try view.find(viewWithAccessibilityIdentifier: "waiting").findAll(ViewType.Text.self).map { try $0.string() }
                     }
                 }
 
@@ -1307,9 +1323,7 @@ struct InsightsViewTests {
                     return off
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
-                let expectedWait = "You've logged 5 migraines. Headfront can compare 1 of them with ordinary days so far. Headfront compares "
-                    + "each with the same hour in the weeks before and after it, so it can use one once the weeks after it are in. "
-                    + "Patterns can start on Dec 22."
+                let expectedWait = "Patterns can start on Dec 22."
                 let expectedHeading = "Your latest migraines"
                 let expectedCertainty = "How sure: too early to tell; 3 migraines are not a pattern yet."
                 let expectedSummary = "Around all 3 of your latest migraines, the pressure fell about 0.24 inHg over 12 hours; "
@@ -1331,13 +1345,22 @@ struct InsightsViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        let cards = view.findAll(PatternCard.self)
-                        actualCards = cards.count
-                        actualSentences = try cards.map { try $0.vStack().text(0).string() }
-                        actualAlsoBefore = view.findAll(ViewType.Text.self) { try $0.string() == "Also before them" }.count
+                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").find(ViewType.DisclosureGroup.self).expand()
+                    }
+                    try await sut.inspection.inspect { view in
+                        // The summary leads, a paragraph of its own, then the cards.
+                        let summaries = try view.findAll(WeatherSummaryParagraph.self).map {
+                            (try $0.find(ViewType.Text.self).string(), try $0.find(CertaintyLabel.self).find(ViewType.Text.self).string())
+                        }
+                        let cards = try view.findAll(PatternCard.self).map {
+                            (try $0.find(ViewType.Text.self).string(), try $0.find(CertaintyLabel.self).find(ViewType.Text.self).string())
+                        }
+                        actualCards = summaries.count + cards.count
+                        actualSentences = (summaries + cards).map(\.0)
+                        actualAlsoBefore = view.findAll(ViewType.Text.self) { try $0.string() == "Also before them (2)" }.count
                         actualWindowNotes = view.findAll(ViewType.Text.self) { try $0.string() == InsightsCopy.windowNote }.count
                         actualEpisodeCards = view.findAll(EpisodeCard.self).count
-                        actualCertainty = try cards.first?.vStack().text(1).string()
+                        actualCertainty = (summaries + cards).first?.1
                         actualHeading = try view.find(text: expectedHeading).string()
                     }
                 }
@@ -1345,8 +1368,8 @@ struct InsightsViewTests {
                 #expect(actualSentences.first == expectedSummary)
                 #expect(actualSentences.count == 3)
                 #expect(actualAlsoBefore == 1)
-                // One line says which hours the cards read, however many cards there are.
-                #expect(actualWindowNotes == 1)
+                // Which hours the cards read is in the method notes, hidden until asked for.
+                #expect(actualWindowNotes == 0)
                 #expect(actualEpisodeCards == 3)
                 #expect(actualCertainty == expectedCertainty)
                 #expect(actualCards == expectedCards)
@@ -1447,14 +1470,18 @@ struct InsightsViewTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "alsoBefore").find(ViewType.DisclosureGroup.self).expand()
+                    }
+                    try await sut.inspection.inspect { view in
                         _ = try view.find(text: "Your latest migraine")
-                        let cards = view.findAll(PatternCard.self)
-                        let sentences = try cards.map { try $0.vStack().text(0).string() }
+                        let sentences = try view.findAll(PatternCard.self).map { try $0.find(ViewType.Text.self).string() }
                         actualPatterns = sentences.filter { $0.hasPrefix("Your migraines started more often") }.count
                         actualSigns = sentences.filter { $0.hasPrefix("Before your migraine") }.count
-                        let summaries = try cards.filter { try $0.vStack().text(0).string().hasPrefix("Around your migraine") }
+                        let summaries = try view.findAll(WeatherSummaryParagraph.self).filter {
+                            try $0.find(ViewType.Text.self).string().hasPrefix("Around your migraine")
+                        }
                         actualSummaries = summaries.count
-                        actualCertainties = try summaries.map { try $0.vStack().text(1).string() }
+                        actualCertainties = try summaries.map { try $0.find(CertaintyLabel.self).find(ViewType.Text.self).string() }
                     }
                 }
 
@@ -1538,9 +1565,7 @@ struct InsightsViewTests {
                     return off
                 }
                 Container.insightsClock.register { AnyClock(TestClock()) }
-                let expectedWait = "You've logged 1 migraine. Headfront compares your migraine with the same hour in the weeks before and "
-                    + "after it, so it can use it once the weeks after it are in. Log 4 more migraines and Headfront will start looking for "
-                    + "patterns."
+                let expectedWait = "It waits for the weeks after it."
                 let expected = "Around your migraine, the pressure didn't change much."
                 var actual: String?
                 var actualCards: Int?
@@ -1555,7 +1580,8 @@ struct InsightsViewTests {
                     )
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: expected).string()
-                        actualCards = view.findAll(PatternCard.self).count
+                        // The summary, a paragraph of its own, and any cards.
+                        actualCards = view.findAll(WeatherSummaryParagraph.self).count + view.findAll(PatternCard.self).count
                         actualEpisodeCards = view.findAll(EpisodeCard.self).count
                     }
                 }
@@ -1654,7 +1680,8 @@ struct InsightsViewTests {
                     )
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: expected).string()
-                        actualCards = view.findAll(PatternCard.self).count
+                        // The summary, a paragraph of its own, and any cards.
+                        actualCards = view.findAll(WeatherSummaryParagraph.self).count + view.findAll(PatternCard.self).count
                         actualEpisodeCards = view.findAll(EpisodeCard.self).count
                     }
                 }

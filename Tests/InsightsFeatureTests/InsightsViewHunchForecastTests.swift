@@ -120,7 +120,10 @@ struct InsightsViewHunchForecastTests {
                     // Advanced until the card shows, as the timeout's sleep starts after the request does.
                     @Sendable func advancedAndShown() async -> Bool {
                         await testClock.advance(by: .seconds(10))
-                        return (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil
+                        return (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil
                     }
                     try await wait(until: await advancedAndShown(), timeout: .seconds(5))
                     try await inspection.inspect { view in
@@ -214,7 +217,10 @@ struct InsightsViewHunchForecastTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -315,7 +321,10 @@ struct InsightsViewHunchForecastTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -430,7 +439,10 @@ struct InsightsViewHunchForecastTests {
                 let firstInspection = first.inspection
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await firstInspection.inspect { view in _ = try view.find(text: firstShown) }) != nil,
+                        until: (try? await firstInspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: firstShown)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                 }
@@ -438,7 +450,10 @@ struct InsightsViewHunchForecastTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -552,7 +567,10 @@ struct InsightsViewHunchForecastTests {
                 let firstInspection = first.inspection
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await firstInspection.inspect { view in _ = try view.find(text: firstShown) }) != nil,
+                        until: (try? await firstInspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: firstShown)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                 }
@@ -560,7 +578,10 @@ struct InsightsViewHunchForecastTests {
                 let inspection = sut.inspection
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await inspection.inspect { view in
@@ -664,7 +685,10 @@ struct InsightsViewHunchForecastTests {
                 let firstInspection = first.inspection
                 try await ViewHosting.host(first.environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
-                        until: (try? await firstInspection.inspect { view in _ = try view.find(text: expected) }) != nil,
+                        until: (try? await firstInspection.inspect { view in
+                            _ = try? view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                            _ = try view.find(text: expected)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                 }
@@ -672,6 +696,9 @@ struct InsightsViewHunchForecastTests {
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     // The access is the last of the inputs read, so the second screen has compared them.
                     try await wait(until: medicationReads.withLock { $0 } == 2, timeout: .seconds(5))
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "hunches").find(ViewType.DisclosureGroup.self).expand()
+                    }
                     try await sut.inspection.inspect { view in
                         actual = try view.find(text: expected).string()
                     }

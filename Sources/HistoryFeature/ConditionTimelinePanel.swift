@@ -3,7 +3,8 @@ import PressureTimelineModule
 import SwiftUI
 
 /// One weather condition over the history screen's period, the temperature, the humidity or the
-/// air quality index, as a line, with a dashed upright line at the start of each entry logged in the period that the filter
+/// air quality index, under a header that shows its newest value or the value at the moment
+/// selected, as a line over a soft fill, with a dashed upright line at the start of each entry logged in the period that the filter
 /// shows, in its kind's color, while the marks are shown, or, under the same title, a sentence
 /// saying the period holds no value of it.
 ///
@@ -26,6 +27,13 @@ struct ConditionTimelinePanel: View {
     let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
+    // On the chart, which is there while a finger drags, rather than on the readout, which shows
+    // only once it lifts.
+    /// The haptics the scrub has called for, which the feedback plays on each change of: a light tick
+    /// for a move into another moment, a stronger tap for one holding a migraine or a break in a
+    /// line. It changes only under a finger, so nothing plays when VoiceOver steps or the selection
+    /// is cleared.
+    let pulse: TimelineScrub.Pulse
     // The locale, calendar and time zone come from the formatter, as in PressureTimelinePanel.
     /// How VoiceOver says the moment selected, and the locale, calendar and time zone the chart's
     /// words are written in.
@@ -35,7 +43,7 @@ struct ConditionTimelinePanel: View {
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 8
+    @ScaledSpacing(.withinItem) private var lineSpacing
 
     private var locale: Locale { formatter.locale }
     private var calendar: Calendar { formatter.calendar }
@@ -43,18 +51,14 @@ struct ConditionTimelinePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            Text("\(timeline.condition.title), over time")
-                .font(.title2Bold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            ChartHeader(title: timeline.condition.title, reading: headerReading)
             if timeline.segments.isEmpty {
                 Text(timeline.condition.nothingToChart)
-                    .font(.title2Regular)
-                    .foregroundStyle(Color.textPrimary)
-            } else {
-                Text(caption)
                     .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                InlineNote(caption)
                     .accessibilityHidden(true)
                 chart
                 if dynamicTypeSize.isAccessibilitySize {
@@ -64,6 +68,9 @@ struct ConditionTimelinePanel: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sensoryFeedback(trigger: pulse) { _, new in
+            new.feedback.map(\.sensoryFeedback)
+        }
     }
 
     private var chart: TimelineChart {
@@ -84,6 +91,21 @@ struct ConditionTimelinePanel: View {
             identifier: condition.timelineIdentifier,
             scrub: scrub,
             addMigraine: addMigraine
+        )
+    }
+
+    /// What the header shows: the value at the moment selected, or the line's newest with when it
+    /// was; nil while the line has no point.
+    private var headerReading: ChartHeader.Reading? {
+        if let selected {
+            let reading = selected.conditions.first { $0.condition == timeline.condition }
+            return ChartHeader.Reading(value: reading.map(formatter.value(of:)) ?? "No reading", time: formatter.time(of: selected))
+        }
+        guard let latest = timeline.segments.last?.points.last else { return nil }
+        let interval = DateInterval(start: latest.time, duration: timeline.bucketWidth)
+        return ChartHeader.Reading(
+            value: timeline.condition.written(latest.value, locale: locale),
+            time: "Latest: \(formatter.time(of: interval))"
         )
     }
 

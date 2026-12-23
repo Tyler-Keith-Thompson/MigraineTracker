@@ -73,6 +73,10 @@ struct SettingsViewDataSourcesTests {
 
                 let sut = SettingsView()
                 try await ViewHosting.host(sut) {
+                    // Its page, pushed from the list.
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "settingsAbout").button().tap()
+                    }
                     try await sut.inspection.inspect { view in
                         actualTexts = expectedTexts.map { (try? view.find(text: $0)) != nil }
                         let links = try ["weatherDataSource", "airQualityDataSource", "dataLicence"].map {

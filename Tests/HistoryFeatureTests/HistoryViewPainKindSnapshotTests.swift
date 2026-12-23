@@ -19,9 +19,8 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// Entries of four kinds, each named in its row beside its kind's symbol, marked on the lines in its
-// kind's color with that symbol over each mark, under the buttons that pick a kind and over the key
-// to the marks; and the same log with one kind picked. Set up as HistoryViewSnapshotTests.swift.
+// Entries of four kinds, marked on the chart in each kind's color with its symbol over each mark,
+// under the chips that pick a kind and over the key to the marks; and the same with one kind picked. Set up as HistoryViewSnapshotTests.swift.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewPainKindSnapshotTests {
@@ -100,14 +99,15 @@ struct HistoryViewPainKindSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let newest = "Tuesday, December 15, 2026"
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 19_800 : 5_200
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_000 : 1_100
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
             let controller = UIHostingController(
                 rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
@@ -123,8 +123,8 @@ struct HistoryViewPainKindSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: newest)
-                    _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                    _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
+                    _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
                 timeout: .seconds(5)
             )
@@ -219,15 +219,16 @@ struct HistoryViewPainKindSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
-            let newest = "Tuesday, December 15, 2026"
             // Headaches alone: its button picked, its one mark on each line, its one row.
-            let height: CGFloat = 4_500
+            let height: CGFloat = 1_100
 
             let sut = HistoryView()
             // The poll below runs off the main actor, so it holds the inspection rather than the view.
             let inspection = sut.inspection
             let controller = UIHostingController(
                 rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
@@ -243,8 +244,8 @@ struct HistoryViewPainKindSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: newest)
-                    _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram")
+                    _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
+                    _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
                 timeout: .seconds(5)
             )
@@ -253,8 +254,7 @@ struct HistoryViewPainKindSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    let rows = view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
-                    guard rows.count == 1 else { throw CancellationError() }
+                    _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                 }) != nil,
                 timeout: .seconds(5)
             )
@@ -356,11 +356,14 @@ struct HistoryViewPainKindSnapshotTests {
             try await ViewHosting.host(hosted) {
                 try await wait(
                     until: (try? await inspection.inspect { view in
-                        _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                        _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                         _ = try view.find(viewWithAccessibilityIdentifier: "painKindFilter")
                     }) != nil,
                     timeout: .seconds(5)
                 )
+                try await inspection.inspect { view in
+                    try view.find(button: "Barometer").tap()
+                }
                 try await inspection.inspect { view in
                     let panel = try #require(try view.findAll(PressureTimelinePanel.self).first { try $0.actualView().timeline.source == .barometer })
                     try panel.actualView().scrub(.drag(threePM.addingTimeInterval(2_000)))
@@ -380,6 +383,8 @@ struct HistoryViewPainKindSnapshotTests {
             let sut = try #require(readout)
             let controller = UIHostingController(
                 rootView: sut
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
                     .padding(24)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .environment(\.locale, Locale(identifier: "en_US"))

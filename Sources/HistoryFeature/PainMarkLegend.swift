@@ -11,21 +11,18 @@ import SwiftUI
 struct PainMarkLegend: View {
     /// What the charts mark.
     let marks: PainMarks
-    @ScaledMetric(relativeTo: .body) private var spacing: CGFloat = 8
+    @ScaledSpacing(.withinItem) private var spacing
 
     var body: some View {
         if marks.distinguishesKinds {
             VStack(alignment: .leading, spacing: spacing) {
-                Text("Key to the marks")
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                InlineNote("Key to the marks")
                 ForEach(items, id: \.style) { item in
                     HStack(alignment: .firstTextBaseline, spacing: spacing) {
                         PainMarkSymbol(style: item.style)
                         Text(item.names)
                             .font(.bodyRegular)
-                            .foregroundStyle(Color.textPrimary)
+                            .foregroundStyle(Color.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

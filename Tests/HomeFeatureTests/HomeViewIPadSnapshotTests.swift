@@ -75,6 +75,10 @@ struct HomeViewIPadSnapshotTests {
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            // The other kinds' risks and the barometer's line are in the details, opened here.
+            Container.homeModel().showsDetails = true
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewIPadSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -132,7 +136,7 @@ struct HomeViewIPadSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
                 timeout: .seconds(5)
@@ -208,6 +212,10 @@ struct HomeViewIPadSnapshotTests {
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            // The other kinds' risks and the barometer's line are in the details, opened here.
+            Container.homeModel().showsDetails = true
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewIPadSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in
@@ -268,7 +276,7 @@ struct HomeViewIPadSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(text: "Falling")
+                    _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
@@ -324,6 +332,10 @@ struct HomeViewIPadSnapshotTests {
             Container.migraineLogClock.register { wallClock }
             Container.homeClock.register { AnyClock(TestClock()) }
             Container.homeModel.useProduction()
+            // The other kinds' risks and the barometer's line are in the details, opened here.
+            Container.homeModel().showsDetails = true
+            let defaults = try #require(UserDefaults(suiteName: "HomeViewIPadSnapshotTests.\(UUID().uuidString)"))
+            Container.homeDefaults.register { defaults }
             let riskService = MockMigraineRiskService()
             given(riskService).risks().willProduce {
                 AsyncStream { continuation in

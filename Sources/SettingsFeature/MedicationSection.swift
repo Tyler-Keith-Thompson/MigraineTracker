@@ -16,75 +16,25 @@ import SwiftUI
 /// without Health data it says so. The app only reads doses and never writes one, and works the same
 /// whatever the person picks.
 struct MedicationSection: View {
-    private static let logger = Logger(subsystem: "SettingsFeature", category: "MedicationSection")
     /// Where the person's answer stands, the settings' own.
     @Binding var step: MedicationStep
     // The settings' own, resolved in their container: SwiftUI builds this section from their
     // `body`, outside any container.
     /// The service that asks for the medications.
     let healthService: HealthService
-    @ScaledMetric(relativeTo: .title2) private var rowSpacing: CGFloat = 12
-    @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = 64
+    @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            Text("Your medications")
-                .font(.titleBold)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeading("Your medications")
             Text("""
                 Headfront can learn whether the doses you log in the Health app come before your pain. \
                 You pick which medications it reads, and it keeps nothing.
                 """)
                 .font(.bodyRegular)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             answer
-        }
-        // The work starts from the step, so the button is drawn as pressed before HealthKit's sheet
-        // shows, and leaving the settings mid-question stops waiting for the answer.
-        .task(id: step) {
-            await work(from: step)
-        }
-    }
-
-    /// Finds out which medications the person shares when `step` is checking, asks when they
-    /// tapped, and shows where it stands.
-    private func work(from step: MedicationStep) async {
-        switch step {
-        case .checking:
-            let access: MedicationAccess
-            do {
-                access = try await healthService.medicationAccess().execute()
-            } catch is CancellationError {
-                Self.logger.debug("Checking the medications was cancelled")
-                return
-            } catch {
-                // HealthKit couldn't say: offer to ask, which shows the person what they share.
-                Self.logger.notice("Checking the medications failed: \(String(describing: error), privacy: .public)")
-                access = .noneShared
-            }
-            guard !Task.isCancelled else { return }
-            self.step = MedicationStep(access)
-        case .asking:
-            let next: MedicationStep
-            do {
-                try await healthService.requestMedicationAuthorization().execute()
-                // HealthKit doesn't say what the person picked; the check reads it.
-                next = .checking
-            } catch is CancellationError {
-                Self.logger.debug("Asking for the medications was cancelled")
-                return
-            } catch HealthServiceError.unavailable {
-                next = .unavailable
-            } catch {
-                Self.logger.error("Asking for the medications failed: \(String(describing: error), privacy: .public)")
-                next = .failed
-            }
-            guard !Task.isCancelled else { return }
-            self.step = next
-        case .noneShared, .shared, .unavailable, .failed:
-            return
         }
     }
 
@@ -106,12 +56,9 @@ struct MedicationSection: View {
     private func askButton(_ title: String) -> some View {
         Button { step = .asking } label: {
             Text(title)
-                .font(.title2Bold)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: rowHeight)
         }
-        .buttonStyle(.bordered)
-        .tint(Color.textPrimary)
+        .buttonStyle(.compact)
+        .tint(Color.front)
         // While the section finds out what the person shares, and once asked, until they answer
         // HealthKit's sheet.
         .disabled(step == .checking || step == .asking)
@@ -121,16 +68,15 @@ struct MedicationSection: View {
     }
 
     private func words(_ text: String) -> some View {
-        Text(text)
-            .font(.title2Regular)
-            .foregroundStyle(Color.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
+        InlineNote(text)
             .accessibilityIdentifier("medicationsAnswer")
     }
 }
 
 /// Where the medication section stands: what the person shares, or that the question is up.
 enum MedicationStep: Hashable {
+    private static let logger = Logger(subsystem: "SettingsFeature", category: "MedicationStep")
+
     /// The section is finding out which medications the person shares.
     case checking
     /// The person shares none, or wasn't asked: the section offers to ask.
@@ -151,5 +97,57 @@ enum MedicationStep: Hashable {
         case .noneShared: self = .noneShared
         case .shared(let count): self = .shared(count: count)
         }
+    }
+
+    // SettingsView runs it from the step, on the whole screen rather than the page, so the list says
+    // whether medications are read, the button is drawn as pressed before HealthKit's sheet shows,
+    // and leaving the settings mid-question stops waiting for the answer.
+    /// Finds out which medications the person shares when checking, asks when they tapped, and
+    /// returns where the section stands after; nil when there is nothing to do or the wait was
+    /// cancelled.
+    ///
+    /// - Parameter healthService: The service that asks.
+    /// - Returns: The step after this one, or nil.
+    func outcome(healthService: HealthService) async -> MedicationStep? {
+        switch self {
+        case .checking:
+            let access: MedicationAccess
+            do {
+                access = try await healthService.medicationAccess().execute()
+            } catch is CancellationError {
+                Self.logger.debug("Checking the medications was cancelled")
+                return nil
+            } catch {
+                // HealthKit couldn't say: offer to ask, which shows the person what they share.
+                Self.logger.notice("Checking the medications failed: \(String(describing: error), privacy: .public)")
+                access = .noneShared
+            }
+            guard !Task.isCancelled else { return nil }
+            return MedicationStep(access)
+        case .asking:
+            let next: MedicationStep
+            do {
+                try await healthService.requestMedicationAuthorization().execute()
+                // HealthKit doesn't say what the person picked; the check reads it.
+                next = .checking
+            } catch is CancellationError {
+                Self.logger.debug("Asking for the medications was cancelled")
+                return nil
+            } catch HealthServiceError.unavailable {
+                next = .unavailable
+            } catch {
+                Self.logger.error("Asking for the medications failed: \(String(describing: error), privacy: .public)")
+                next = .failed
+            }
+            guard !Task.isCancelled else { return nil }
+            return next
+        case .noneShared, .shared, .unavailable, .failed:
+            return nil
+        }
+    }
+
+    /// Whether the app reads the doses of some medications the person shares.
+    var isInUse: Bool {
+        if case .shared = self { true } else { false }
     }
 }

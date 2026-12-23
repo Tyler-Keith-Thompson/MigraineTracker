@@ -26,98 +26,6 @@ import WeatherHistory
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewPainKindWordsTests {
-    // The kinds logged, at 2:52 PM and 1:52 PM, the filter button tapped, if any, and the readout's
-    // line for the entries while no moment is selected.
-    @Test(arguments: zip(
-        [
-            ([PainKind.migraine, .migraine], nil),
-            ([.migraine, .headache], nil),
-            ([.migraine, .headache], "Headache"),
-            ([.migraine, .jointPain(.knees)], "Joint pain")
-        ] as [([PainKind], String?)],
-        ["Migraines: —", "Pain logged: —", "Headaches: —", "Episodes of joint pain: —"]
-    ))
-    func withNoMomentSelectedTheReadoutNamesWhatTheFilterShows(logged: ([PainKind], String?), expected: String) async throws {
-        let (kinds, picked) = logged
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { (hour: Int) -> PressureReading in
-                    PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: UnitPressure.hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                        source: .weather
-                    )
-                }
-                let barometer = (1 ... 30).map { minute in
-                    PressureReading(
-                        pressure: Measurement(value: 1_001, unit: .hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
-                        source: .barometer
-                    )
-                }
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(.hectopascals)
-                let clock = MockWallClock()
-                given(clock).now.willReturn(now)
-                Container.pressureHistoryStore.useProduction()
-                Container.pressureUnitPreference.register { unitPreference }
-                let temperaturePreference = MockTemperatureUnitPreference()
-                given(temperaturePreference).unit.willReturn(.fahrenheit)
-                Container.temperatureUnitPreference.register { temperaturePreference }
-                Container.migraineLogStore.useProduction()
-                let healthService = MockHealthService()
-                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
-                Container.healthService.register { healthService }
-                Container.healthWriteQueue.useProduction()
-                Container.unkeptMigraines.useProduction()
-                Container.migraineLogClock.register { clock }
-                Container.historyClock.register { AnyClock(TestClock()) }
-                Container.weatherForecastService.register { MockWeatherForecastService() }
-                let barometerService = MockBarometerService()
-                given(barometerService).isAvailable.willReturn(true)
-                Container.barometerService.register { barometerService }
-                try await Container.pressureHistoryStore().append(weather + barometer).execute()
-                for (index, kind) in kinds.enumerated() {
-                    try await Container.migraineLogStore().append(MigraineEntry(start: now - Double(index + 1) * 3_600, kind: kind)).execute()
-                }
-                var actual: [String]?
-                var actualSymbols: Int?
-
-                let sut = HistoryView()
-                let inspection = sut.inspection
-                let hosted = sut
-                    .environment(\.locale, Locale(identifier: "en_US"))
-                    .environment(\.timeZone, calendar.timeZone)
-                    .environment(\.calendar, calendar)
-                try await ViewHosting.host(hosted) {
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    if let picked {
-                        try await sut.inspection.inspect { view in
-                            try view.find(button: picked).tap()
-                        }
-                    }
-                    try await sut.inspection.inspect { view in
-                        let readout = try view.find(MomentReadout.self)
-                        actual = try readout.findAll(ViewType.Text.self).map { try $0.string() }
-                        actualSymbols = readout.findAll(PainMarkSymbol.self).count
-                    }
-                }
-
-                #expect(actual?.contains(expected) == true)
-                #expect(actualSymbols == 0)
-            }
-        }
-    }
-
     // The kinds logged, at 2:52 PM and 1:52 PM, the filter button tapped, if any, and what the
     // readout and each line's VoiceOver value say of the hour from 11:00 AM, which holds no entry.
     @Test(arguments: zip(
@@ -190,7 +98,8 @@ struct HistoryViewPainKindWordsTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -203,12 +112,13 @@ struct HistoryViewPainKindWordsTests {
                     try await sut.inspection.inspect { view in
                         let panel = try view.find(PressureTimelinePanel.self)
                         try panel.actualView().scrub(.drag(elevenThirty))
+                        try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         let readout = try view.find(MomentReadout.self)
                         actual = try readout.findAll(ViewType.Text.self).map { try $0.string() }
                         actualSymbols = readout.findAll(PainMarkSymbol.self).count
-                        actualValues = try ["weatherTimeline", "barometerTimeline"].map { identifier in
+                        actualValues = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
                     }
@@ -216,16 +126,15 @@ struct HistoryViewPainKindWordsTests {
 
                 #expect(actual?.contains(expected) == true)
                 #expect(actualSymbols == 0)
-                #expect(actualValues?.count == 2)
+                #expect(actualValues?.count == 1)
                 #expect(actualValues?.allSatisfy { $0.hasSuffix(expectedEnding) } == true)
             }
         }
     }
 
     // The kinds logged, from 2:52 PM back an hour apart, the filter button tapped, if any, and, once
-    // a deletion's read of the log again fails: the readout's line with no moment selected, what
-    // the readout and each line's VoiceOver value say with or without a moment, and the list's
-    // sentence. The kind picked stays named, as the person was looking at it when the read failed.
+    // a deletion's read of the log again fails: what the readout and the line's VoiceOver value say
+    // with or without a moment, and the list's sentence. The kind picked stays named, as the person was looking at it when the read failed.
     @Test(arguments: zip(
         [
             ([PainKind.migraine, .migraine], nil),
@@ -233,16 +142,15 @@ struct HistoryViewPainKindWordsTests {
             ([.migraine, .headache, .headache], "Headache")
         ] as [([PainKind], String?)],
         [
-            ["Migraines: —", "Migraines can't be shown right now.", "Your migraines can't be shown right now. Try again later."],
-            ["Pain logged: —", "Your pain log can't be shown right now.", "Your pain log can't be shown right now. Try again later."],
-            ["Headaches: —", "Headaches can't be shown right now.", "Your headaches can't be shown right now. Try again later."]
+            ["Migraines can't be shown right now.", "Your migraines can't be shown right now. Try again later."],
+            ["Your pain log can't be shown right now.", "Your pain log can't be shown right now. Try again later."],
+            ["Headaches can't be shown right now.", "Your headaches can't be shown right now. Try again later."]
         ]
     ))
     func aLogThatCannotBeReadAgainSaysSoNamingWhatTheFilterShows(logged: ([PainKind], String?), expected: [String]) async throws {
         let (kinds, picked) = logged
-        let expectedNoMoment = expected[0]
-        let expectedUnknown = expected[1]
-        let expectedList = expected[2]
+        let expectedUnknown = expected[0]
+        let expectedList = expected[1]
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -301,7 +209,6 @@ struct HistoryViewPainKindWordsTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let elevenThirty = Date(timeIntervalSince1970: 1_797_334_200)
-                var actualNoMoment: [String]?
                 var actualValuesNoMoment: [String]?
                 var actualMoment: [String]?
                 var actualValuesMoment: [String]?
@@ -315,7 +222,8 @@ struct HistoryViewPainKindWordsTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -342,25 +250,24 @@ struct HistoryViewPainKindWordsTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualNoMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualValuesNoMoment = try ["weatherTimeline", "barometerTimeline"].map { identifier in
+                        actualValuesNoMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
                         try view.find(PressureTimelinePanel.self).actualView().scrub(.drag(elevenThirty))
+                        try view.find(PressureTimelinePanel.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actualMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualValuesMoment = try ["weatherTimeline", "barometerTimeline"].map { identifier in
+                        actualValuesMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
                     }
                 }
 
-                #expect(actualNoMoment?.contains(expectedNoMoment) == true)
-                #expect(actualValuesNoMoment?.count == 2)
+                #expect(actualValuesNoMoment?.count == 1)
                 #expect(actualValuesNoMoment?.allSatisfy { $0.hasSuffix(" \(expectedUnknown)") } == true)
                 #expect(actualMoment?.contains(expectedUnknown) == true)
-                #expect(actualValuesMoment?.count == 2)
+                #expect(actualValuesMoment?.count == 1)
                 #expect(actualValuesMoment?.allSatisfy { $0.hasSuffix(" \(expectedUnknown)") } == true)
             }
         }
@@ -372,7 +279,6 @@ struct HistoryViewPainKindWordsTests {
     @Test(arguments: [Optional("Headache"), nil])
     func aLogThatCannotBeReadAfterItsLastEntryOfAKindIsDeletedNamesTheKindsLeft(picked: String?) async throws {
         let kinds: [PainKind] = [.migraine, .headache]
-        let expectedNoMoment = "Migraines: —"
         let expectedUnknown = "Migraines can't be shown right now."
         let expectedList = "Your migraines can't be shown right now. Try again later."
         try await withMainSerialExecutor {
@@ -434,7 +340,6 @@ struct HistoryViewPainKindWordsTests {
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let elevenThirty = Date(timeIntervalSince1970: 1_797_334_200)
                 var actualList: Bool?
-                var actualNoMoment: [String]?
                 var actualValuesNoMoment: [String]?
                 var actualMoment: [String]?
                 var actualValuesMoment: [String]?
@@ -448,7 +353,8 @@ struct HistoryViewPainKindWordsTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -478,26 +384,25 @@ struct HistoryViewPainKindWordsTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualList = (try? view.find(text: expectedList)) != nil
-                        actualNoMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualValuesNoMoment = try ["weatherTimeline", "barometerTimeline"].map { identifier in
+                        actualValuesNoMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
                         try view.find(PressureTimelinePanel.self).actualView().scrub(.drag(elevenThirty))
+                        try view.find(PressureTimelinePanel.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actualMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualValuesMoment = try ["weatherTimeline", "barometerTimeline"].map { identifier in
+                        actualValuesMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
                     }
                 }
 
                 #expect(actualList == true)
-                #expect(actualNoMoment?.contains(expectedNoMoment) == true)
-                #expect(actualValuesNoMoment?.count == 2)
+                #expect(actualValuesNoMoment?.count == 1)
                 #expect(actualValuesNoMoment?.allSatisfy { $0.hasSuffix(" \(expectedUnknown)") } == true)
                 #expect(actualMoment?.contains(expectedUnknown) == true)
-                #expect(actualValuesMoment?.count == 2)
+                #expect(actualValuesMoment?.count == 1)
                 #expect(actualValuesMoment?.allSatisfy { $0.hasSuffix(" \(expectedUnknown)") } == true)
             }
         }
@@ -511,7 +416,7 @@ struct HistoryViewPainKindWordsTests {
         let picked = "Headache"
         let expectedFailed = "Your headaches can't be shown right now. Try again later."
         let expectedChoices = 3
-        let expectedNoMoment = "Pain logged: —"
+        let expectedUnknown = "Your pain log can't be shown right now."
         let expectedList = "Your pain log can't be shown right now. Try again later."
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -571,7 +476,7 @@ struct HistoryViewPainKindWordsTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 var actualChoices: Int?
-                var actualNoMoment: [String]?
+                var actualValue: String?
 
                 let sut = HistoryView()
                 let inspection = sut.inspection
@@ -582,7 +487,8 @@ struct HistoryViewPainKindWordsTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "momentReadout")
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                             _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
@@ -615,12 +521,12 @@ struct HistoryViewPainKindWordsTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualNoMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualValue = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                     }
                 }
 
                 #expect(actualChoices == expectedChoices)
-                #expect(actualNoMoment?.contains(expectedNoMoment) == true)
+                #expect(actualValue?.hasSuffix(" \(expectedUnknown)") == true)
             }
         }
     }
@@ -692,7 +598,7 @@ struct HistoryViewPainKindWordsTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "All").tap()
+                        try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.all)
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -701,17 +607,23 @@ struct HistoryViewPainKindWordsTests {
                         }) != nil,
                         timeout: .seconds(5)
                     )
-                    try await sut.inspection.inspect { view in
-                        actualAll = try view.findAll(TimelineChart.self).map { try $0.actualView().span.domain }
-                        try view.find(button: "Migraine").tap()
+                    var spans: [String: [ClosedRange<Date>]] = [:]
+                    for kind in ["All kinds", "Migraine", "Headache"] {
+                        try await sut.inspection.inspect { view in
+                            try view.find(button: kind).tap()
+                        }
+                        for series in ["Pressure", "Barometer", "Temperature", "Humidity", "Air"] {
+                            try await sut.inspection.inspect { view in
+                                try view.find(button: series).tap()
+                            }
+                            try await sut.inspection.inspect { view in
+                                spans[kind, default: []] += try view.findAll(TimelineChart.self).map { try $0.actualView().span.domain }
+                            }
+                        }
                     }
-                    try await sut.inspection.inspect { view in
-                        actualMigraine = try view.findAll(TimelineChart.self).map { try $0.actualView().span.domain }
-                        try view.find(button: "Headache").tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        actualHeadache = try view.findAll(TimelineChart.self).map { try $0.actualView().span.domain }
-                    }
+                    actualAll = spans["All kinds"]
+                    actualMigraine = spans["Migraine"]
+                    actualHeadache = spans["Headache"]
                 }
 
                 #expect(actualAll == Array(repeating: expected, count: expectedLines))

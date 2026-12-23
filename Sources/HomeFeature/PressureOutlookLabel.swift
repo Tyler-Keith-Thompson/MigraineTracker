@@ -2,12 +2,14 @@ import Foundation
 import PressureTrend
 import PressureUnits
 
+// The size without its unit: the phrase follows the trend's change on one line, which names the unit
+// just before it, and the line has to fit an iPhone SE's width.
 /// What the home screen shows and speaks for the forecast's day ahead: how far the pressure rises or
 /// falls and by when, in the person's unit and the screen's time, or that it stays steady.
 struct PressureOutlookLabel: Equatable {
-    /// The day ahead in words: "Falling 0.20 inHg by 6:00 PM tomorrow", "Rising 4.0 hPa by 9:00 AM today",
-    /// "Steady for the next day".
-    let title: String
+    /// The day ahead as the trend's line ends: "falling 0.20 by 6:00 PM tomorrow", "rising 4.0 by
+    /// 9:00 AM today", "steady for the next day".
+    let phrase: String
     /// The same as one sentence for VoiceOver, saying it is the forecast: "Forecast: pressure falling
     /// 0.20 inches of mercury by 6:00 PM tomorrow".
     let accessibilityLabel: String
@@ -31,20 +33,19 @@ struct PressureOutlookLabel: Equatable {
     init(_ outlook: PressureOutlook, now: Date, in unit: PressureUnit, locale: Locale, calendar: Calendar, timeZone: TimeZone) {
         switch outlook {
         case .steady:
-            title = "Steady for the next day"
+            phrase = "steady for the next day"
             accessibilityLabel = "Forecast: pressure steady for the next day"
         case .rising(let change), .falling(let change):
-            let way = if case .rising = outlook { "Rising" } else { "Falling" }
+            let way = if case .rising = outlook { "rising" } else { "falling" }
             let rounded = unit.roundedChange(change.size)
             let number = FloatingPointFormatStyle<Double>.number
                 .grouping(.never)
                 .precision(.fractionLength(unit.changeFractionLength))
                 .locale(locale)
-            let written = "\(rounded.value.formatted(number)) \(rounded.unit.symbol)"
             let spoken = rounded.formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: number).locale(locale))
             let when = Self.when(change.time, now: now, locale: locale, calendar: calendar, timeZone: timeZone)
-            title = "\(way) \(written) by \(when)"
-            accessibilityLabel = "Forecast: pressure \(way.lowercased()) \(spoken) by \(when)"
+            phrase = "\(way) \(rounded.value.formatted(number)) by \(when)"
+            accessibilityLabel = "Forecast: pressure \(way) \(spoken) by \(when)"
         }
     }
 

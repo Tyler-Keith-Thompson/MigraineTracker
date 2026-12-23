@@ -54,6 +54,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -120,6 +122,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -189,6 +193,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -258,6 +264,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -336,6 +344,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -408,6 +418,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -477,6 +489,8 @@ struct HomeViewPainKindTests {
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(TestClock()) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let riskService = MockMigraineRiskService()
                 given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
                 Container.migraineRiskService.register { riskService }
@@ -555,6 +569,8 @@ struct HomeViewPainKindTests {
                 let undoClock = TestClock()
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewPainKindTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
                 let expectedWords = "Back pain logged at 3:42\u{202F}PM"
 
                 let sut = HomeView()
