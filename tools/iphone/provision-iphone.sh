@@ -15,7 +15,11 @@
 # profile it makes. Given the entitlements file, the profile found afterwards must grant them, which
 # rules out the wildcard profile for an app with a capability.
 #
-# usage: provision-iphone.sh <xcodeproj> <scheme> <bundle identifier> [udid] [entitlements file]
+# An app that embeds others (a watch app) names their bundle identifiers after the entitlements file.
+# The scheme's build signs them too, and each must then have a profile that holds the iPhone, its own
+# or the wildcard, as signing-profile.sh picks it; one without says which profile to make, and how.
+#
+# usage: provision-iphone.sh <xcodeproj> <scheme> <bundle identifier> [udid] [entitlements file] [embedded bundle identifier...]
 set -euo pipefail
 
 project=$1
@@ -23,6 +27,7 @@ scheme=$2
 identifier=$3
 udid=${4:-}
 entitlements=${5:-}
+embedded=("${@:6}")
 [[ -n "$udid" ]] || udid=$(bash "$(dirname "$0")/connected-iphone.sh")
 
 developer_mode_off() {
@@ -60,10 +65,33 @@ xcodebuild -project "$project" -scheme "$scheme" -destination "id=$udid" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$team" build >"$log" 2>&1 || true
 
-if kind=$(bash "$(dirname "$0")/signing-profile.sh" "$identifier" "$udid" "$entitlements" 2>/dev/null); then
-    [[ "$kind" == app ]] && name=$identifier || name='*'
-    echo "The provisioning profile \"iOS Team Provisioning Profile: $name\" includes this iPhone ($udid). Next: just phone-install"
-    exit 0
+# The profile that signs each of them for this iPhone, by name, as signing-profile.sh picks it,
+# granting the entitlements file given after the bundle identifier, if any.
+profile_name() {
+    local kind
+    kind=$(bash "$(dirname "$0")/signing-profile.sh" "$1" "$udid" "${2:-}" 2>/dev/null) || return 1
+    [[ "$kind" == app ]] && echo "iOS Team Provisioning Profile: $1" || echo 'iOS Team Provisioning Profile: *'
+}
+
+if name=$(profile_name "$identifier" "$entitlements"); then
+    missing=()
+    for each in ${embedded[@]+"${embedded[@]}"}; do
+        if embedded_name=$(profile_name "$each"); then
+            echo "The provisioning profile \"$embedded_name\" signs $each."
+        else
+            missing+=("$each")
+        fi
+    done
+    if ((${#missing[@]} == 0)); then
+        echo "The provisioning profile \"$name\" includes this iPhone ($udid). Next: just phone-install"
+        exit 0
+    fi
+    echo "The provisioning profile \"$name\" includes this iPhone ($udid), but what the app embeds has none:" >&2
+    for each in "${missing[@]}"; do
+        echo "  $each needs \"iOS Team Provisioning Profile: $each\" (or the team's \"iOS Team Provisioning Profile: *\") with this iPhone in it." >&2
+    done
+    echo "Open $project, pick the $scheme scheme and this iPhone, and build once (Product > Build) with Signing & Capabilities set to automatically manage signing for team $team: Xcode makes the profile for each target it builds. Then run just phone-provision again." >&2
+    exit 1
 fi
 
 grep -qi "developer mode" "$log" && developer_mode_off

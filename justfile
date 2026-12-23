@@ -66,13 +66,16 @@ PHONE_ENTITLEMENTS := PROJECT_ROOT / "Apps/MigraineTracker/MigraineTracker.entit
 [doc("Have Xcode's automatic signing register the connected iPhone (or the one with this UDID) and make the app's provisioning profile: once, and again for each new iPhone")]
 phone-provision udid="":
     bash {{PROJECT_ROOT}}/scripts/generate-xcodeproj.sh --no-open
-    bash {{PROJECT_ROOT}}/tools/iphone/provision-iphone.sh {{PROJECT_ROOT}}/xcode/MigraineTracker.xcodeproj MigraineTracker {{PHONE_BUNDLE_ID}} "{{udid}}" {{PHONE_ENTITLEMENTS}}
+    bash {{PROJECT_ROOT}}/tools/iphone/provision-iphone.sh {{PROJECT_ROOT}}/xcode/MigraineTracker.xcodeproj MigraineTracker {{PHONE_BUNDLE_ID}} "{{udid}}" {{PHONE_ENTITLEMENTS}} {{PHONE_BUNDLE_ID}}.watchkitapp
 
 # signing-profile.sh picks the profile that holds the iPhone, the bundle identifier's or the team's
 # wildcard one, and fails before building when neither does. The device build changes the
 # configuration; analysing the ordinary one again afterwards keeps the next build from refusing to
 # discard the analysis cache. The .ipa is copied out before any wait for an unlock, so restoring
 # first is safe.
+# The watch app's profile is picked apart from the iPhone app's, since Xcode can sign the two
+# with different ones: an iPhone app with a capability takes its own, a watch app without the
+# team's wildcard.
 [doc('Install and launch a debug build, with its debug drawer, on the connected iPhone or the one with this UDID, waiting up to PHONE_UNLOCK_WAIT seconds (1800) for it to be unlocked; a newer install ends the wait')]
 phone-install udid="":
     #!/usr/bin/env bash
@@ -81,6 +84,8 @@ phone-install udid="":
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
     profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile")
+    watch_profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}}.watchkitapp "$udid")
+    device+=(--define=watch_signing_profile="$watch_profile")
     # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
     while IFS= read -r flag; do device+=("$flag"); done < <(bash {{PROJECT_ROOT}}/tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL}} build --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
@@ -103,6 +108,8 @@ phone-install-release udid="":
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
     profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile" --apple_generate_dsym)
+    watch_profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}}.watchkitapp "$udid")
+    device+=(--define=watch_signing_profile="$watch_profile")
     # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
     while IFS= read -r flag; do device+=("$flag"); done < <(bash {{PROJECT_ROOT}}/tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }

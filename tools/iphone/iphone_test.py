@@ -317,8 +317,9 @@ ICLOUD_GRANTED = {
 
 
 class ProvisionTests(unittest.TestCase):
-    def provision(self, stand_ins, **environment):
-        arguments = [PROVISION, "xcode/App.xcodeproj", "App", "com.example.app", "PHONE"]
+    def provision(self, stand_ins, *embedded, **environment):
+        # The embedded apps' bundle identifiers follow the entitlements file, empty here.
+        arguments = [PROVISION, "xcode/App.xcodeproj", "App", "com.example.app", "PHONE", *(["", *embedded] if embedded else [])]
         return run(arguments, stand_ins.environment(**environment))
 
     def test_a_profile_that_includes_the_phone_succeeds(self):
@@ -400,6 +401,55 @@ class ProvisionTests(unittest.TestCase):
         self.assertIn('error: No Account for Team "TEAM123".', actual.stderr)
         self.assertIn("No provisioning profile includes this iPhone (PHONE)", actual.stderr)
 
+    def test_an_embedded_watch_app_with_its_own_profile_succeeds(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"]))
+        (stand_ins.work / "watch.mobileprovision").write_bytes(profile("com.example.app.watchkitapp", ["PHONE"]))
+
+        actual = self.provision(stand_ins, "com.example.app.watchkitapp", DEVELOPMENT_TEAM="TEAM123")
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertIn('"iOS Team Provisioning Profile: com.example.app.watchkitapp" signs com.example.app.watchkitapp', actual.stdout)
+        self.assertIn("Next: just phone-install", actual.stdout)
+
+    def test_an_embedded_watch_app_the_wildcard_signs_succeeds_beside_the_apps_own_profile(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"]))
+        (stand_ins.work / "wildcard.mobileprovision").write_bytes(profile("*", ["PHONE"]))
+
+        actual = self.provision(stand_ins, "com.example.app.watchkitapp", DEVELOPMENT_TEAM="TEAM123")
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertIn('"iOS Team Provisioning Profile: *" signs com.example.app.watchkitapp', actual.stdout)
+        self.assertIn('"iOS Team Provisioning Profile: com.example.app" includes this iPhone (PHONE)', actual.stdout)
+
+    def test_the_apps_entitlements_and_an_embedded_watch_app_are_each_checked_against_their_own_profile(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"], HEALTHKIT))
+        (stand_ins.work / "wildcard.mobileprovision").write_bytes(profile("*", ["PHONE"]))
+        entitlements = entitlements_file(stand_ins, HEALTHKIT)
+
+        actual = run(
+            [PROVISION, "xcode/App.xcodeproj", "App", "com.example.app", "PHONE", entitlements, "com.example.app.watchkitapp"],
+            stand_ins.environment(DEVELOPMENT_TEAM="TEAM123"),
+        )
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertIn('"iOS Team Provisioning Profile: *" signs com.example.app.watchkitapp', actual.stdout)
+        self.assertIn('"iOS Team Provisioning Profile: com.example.app" includes this iPhone (PHONE)', actual.stdout)
+
+    def test_an_embedded_watch_app_without_a_profile_fails_naming_it_and_how_to_make_it(self):
+        stand_ins = StandIns(self, devices=[device("PHONE")])
+        (stand_ins.work / "made.mobileprovision").write_bytes(profile("com.example.app", ["PHONE"]))
+
+        actual = self.provision(stand_ins, "com.example.app.watchkitapp", DEVELOPMENT_TEAM="TEAM123")
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertIn('com.example.app.watchkitapp needs "iOS Team Provisioning Profile: com.example.app.watchkitapp"', actual.stderr)
+        self.assertIn("Open xcode/App.xcodeproj, pick the App scheme and this iPhone", actual.stderr)
+        self.assertIn("for team TEAM123", actual.stderr)
+        self.assertNotIn("Next: just phone-install", actual.stdout)
+
     def test_no_team_fails_saying_where_one_comes_from(self):
         stand_ins = StandIns(self, devices=[device("PHONE")])
 
@@ -411,12 +461,12 @@ class ProvisionTests(unittest.TestCase):
 
 
 class SigningProfileTests(unittest.TestCase):
-    def signing_profile(self, stand_ins, *profiles, udid="PHONE"):
+    def signing_profile(self, stand_ins, *profiles, udid="PHONE", identifier="com.example.app"):
         directory = stand_ins.home / "Library/MobileDevice/Provisioning Profiles"
         directory.mkdir(parents=True)
         for index, contents in enumerate(profiles):
             (directory / f"{index}.mobileprovision").write_bytes(contents)
-        return run([SIGNING_PROFILE, "com.example.app", udid], stand_ins.environment())
+        return run([SIGNING_PROFILE, identifier, udid], stand_ins.environment())
 
     def test_the_bundle_identifiers_profile_that_includes_the_phone_is_app(self):
         stand_ins = StandIns(self)
@@ -519,6 +569,33 @@ class SigningProfileTests(unittest.TestCase):
         actual = run([SIGNING_PROFILE, "com.example.app", "PHONE", entitlements], stand_ins.environment())
 
         self.assertEqual(actual.stdout, "app\n")
+    def test_a_watch_app_without_a_profile_fails_naming_the_missing_one_and_phone_provision(self):
+        stand_ins = StandIns(self)
+
+        actual = self.signing_profile(stand_ins, profile("com.example.app", ["PHONE"]), identifier="com.example.app.watchkitapp")
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertEqual(actual.stdout, "")
+        self.assertIn('"iOS Team Provisioning Profile: com.example.app.watchkitapp"', actual.stderr)
+        self.assertIn("Run just phone-provision first.", actual.stderr)
+
+    def test_a_watch_apps_own_profile_that_includes_the_phone_is_app(self):
+        stand_ins = StandIns(self)
+
+        actual = self.signing_profile(
+            stand_ins, profile("*", ["PHONE"]), profile("com.example.app.watchkitapp", ["PHONE"]), identifier="com.example.app.watchkitapp"
+        )
+
+        self.assertEqual(actual.stdout, "app\n")
+
+    def test_a_watch_app_with_only_the_wildcard_is_wildcard_whatever_the_iphone_app_has(self):
+        stand_ins = StandIns(self)
+
+        actual = self.signing_profile(
+            stand_ins, profile("com.example.app", ["PHONE"]), profile("*", ["PHONE"]), identifier="com.example.app.watchkitapp"
+        )
+
+        self.assertEqual(actual.stdout, "wildcard\n")
 
     def test_without_a_udid_the_connected_iphone_is_used(self):
         stand_ins = StandIns(self, devices=[device("SIM", reality="simulated"), device("PHONE")])

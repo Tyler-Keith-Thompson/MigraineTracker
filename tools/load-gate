@@ -10,16 +10,19 @@ LOAD_GATE_MAX_LOAD, and until LOAD_GATE_SPACING seconds have passed since the la
 gate let through, on any checkout, so two agents never start at the same moment before the load
 average has seen either. After LOAD_GATE_MAX_WAIT seconds it lets the command through anyway: a
 slow build beats a stalled agent. A subagent's command (the hook's input names an `agent_id`) waits
-at most LOAD_GATE_SUBAGENT_MAX_WAIT seconds instead: a subagent's prompt cache lasts 5 minutes, and
-one held longer writes its whole context again on its next request, while a main thread's cache
-lasts an hour. Other commands pass at once.
+at most LOAD_GATE_SUBAGENT_MAX_WAIT seconds instead. A subagent's prompt cache lasts 300 seconds from
+its last request, so the hold plus the command itself must stay under that, or its next request
+writes its whole context again, which costs more than a build on a busy machine. The short hold
+leaves the command the rest. A main thread's cache lasts an hour. Other commands pass at once,
+including one that only mentions a build in a quoted argument, a heredoc or a comment.
 
     LOAD_GATE=off            let everything through
     LOAD_GATE_MAX_LOAD=1.0   load average per core above which heavy commands wait
     LOAD_GATE_SPACING=20     seconds between two heavy commands starting
     LOAD_GATE_MAX_WAIT=600   seconds a command waits at most (the hook's timeout is longer)
-    LOAD_GATE_SUBAGENT_MAX_WAIT=240
-                             seconds a subagent's command waits at most, under its 5-minute cache
+    LOAD_GATE_SUBAGENT_MAX_WAIT=60
+                             seconds a subagent's command waits at most; the hold plus the command
+                             must stay under its 300 s cache
     LOAD_GATE_STATE=DIR      where the time of the last admission is kept (~/.cache/load-gate)
 
 It reads the hook's JSON on standard input and always exits 0, so it never blocks a command for
@@ -57,8 +60,61 @@ LIGHT_RECIPES = frozenset({
 })
 
 
+# A shell given its script on standard input or after -c.
+SHELL = r"(?:^|[\s;&|(/])(?:ba|da|k|z)?sh\b(?!\.)"
+SHELL_READS_HEREDOC = re.compile(SHELL + r"[^;&|\n]*$")
+PIPED_TO_SHELL = re.compile(r"\|\s*(?:\S*/)?(?:ba|da|k|z)?sh\b")
+RUNS_NEXT_STRING = re.compile(r"(?:" + SHELL + r"[^;&|\n]*\s-\w*c|(?:^|[\s;&|(])eval)\s+$")
+
+HEREDOC = re.compile(
+    r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(?P<tag>\w+)\1(?P<rest>[^\n]*)\n(?P<body>.*?)^[ \t]*(?P=tag)[ \t]*$",
+    re.DOTALL | re.MULTILINE,
+)
+
+# In the order a shell reads them, so a quote in a comment opens no string and a # in a string no
+# comment.
+QUOTED = re.compile(
+    r"\\.|(?P<comment>(?<!\S)#[^\n]*)|'(?P<single>[^']*)'|\"(?P<double>(?:[^\"\\]|\\.)*)\"", re.DOTALL
+)
+SUBSTITUTION = re.compile(r"\$\((.*)\)|`([^`]*)`", re.DOTALL)
+
+
+def executed(command):
+    """The parts of a shell command that run: `command` without its comments, and without the
+    heredocs and quoted strings that are only data. A script handed to a shell (`bash -c '…'`,
+    `bash <<E`) and a "$(…)" substitution stay. Approximate, and where it can't tell, as with an
+    unclosed quote, it keeps the text: holding a light command costs less than missing a build."""
+
+    def line_before(match):
+        # At most 200 characters, so a long line of strings doesn't take quadratic time.
+        start = max(match.string.rfind("\n", 0, match.start()) + 1, match.start() - 200)
+        return match.string[start:match.start()]
+
+    def heredoc(match):
+        runs = SHELL_READS_HEREDOC.search(line_before(match)) or PIPED_TO_SHELL.search(match["rest"])
+        body = executed(match["body"]) if runs else ""
+        return f" _{match['rest']}\n{body}\n"
+
+    def quoted(match):
+        if match["comment"] is not None:
+            return ""
+        text = match["single"] if match["single"] is not None else match["double"]
+        if text is None:  # An escaped character.
+            return match[0]
+        if RUNS_NEXT_STRING.search(line_before(match)):
+            return f"\n{executed(text)}\n"
+        if match["double"] is not None:
+            scripts = [a or b for a, b in SUBSTITUTION.findall(text)]
+            if scripts:
+                return "_\n" + "\n".join(map(executed, scripts)) + "\n"
+        return "_"
+
+    return QUOTED.sub(quoted, HEREDOC.sub(heredoc, command))
+
+
 def is_heavy(command):
     """Whether a shell command builds or tests."""
+    command = executed(command)
     if HEAVY.search(command):
         return True
     return any(recipe not in LIGHT_RECIPES for recipe in JUST.findall(command))
@@ -73,10 +129,10 @@ def setting(name, default):
 
 def max_wait(payload):
     """The seconds the command in hook input `payload` may wait: a subagent's (its input carries an
-    `agent_id`, a main thread's none) stays under its 5-minute prompt cache."""
+    `agent_id`, a main thread's none) is short, to leave the command most of its 300 s prompt cache."""
     longest = setting("LOAD_GATE_MAX_WAIT", 600)
     if payload.get("agent_id"):
-        return min(longest, setting("LOAD_GATE_SUBAGENT_MAX_WAIT", 240))
+        return min(longest, setting("LOAD_GATE_SUBAGENT_MAX_WAIT", 60))
     return longest
 
 

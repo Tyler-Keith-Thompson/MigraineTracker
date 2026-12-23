@@ -143,6 +143,10 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 - `tools/load-gate` (a Claude Code hook) holds a command that builds or tests while the machine
   is busy, and says how long it waited. `LOAD_GATE=off` turns it off; its docstring has the rest.
 - Run suites through Bazel. There is no SwiftPM package to `swift test`.
+- A subagent runs only the build and tests its change touches, and leaves any run of more than a
+  few minutes, in the background too, to the main session. A subagent's prompt cache lasts 5
+  minutes and the main session's an hour; a subagent that waits longer pays for its whole context
+  again.
 - First-party warnings are errors (`tools/swift_rules.bzl`); dependencies build quietly. Fix the
   warning, never suppress it. DocC's are too: `just docs` fails on a link that doesn't resolve.
 - Exit tests (`#expect(processExitsWith:)`) go in files of their own, apart from the other tests.
@@ -182,9 +186,11 @@ modules, which build on services, which hold no UI (Seams and composition, below
   `sut.inspection.inspect` (`setInput`, `tap`), advance the `TestClock`, then inspect what it shows.
   They run `@MainActor`, `.serialized`, under `withMainSerialExecutor`, each with its own
   `withTestContainer`. The main actor rules out a test's own serial executor (Tests), and
-  `withMainSerialExecutor`'s process-wide hook is safe here because Bazel runs each test target
-  in a process of its own, and each simulator target one suite at a time (`SERIAL_SUITES_ENV` in
-  `scripts/modules.py`; Swift Testing would otherwise run its suites side by side). The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
+  `withMainSerialExecutor`'s process-wide hook is safe here because only Bazel runs these
+  targets, one process per target, and one suite at a time within it
+  (`SERIAL_SUITES_ENV` in `scripts/modules.py`). `.serialized` orders only the tests of its own
+  suite, and Swift Testing would otherwise run a target's suites side by side, swapping the hook
+  under each other. The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
   one hook production code carries for tests.
 - **Snapshot tests** pin how each state renders: light and dark, and Dynamic Type at `.xSmall` and
   `.accessibility5`, through `assertBazelSnapshot`. Each screen also has an `<Screen>IPadSnapshotTests`
@@ -204,12 +210,19 @@ modules, which build on services, which hold no UI (Seams and composition, below
   own: `IOS_MODULES` build for iOS alone, so the screen lives in `WatchHomeFeature`, a module
   outside `IOS_MODULES` and the umbrella, whose tests run hosted in the watch simulator
   (`HOSTED_SIMULATOR_TESTS`). swift-snapshot-testing has no image strategy on watchOS, so the
-  watch screen has view tests and no snapshots. Its
+  watch screen has view tests and no snapshots. A SwiftUI module the watch app uses goes in
+  `IOS_MODULES` and in `WATCH_MODULES` (`scripts/modules.py`), which builds it for watchOS as well;
+  `just modules` refuses a watch target that depends on any other iOS module. Its
   bundle ID is the iPhone app's with `.watchkitapp` after it, and its Info.plist names the iPhone
   app's in `WKCompanionAppBundleIdentifier`: change all three together. It builds at
   `WATCHOS_MINIMUM` (`just modules` checks). A service it uses lists its test target in
   `WATCH_SIMULATOR_TESTS`, so its tests run in the watch simulator and build for watch devices.
   `just watch-smoke` runs a test inside the launched app, which proves it installs and starts.
+  On a device the watch app's profile is picked separately from the iPhone app's and passed as
+  `--define=watch_signing_profile=app|wildcard`, since an iPhone app with a capability gets its own
+  profile while a watch app with none usually gets the team's wildcard. `just phone-provision`
+  names the watch app's profile, or says how to make one, and `just phone-install` stops before
+  building when there is none.
 - **On an iPhone**: `just phone-provision` once per new iPhone (Developer Mode on, the Mac trusted),
   then `just phone-install` (debug, with the debug drawer) or `just phone-install-release`. A device
   build (`--config=device`) signs with a development profile that Xcode's automatic signing makes or
@@ -275,6 +288,8 @@ have.
      mutant only when what its tests are built from changed, and then only those tests.
      Screen modules plant none: their view and snapshot tests pin them, and a simulator-only
      target's mutants are never cached (PT-174), so every run would rebuild and rerun them all.
+     A subagent never runs `just mutate` or a suite of more than a few minutes: it writes the spec
+     and hands back, and the main session runs them.
 3. **A README example**, if the feature changes how the package is introduced, copied verbatim
    into `Tests/MigraineTrackerTests`.
 

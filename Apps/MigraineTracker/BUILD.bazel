@@ -180,7 +180,6 @@ config_setting(
     name = "device_wildcard_profile",
     constraint_values = ["@build_bazel_apple_support//constraints:device"],
     define_values = {"signing_profile": "wildcard"},
-    visibility = ["//Apps/MigraineTrackerWatch:__pkg__"],
 )
 
 # The app's own debug tools stay out of a release binary: an optimized build of the app holds no

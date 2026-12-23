@@ -43,16 +43,10 @@ pinned tests. A survivor's target fails, so it runs every time until it is caugh
     just mutate HomeFeature --jobs 4       # how many mutants' tests run at once
 
 Speed-reliant tests. A spec's bundle in PERFORMANCE_TESTS (scripts/modules.py) has a second
-bundle, its Performance/ tests, which bound wall-clock time (`.timeLimit` on large inputs). Under
-load from other work those bounds can fail on code no mutant changed, so the performance bundles
-run only for the mutants every other test let through, one mutant at a time, through SwiftPM in a
-second copy (WORK), and a failure there counts only once it is confirmed: the failing tests run
-again unmutated, right away, and must pass, and then fail again under the mutant. A confirmed kill
-is reported as "caught (timing)" when a time limit decided it, or "caught (perf)" when a performance
-test's expectation failed. When the unmutated run fails too, or the mutant's second run passes, the
-result is "INCONCLUSIVE" and the next run tries that mutant again. These verdicts hang on timing,
-which Bazel can't cache, so they are stored in results/<Module>.json under the mutation directory
-(see BASE), under a key hashing everything they depend on.
+bundle, its Performance/ tests, which bound wall-clock time (`.timeLimit` on large inputs). No
+mutant runs those: under load from other work their bounds can fail on code no mutant changed. The
+run says which bundles it skipped, and a mutant only they would catch is reported as a survivor,
+so its note in the spec names the performance test that covers it.
 
 The copies live under the mutation directory (~/Library/Caches/<project>-mutation on macOS) and are
 kept between runs, with an output base of their own, so later builds are incremental; files whose
@@ -140,16 +134,6 @@ class Mutant:
     module: str | None = None
 
 
-def swiftpm():
-    """Whether the project builds with SwiftPM too: the template stamp's `swiftpm`, true unless it
-    says otherwise."""
-    try:
-        with open(os.path.join(ROOT, ".template.json")) as stamp:
-            return json.load(stamp).get("swiftpm", True)
-    except (OSError, ValueError):
-        return True
-
-
 def load_spec(module):
     """The spec's mutants, its test bundles, their speed-reliant bundles, and the seconds a bundle may
     run under a mutant (LIMIT). A bundle's
@@ -164,17 +148,7 @@ def load_spec(module):
         sys.exit(f"scripts/mutants/{module}.py: TESTS names {', '.join(live)}, which LIVE_TESTS in "
                  f"scripts/modules.py lists: a live test reaches a real service, so no mutant runs it. "
                  f"Name the module's offline test targets instead.")
-    # A bundle's speed-reliant tests run through SwiftPM (run_timed), in a copy of the root manifest
-    # a project without SwiftPM doesn't have. There the mutants run against the bundle's other tests
-    # alone: its Performance/ tests bound time, which no mutant here is meant to be caught by.
-    speed_reliant = [b for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
-    if speed_reliant and not swiftpm():
-        print(f"scripts/mutants/{module}.py: {', '.join(speed_reliant)} also hold Performance/ tests, which "
-              f"run through SwiftPM, which this project doesn't have (--no-swiftpm); the mutants run against "
-              f"their other tests alone.", flush=True)
-        timed = []
-    else:
-        timed = [TABLE["performance_target"](b) for b in speed_reliant]
+    timed =[TABLE["performance_target"](b) for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
     return spec["MUTANTS"], list(spec["TESTS"]), timed, spec.get("LIMIT", LIMIT)
 
 
@@ -753,6 +727,12 @@ def main():
         fcntl.flock(workspace_lock, fcntl.LOCK_EX)
 
     mutants, tests, timed, limit = load_spec(args.module)
+    # The timed bundles would run through SwiftPM (run_timed), from a root manifest this project doesn't
+    # have. Their debug tests still judge every mutant, so the run goes on without them and says so.
+    skipped, timed = ", ".join(timed), []
+    if skipped:
+        print(f"Not running the performance tests ({skipped}): they run through SwiftPM, which this project "
+              "doesn't have. A mutant only they would catch is reported as a survivor.", flush=True)
     simulated = [b for b in tests if TABLE["simulator_labels"](b)]
     names = {m.name for m in mutants}
     if len(names) != len(mutants):
@@ -851,7 +831,7 @@ def main():
             run_timed(timed, fresh, remember)
     else:
         for k, m, seconds, tests_run in through:
-            record(m, "survived", "every test passed", tests_run, seconds)
+            record(m, "survived", "every test passed" + (f"; not run: {skipped}" if skipped else ""), tests_run, seconds)
 
     survivors, unsure, by_timing = [], [], 0
     print(f"\n{'mutant':<{width}}  status           source  detail")

@@ -1,3 +1,4 @@
+load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:watchos.bzl", "watchos_application")
 load("//tools:swift_rules.bzl", "swift_library")
 
@@ -44,12 +45,12 @@ watchos_application(
     }),
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
-    # The simulator runs apps unsigned. A device build signs with the team's wildcard profile even
-    # when the iPhone app takes its own: the watch app has no capability (HealthKit is the iPhone
-    # app's alone, and the wildcard's `<prefix>.*` Keychain groups cover the shared one), so the
-    # wildcard covers it and no second profile has to be made (PT-182).
+    # The simulator runs apps unsigned. A device build signs with the profile its own
+    # --define=watch_signing_profile names, which can differ from the iPhone app's: Xcode gives an
+    # iPhone app with a capability its own profile, and a watch app without one the wildcard.
     provisioning_profile = select({
-        "@build_bazel_apple_support//constraints:device": "//Apps/MigraineTracker:wildcard_provisioning_profile",
+        ":device_wildcard_profile": "//Apps/MigraineTracker:wildcard_provisioning_profile",
+        "@build_bazel_apple_support//constraints:device": ":provisioning_profile",
         "//conditions:default": None,
     }),
     visibility = [
@@ -58,4 +59,22 @@ watchos_application(
         "@rules_xcodeproj//xcodeproj:generated",
     ],
     deps = [":MigraineTrackerWatchAppLibrary"],
+)
+
+# Xcode's automatic signing makes it, or signs with the team's wildcard instead, when it builds the
+# iPhone app (`just phone-provision`). `just phone-install` asks tools/iphone/signing-profile.sh
+# which of the two holds the iPhone, for <bundle_id> here, and passes it as
+# --define=watch_signing_profile=app or wildcard.
+local_provisioning_profile(
+    name = "provisioning_profile",
+    profile_name = "iOS Team Provisioning Profile: io.github.tyler-keith-thompson.migrainetracker.watchkitapp",
+    tags = ["manual"],
+)
+
+# A device build given --define=watch_signing_profile=wildcard. It specializes the device
+# constraint, so the select above takes it over that one.
+config_setting(
+    name = "device_wildcard_profile",
+    constraint_values = ["@build_bazel_apple_support//constraints:device"],
+    define_values = {"watch_signing_profile": "wildcard"},
 )

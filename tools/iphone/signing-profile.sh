@@ -8,6 +8,12 @@
 # a capability such as HealthKit needs the bundle identifier's profile, made after the capability
 # was added, and the wildcard profile never grants one. Fails, saying so, when no profile does.
 #
+# The phone recipes ask it for the iPhone app and, when the app embeds a watch app, once more for
+# that (<bundle identifier>.watchkitapp), whose profile Xcode picks on its own: an iPhone app with a
+# capability gets its own profile while a watch app without one takes the wildcard. That answer is
+# the watch app's watch_signing_profile define. Xcode's team profiles hold every
+# device the team registered, so one that includes the iPhone is current for the paired watch too.
+#
 # usage: signing-profile.sh <bundle identifier> [udid] [entitlements file]
 set -euo pipefail
 
@@ -57,6 +63,7 @@ done
 if [[ -n "$entitlements" ]]; then
     echo "No provisioning profile includes this iPhone ($udid) and grants the app's entitlements ($entitlements). Run just phone-provision first." >&2
 else
+    echo "Neither \"iOS Team Provisioning Profile: $identifier\" nor \"iOS Team Provisioning Profile: *\" is on this Mac with this iPhone in it." >&2
     echo "No provisioning profile includes this iPhone ($udid). Run just phone-provision first." >&2
 fi
 exit 1

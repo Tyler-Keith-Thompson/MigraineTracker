@@ -52,6 +52,54 @@ class HeavyTests(unittest.TestCase):
             "just mutate Greetings --all",
             "git status && just spm-test",
             "kanban checks PT-1 -- just test",
+            "env X=1 bazel test //...",
+            "X=1 just test",
+            "timeout 60 just test",
+            "perl -e 'alarm 1800; exec @ARGV' bazel test //...",
+            'bazel --output_base="/tmp/a b" test //...',
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(load_gate.is_heavy(command))
+
+    def test_a_script_handed_to_a_shell_is_heavy_when_it_builds(self):
+        commands = [
+            "bash -c 'cd x && just test'",
+            'sh -c "just test"',
+            "/bin/bash -o pipefail -c 'just test | tail'",
+            "eval 'cd x; just test'",
+            "bash <<'E'\ncd x\njust test\nE",
+            "cat <<E | bash\njust test\nE",
+            'echo "$(just test)"',
+            'echo "`just test`"',
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(load_gate.is_heavy(command))
+
+    def test_text_that_only_mentions_a_build_is_light(self):
+        commands = [
+            "git commit -F - <<'E'\n[main] - Don't rerun it\n\nChecked: just test, bazel test //...\nE",
+            "git commit -m \"$(cat <<'EOF'\nIt's fixed; run just test\nEOF\n)\"",
+            "cat > run.sh <<-E\n\tjust test\n\tE",
+            'git commit -m "Run just test first"',
+            'git commit -m "It just works"',
+            'git commit -m "Say \\"now just test\\" twice"',
+            "grep -rnE 'swift test|just mutate' .",
+            "git status  # then just test",
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertFalse(load_gate.is_heavy(command))
+
+    def test_a_build_after_text_that_mentions_one_is_heavy(self):
+        commands = [
+            'git commit -m "It just works" && just test',
+            "git commit -F - <<'E' && just test\nIt works\nE",
+            "git commit -F - <<'E'\nIt works\nE\njust test",
+            "# don't wait\njust test-one 'X'",
+            "echo it\\'s && just test-one 'X'",
+            "echo 'unclosed && just test",
         ]
         for command in commands:
             with self.subTest(command=command):
@@ -170,8 +218,8 @@ class MaxWaitTests(unittest.TestCase):
 
         self.assertEqual(actual, expected)
 
-    def test_a_subagents_command_waits_under_its_five_minute_cache(self):
-        expected = 240
+    def test_a_subagents_command_waits_up_to_one_minute(self):
+        expected = 60
 
         actual = self.max_wait(self.SUBAGENT)
 
@@ -186,9 +234,9 @@ class MaxWaitTests(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_a_subagent_never_waits_longer_than_the_overall_limit(self):
-        expected = 60
+        expected = 30
 
-        actual = self.max_wait(self.SUBAGENT, LOAD_GATE_MAX_WAIT="60")
+        actual = self.max_wait(self.SUBAGENT, LOAD_GATE_MAX_WAIT="30")
 
         self.assertEqual(actual, expected)
 
