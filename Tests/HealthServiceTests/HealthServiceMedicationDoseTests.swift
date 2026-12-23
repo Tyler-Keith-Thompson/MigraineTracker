@@ -12,6 +12,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let propranolol = MedicationConceptIdentifier("propranolol")
             let ibuprofen = MedicationConceptIdentifier("ibuprofen")
@@ -52,6 +62,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aDoseOfAMedicationThePersonDoesNotShareContributesNothing() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let shared = MedicationConceptIdentifier("propranolol")
             let notShared = MedicationConceptIdentifier("sumatriptan")
@@ -83,6 +103,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func withNoMedicationSharedNoDoseIsReadAndNoneComeBack() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -115,6 +145,16 @@ struct HealthServiceMedicationDoseTests {
     func aDoseNotLoggedAsTakenDoesNotCount(status: StoredMedicationDose.LogStatus) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let medication = MedicationConceptIdentifier("propranolol")
             given(store).isHealthDataAvailable.willReturn(true)
@@ -152,6 +192,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let medication = MedicationConceptIdentifier("topiramate")
             given(store).isHealthDataAvailable.willReturn(true)
@@ -182,6 +232,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func medicationsHealthKitRefusesForWantOfAccessGiveNoDosesAndTheKindsStillComeBack() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
@@ -205,6 +265,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func dosesHealthKitRefusesForWantOfAccessAreNone() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -228,6 +298,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func medicationsTheStoreSaysAreUnavailableEmptyEverything() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
@@ -253,6 +333,16 @@ struct HealthServiceMedicationDoseTests {
     func anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError: HealthServiceError) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
@@ -276,6 +366,16 @@ struct HealthServiceMedicationDoseTests {
     func anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError: HealthServiceError) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
@@ -300,6 +400,16 @@ struct HealthServiceMedicationDoseTests {
         struct Unknown: Error {}
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let steps = [HealthSample(start: Date(timeIntervalSince1970: 1_797_303_600), end: Date(timeIntervalSince1970: 1_797_307_200), value: 812)]
             given(store).isHealthDataAvailable.willReturn(true)
@@ -324,6 +434,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aDoseReadThatFailsOnceCancelledThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -352,6 +472,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func dosesReadOfASharedMedicationWithNoneTakenAreAnEmptyListNotMissing() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -383,6 +513,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func ofTheEventsForOneReminderOnlyTheLatestCounts() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let propranolol = MedicationConceptIdentifier("propranolol")
             let topiramate = MedicationConceptIdentifier("topiramate")
@@ -445,6 +585,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let propranolol = MedicationConceptIdentifier("propranolol")
             let ibuprofen = MedicationConceptIdentifier("ibuprofen")
@@ -479,6 +629,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aDoseReadCancelledInHealthKitThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -506,6 +666,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aReadCancelledAfterTheKindsReadsNoMedicationsAndThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             let lastKind = HealthDataType.allCases.last
             given(store).isHealthDataAvailable.willReturn(true)
@@ -539,6 +709,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func aReadCancelledAfterTheMedicationsReadsNoDosesAndThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(.shouldRequest)
@@ -567,6 +747,16 @@ struct HealthServiceMedicationDoseTests {
     @Test func withoutHealthDataNoMedicationIsRead() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])

@@ -17,6 +17,7 @@ swift_library(
     deps = [
         "//Sources/Hunches",
         "//Sources/CalendarService",
+        "//Sources/SettingsFeature",
         "//Sources/CloudSync",
         "//Sources/KeySharing",
         "//Sources/RootFeature",

@@ -24,8 +24,26 @@ extension _MigraineRiskService {
             calendarAccess: calendarService.access,
             healthAccess: try? await healthService.featureAccess().execute(),
             medicationAccess: try? await healthService.medicationAccess().execute(),
+            dataUse: dataUseSwitches.now,
             tellsOfMatches: matchNotification.isOn,
             hunchRevision: hunchNotification.isOn ? hunchStore.revision : nil
+        )
+    }
+
+    /// The reads of one risk at `now`, under the switches as they stand as it begins.
+    func historyReads(at now: Date) -> HistoryReads {
+        HistoryReads(
+            history: history,
+            calendarService: calendarService,
+            healthService: healthService,
+            locationService: locationService,
+            forecastService: forecastService,
+            clock: waitClock,
+            now: now,
+            calendar: calendar,
+            timing: timing,
+            lastHealthReadGaps: lastHealthReadGaps,
+            dataUse: dataUseSwitches.now
         )
     }
 
@@ -42,19 +60,28 @@ extension _MigraineRiskService {
         }
     }
 
+    // A model fitted under other switches is fitted again, as the person expects a switch turned off
+    // to stop their data counting at once, and one turned back on to count again, though the stores
+    // and the hour are as they were. The calendar and Health services read the switches as each read
+    // runs, so a switch flipped since the pass began makes the next risk's inputs differ, and that
+    // risk is worked out again.
     /// `stored` when it holds a predictor fitted to the hours and the entries in `log` of the time
-    /// `reads` are for, and the model fitted to them and the hours since the log's start otherwise,
-    /// with `alert` as its alert record (`stored` kept without Health).
+    /// `reads` are for, under the switches `reads` began with, and the model fitted to them and the hours
+    /// since the log's start otherwise, with `alert` as its alert record (`stored` kept without
+    /// Health).
     func currentModel(
         stored: StoredMigraineModel?,
         alert: HighRiskAlert,
         log: KindLog,
         reads: inout HistoryReads
     ) async throws -> CurrentModel {
+        // One value a pass, as its reads are shared by every kind: a switch flipped while a kind
+        // reads stamps no model with a value other than the one its data was read under.
+        let dataUse = reads.dataUse
         let hours = Self.trainingHours(at: reads.now)
         let trainedThrough = hours.upperBound
         if let stored, let predictor = stored.predictor, stored.trainedThrough == trainedThrough, stored.migrainesLogged == log.entries.count,
-           !predictor.asksForMigraines(alreadyLogged: log.entries.count) {
+           stored.dataUse == dataUse, !predictor.asksForMigraines(alreadyLogged: log.entries.count) {
             return CurrentModel(predictor: predictor, stored: stored)
         }
         let predictor: MigrainePredictor
@@ -65,14 +92,18 @@ extension _MigraineRiskService {
             let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: log.entries.map(\.start))
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
             // Health that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
-            guard !reads.fittedWithoutHealth else {
+            // A switch flipped during the pass leaves the data read under either value, so the model
+            // isn't kept; the next pass's inputs differ and fit it again.
+            guard !reads.fittedWithoutHealth, dataUseSwitches.now == dataUse else {
                 return CurrentModel(predictor: predictor, stored: stored?.with(alert)
                     ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: log.entries.count, alert: alert))
             }
         }
         return CurrentModel(
             predictor: predictor,
-            stored: StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: log.entries.count, alert: alert)
+            stored: StoredMigraineModel(
+                predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: log.entries.count, alert: alert, dataUse: dataUse
+            )
         )
     }
 }

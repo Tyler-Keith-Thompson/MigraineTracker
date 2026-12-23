@@ -17,6 +17,16 @@ struct HealthServiceFeatureAccessTests {
     func theFeaturesAreRequestedOnlyOnceHealthKitWouldShowNoSheet(status: HealthRequestStatus, expected: HealthFeatureAccess) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willReturn(status)
@@ -32,6 +42,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func withoutHealthDataTheFeaturesAreUnavailableAndHealthKitIsNotConsulted() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).featureRequestStatus().willReturn(.unnecessary)
@@ -50,6 +70,16 @@ struct HealthServiceFeatureAccessTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(Unknown())
@@ -72,6 +102,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func aStoreThatSaysHealthIsUnavailableMakesTheFeaturesUnavailable() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(HealthServiceError.unavailable)
@@ -88,6 +128,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func aStoreThatSaysThePersonWasNotAskedMakesTheFeaturesNotRequested() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(HealthServiceError.notAuthorized)
@@ -106,6 +156,16 @@ struct HealthServiceFeatureAccessTests {
     func anyOtherErrorOfTheStoresForTheFeatureStatusThrowsCannotAuthorize(storeError: HealthServiceError) async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(storeError)
@@ -127,6 +187,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func whetherTheFeaturesWereRequestedCancelledInHealthKitThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).featureRequestStatus().willThrow(CancellationError())
@@ -147,6 +217,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func askingForTheFeaturesAsksHealthKitOnce() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestFeatureAuthorization().willReturn()
@@ -163,6 +243,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func askingForTheFeaturesWithoutHealthDataThrowsUnavailableAndAsksNothing() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).requestFeatureAuthorization().willReturn()
@@ -186,6 +276,16 @@ struct HealthServiceFeatureAccessTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestFeatureAuthorization().willThrow(Unknown())
@@ -207,6 +307,16 @@ struct HealthServiceFeatureAccessTests {
     @Test func askingForTheFeaturesCancelledInHealthKitThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestFeatureAuthorization().willThrow(CancellationError())

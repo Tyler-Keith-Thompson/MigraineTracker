@@ -3,13 +3,16 @@ import CalendarService
 import DesignSystem
 import os
 import SwiftUI
+import UsageAnalytics
 
 /// The settings screen's offer to read how busy the person's calendar is: a heading, one line on
 /// why and what is read, and a large button that asks, or the answer once given.
 ///
 /// The system asks only when the person taps "Use your calendar". Once they allow it, the section
-/// says the app uses it; once they refuse, where to turn it on; when a restriction on the device
-/// forbids it, that a restriction turned it off. The app works the same either way.
+/// shows a switch of the app's own, on until they turn it off, with whether the app uses the
+/// calendar and where to remove its access for good in the Settings app, as iOS gives an app no way
+/// to give it up; once they refuse, where to turn it on; when a restriction on the device forbids
+/// it, that a restriction turned it off. The app works the same either way.
 struct CalendarSection: View {
     /// Where the person's answer stands, the settings' own.
     @Binding var step: CalendarStep
@@ -23,6 +26,8 @@ struct CalendarSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
+    /// The app's own switch for the calendar, which shows once the person allowed it.
+    let use: DataUseSwitch
     @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
@@ -54,9 +59,11 @@ struct CalendarSection: View {
             .accessibilityHint("Asks to read how busy each day of your calendar is.")
             .accessibilityIdentifier("useCalendar")
         case .allowed:
-            InlineNote("Headfront uses how busy each day of your calendar is.")
-                .leadingReadableWidth()
-                .accessibilityIdentifier("calendarAnswer")
+            DataUseControls(source: .calendar, use: use) {
+                InlineNote(use.isOn ? "Headfront uses how busy each day of your calendar is." : "Off. Headfront doesn't read your calendar.")
+                    .leadingReadableWidth()
+                    .accessibilityIdentifier("calendarAnswer")
+            }
         case .refused:
             InlineNote("Calendar access is off. You can turn it on in the Settings app, under Headfront.")
                 .leadingReadableWidth()

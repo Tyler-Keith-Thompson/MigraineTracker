@@ -61,6 +61,21 @@ struct InsightsHunchesIPadSnapshotTests {
             Container.temperatureUnitPreference.register { temperaturePreference }
             Container.summaryWriter.register { MockSummaryWriter() }
             Container.insightsModel.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.hunchStore.register { MockHunchStore() }
             Container.weatherForecastService.register { MockWeatherForecastService() }
             let hunchPreference = MockHunchNotificationPreference()
@@ -217,6 +232,21 @@ struct InsightsHunchesIPadSnapshotTests {
             Container.temperatureUnitPreference.register { temperaturePreference }
             Container.summaryWriter.register { MockSummaryWriter() }
             Container.insightsModel.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.hunchStore.register { MockHunchStore() }
             Container.weatherForecastService.register { MockWeatherForecastService() }
             let hunchPreference = MockHunchNotificationPreference()

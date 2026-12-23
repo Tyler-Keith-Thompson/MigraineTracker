@@ -38,6 +38,7 @@ L = "CalendarLoad.swift"
 S = "CalendarService.swift"
 D = "CalendarDay.swift"
 E = "_CalendarEventStore.swift"
+U = "CalendarUsePreference.swift"
 
 MUTANTS = [
     # A day's load (CalendarLoad.swift).
@@ -82,4 +83,16 @@ MUTANTS = [
     Mutant("fullaccessrefused", E, ".allowed", ".refused"),
     Mutant("notdeterminedrefused", E, ".notDetermined", ".refused", nth=1),
     Mutant("restrictedrefused", E, "self = .restricted", "self = .refused"),
+    # The app's own switch (CalendarService.swift): read before the access, so off asks the store
+    # nothing. The statement first, while the guard's condition occurs once.
+    Mutant("switchignored", S, "            guard use.isOn else { return nil }", "", mode="stmt"),
+    Mutant("switchinverted", S, "use.isOn", "!use.isOn"),
+    # The switch itself (CalendarUsePreference.swift).
+    Mutant("switchoffbydefault", U, "defaults.object(forKey: Self.key) as? Bool ?? true", "defaults.object(forKey: Self.key) as? Bool ?? false"),
+    Mutant("switchoffnotkept", U, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
+    Mutant("switchonnotkept", U, "        defaults.set(true, forKey: Self.key)", "", mode="stmt"),
+    Mutant("switchoffnottold", U, "        changes.send(false)", "", mode="stmt"),
+    Mutant("switchontoldoff", U, "        changes.send(true)", "        changes.send(false)", mode="stmt"),
+    Mutant("switchkeyrenamed", U, "\"calendarUse\"", "\"calendarUsed\""),
+    Mutant("switchupdatesnone", U, "try? await subscription.next()", "Bool?.none"),
 ]

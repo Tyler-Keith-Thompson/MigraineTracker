@@ -3,14 +3,16 @@ import DesignSystem
 import HealthService
 import os
 import SwiftUI
+import UsageAnalytics
 
 /// The settings screen's offer to learn from the person's Health data: a heading, one line on what
 /// is read and where, and a large button that asks, or that Health is in use once asked.
 ///
 /// HealthKit's sheet asks about each kind of data on its own, and never tells the app which the
 /// person allowed, so once they have answered the section says only that Headfront uses what they
-/// share, and where to change it. On a device without Health data it says so. The app works the
-/// same whatever they answer.
+/// share, and where to change it, under a switch of the app's own, on until they turn it off, and
+/// where to remove the app's access for good in the Health app, as iOS gives an app no way to give it
+/// up. On a device without Health data it says so. The app works the same whatever they answer.
 struct HealthSection: View {
     /// Where the person's answer stands, the settings' own.
     @Binding var step: HealthStep
@@ -24,6 +26,9 @@ struct HealthSection: View {
     // doesn't, the property reads the simulator's.
     /// What the words call this device, "iPhone" or "iPad".
     let deviceName: String
+    /// The app's own switch for the Health data, which shows once the person answered HealthKit's
+    /// sheet.
+    let use: DataUseSwitch
     @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
@@ -48,8 +53,14 @@ struct HealthSection: View {
         case .failed:
             words("Health couldn't ask just now. Try again.")
             askButton
-        case .inUse:
-            words("Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app.")
+        case .inUse, .confirming:
+            DataUseControls(source: .health, use: use) {
+                words(
+                    use.isOn
+                        ? "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
+                        : "Off. Headfront reads none of your Health data for its predictions."
+                )
+            }
         case .unavailable:
             words("This device keeps no Health data.")
         }
@@ -86,8 +97,13 @@ enum HealthStep: Hashable {
     case undecided
     /// HealthKit's sheet is showing.
     case asking
-    /// The person answered HealthKit's sheet; the app reads what they share.
+    /// The person answered HealthKit's sheet; the app reads what they share while its switch is on.
     case inUse
+    // Apart from checking, which offers to ask meanwhile: the switch stays where the person's finger
+    // is, and VoiceOver's focus with it, while HealthKit says whether they were asked.
+    /// The person turned the switch back on: the section finds out whether they were asked, showing
+    /// the switch meanwhile, and offers to ask only when they weren't.
+    case confirming
     /// The device keeps no Health data.
     case unavailable
     /// HealthKit couldn't ask; the section offers to ask again.
@@ -112,7 +128,7 @@ enum HealthStep: Hashable {
     /// - Returns: The step after this one, or nil.
     func outcome(healthService: HealthService) async -> HealthStep? {
         switch self {
-        case .checking:
+        case .checking, .confirming:
             let access: HealthFeatureAccess
             do {
                 access = try await healthService.featureAccess().execute()
@@ -147,8 +163,9 @@ enum HealthStep: Hashable {
         }
     }
 
-    /// Whether the app reads what the person shares from Health.
+    /// Whether the person answered HealthKit's sheet, so the app reads what they share while its
+    /// switch is on.
     var isInUse: Bool {
-        self == .inUse
+        self == .inUse || self == .confirming
     }
 }

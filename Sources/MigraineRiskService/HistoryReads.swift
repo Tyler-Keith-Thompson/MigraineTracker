@@ -61,6 +61,9 @@ struct HistoryReads {
     let timing: StageTiming
     /// The gaps of the last partial read of the Health data, the service's own.
     let lastHealthReadGaps: LastHealthReadGaps
+    /// The switches that let the app use the calendar, the Health data and the medications, as they
+    /// stood when this pass began: what every model fitted from these reads is kept as fitted under.
+    let dataUse: DataUse
     private var trainingEntries: Result<[PressureHistoryEntry], any Error>?
     private var trainingLoad: Result<CalendarLoad?, any Error>?
     private var trainingHealth: Result<HealthSamples?, any Error>?
@@ -81,7 +84,8 @@ struct HistoryReads {
     /// `forecastService` at the place `locationService` last knew, waited for on `clock`, for the
     /// risks at `now`, the days
     /// counted in `calendar` and the holidays its locale's region keeps, if known, each read and
-    /// build timed by `timing`, a partial Health read compared with `lastHealthReadGaps`; nothing is
+    /// build timed by `timing`, a partial Health read compared with `lastHealthReadGaps`, under the
+    /// switches `dataUse` as the pass began; nothing is
     /// read until asked for.
     init(
         history: PressureHistoryStore,
@@ -93,7 +97,8 @@ struct HistoryReads {
         now: Date,
         calendar: Calendar,
         timing: StageTiming,
-        lastHealthReadGaps: LastHealthReadGaps
+        lastHealthReadGaps: LastHealthReadGaps,
+        dataUse: DataUse
     ) {
         self.history = history
         self.calendarService = calendarService
@@ -105,6 +110,7 @@ struct HistoryReads {
         self.calendar = calendar
         self.timing = timing
         self.lastHealthReadGaps = lastHealthReadGaps
+        self.dataUse = dataUse
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
@@ -298,43 +304,6 @@ struct HistoryReads {
         }
         hunchHours = read
         return try read.get()
-    }
-
-    /// How long the forecast is waited for before the risk is worked out without it.
-    static let forecastTimeout = Duration.seconds(10)
-
-    /// The weather source's forecast from `now` at the place `locationService` last knew, none when
-    /// it knows no place, or `nil` when the forecast can't be read or doesn't answer within
-    /// `forecastTimeout` on `clock`.
-    ///
-    /// - Throws: `CancellationError` alone, when the read was cancelled.
-    fileprivate static func forecast(
-        at now: Date,
-        locationService: LocationService,
-        forecastService: WeatherForecastService,
-        clock: AnyClock<Duration>
-    ) async throws -> [PressureReading]? {
-        do {
-            guard let place = try await locationService.lastKnownLocation().execute() else {
-                logger.notice("No place is known for the forecast, so the risk is worked out without it")
-                return []
-            }
-            // Built for this call, so the timeout cancels this request alone.
-            return try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)
-                .timeout(forecastTimeout, clock: clock, customError: WeatherHistoryError.transportFailed)
-                .execute()
-                .readings
-        } catch {
-            // Only a CancellationError counts: the risk runs in a job of the service's queue, which
-            // runs to its end whatever its caller does, so the task itself is never cancelled here.
-            guard !(error is CancellationError) else {
-                logger.debug("Reading the forecast for the risk was cancelled")
-                throw CancellationError()
-            }
-            // A WeatherHistoryError, payload-free, or nothing else.
-            logger.notice("Reading the forecast for the risk failed, so it is left out: \(String(describing: error), privacy: .public)")
-            return nil
-        }
     }
 
     // The weather alone, without the calendar or Health, which a match never reads: so working it out

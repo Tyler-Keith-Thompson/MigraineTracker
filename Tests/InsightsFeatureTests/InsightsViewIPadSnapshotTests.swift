@@ -112,6 +112,21 @@ struct InsightsViewIPadSnapshotTests {
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
             Container.insightsModel.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.hunchStore.register {
                 let none = MockHunchStore()
                 given(none).revision.willReturn(0)
@@ -243,6 +258,21 @@ struct InsightsViewIPadSnapshotTests {
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
             Container.insightsModel.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.hunchStore.register {
                 let none = MockHunchStore()
                 given(none).revision.willReturn(0)

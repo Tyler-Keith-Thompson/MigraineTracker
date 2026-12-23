@@ -25,6 +25,11 @@ struct CalendarServiceMonthsTests {
         let allDay = CalendarEvent(start: edge.addingTimeInterval(-24 * 3_600), end: edge.addingTimeInterval(24 * 3_600), isAllDay: true)
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willProduce { interval in
@@ -55,6 +60,11 @@ struct CalendarServiceMonthsTests {
         let end = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 14)))
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willReturn([])
@@ -80,6 +90,11 @@ struct CalendarServiceMonthsTests {
         let end = try #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 1)))
         await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willProduce { _ in
@@ -123,6 +138,11 @@ struct CalendarServiceMonthsTests {
 
             let actual = try? await withTestContainer {
                 Container.calendarService.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let store = MockCalendarEventStore()
                 given(store).access.willReturn(.allowed)
                 given(store).events(in: .any).willProduce { interval in

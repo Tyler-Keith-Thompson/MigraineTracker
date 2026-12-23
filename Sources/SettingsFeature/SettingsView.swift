@@ -8,6 +8,8 @@ import MigraineRiskService
 import OnboardingFeature
 import PressureUnits
 import SwiftUI
+import SwiftUITracking
+import Trackers
 import UsageAnalytics
 
 /// The settings screen: a short list of rows under its title, each the name of a page, the setting's
@@ -33,7 +35,12 @@ import UsageAnalytics
 /// on its own, then says Headfront uses what they share, as HealthKit never says which; and "Use
 /// your medications for predictions", which shows HealthKit's sheet of their medications to pick
 /// which ones the app may read the doses of, then says how many they share, with "Change which
-/// medications".
+/// medications". Once each is granted, it shows a switch of the app's own instead, on until the
+/// person turns it off, which stops the app reading that data at once, as iOS gives an app no way to
+/// give up access it was granted; under each switch, where to remove the access for good (the
+/// Settings app for the calendar, the Health app for the rest), with a button that opens it, shown
+/// while the switch is off and behind "Remove access" while it is on. Turning a switch back on reads
+/// again without asking, unless iOS says the person was never asked, when the section offers to ask.
 ///
 /// Notifications holds "Tell me when the forecast looks like my migraine days", a switch, off until
 /// the person turns it on, which then asks to allow notifications; a notification goes out at most
@@ -43,7 +50,8 @@ import UsageAnalytics
 /// where syncing stands in words, which follow each pass that ends while the settings show.
 ///
 /// "Help improve Headfront" holds "Share how you use Headfront", a switch for usage analytics, off
-/// until the person turns it on. Each unit picked and each flip of the sync switch is tracked
+/// until the person turns it on. Each unit picked and each flip of the sync switch and of the data
+/// switches is tracked
 /// through the environment's tracker, which records it only while that switch is on.
 ///
 /// About and sources holds two buttons, one that shows the onboarding again and one that lists the
@@ -62,6 +70,10 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
     @ConstructorInjected(Container.analyticsClient) private var analytics: AnalyticsClient
     @ConstructorInjected(Container.matchNotificationPreference) private var matchNotification: MatchNotificationPreference
+    @ConstructorInjected(Container.calendarUsePreference) private var calendarUsePreference: CalendarUsePreference
+    @ConstructorInjected(Container.healthUsePreference) private var healthUsePreference: HealthUsePreference
+    @ConstructorInjected(Container.medicationUsePreference) private var medicationUsePreference: MedicationUsePreference
+    @ConstructorInjected(Container.settingsURLOpener) private var urlOpener: URLOpener
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -87,20 +99,29 @@ public struct SettingsView: View {
     @State private var syncStep: SyncStep
     @State private var analyticsGranted: Bool
     @State private var matchStep: MatchNotificationStep
+    // The app's own switches, kept here as the units are and written through to their preferences,
+    // which tell of a change made elsewhere through updates().
+    @State private var inUse: Set<DataUseSwitched.Source>
+    // The sources whose words on removing the access show while their switch is on.
+    @State private var removalShown: Set<DataUseSwitched.Source> = []
+    // Whether the Health app opens from here, which the system says once the data page shows.
+    @State private var opensHealth = false
     // The gaps grow with the text; the side margin stays fixed (Spacing.margin), since a margin that
     // grew would squeeze the largest text sizes into a narrow column.
     @ScaledSpacing(.betweenGroups) private var titleSpacing
-    @ScaledSpacing(.betweenSections) private var sectionSpacing
     // Read here and handed to the pages that write it, rather than read again in a child view,
     // which ViewInspector builds outside SwiftUI and can leave at the simulator's value.
     @Environment(\.deviceName) private var deviceName
+    // Read here, where the flips of the data switches are, as the screen is the view hosted.
+    @Environment(\.tracker) private var tracker
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference, the calendar service, the Health service, the device sync, the usage analytics
-    /// and the forecast notification's preference from the current container.
+    /// preference, the calendar service, the Health service, the device sync, the usage analytics,
+    /// the forecast notification's preference, the switches for the calendar, the Health data and
+    /// the medications, and what opens the Settings and Health apps from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -113,6 +134,11 @@ public struct SettingsView: View {
         _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
         _analyticsGranted = State(initialValue: _analytics.wrappedValue.isGranted)
         _matchStep = State(initialValue: MatchNotificationStep(isOn: _matchNotification.wrappedValue.isOn))
+        _inUse = State(initialValue: DataUsePreferences(
+            calendar: _calendarUsePreference.wrappedValue,
+            health: _healthUsePreference.wrappedValue,
+            medications: _medicationUsePreference.wrappedValue
+        ).inUse)
     }
 
     public var body: some View {
@@ -177,17 +203,24 @@ public struct SettingsView: View {
         // the list doesn't stop a question; leaving the settings, for the onboarding or the sources
         // too, does, and coming back starts it again.
         .task(id: calendarStep) {
+            if calendarStep == .asking { useAsked(.calendar) }
             guard let next = await calendarStep.outcome(calendarService: calendarService) else { return }
             calendarStep = next
         }
         .task(id: healthStep) {
+            if healthStep == .asking { useAsked(.health) }
             guard let next = await healthStep.outcome(healthService: healthService) else { return }
             healthStep = next
         }
         .task(id: medicationStep) {
+            if medicationStep == .asking { useAsked(.medications) }
             guard let next = await medicationStep.outcome(healthService: healthService) else { return }
             medicationStep = next
         }
+        // A switch flipped elsewhere shows here too.
+        .task { for await isOn in calendarUsePreference.updates() { inUse.set(.calendar, included: isOn) } }
+        .task { for await isOn in healthUsePreference.updates() { inUse.set(.health, included: isOn) } }
+        .task { for await isOn in medicationUsePreference.updates() { inUse.set(.medications, included: isOn) } }
         .task(id: matchStep) {
             guard let next = await matchStep.outcome(preference: matchNotification) else { return }
             matchStep = next
@@ -231,14 +264,20 @@ public struct SettingsView: View {
         case .mainKind:
             MainKindPage(mainKind: $mainKind, naming: $naming, otherName: $otherName, kindPreference: kindPreference)
         case .dataAndPermissions:
-            SettingsPageLayout(title: page.title) {
-                VStack(alignment: .leading, spacing: sectionSpacing) {
-                    CalendarSection(step: $calendarStep, calendarService: calendarService, deviceName: deviceName)
-                    // Beside the calendar, as both are what the app may learn from beyond the weather.
-                    HealthSection(step: $healthStep, healthService: healthService, deviceName: deviceName)
-                    // Under Health, as the doses come from it, through a sheet of their own.
-                    MedicationSection(step: $medicationStep, healthService: healthService)
-                }
+            DataAndPermissionsPage(
+                calendarStep: $calendarStep,
+                healthStep: $healthStep,
+                medicationStep: $medicationStep,
+                calendarService: calendarService,
+                healthService: healthService,
+                deviceName: deviceName,
+                calendarUse: use(of: .calendar),
+                healthUse: use(of: .health),
+                medicationUse: use(of: .medications)
+            )
+            // Asked once the page shows, where the answer is read, so nothing changes on the list.
+            .task {
+                opensHealth = await urlOpener.canOpen(DataUseSwitched.Source.healthApp)
             }
         case .notifications:
             SettingsPageLayout(title: page.title) {
@@ -285,25 +324,70 @@ public struct SettingsView: View {
         page == .units ? "\(unit.name), \(temperatureUnit.name)" : value(of: page)
     }
 
-    // What the person let the app read, by name, as the page's sections do; "Off" while none is,
-    // and while each is still being checked.
+    // What the person let the app read, by name, as the page's sections do: granted in iOS and its
+    // switch on. "Off" while none is, and while each is still being checked.
     /// The data the predictions read beyond the weather: "Health on", "Calendar and Health on".
     private var dataValue: String {
-        let names = [
-            calendarStep.isInUse ? "Calendar" : nil,
-            healthStep.isInUse ? "Health" : nil,
-            medicationStep.isInUse ? "Medications" : nil
-        ].compactMap { $0 }
-        return switch names.count {
-        case 0: "Off"
-        case 1: "\(names[0]) on"
-        case 2: "\(names[0]) and \(names[1]) on"
-        default: "\(names.dropLast().joined(separator: ", ")) and \(names[names.count - 1]) on"
-        }
+        let granted: [DataUseSwitched.Source?] = [
+            calendarStep.isInUse ? .calendar : nil, healthStep.isInUse ? .health : nil, medicationStep.isInUse ? .medications : nil
+        ]
+        return inUse.intersection(granted.compactMap { $0 }).listValue
     }
 }
 
 extension SettingsView {
+    /// Where `source`'s switch stands, and what its controls do.
+    private func use(of source: DataUseSwitched.Source) -> DataUseSwitch {
+        let isOn = inUse.contains(source)
+        let urlOpener = urlOpener
+        return DataUseSwitch(
+            isOn: isOn,
+            showsRemoval: Binding(get: { removalShown.contains(source) }, set: { removalShown.set(source, included: $0) }),
+            opensRemoval: source == .calendar || opensHealth,
+            flip: { switchUse(of: source, on: !isOn) },
+            openRemoval: {
+                guard let url = source.removalURL else { return }
+                // Unstructured, as a button's action can't await; the open only hops to the main actor.
+                Task { await urlOpener.open(url) }
+            }
+        )
+    }
+
+    // The access is read again only when the switch is turned back on: iOS may have forgotten the
+    // person's answer meanwhile, and then the section offers to ask rather than the switch showing
+    // on over data the app can't read. Never asked here, so turning it back on shows nothing.
+    /// Turns the app's use of `source` on or off as the person flipped its switch, and, turned back
+    /// on, finds out again whether the person was asked.
+    private func switchUse(of source: DataUseSwitched.Source, on isOn: Bool) {
+        setUse(of: source, on: isOn)
+        guard isOn else { return }
+        switch source {
+        case .calendar:
+            calendarStep = CalendarStep(calendarService.access)
+        case .health:
+            if healthStep == .inUse { healthStep = .confirming }
+        case .medications:
+            if case .shared(let count) = medicationStep { medicationStep = .confirming(count: count) }
+        }
+    }
+
+    // Asking is the person choosing to use the data, so a switch they turned off before comes back
+    // on rather than the answer showing a switch that is off.
+    /// Turns the app's use of `source` on as the person asks for its access, if it was off.
+    private func useAsked(_ source: DataUseSwitched.Source) {
+        guard !inUse.contains(source) else { return }
+        setUse(of: source, on: true)
+    }
+
+    /// Writes `source`'s switch to its preference and the screen, and tracks the change.
+    private func setUse(of source: DataUseSwitched.Source, on isOn: Bool) {
+        tracker.track(DataUseSwitched(source: source, enabled: isOn))
+        removalShown.remove(source)
+        DataUsePreferences(calendar: calendarUsePreference, health: healthUsePreference, medications: medicationUsePreference)
+            .turn(source, on: isOn)
+        inUse.set(source, included: isOn)
+    }
+
     /// What the screen shows: a case for each state it can be in.
     private enum ViewState: Equatable {
         /// The list, and the page pushed over it, if any.

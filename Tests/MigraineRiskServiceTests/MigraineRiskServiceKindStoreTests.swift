@@ -29,6 +29,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindIsNeverAssessedWithAnotherKindsModel() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -126,6 +141,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -229,6 +259,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseHistoryCannotBeReadKeepsTheModelItHad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -303,6 +348,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -434,6 +494,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -569,6 +644,21 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseRecordIsUnknownHoldsBackEveryKindsNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }

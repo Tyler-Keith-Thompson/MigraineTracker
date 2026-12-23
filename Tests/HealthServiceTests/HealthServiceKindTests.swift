@@ -13,6 +13,16 @@ struct HealthServiceKindTests {
     @Test func aHeadacheIsSavedAsAHeadacheLikeAMigraine() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheSharingStatus.willReturn(.authorized)
@@ -40,6 +50,16 @@ struct HealthServiceKindTests {
     func anEntryOfAnotherKindIsNeverSavedToHealth(kind: PainKind) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheSharingStatus.willReturn(.authorized)
@@ -58,6 +78,16 @@ struct HealthServiceKindTests {
     @Test func savingAnotherKindThrowsNothingWithoutHealthData() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).headacheSharingStatus.willReturn(.denied)
@@ -74,6 +104,16 @@ struct HealthServiceKindTests {
     @Test func aHeadacheIsDeletedByItsIdentifierLikeAMigraine() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheSharingStatus.willReturn(.authorized)
@@ -94,6 +134,16 @@ struct HealthServiceKindTests {
     func anEntryOfAnotherKindIsNeverDeletedFromHealth(kind: PainKind) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheSharingStatus.willReturn(.authorized)

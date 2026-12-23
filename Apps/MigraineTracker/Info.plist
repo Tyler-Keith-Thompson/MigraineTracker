@@ -46,6 +46,10 @@
 	<array>
 		<string>io.github.tyler-keith-thompson.migrainetracker.weatherfill</string>
 	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>x-apple-health</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -692,5 +692,124 @@
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthStoreTests/everyMedicationCallOnTheProductionStoreWithoutHealthDataThrowsUnavailable()"
     ]
+  },
+  "healthswitchalwaysoff": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheKindsReadsNoMedicationsAndThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()",
+      "HealthServiceMedicationDoseTests/medicationsHealthKitRefusesForWantOfAccessGiveNoDosesAndTheKindsStillComeBack()",
+      "HealthServicePropertyTests/samplesReadMatchTheReference()",
+      "HealthServiceSamplesTests/aKindHealthKitCannotReadIsLeftOutAndNamedAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/aKindHealthKitRefusesForWantOfAccessHasNoSamplesAndTheOthersComeBack()",
+      "HealthServiceSamplesTests/aKindThatFailsOnceTheReadIsCancelledThrowsCancellationError()",
+      "HealthServiceSamplesTests/aKindWhoseStatusHealthKitCannotSayIsLeftOutUnnamedAsOneNotAskedAboutIs()",
+      "HealthServiceSamplesTests/aReadCancelledBetweenKindsReadsNoMoreKindsAndThrowsCancellationError()",
+      "HealthServiceSamplesTests/aReadCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresForAKindLeavesItOutAndNamesIt(storeError:)",
+      "HealthServiceSamplesTests/anyOtherErrorOfTheStoresWhetherThePersonWasAskedThrowsCannotRead(storeError:)",
+      "HealthServiceSamplesTests/beforeEveryKindWasAskedAboutTheKindsAskedAboutAreReadAndTheOthersAreNot()",
+      "HealthServiceSamplesTests/onceRequestedEveryKindIsReadOnceOverTheIntervalAndComesBackByKind()",
+      "HealthServiceSamplesTests/onceTheSheetIsAnsweredNoKindIsAskedAboutAndEveryKindIsRead()",
+      "HealthServiceSamplesTests/whetherThePersonWasAskedThatHealthKitCannotSayThrowsCannotRead()",
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthServiceUseTests/withTheMedicationsTurnedOffTheDosesAreNotReadAndTheKindsStillAre()"
+    ]
+  },
+  "medicationswitchoffdropskinds": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/withTheMedicationsTurnedOffTheDosesAreNotReadAndTheKindsStillAre()"
+    ]
+  },
+  "medicationswitchalwaysoff": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServiceMedicationDoseTests/aDoseReadCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aDoseReadThatFailsOnceCancelledThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheMedicationsReadsNoDosesAndThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount()",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()",
+      "HealthServiceMedicationDoseTests/dosesReadOfASharedMedicationWithNoneTakenAreAnEmptyListNotMissing()",
+      "HealthServiceMedicationDoseTests/medicationsTheStoreSaysAreUnavailableEmptyEverything()",
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()",
+      "HealthServiceMedicationDoseTests/theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds()",
+      "HealthServiceMedicationDoseTests/theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()",
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthServiceUseTests/withTheHealthDataTurnedOffNoKindIsReadOrNamedUnreadAndTheDosesStillAre()"
+    ]
+  },
+  "healthswitchoffunread": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/aReadBuiltBeforeTheHealthDataWasTurnedOffReadsNoKind()",
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthServiceUseTests/withBothTurnedOffNothingIsReadAndNothingIsNamedUnread()",
+      "HealthServiceUseTests/withTheHealthDataTurnedOffNoKindIsReadOrNamedUnreadAndTheDosesStillAre()"
+    ]
+  },
+  "healthswitchoffbydefault": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthUsePreferenceTests/aKeptValueThatIsNotABoolCountsAsOn()",
+      "HealthUsePreferenceTests/theHealthDataIsUsedUntilThePersonTurnsItOff()"
+    ]
+  },
+  "healthswitchoffnotkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/aReadBuiltBeforeTheHealthDataWasTurnedOffReadsNoKind()",
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthUsePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheSwitchTurnedOff()",
+      "HealthUsePreferenceTests/turnedOffTheHealthDataIsNotUsed()"
+    ]
+  },
+  "healthswitchonnotkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthUsePreferenceTests/turnedBackOnTheHealthDataIsUsedAgain()"
+    ]
+  },
+  "healthswitchontoldoff": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthUsePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "HealthUsePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "healthswitchkeyrenamed": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthUsePreferenceTests/aSwitchKeptUnderHealthUseIsRead()"
+    ]
+  },
+  "medicationswitchoffbydefault": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "MedicationUsePreferenceTests/aKeptValueThatIsNotABoolCountsAsOn()",
+      "MedicationUsePreferenceTests/theMedicationsAreUsedUntilThePersonTurnsThemOff()"
+    ]
+  },
+  "medicationswitchoffnotkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "MedicationUsePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheSwitchTurnedOff()",
+      "MedicationUsePreferenceTests/turnedOffTheMedicationsAreNotUsed()"
+    ]
+  },
+  "medicationswitchonnotkept": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "MedicationUsePreferenceTests/turnedBackOnTheMedicationsAreUsedAgain()"
+    ]
+  },
+  "medicationswitchontoldoff": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "MedicationUsePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "MedicationUsePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "medicationswitchkeyrenamed": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "MedicationUsePreferenceTests/aSwitchKeptUnderMedicationUseIsRead()"
+    ]
   }
 }

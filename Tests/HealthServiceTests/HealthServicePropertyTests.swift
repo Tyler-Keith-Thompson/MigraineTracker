@@ -53,6 +53,16 @@ struct HealthServicePropertyTests {
 
             try await withTestContainer {
                 Container.healthService.useProduction()
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
                 given(store).headaches(in: .any).willReturn(storedHeadaches)
@@ -104,6 +114,16 @@ struct HealthServicePropertyTests {
 
             try await withTestContainer {
                 Container.healthService.useProduction()
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
                 given(store).featureRequestStatus().willReturn(sheetAnswered ? .unnecessary : .shouldRequest)
@@ -159,6 +179,16 @@ struct HealthServicePropertyTests {
 
             try await withTestContainer {
                 Container.healthService.useProduction()
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let store = MockHealthStore()
                 given(store).isHealthDataAvailable.willReturn(true)
                 given(store).featureRequestStatus().willReturn(.shouldRequest)

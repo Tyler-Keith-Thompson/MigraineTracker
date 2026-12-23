@@ -12,6 +12,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func theAccessCountsEachMedicationThePersonSharesOnce() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willReturn([
@@ -32,6 +42,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func oneSharedMedicationIsSharedWithACountOfOne() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
@@ -48,6 +68,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func noMedicationSharedIsNoneShared() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willReturn([])
@@ -64,6 +94,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func medicationsHealthKitRefusesForWantOfAccessAreNoneShared() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willThrow(HealthServiceError.notAuthorized)
@@ -80,6 +120,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func withoutHealthDataTheMedicationsAreUnavailableAndHealthKitIsNotConsulted() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).medications().willReturn([MedicationConceptIdentifier("propranolol")])
@@ -97,6 +147,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func aRestrictionHealthKitTellsOnceAskedMakesTheMedicationsUnavailable() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willThrow(HealthServiceError.unavailable)
@@ -114,6 +174,16 @@ struct HealthServiceMedicationAccessTests {
     func anyOtherErrorOfTheStoresForTheMedicationsThrowsCannotRead(storeError: HealthServiceError) async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willThrow(storeError)
@@ -136,6 +206,16 @@ struct HealthServiceMedicationAccessTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willThrow(Unknown())
@@ -157,6 +237,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func anAccessCheckCancelledInHealthKitThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willThrow(CancellationError())
@@ -180,6 +270,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func anAccessCheckWhoseTaskIsCancelledDuringTheReadThrowsCancellationErrorNotCannotRead() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).medications().willProduce {
@@ -204,6 +304,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func askingShowsHealthKitsMedicationSheetOnce() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestMedicationAuthorization().willReturn(())
@@ -221,6 +331,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func askingWithoutHealthDataThrowsUnavailableAndShowsNothing() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).requestMedicationAuthorization().willReturn(())
@@ -244,6 +364,16 @@ struct HealthServiceMedicationAccessTests {
     func theStoresErrorsInAskingAreThrownAsTheyAre(storeError: HealthServiceError) async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestMedicationAuthorization().willThrow(storeError)
@@ -266,6 +396,16 @@ struct HealthServiceMedicationAccessTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestMedicationAuthorization().willThrow(Unknown())
@@ -287,6 +427,16 @@ struct HealthServiceMedicationAccessTests {
     @Test func askingCancelledInHealthKitThrowsCancellationError() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestMedicationAuthorization().willThrow(CancellationError())

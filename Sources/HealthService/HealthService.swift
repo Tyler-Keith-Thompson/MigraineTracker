@@ -116,7 +116,10 @@ public protocol HealthService: Sendable {
     /// reminder unanswered or snoozed and a log undone are left out, and of the events logged for
     /// one reminder only the latest counts. ``HealthSamples/medicationDoses`` is `nil` when the
     /// doses weren't read: the person shares no medication, or HealthKit couldn't read them, which
-    /// leaves the kinds as read and sets ``HealthSamples/medicationDosesUnread``. On a device without Health data, and under a restriction that
+    /// leaves the kinds as read and sets ``HealthSamples/medicationDosesUnread``. While the person
+    /// turned the app's use of their Health data off (``HealthUsePreference``), no kind is read and
+    /// none is named unread; while they turned the medications off (``MedicationUsePreference``), the
+    /// doses aren't read, `nil` and not named unread. On a device without Health data, and under a restriction that
     /// keeps the app from Health, there are no samples and no doses. Each kind is read in turn,
     /// then the medications, and a cancellation stops the reads before the next.
     ///
@@ -151,6 +154,8 @@ struct _HealthService: HealthService {
     // Internal rather than private: the medications' extension, in a file of its own, logs too.
     static let logger = Logger(subsystem: "HealthService", category: "_HealthService")
     @ConstructorInjected(Container.healthServiceStore) var store: HealthStore
+    @ConstructorInjected(Container.healthUsePreference) private var healthUse: HealthUsePreference
+    @ConstructorInjected(Container.medicationUsePreference) private var medicationUse: MedicationUsePreference
 
     func needsAuthorization() -> any AsynchronousUnitOfWork<Bool> {
         let store = store
@@ -250,14 +255,22 @@ struct _HealthService: HealthService {
         }
     }
 
+    // Each switch read as the work runs rather than as it is built, so a read built before the person
+    // turned one off reads nothing of it once it runs. A switch that is off reads as nothing shared
+    // rather than as a failed read: the samples empty with no kind unread and the doses nil and not
+    // unread, so a model fitted without them is kept, as one fitted for a person who shares nothing
+    // is, and isn't fitted again at every risk.
     func healthSamples(in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples> {
         let store = store
+        let healthUse = healthUse
+        let medicationUse = medicationUse
         return DeferredTask {
             guard store.isHealthDataAvailable else { return HealthSamples() }
             // As for the check above, the read throws its own error for any other of the store's.
             do {
-                let samples = try await store.featureSamples(in: interval)
+                let samples = healthUse.isOn ? try await store.featureSamples(in: interval) : HealthSamples()
                 try Task.checkCancellation()
+                guard medicationUse.isOn else { return samples }
                 return try await Self.withMedicationDoses(samples, in: interval, from: store)
             } catch HealthServiceError.unavailable {
                 // A restriction HealthKit tells only once asked: no Health data, as without the store.
@@ -358,7 +371,8 @@ extension Headache {
 }
 
 extension Container {
-    // Unique: the service holds nothing but its store, cached on its own factory.
+    // Unique: the service holds nothing but its store and its switches, each cached on its own
+    // factory.
     /// The Health service every screen resolves.
     ///
     /// Tests register a `MockHealthService`.

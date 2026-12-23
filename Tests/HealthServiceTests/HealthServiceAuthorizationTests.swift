@@ -17,6 +17,16 @@ struct HealthServiceAuthorizationTests {
     func thePersonStillHasToBeAskedOnlyWhileHealthKitWouldShowItsSheet(status: HealthRequestStatus, expected: Bool) async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheRequestStatus().willReturn(status)
@@ -32,6 +42,16 @@ struct HealthServiceAuthorizationTests {
     @Test func withoutHealthDataThePersonIsNeverToBeAskedAndHealthKitIsNotConsulted() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).headacheRequestStatus().willReturn(.shouldRequest)
@@ -50,6 +70,16 @@ struct HealthServiceAuthorizationTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).headacheRequestStatus().willThrow(Unknown())
@@ -71,6 +101,16 @@ struct HealthServiceAuthorizationTests {
     @Test func askingAsksHealthKitOnce() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestHeadacheAuthorization().willReturn()
@@ -86,6 +126,16 @@ struct HealthServiceAuthorizationTests {
     @Test func withoutHealthDataAskingThrowsUnavailableAndAsksNothing() async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(false)
             given(store).requestHeadacheAuthorization().willReturn()
@@ -109,6 +159,16 @@ struct HealthServiceAuthorizationTests {
     func askingThatHealthKitRefusesThrowsWhatItSaid(failure: HealthServiceError) async throws {
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestHeadacheAuthorization().willThrow(failure)
@@ -131,6 +191,16 @@ struct HealthServiceAuthorizationTests {
         struct Unknown: Error {}
         await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockHealthStore()
             given(store).isHealthDataAvailable.willReturn(true)
             given(store).requestHeadacheAuthorization().willThrow(Unknown())

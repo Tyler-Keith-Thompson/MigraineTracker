@@ -37,6 +37,8 @@ H = "_HealthStore.swift"
 HS = "HealthSamples.swift"
 M = "HealthService+Medications.swift"
 FS = "HealthStore+FeatureSamples.swift"
+HU = "HealthUsePreference.swift"
+MU = "MedicationUsePreference.swift"
 
 MUTANTS = [
     # Whether to ask.
@@ -222,4 +224,29 @@ MUTANTS = [
     Mutant("standinmedsasksilent", H, "        throw HealthServiceError.unavailable", "", mode="stmt", nth=9),
     Mutant("standinmedsnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=10),
     Mutant("standindosesnone", H, "        throw HealthServiceError.unavailable", "        return []", mode="stmt", nth=11),
+
+    # The app's own switches (HealthService.swift): each stops its own reads, the other's left alone,
+    # and one that is off reads as nothing shared, not as a failed read. The medications' statement
+    # first, while its condition occurs once.
+    Mutant("healthswitchignored", S, "healthUse.isOn", "true"),
+    Mutant("healthswitchalwaysoff", S, "healthUse.isOn", "false"),
+    Mutant("medicationswitchignored", S, "                guard medicationUse.isOn else { return samples }", "", mode="stmt"),
+    Mutant("medicationswitchoffdropskinds", S, "guard medicationUse.isOn else { return samples }", "guard medicationUse.isOn else { return HealthSamples() }", mode="stmt"),
+    # The original, in medicationswitchoffdropskinds' else branch: its new text holds the first copy.
+    Mutant("medicationswitchalwaysoff", S, "medicationUse.isOn", "false", nth=1),
+    # The ternary's empty samples: the guard's comes first, the restriction's catch after.
+    Mutant("healthswitchoffunread", S, "HealthSamples()", "HealthSamples(unreadKinds: Set(HealthDataType.allCases))", nth=1),
+    # The switches themselves (HealthUsePreference.swift, MedicationUsePreference.swift).
+    Mutant("healthswitchoffbydefault", HU, "defaults.object(forKey: Self.key) as? Bool ?? true", "defaults.object(forKey: Self.key) as? Bool ?? false"),
+    Mutant("healthswitchoffnotkept", HU, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
+    Mutant("healthswitchonnotkept", HU, "        defaults.set(true, forKey: Self.key)", "", mode="stmt"),
+    Mutant("healthswitchoffnottold", HU, "        changes.send(false)", "", mode="stmt"),
+    Mutant("healthswitchontoldoff", HU, "        changes.send(true)", "        changes.send(false)", mode="stmt"),
+    Mutant("healthswitchkeyrenamed", HU, "\"healthUse\"", "\"healthUsed\""),
+    Mutant("medicationswitchoffbydefault", MU, "defaults.object(forKey: Self.key) as? Bool ?? true", "defaults.object(forKey: Self.key) as? Bool ?? false"),
+    Mutant("medicationswitchoffnotkept", MU, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
+    Mutant("medicationswitchonnotkept", MU, "        defaults.set(true, forKey: Self.key)", "", mode="stmt"),
+    Mutant("medicationswitchoffnottold", MU, "        changes.send(false)", "", mode="stmt"),
+    Mutant("medicationswitchontoldoff", MU, "        changes.send(true)", "        changes.send(false)", mode="stmt"),
+    Mutant("medicationswitchkeyrenamed", MU, "\"medicationUse\"", "\"medicationUsed\""),
 ]

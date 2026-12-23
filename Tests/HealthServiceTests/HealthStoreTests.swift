@@ -3,6 +3,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import Mockable
 import Testing
 
 // A Mac and Linux have no Health app, so there the production store keeps no Health data, and the
@@ -26,6 +27,16 @@ struct HealthStoreTests {
     @Test func theProductionServiceWithoutHealthDataNeverAsksAndSavesNothing() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.healthServiceStore.useProduction()
             let expectedNeedsAuthorization = false
             let expectedSave = HealthServiceError.unavailable
@@ -59,6 +70,16 @@ struct HealthStoreTests {
     @Test func theProductionServiceWithoutHealthDataReadsNoSamplesOrMedicationsAndRefusesToAsk() async throws {
         try await withTestContainer {
             Container.healthService.useProduction()
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.healthServiceStore.useProduction()
             let interval = DateInterval(start: Date(timeIntervalSince1970: 1_797_300_000), end: Date(timeIntervalSince1970: 1_797_400_000))
             let expectedAccess = HealthFeatureAccess.unavailable

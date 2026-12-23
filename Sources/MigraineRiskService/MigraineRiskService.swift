@@ -28,8 +28,9 @@ import WeatherHistory
 /// **Fitting.** A kind's model learns from the examples (``/TrainingSetModule/TrainingSet``) of the
 /// year of hours before the last whole hour less a day: the examples of the last day before now
 /// could still be followed by an entry, so their labels aren't known yet. It is fitted again when
-/// that span moves on, once an hour, when the number of that kind's entries changes, and when the
-/// model kept was fitted to other features than this version's, keeping its alert record. The models
+/// that span moves on, once an hour, when that kind's entries or the app's switches for the calendar,
+/// Health or the medications change, and when the model kept was fitted to other features than this
+/// version's, keeping its alert record. The models
 /// are kept sealed in ``MigraineModelStore``. The examples, and the features the risk is worked out
 /// from, carry the calendar's load and the Health data the person lets the app read
 /// (``/HealthService/HealthService/healthSamples(in:)``), each read as it is needed and never kept;
@@ -68,7 +69,7 @@ import WeatherHistory
 /// Every risk is worked out one at a time, in the order asked for, so two can't both decide to
 /// notify. A risk asked for while nothing it is worked out from has changed since the last (the
 /// log's and the history's revisions, the whole hour, the calendar's time zone and its locale's
-/// region, the calendar and Health access, the match notification switch, and the hunches while
+/// region, the calendar and Health access and switches, the match notification switch, and the hunches while
 /// their notification is on) is the last one given again, with no read and no notification; one
 /// that failed in part, was fitted without the Health data, or was worked out without the recent
 /// Health data or a forecast that couldn't be read or didn't answer in time, is always worked out
@@ -137,8 +138,9 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineRiskNotifications) var notifications: LocalNotifications
     @ConstructorInjected(Container.calendarService) var calendarService: CalendarService
     @ConstructorInjected(Container.healthService) var healthService: HealthService
-    @ConstructorInjected(Container.locationService) private var locationService: LocationService
-    @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
+    let dataUseSwitches = DataUseSwitches()
+    @ConstructorInjected(Container.locationService) var locationService: LocationService
+    @ConstructorInjected(Container.weatherForecastService) var forecastService: WeatherForecastService
     @ConstructorInjected(Container.matchNotificationPreference) var matchNotification: MatchNotificationPreference
     @ConstructorInjected(Container.hunchNotificationPreference) var hunchNotification: HunchNotificationPreference
     @ConstructorInjected(Container.hunchStore) var hunchStore: HunchStore
@@ -151,7 +153,7 @@ struct _MigraineRiskService: MigraineRiskService {
     private let lastAlerts = LastAlertRecords()
     let lastHunchAlerts = LastHunchAlerts()
     private let lastAssessment = LastAssessment()
-    private let lastHealthReadGaps = LastHealthReadGaps()
+    let lastHealthReadGaps = LastHealthReadGaps()
 
     // A year: enough hours of each season to learn from, at a cost that stops growing with the
     // history. Rejected: the whole history, which would read and fit more every year.
@@ -290,18 +292,7 @@ struct _MigraineRiskService: MigraineRiskService {
         let read = await storedModels()
         timing.end(modelsRead)
         let alerts = alertRecords(of: kinds.keys, in: read)
-        var reads = HistoryReads(
-            history: history,
-            calendarService: calendarService,
-            healthService: healthService,
-            locationService: locationService,
-            forecastService: forecastService,
-            clock: waitClock,
-            now: now,
-            calendar: calendar,
-            timing: timing,
-            lastHealthReadGaps: lastHealthReadGaps
-        )
+        var reads = historyReads(at: now)
         var assessments: [PainKind.Category: RiskAssessment] = [:]
         var kept: [PainKind.Category: StoredMigraineModel] = [:]
         let loggingStart = entries.loggingStart ?? now
@@ -320,6 +311,8 @@ struct _MigraineRiskService: MigraineRiskService {
         // After the models are kept, which the hunches' record is sealed beside but never waits on.
         let isSettled = await notifyOfHunches(at: now, reads: &reads) && keptAll && !reads.fittedWithoutHealth
             && !reads.recentLeftOutAFailedRead && !assessments.values.contains(.unavailable)
+            // A switch flipped during the pass leaves what it read under either value.
+            && dataUseSwitches.now == reads.dataUse
         return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
     }
 

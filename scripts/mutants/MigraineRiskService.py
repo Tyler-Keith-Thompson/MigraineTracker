@@ -30,6 +30,7 @@ R = "MigraineRiskService.swift"
 RN = "_MigraineRiskService+Notifications.swift"
 RD = "_MigraineRiskService+Reads.swift"
 H = "HistoryReads.swift"
+HF = "HistoryReads+Forecast.swift"
 SR = "StoredModelsRead.swift"
 L = "LastAlertRecords.swift"
 N = "LocalNotification+HighRisk.swift"
@@ -196,21 +197,21 @@ MUTANTS = [
     # The forecast read into the hour now, and left out when it can't be read.
     Mutant("forecastleftout", H, "Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)", "Optional([PressureReading]())"),
     Mutant(
-        "forecastfromlater", H,
+        "forecastfromlater", HF,
         "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)",
         "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now.addingTimeInterval(3_600))",
     ),
     Mutant(
-        "forecastfailurefails", H,
-        "            logger.notice(\"Reading the forecast for the risk failed, so it is left out: \\(String(describing: error), privacy: .public)\")\n            return nil",
+        "forecastfailurefails", HF,
+        "            Self.forecastLogger.notice(\"Reading the forecast for the risk failed, so it is left out: \\(String(describing: error), privacy: .public)\")\n            return nil",
         "            throw error",
         mode="stmt",
     ),
-    Mutant("forecastnotimeout", H, "Duration.seconds(10)", "Duration.seconds(3_600)"),
-    Mutant("forecastcancellationleftout", H, "                throw CancellationError()", "                return []", mode="stmt"),
+    Mutant("forecastnotimeout", HF, "Duration.seconds(10)", "Duration.seconds(3_600)"),
+    Mutant("forecastcancellationleftout", HF, "                throw CancellationError()", "                return []", mode="stmt"),
     Mutant(
-        "noplacestillasks", H,
-        "                logger.notice(\"No place is known for the forecast, so the risk is worked out without it\")\n                return []",
+        "noplacestillasks", HF,
+        "                Self.forecastLogger.notice(\"No place is known for the forecast, so the risk is worked out without it\")\n                return []",
         "                return try await forecastService.hourlyForecast(at: BarometerService::Coordinate(latitude: 0, longitude: 0), from: now).execute().readings",
         mode="stmt",
     ),
@@ -303,4 +304,32 @@ MUTANTS = [
     Mutant("hunchturnoffnotkept", HP, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),
     Mutant("hunchturnonnotkept", HP, "        defaults.set(true, forKey: Self.key)", "", mode="stmt"),
     Mutant("hunchpreferenceonbydefault", HP, "defaults.bool(forKey: Self.key)", "defaults.object(forKey: Self.key) as? Bool ?? true"),
+    # The switches that let the app use the calendar, the Health data and the medications (DataUse):
+    # read as they stand, compared before the last risks are given again, and kept with each model,
+    # which is fitted again under other switches.
+    Mutant("calendarswitchunread", "DataUse.swift", "calendar.isOn", "true"),
+    Mutant("healthswitchunread", "DataUse.swift", "health.isOn", "true"),
+    Mutant("medicationswitchunread", "DataUse.swift", "medications.isOn", "true"),
+    Mutant("switchesnotread", RD, "dataUseSwitches.now", "DataUse.allOn", nth=0),
+    Mutant("switchesnotcompared", "RiskInputs.swift", "        self.dataUse = dataUse", "        self.dataUse = .allOn", mode="stmt"),
+    # The fit's own read of them, once a pass as its reads begin, shared by every kind.
+    Mutant("fitswitchesunread", R, "dataUseSwitches.now", "DataUse.allOn"),
+    # A switch flipped during the training read: the model isn't kept, and each kind's is stamped
+    # with the pass's value rather than the switches as that kind's fit began.
+    Mutant("flipduringfitkept", RD, "dataUseSwitches.now == dataUse", "true"),
+    Mutant("fitstampedwithswitchesofnow", RD, "reads.dataUse", "dataUseSwitches.now"),
+    Mutant("switchesignoredforreuse", RD, "stored.dataUse == dataUse", "true"),
+    Mutant(
+        "switchesnotkept", RD,
+        "StoredMigraineModel(\n                predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: log.entries.count, alert: alert, dataUse: dataUse\n            )",
+        "StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: log.entries.count, alert: alert)",
+    ),
+    Mutant(
+        "switcheslostwithalert", S,
+        "StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: migrainesLogged, alert: alert, dataUse: dataUse)",
+        "StoredMigraineModel(predictor: predictor, trainedThrough: trainedThrough, migrainesLogged: migrainesLogged, alert: alert)",
+    ),
+    Mutant("unrecordedswitchesoff", S, "try container.decodeIfPresent(DataUse.self, forKey: .dataUse) ?? .allOn", "DataUse(calendar: false, health: false, medications: false)"),
+    # The public initializer's, first in the file; the decoder's copy comes after it.
+    Mutant("publicinitswitchesoff", S, ".allOn", "DataUse(calendar: false, health: true, medications: true)", nth=0),
 ]

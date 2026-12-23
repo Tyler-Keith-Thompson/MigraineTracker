@@ -88,6 +88,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let requested = SingleValueSubject<Void>()
@@ -193,6 +208,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let forecastService = MockWeatherForecastService()
@@ -289,6 +319,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let forecast = WeatherForecast(readings: (0 ... 24).map { index in
@@ -396,6 +441,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let forecast = WeatherForecast(readings: (0 ... 24).map { index in
@@ -526,6 +586,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let forecast = WeatherForecast(readings: (0 ... 24).map { index in
@@ -653,6 +728,21 @@ struct InsightsViewHunchForecastTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 let testClock = TestClock()
                 Container.insightsClock.register { AnyClock(testClock) }
                 let forecast = WeatherForecast(readings: (0 ... 24).map { index in

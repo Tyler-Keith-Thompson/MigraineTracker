@@ -28,6 +28,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatHoldsNowSendsOneNotificationAndKeepsWhenItWent() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -113,6 +128,21 @@ struct MigraineRiskServiceHunchTests {
     func aHunchKeptWithOtherConditionsIsToldOfAgainWithinTheDay(thresholdInHg: Double, expected: Int) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -200,6 +230,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatStillHoldsAnHourLaterSendsNoSecondNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -279,6 +324,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchKeptWithinTheHourIsToldOfAtTheNextRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -356,6 +416,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatStillHoldsADayLaterSendsAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -441,6 +516,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func withTheHunchNotificationOffAHunchThatHoldsSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -518,6 +608,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatDoesntHoldSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -594,6 +699,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatHoldsInTheForecastSendsOneSayingSo() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let place = LocationService::Coordinate(latitude: 51.51, longitude: -0.13)
@@ -687,6 +807,21 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchAlertRecordThatCantBeReadSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()

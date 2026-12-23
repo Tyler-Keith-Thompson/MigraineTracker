@@ -54,6 +54,24 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -113,6 +131,24 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -166,6 +202,24 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -218,6 +272,24 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -284,6 +356,24 @@ struct SettingsViewMainKindTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)

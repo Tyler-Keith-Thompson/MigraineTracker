@@ -94,6 +94,21 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -248,6 +263,21 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -356,6 +386,21 @@ struct InsightsViewRefreshTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -426,7 +471,10 @@ struct InsightsViewRefreshTests {
             mainKind: .migraine,
             calendarAccess: .allowed,
             healthAccess: .requested,
-            medicationAccess: .noneShared
+            medicationAccess: .noneShared,
+            usesCalendar: true,
+            usesHealth: true,
+            usesMedications: true
         )
 
         let actual = InsightsInputs(
@@ -443,7 +491,10 @@ struct InsightsViewRefreshTests {
             mainKind: .migraine,
             calendarAccess: .allowed,
             healthAccess: .requested,
-            medicationAccess: .noneShared
+            medicationAccess: .noneShared,
+            usesCalendar: true,
+            usesHealth: true,
+            usesMedications: true
         )
 
         #expect(actual.timeZone == expected.timeZone)
@@ -480,7 +531,10 @@ struct InsightsViewRefreshTests {
             mainKind: .migraine,
             calendarAccess: .allowed,
             healthAccess: .requested,
-            medicationAccess: .noneShared
+            medicationAccess: .noneShared,
+            usesCalendar: true,
+            usesHealth: true,
+            usesMedications: true
         )
 
         let actual = InsightsInputs(
@@ -497,7 +551,10 @@ struct InsightsViewRefreshTests {
             mainKind: .migraine,
             calendarAccess: .allowed,
             healthAccess: .requested,
-            medicationAccess: .noneShared
+            medicationAccess: .noneShared,
+            usesCalendar: true,
+            usesHealth: true,
+            usesMedications: true
         )
 
         #expect(actual.timeZone != earlier.timeZone || actual.region != earlier.region)

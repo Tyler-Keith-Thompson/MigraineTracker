@@ -22,7 +22,11 @@ struct SettingsViewMedicationSnapshotTests {
 
         let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
 
-            MedicationSection(step: .constant(.noneShared), healthService: healthService)
+            MedicationSection(
+                step: .constant(.noneShared),
+                healthService: healthService,
+                use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
+            )
 
         }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -55,7 +59,11 @@ struct SettingsViewMedicationSnapshotTests {
 
         let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
 
-            MedicationSection(step: .constant(.shared(count: 2)), healthService: healthService)
+            MedicationSection(
+                step: .constant(.shared(count: 2)),
+                healthService: healthService,
+                use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
+            )
 
         }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -88,7 +96,11 @@ struct SettingsViewMedicationSnapshotTests {
 
         let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
 
-            MedicationSection(step: .constant(.failed), healthService: healthService)
+            MedicationSection(
+                step: .constant(.failed),
+                healthService: healthService,
+                use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
+            )
 
         }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -121,7 +133,11 @@ struct SettingsViewMedicationSnapshotTests {
 
         let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
 
-            MedicationSection(step: .constant(.unavailable), healthService: healthService)
+            MedicationSection(
+                step: .constant(.unavailable),
+                healthService: healthService,
+                use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
+            )
 
         }
         let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

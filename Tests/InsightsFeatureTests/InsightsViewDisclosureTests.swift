@@ -102,6 +102,21 @@ struct InsightsViewDisclosureTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 // The readings have no place, so the forecast is never asked for.
                 let hunch = try Hunch(conditions: [
                     HunchCondition(series: .weatherPressure, measure: .level, direction: .atOrBelow, threshold: 1_006)
@@ -226,6 +241,21 @@ struct InsightsViewDisclosureTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 // The readings have no place, so the forecast is never asked for.
                 let hunch = try Hunch(conditions: [
                     HunchCondition(series: .weatherPressure, measure: .level, direction: .atOrBelow, threshold: 1_006)
@@ -358,6 +388,21 @@ struct InsightsViewDisclosureTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 // The readings have no place, so the forecast is never asked for.
                 let hunch = try Hunch(conditions: [
                     HunchCondition(series: .weatherPressure, measure: .level, direction: .atOrBelow, threshold: 1_006)

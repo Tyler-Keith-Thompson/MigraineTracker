@@ -63,6 +63,21 @@ struct InsightsModelHunchWriteTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let hunchPreference = MockHunchNotificationPreference()
@@ -139,6 +154,21 @@ struct InsightsModelHunchWriteTests {
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.insightsClock.register { AnyClock(TestClock()) }
                 let hunchPreference = MockHunchNotificationPreference()

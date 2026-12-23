@@ -48,6 +48,7 @@
   },
   "queuebypassed": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
       "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()"
     ]
   },
@@ -896,6 +897,136 @@
   "hunchpreferenceonbydefault": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "HunchNotificationPreferenceTests/theNotificationIsOffUntilThePersonTurnsItOn()"
+    ]
+  },
+  "calendarswitchunread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
+      "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
+    ]
+  },
+  "healthswitchunread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
+      "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
+    ]
+  },
+  "medicationswitchunread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
+      "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
+    ]
+  },
+  "switchesnotread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()"
+    ]
+  },
+  "switchesnotcompared": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()"
+    ]
+  },
+  "fitswitchesunread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()"
+    ]
+  },
+  "flipduringfitkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/aModelFittedWhileASwitchWasFlippedAndFlippedBackIsNotKept()",
+      "MigraineRiskServiceDataUseFlipTests/healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk()"
+    ]
+  },
+  "fitstampedwithswitchesofnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk()"
+    ]
+  },
+  "switchesignoredforreuse": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()"
+    ]
+  },
+  "switchesnotkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
+      "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
+    ]
+  },
+  "switcheslostwithalert": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "StoredMigraineModelDataUseTests/aNewAlertRecordKeepsTheSwitches()"
+    ]
+  },
+  "unrecordedswitchesoff": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreHunchAlertTests/keepingModelsKeepsTheHunchAlertsAndKeepingHunchAlertsKeepsTheModels()",
+      "MigraineModelStoreHunchAlertTests/keepingModelsOverAFileThatCanNeverBeOpenedKeepsNoHunchAlert()",
+      "MigraineModelStoreTests/aModelKeptInAFileReadsBackFromAnotherStoreOverTheFile()",
+      "MigraineModelStoreTests/aModelSealedUnderAnEarlierKeyStillHeldReadsBackAndIsKeptAgainUnderTheCurrentOne()",
+      "MigraineModelStoreTests/aStoreInMemoryHoldsNothingAtFirstAndThenEachKindsModelKept()",
+      "MigraineModelStoreTests/keepingReplacesEveryKindKept()",
+      "MigraineModelStoreTests/theFileHoldsTheModelSealedSoNoWeightOrMeanIsInItsBytes()",
+      "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()",
+      "MigraineRiskServiceKindStoreTests/aKindIsNeverAssessedWithAnotherKindsModel()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseHistoryCannotBeReadKeepsTheModelItHad()",
+      "MigraineRiskServiceKindStoreTests/theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
+      "MigraineRiskServiceTests/aPersonWhoRefusedNotificationsGetsTheRiskAndNoNotification()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
+      "MigraineRiskServiceTests/aWeatherReadingOfTheHourNowTells()",
+      "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
+      "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
+      "MigraineRiskServiceTests/withTooFewHoursToFitThereIsNoRiskAndNoNotification()",
+      "StoredMigraineModelDataUseTests/aModelKeptWithoutItsSwitchesReadsAsFittedWithEveryOneOn()",
+      "StoredMigraineModelDataUseTests/theSwitchesAModelWasFittedUnderAreKeptWithIt(dataUse:)",
+      "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
+      "StoredMigraineModelTests/aFileOfOneModelKeptBeforeTheKindsReadsAsTheMigrainesKeepingItsAlertRecord()",
+      "StoredMigraineModelTests/aModelKeptBeforeTheFeatureSetsReadsWithoutItsPredictorAndKeepsItsAlertRecord(features:)",
+      "StoredMigraineModelTests/aModelKeptByGradientDescentReadsWithoutItsPredictorAndKeepsItsAlertRecord()",
+      "StoredMigraineModelTests/aModelKeptWithTheGeneralRuleReadsWithoutItsPredictorAndKeepsItsAlertRecord()",
+      "StoredMigraineModelTests/aModelOfAnotherWidthReadsWithoutItsPredictorAndKeepsItsAlertRecord()",
+      "StoredMigraineModelTests/aModelThatWaitsForDataReadsBackTheSame(predictor:)",
+      "StoredMigraineModelTests/aModelWithNoPredictorReadsBackTheSame()"
+    ]
+  },
+  "publicinitswitchesoff": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()",
+      "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
+      "MigraineRiskServiceForecastTests/aCancelledForecastStopsTheRisk()",
+      "MigraineRiskServiceForecastTests/aForecastThatFailsIsLeftOutAndTheRiskIsStillTold(error:)",
+      "MigraineRiskServiceForecastTests/aForecastThatNeverAnswersIsLeftOutAfterTenSecondsAndTheRiskIsStillTold()",
+      "MigraineRiskServiceForecastTests/theForecastAtTheLastKnownPlaceIsReadIntoTheRisk()",
+      "MigraineRiskServiceForecastTests/withNoPlaceKnownTheForecastIsNotAskedForAndTheRiskIsStillTold()",
+      "MigraineRiskServiceKindStoreTests/aKindIsNeverAssessedWithAnotherKindsModel()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind()",
+      "MigraineRiskServiceKindStoreTests/theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithNoPlaceKnownIsGivenAgainWithoutReadingAgain()",
+      "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain()",
+      "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatTimedOutIsWorkedOutAgain()",
+      "MigraineRiskServiceTests/aKeptPredictorAskingForMigrainesAlreadyLoggedIsFittedAgain()",
+      "MigraineRiskServiceTests/aModelKeptForAnEarlierHourIsFittedAgainForThisOne()",
+      "MigraineRiskServiceTests/aModelKeptForFewerMigrainesIsFittedAgain()",
+      "MigraineRiskServiceTests/aModelKeptForThisHourAndTheseMigrainesIsNotFittedAgain()",
+      "MigraineRiskServiceTests/aModelKeptWithoutAPredictorIsFittedAgainKeepingItsAlertRecord()",
+      "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
+      "MigraineRiskServiceTests/aPersonWhoRefusedNotificationsGetsTheRiskAndNoNotification()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
+      "MigraineRiskServiceTests/aWeatherReadingOfTheHourNowTells()",
+      "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
+      "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
+      "MigraineRiskServiceTests/withTooFewHoursToFitThereIsNoRiskAndNoNotification()",
+      "StoredMigraineModelDataUseTests/theModelMadeWithoutSwitchesIsFittedWithEveryOneOn()"
     ]
   }
 }

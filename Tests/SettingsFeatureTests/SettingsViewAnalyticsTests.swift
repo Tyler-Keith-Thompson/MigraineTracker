@@ -61,6 +61,24 @@ struct SettingsViewAnalyticsTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -71,7 +89,8 @@ struct SettingsViewAnalyticsTests {
                 given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 let expectedWhat = "Notes how you use Headfront: which screens you open, whether you finished the "
-                    + "introduction, the units you pick, and whether you turn on sync. Never your migraines or other pain, "
+                    + "introduction, the units you pick, and whether you turn on sync or let Headfront use your calendar, "
+                    + "Health data or medications. Never your migraines or other pain, "
                     + "what came before them, the air pressure, your location, your Health data or your risk."
                 var actualWhat: String?
                 var actualWords: String?
@@ -141,6 +160,24 @@ struct SettingsViewAnalyticsTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -206,6 +243,24 @@ struct SettingsViewAnalyticsTests {
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.notDetermined)
                 Container.calendarService.register { calendarService }
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.calendarUsePreference.register { calendarUse }
+                let healthUse = MockHealthUsePreference()
+                given(healthUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.healthUsePreference.register { healthUse }
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse)
+                    .isOn.willReturn(true)
+                    .updates().willProduce { AsyncStream { _ in } }
+                Container.medicationUsePreference.register { medicationUse }
+                let urlOpener = MockURLOpener()
+                given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
@@ -275,6 +330,24 @@ struct SettingsViewAnalyticsTests {
                     let calendarService = MockCalendarService()
                     given(calendarService).access.willReturn(.notDetermined)
                     Container.calendarService.register { calendarService }
+                    let calendarUse = MockCalendarUsePreference()
+                    given(calendarUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.calendarUsePreference.register { calendarUse }
+                    let healthUse = MockHealthUsePreference()
+                    given(healthUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.healthUsePreference.register { healthUse }
+                    let medicationUse = MockMedicationUsePreference()
+                    given(medicationUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.medicationUsePreference.register { medicationUse }
+                    let urlOpener = MockURLOpener()
+                    given(urlOpener).canOpen(.any).willReturn(true)
+                    Container.settingsURLOpener.register { urlOpener }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync)
                         .status.willReturn(.syncing)
@@ -334,6 +407,24 @@ struct SettingsViewAnalyticsTests {
                     let calendarService = MockCalendarService()
                     given(calendarService).access.willReturn(.notDetermined)
                     Container.calendarService.register { calendarService }
+                    let calendarUse = MockCalendarUsePreference()
+                    given(calendarUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.calendarUsePreference.register { calendarUse }
+                    let healthUse = MockHealthUsePreference()
+                    given(healthUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.healthUsePreference.register { healthUse }
+                    let medicationUse = MockMedicationUsePreference()
+                    given(medicationUse)
+                        .isOn.willReturn(true)
+                        .updates().willProduce { AsyncStream { _ in } }
+                    Container.medicationUsePreference.register { medicationUse }
+                    let urlOpener = MockURLOpener()
+                    given(urlOpener).canOpen(.any).willReturn(true)
+                    Container.settingsURLOpener.register { urlOpener }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync)
                         .status.willReturn(.syncing)

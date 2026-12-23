@@ -73,6 +73,21 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -122,6 +137,7 @@ struct InsightsViewKeptTests {
     /// Each of what the insights are worked out from, changed between two screens.
     enum Change: CaseIterable {
         case logRevision, historyRevision, hour, calendarAccess, healthAccess, medicationAccess, pressureUnit
+        case calendarUse, healthUse, medicationUse
     }
 
     @Test(arguments: Change.allCases)
@@ -180,6 +196,18 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                let usesCalendar = Mutex(true)
+                let calendarUse = MockCalendarUsePreference()
+                given(calendarUse).isOn.willProduce { usesCalendar.withLock { $0 } }
+                Container.calendarUsePreference.register { calendarUse }
+                let usesHealth = Mutex(true)
+                let healthUse = MockHealthUsePreference()
+                given(healthUse).isOn.willProduce { usesHealth.withLock { $0 } }
+                Container.healthUsePreference.register { healthUse }
+                let usesMedications = Mutex(true)
+                let medicationUse = MockMedicationUsePreference()
+                given(medicationUse).isOn.willProduce { usesMedications.withLock { $0 } }
+                Container.medicationUsePreference.register { medicationUse }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -214,6 +242,9 @@ struct InsightsViewKeptTests {
                 case .healthAccess: healthAccess.withLock { $0 = .requested }
                 case .medicationAccess: medicationAccess.withLock { $0 = .shared(count: 1) }
                 case .pressureUnit: pressureUnit.withLock { $0 = .hectopascals }
+                case .calendarUse: usesCalendar.withLock { $0 = false }
+                case .healthUse: usesHealth.withLock { $0 = false }
+                case .medicationUse: usesMedications.withLock { $0 = false }
                 }
                 let sut = InsightsView()
                 let inspection = sut.inspection
@@ -286,6 +317,21 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -385,6 +431,21 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)
@@ -488,6 +549,21 @@ struct InsightsViewKeptTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
                 Container.insightsModel.useProduction()
+                Container.calendarUsePreference.register {
+                    let on = MockCalendarUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.healthUsePreference.register {
+                    let on = MockHealthUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
+                Container.medicationUsePreference.register {
+                    let on = MockMedicationUsePreference()
+                    given(on).isOn.willReturn(true)
+                    return on
+                }
                 Container.hunchStore.register {
                     let none = MockHunchStore()
                     given(none).revision.willReturn(0)

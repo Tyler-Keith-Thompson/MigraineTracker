@@ -234,5 +234,64 @@
     "//Tests/CalendarServiceTests:CalendarServiceTestsSimulator": [
       "CalendarAccessTranslationTests/onlyFullAccessReadsEventsAndARestrictionIsItsOwn()"
     ]
+  },
+  "switchignored": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceUseTests/aLoadBuiltBeforeTheCalendarWasTurnedOffReadsNothing()",
+      "CalendarServiceUseTests/turnedBackOnTheCalendarIsReadAgain()",
+      "CalendarServiceUseTests/withTheCalendarTurnedOffALoadIsNoneAndTheCalendarIsAskedNothing()"
+    ]
+  },
+  "switchinverted": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceMonthsTests/aCancelledLoadReadsNoFurtherMonth()",
+      "CalendarServiceMonthsTests/aMonthIsOneRead()",
+      "CalendarServiceMonthsTests/anEventAcrossAMonthsEdgeCountsOnceADay()",
+      "CalendarServiceMonthsTests/monthsGiveTheWholeSpansLoad()",
+      "CalendarServiceTests/aLoadCancelledWhileReadingThrowsCancellation()",
+      "CalendarServiceTests/anIntervalEndingAtMidnightReadsNoDayAfterIt()",
+      "CalendarServiceTests/withAccessTheLoadIsReadForWholeDays()",
+      "CalendarServiceUseTests/aLoadBuiltBeforeTheCalendarWasTurnedOffReadsNothing()",
+      "CalendarServiceUseTests/turnedBackOnTheCalendarIsReadAgain()",
+      "CalendarServiceUseTests/withTheCalendarTurnedOffALoadIsNoneAndTheCalendarIsAskedNothing()"
+    ]
+  },
+  "switchoffbydefault": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarUsePreferenceTests/aKeptValueThatIsNotABoolCountsAsOn()",
+      "CalendarUsePreferenceTests/theCalendarIsUsedUntilThePersonTurnsItOff()"
+    ]
+  },
+  "switchoffnotkept": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceUseTests/aLoadBuiltBeforeTheCalendarWasTurnedOffReadsNothing()",
+      "CalendarServiceUseTests/turnedBackOnTheCalendarIsReadAgain()",
+      "CalendarUsePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheSwitchTurnedOff()",
+      "CalendarUsePreferenceTests/turnedOffTheCalendarIsNotUsed()"
+    ]
+  },
+  "switchonnotkept": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarServiceUseTests/turnedBackOnTheCalendarIsReadAgain()",
+      "CalendarUsePreferenceTests/turnedBackOnTheCalendarIsUsedAgain()"
+    ]
+  },
+  "switchontoldoff": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarUsePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "CalendarUsePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "switchkeyrenamed": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarUsePreferenceTests/aSwitchKeptUnderCalendarUseIsRead()"
+    ]
+  },
+  "switchupdatesnone": {
+    "//Tests/CalendarServiceTests:CalendarServiceTests": [
+      "CalendarUsePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "CalendarUsePreferenceTests/aChangeThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "CalendarUsePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
   }
 }

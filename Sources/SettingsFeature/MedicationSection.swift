@@ -3,6 +3,7 @@ import DesignSystem
 import HealthService
 import os
 import SwiftUI
+import UsageAnalytics
 
 // Beside the Health section rather than in it: HealthKit asks about medications in a sheet of its
 // own, one by one, and shows it each time, so the person can change which they share; the Health
@@ -12,8 +13,10 @@ import SwiftUI
 /// heading, one line on what is read, and a large button that shows HealthKit's sheet, where the
 /// person picks which medications to share.
 ///
-/// Once the person shares some, the section says how many and the button changes which. On a device
-/// without Health data it says so. The app only reads doses and never writes one, and works the same
+/// Once the person shares some, the section shows a switch of the app's own, on until they turn it
+/// off, says how many and the button changes which, and says where to remove the app's access for
+/// good in the Health app, as iOS gives an app no way to give it up. On a device without Health data
+/// it says so. The app only reads doses and never writes one, and works the same
 /// whatever the person picks.
 struct MedicationSection: View {
     /// Where the person's answer stands, the settings' own.
@@ -22,6 +25,8 @@ struct MedicationSection: View {
     // `body`, outside any container.
     /// The service that asks for the medications.
     let healthService: HealthService
+    /// The app's own switch for the medications, which shows once the person shares some.
+    let use: DataUseSwitch
     @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
@@ -42,19 +47,25 @@ struct MedicationSection: View {
     @ViewBuilder private var answer: some View {
         switch step {
         case .checking, .noneShared, .asking:
-            askButton("Use your medications for predictions")
-        case .shared(let count):
-            words("Headfront reads the doses of \(count) \(count == 1 ? "medication" : "medications") you share.")
-            askButton("Change which medications")
+            askButton("Use your medications for predictions", identifier: "useMedications")
+        case .shared(let count), .confirming(let count):
+            DataUseControls(source: .medications, use: use) {
+                if use.isOn {
+                    words("Headfront reads the doses of \(count) \(count == 1 ? "medication" : "medications") you share.")
+                    askButton("Change which medications", identifier: "changeMedications")
+                } else {
+                    words("Off. Headfront reads none of your medications.")
+                }
+            }
         case .failed:
             words("Health couldn't ask just now. Try again.")
-            askButton("Use your medications for predictions")
+            askButton("Use your medications for predictions", identifier: "useMedications")
         case .unavailable:
             words("This device keeps no Health data.")
         }
     }
 
-    private func askButton(_ title: String) -> some View {
+    private func askButton(_ title: String, identifier: String) -> some View {
         Button { step = .asking } label: {
             Text(title)
         }
@@ -65,7 +76,7 @@ struct MedicationSection: View {
         .disabled(step == .checking || step == .asking)
         .accessibilityLabel(title)
         .accessibilityHint("Shows the Health app's list of your medications to pick from.")
-        .accessibilityIdentifier("useMedications")
+        .accessibilityIdentifier(identifier)
     }
 
     private func words(_ text: String) -> some View {
@@ -83,8 +94,14 @@ enum MedicationStep: Hashable {
     case checking
     /// The person shares none, or wasn't asked: the section offers to ask.
     case noneShared
-    /// The person shares `count` medications: the section offers to change which.
+    /// The person shares `count` medications: the section offers to change which, and the app reads
+    /// their doses while its switch is on.
     case shared(count: Int)
+    // Apart from checking, which offers to ask meanwhile: the switch stays where the person's finger
+    // is, and VoiceOver's focus with it, while HealthKit says what they share.
+    /// The person turned the switch back on, having shared `count` medications: the section finds
+    /// out what they share now, showing the switch meanwhile.
+    case confirming(count: Int)
     /// HealthKit's sheet is showing.
     case asking
     /// The device keeps no Health data.
@@ -112,7 +129,7 @@ enum MedicationStep: Hashable {
     /// - Returns: The step after this one, or nil.
     func outcome(healthService: HealthService) async -> MedicationStep? {
         switch self {
-        case .checking:
+        case .checking, .confirming:
             let access: MedicationAccess
             do {
                 access = try await healthService.medicationAccess().execute()
@@ -148,8 +165,12 @@ enum MedicationStep: Hashable {
         }
     }
 
-    /// Whether the app reads the doses of some medications the person shares.
+    /// Whether the person shares some medications, so the app reads their doses while its switch is
+    /// on.
     var isInUse: Bool {
-        if case .shared = self { true } else { false }
+        switch self {
+        case .shared, .confirming: true
+        case .checking, .noneShared, .asking, .unavailable, .failed: false
+        }
     }
 }

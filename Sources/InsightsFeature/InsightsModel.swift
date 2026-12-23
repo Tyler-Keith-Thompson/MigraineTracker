@@ -30,7 +30,8 @@ import WeatherHistory
 ///
 /// Each time the screen appears it shows what the model holds at once, then compares what that was
 /// worked out from (``InsightsInputs``: the log's and the history's revisions, the whole hour, the
-/// units, the main kind, and the calendar and Health access) with what holds now. When they are the
+/// units, the main kind, the calendar and Health access, and the switches that let the app use the
+/// calendar, the Health data and the medications) with what holds now. When they are the
 /// same nothing is read; when they differ, the answer shown stays while a new one is worked out, and
 /// replaces it when it is done. A refresh that runs over ``updatingDelay`` says so under the title.
 /// An answer that failed is always worked out again; a refresh that fails over insights already
@@ -73,6 +74,10 @@ public final class InsightsModel {
     @ConstructorInjected(Container.pressureHistoryStore) @ObservationIgnored private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.calendarService) @ObservationIgnored private var calendarService: CalendarService
     @ConstructorInjected(Container.healthService) @ObservationIgnored private var healthService: HealthService
+    @ConstructorInjected(Container.calendarUsePreference) @ObservationIgnored private var calendarUse: CalendarUsePreference
+    @ConstructorInjected(Container.healthUsePreference) @ObservationIgnored private var healthUse: HealthUsePreference
+    @ConstructorInjected(Container.medicationUsePreference) @ObservationIgnored
+    private var medicationUse: MedicationUsePreference
     @ConstructorInjected(Container.insightsCalendar) @ObservationIgnored private var calendar: Calendar
     @ConstructorInjected(Container.pressureUnitPreference) @ObservationIgnored private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) @ObservationIgnored
@@ -90,7 +95,8 @@ public final class InsightsModel {
     static let updatingDelay = Duration.seconds(2)
 
     /// The model, resolving the migraine log and its clock, the main kind of pain, the pressure
-    /// history, the calendar service and calendar, the Health service, the pressure and temperature
+    /// history, the calendar service and calendar, the Health service, the switches that let the app
+    /// use the calendar, the Health data and the medications, the pressure and temperature
     /// unit preferences, the summary writer, the insights clock, the hunches, the forecast and the
     /// hunch notification's preference from the current container.
     nonisolated public init() { }
@@ -151,7 +157,10 @@ public final class InsightsModel {
             mainKind: mainKind.kind,
             calendarAccess: calendarService.access,
             healthAccess: try? await healthService.featureAccess().execute(),
-            medicationAccess: try? await healthService.medicationAccess().execute()
+            medicationAccess: try? await healthService.medicationAccess().execute(),
+            usesCalendar: calendarUse.isOn,
+            usesHealth: healthUse.isOn,
+            usesMedications: medicationUse.isOn
         )
     }
 

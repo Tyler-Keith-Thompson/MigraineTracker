@@ -30,13 +30,15 @@ public protocol CalendarService: Sendable {
     ///   - interval: The span to read; each day it touches, whole, gets a load.
     ///   - calendar: The calendar and time zone the days are counted in.
     /// - Returns: Work that yields the load, or `nil` when the person hasn't let the app read their
-    ///   calendar, and never throws but `CancellationError`.
+    ///   calendar or turned its use off (``CalendarUsePreference``), and never throws but
+    ///   `CancellationError`.
     func load(in interval: DateInterval, calendar: Calendar) -> any AsynchronousUnitOfWork<CalendarLoad?>
 }
 
 struct _CalendarService: CalendarService {
     private static let logger = Logger(subsystem: "CalendarService", category: "CalendarService")
     @ConstructorInjected(Container.calendarEventStore) private var store: CalendarEventStore
+    @ConstructorInjected(Container.calendarUsePreference) private var use: CalendarUsePreference
 
     var access: CalendarAccess {
         store.access
@@ -58,7 +60,12 @@ struct _CalendarService: CalendarService {
 
     func load(in interval: DateInterval, calendar: Calendar) -> any AsynchronousUnitOfWork<CalendarLoad?> {
         let store = store
+        let use = use
         return DeferredTask {
+            // Read as the work runs rather than as it is built, so a load built before the person
+            // turned the calendar off reads nothing once it runs; and before the access, so the
+            // store isn't asked anything while it is off.
+            guard use.isOn else { return nil }
             guard store.access == .allowed else { return nil }
             // Whole days, so an event early on the first day or late on the last counts toward them.
             let days = DateInterval(start: calendar.startOfDay(for: interval.start), end: Self.endOfDay(holding: interval, in: calendar))
@@ -103,7 +110,8 @@ struct _CalendarService: CalendarService {
 }
 
 extension Container {
-    // Unique: the service holds only the store, which holds nothing.
+    // Unique: the service holds only the store, which holds nothing, and the switch, cached on its
+    // own factory.
     /// The calendar every caller reads how busy each day is from.
     ///
     /// Tests register a `MockCalendarService`, or resolve the real one over a mocked

@@ -13,8 +13,9 @@ import HealthService
 // changes no day and no holiday).
 /// What the risks of now are worked out from, as far as the service can tell without reading it:
 /// the log's and the history's revisions, the whole hour of now, the time zone and region the days
-/// and holidays are counted in, what the person lets the app read, whether they asked to be told of a
-/// forecast match, and, while they asked to be told when a hunch holds, the hunches' revision.
+/// and holidays are counted in, what the person lets the app read and use, whether they asked to be
+/// told of a forecast match, and, while they asked to be told when a hunch holds, the hunches'
+/// revision.
 struct RiskInputs: Hashable, Sendable {
     /// The migraine log's revision.
     let logRevision: Int
@@ -32,6 +33,8 @@ struct RiskInputs: Hashable, Sendable {
     let healthAccess: HealthFeatureAccess?
     /// How many medications the person shares, or `nil` when that can't be told.
     let medicationAccess: MedicationAccess?
+    /// Which of their data the person lets the app use: its own switches, beside the access.
+    let dataUse: DataUse
     /// Whether the person asked to be told when the forecast matches their episodes.
     let tellsOfMatches: Bool
     /// The hunches' revision while the person asked to be told when one holds, `nil` while they
@@ -49,6 +52,7 @@ struct RiskInputs: Hashable, Sendable {
         calendarAccess: CalendarAccess,
         healthAccess: HealthFeatureAccess?,
         medicationAccess: MedicationAccess?,
+        dataUse: DataUse,
         tellsOfMatches: Bool,
         hunchRevision: Int? = nil
     ) {
@@ -60,6 +64,7 @@ struct RiskInputs: Hashable, Sendable {
         self.calendarAccess = calendarAccess
         self.healthAccess = healthAccess
         self.medicationAccess = medicationAccess
+        self.dataUse = dataUse
         self.tellsOfMatches = tellsOfMatches
         self.hunchRevision = hunchRevision
     }

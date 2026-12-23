@@ -30,6 +30,21 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -119,6 +134,21 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutAForecastThatTimedOutIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             let waitClock = TestClock()
@@ -218,6 +248,21 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutRecentHealthThatFailedIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -310,6 +355,21 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithNoPlaceKnownIsGivenAgainWithoutReadingAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -404,6 +464,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
             calendarAccess: .allowed,
             healthAccess: .requested,
             medicationAccess: .noneShared,
+            dataUse: .allOn,
             tellsOfMatches: false
         )
 
@@ -415,6 +476,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
             calendarAccess: .allowed,
             healthAccess: .requested,
             medicationAccess: .noneShared,
+            dataUse: .allOn,
             tellsOfMatches: false
         )
 
@@ -445,6 +507,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
             calendarAccess: .allowed,
             healthAccess: .requested,
             medicationAccess: .noneShared,
+            dataUse: .allOn,
             tellsOfMatches: false
         )
 
@@ -456,6 +519,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
             calendarAccess: .allowed,
             healthAccess: .requested,
             medicationAccess: .noneShared,
+            dataUse: .allOn,
             tellsOfMatches: false
         )
 

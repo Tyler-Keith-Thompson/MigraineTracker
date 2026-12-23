@@ -12,6 +12,11 @@ struct CalendarServiceTests {
     func accessIsTheStores(access: CalendarAccess) {
         withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(access)
             Container.calendarEventStore.register { store }
@@ -28,6 +33,11 @@ struct CalendarServiceTests {
     func askingGivesTheAnswer() async throws {
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).requestAccess().willReturn()
             given(store).access.willReturn(.allowed)
@@ -46,6 +56,11 @@ struct CalendarServiceTests {
     func aRefusalGivesRefused() async throws {
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).requestAccess().willReturn()
             given(store).access.willReturn(.refused)
@@ -64,6 +79,11 @@ struct CalendarServiceTests {
         struct CannotAsk: Error {}
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).requestAccess().willThrow(CannotAsk())
             given(store).access.willReturn(.notDetermined)
@@ -81,6 +101,11 @@ struct CalendarServiceTests {
     func askingWaitsForExecute() {
         withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).requestAccess().willReturn()
             given(store).access.willReturn(.allowed)
@@ -105,6 +130,11 @@ struct CalendarServiceTests {
         ]
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willReturn(events)
@@ -134,6 +164,11 @@ struct CalendarServiceTests {
         let next = try #require(calendar.date(byAdding: .day, value: 1, to: day))
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willReturn([])
@@ -152,6 +187,11 @@ struct CalendarServiceTests {
     func withoutAccessThereIsNoLoad(access: CalendarAccess) async throws {
         try await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(access)
             given(store).events(in: .any).willReturn([])
@@ -174,6 +214,11 @@ struct CalendarServiceTests {
     func aLoadCancelledWhileReadingThrowsCancellation() async throws {
         await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willProduce { _ in
@@ -195,6 +240,11 @@ struct CalendarServiceTests {
     func aCancelledLoadThrowsCancellation() async {
         await withTestContainer {
             Container.calendarService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
             let store = MockCalendarEventStore()
             given(store).access.willReturn(.allowed)
             given(store).events(in: .any).willReturn([])
