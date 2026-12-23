@@ -32,8 +32,9 @@ import WeatherHistory
 struct HistoryViewForecastTests {
     // A week, the screen's first period, looks three days ahead: the dashes go from 4:00 PM, the hour
     // after the one holding now (the line's last is 2:00 PM, but 3:00 PM's hour holds 3:52 PM and is
-    // the past's), to 3:00 PM on Friday, the last hour starting before 3:52 PM then, and every line's
-    // axis reaches there.
+    // the past's), to 3:00 PM on Friday, the last hour starting before 3:52 PM then, and the
+    // pressure's axis reaches there; every other chart, with no forecast of its own here (the
+    // readings carry no conditions or air), ends at now.
     @Test func aWeeksWeatherLineGoesOnAsTheForecastForThreeDays() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -153,7 +154,7 @@ struct HistoryViewForecastTests {
                 }
 
                 #expect(actualTimes == expectedTimes)
-                #expect(actualEnds == Array(repeating: expectedEnd, count: 5))
+                #expect(actualEnds == [expectedEnd] + Array(repeating: now, count: 4))
                 #expect(actualBarometerForecast == nil)
                 verify(forecastService).hourlyForecast(at: .value(place), from: .value(now)).called(.once)
             }

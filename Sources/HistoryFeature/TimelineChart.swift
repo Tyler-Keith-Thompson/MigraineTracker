@@ -132,8 +132,10 @@ struct TimelineChart: View {
                 }
             }
             // At the moment's start, where its point stands. Solid, wider and in the text's shade,
-            // so it reads apart from the blue line and the dashed red migraines.
-            if let selected {
+            // so it reads apart from the blue line and the dashed red migraines. Not past the chart's
+            // end: VoiceOver can step into the forecast's moments on a chart that ends at now, whose
+            // axis holds no time for them.
+            if let selected, selected.interval.start <= span.domain.upperBound {
                 RuleMark(x: .value("Selected", selected.interval.start))
                     .foregroundStyle(Color.ink)
                     .lineStyle(StrokeStyle(lineWidth: 3))

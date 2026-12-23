@@ -59,8 +59,8 @@ struct PressureCharts: Equatable {
     let period: HistoryPeriod
     /// The span of time the period covered when it was read.
     let interval: DateInterval
-    /// The span the lines are drawn over: the period's, and the forecast's span past it while a
-    /// forecast shows.
+    /// The span the lines with a forecast are drawn over: the period's, and the forecast's span past
+    /// it while a forecast shows; see ``interval(drawing:)``.
     let shownInterval: DateInterval
     /// Where the period's newest weather reading was taken, where its forecast is read, or `nil`
     /// when it has no place or there is none.
@@ -108,6 +108,19 @@ struct PressureCharts: Equatable {
     /// ``conditionTimelines``.
     var forecastConditionTimelines: [ConditionTimeline] {
         [forecastTemperatureTimeline, forecastHumidityTimeline, forecastAirQualityTimeline]
+    }
+
+    // Each chart's own, rather than one for all: a chart without a forecast (the barometer's, or the
+    // air quality's while its read is late or failed) would otherwise run on past now into a stretch
+    // with no shade and nothing to read but "No reading". Its axis then ends at now while the others
+    // go on; one chart shows at a time, and picking another clears the moment. Rejected: shading that
+    // stretch with a note saying its forecast didn't come, which leaves every moment there empty.
+    /// The span a chart is drawn over: ``shownInterval`` when it draws a forecast, the period's
+    /// ``interval`` otherwise, so its axis ends at now.
+    ///
+    /// - Parameter forecast: Whether the chart draws a forecast line with a point.
+    func interval(drawing forecast: Bool) -> DateInterval {
+        forecast ? shownInterval : interval
     }
 
     /// The forecast's line that goes on where `timeline`, one of ``conditionTimelines``, stops.
@@ -172,23 +185,26 @@ struct PressureCharts: Equatable {
         )
     }
 
-    // The lines reach to the forecast's span whether or not its last hours came, so the axis says
-    // how far the period looks ahead; a forecast with no hour there draws nothing, and the axis
-    // stays at now.
+    // The lines with a forecast reach to the forecast's span whether or not its last hours came, so
+    // the axis says how far the period looks ahead; a forecast with no hour there draws nothing, and
+    // the axes stay at now.
     // From the period's end, which is the time the charts were read at: a weather line that stopped
     // hours before it leaves those hours empty rather than to the forecast, so each is still a past
     // moment a migraine can be added at.
     // Each condition's forecast starts after the hour holding now, as the pressure's does, so one
     // whose weather line stops earlier (the air quality's, say) shows those hours as a gap.
+    // The air rides on the weather's hours while there are any, so the index's dashes keep to the
+    // hours the other lines show; with none (the weather's read failed or ran late) it rides on
+    // readings of its own, so a failed read costs only its own chart.
     /// These charts with the forecast's `readings` drawn where each weather line stops, the air
-    /// quality index's from the air `airQuality` gives each hour of them, from the hour after the
-    /// period's end (now, as they were read) at the earliest, to the period's
-    /// ``HistoryPeriod/forecastSpan`` past its end, or these charts as they are when the period
-    /// shows no forecast or none of the readings falls in that span.
+    /// quality index's from the air `airQuality` gives each hour of them, or each of its own hours
+    /// when `readings` holds none, from the hour after the period's end (now, as they were read) at
+    /// the earliest, to the period's ``HistoryPeriod/forecastSpan`` past its end, or these charts as
+    /// they are when the period shows no forecast or none of the readings falls in that span.
     func showing(forecast readings: [PressureReading], airQuality: [AirQualityReading]) -> PressureCharts {
         guard let span = period.forecastSpan else { return self }
         let end = interval.end.addingTimeInterval(span)
-        let readings = readings.carrying(airQuality: airQuality)
+        let air = readings.isEmpty ? airQuality.forecastReadings(at: place) : readings.carrying(airQuality: airQuality)
         let forecast = PressureTimeline(
             forecast: readings,
             continuing: weatherTimeline,
@@ -196,12 +212,12 @@ struct PressureCharts: Equatable {
             through: end,
             unit: weatherTimeline.unit
         )
-        func line(continuing weather: ConditionTimeline) -> ConditionTimeline {
+        func line(of readings: [PressureReading], continuing weather: ConditionTimeline) -> ConditionTimeline {
             ConditionTimeline(forecast: readings, continuing: weather, after: interval.end, through: end)
         }
-        let temperature = line(continuing: temperatureTimeline)
-        let humidity = line(continuing: humidityTimeline)
-        let airQuality = line(continuing: airQualityTimeline)
+        let temperature = line(of: readings, continuing: temperatureTimeline)
+        let humidity = line(of: readings, continuing: humidityTimeline)
+        let airQuality = line(of: air, continuing: airQualityTimeline)
         let drawsNothing = forecast.segments.isEmpty && [temperature, humidity, airQuality].allSatisfy(\.segments.isEmpty)
         guard !drawsNothing else { return self }
         return PressureCharts(
@@ -221,6 +237,30 @@ struct PressureCharts: Equatable {
             forecastHumidityTimeline: humidity,
             forecastAirQualityTimeline: airQuality
         )
+    }
+}
+
+extension [AirQualityReading] {
+    // A reading needs a pressure, and the air quality source gives none, so each carries a pressure
+    // that isn't a number: these readings go to the air quality index's forecast line alone, which
+    // reads only their air, and never to a pressure line or the history. Rejected: a line of the
+    // index from timed values in PressureTimelineModule (public API, and the damaged-index rule
+    // written twice, for the one screen that needs it), and dropping the weather's hours for the
+    // air's own everywhere (`carrying(airQuality:)` keeps the index's dashes to the hours the other
+    // lines show while there are any).
+    /// The air quality forecast's hours as readings of the weather source's forecast
+    /// (``/BarometerService/PressureSource/forecast``) at `place`, each carrying its hour's air and
+    /// no pressure (not a number), for the air quality index's line alone.
+    fileprivate func forecastReadings(at place: BarometerService::Coordinate?) -> [PressureReading] {
+        map { hour in
+            PressureReading(
+                pressure: Measurement(value: .nan, unit: UnitPressure.hectopascals),
+                timestamp: hour.timestamp,
+                source: .forecast,
+                location: place,
+                airQuality: hour.airQuality
+            )
+        }
     }
 }
 

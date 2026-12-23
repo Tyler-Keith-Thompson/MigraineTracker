@@ -321,9 +321,9 @@ public struct HistoryView: View {
     // nothing back; a moment selected meanwhile stays. Never kept in the history, which holds what
     // was, not what may be.
     // The air quality's read beside the weather's, each within its own timeout. The weather's lines
-    // are drawn as soon as its forecast comes, and the air's added once it comes too, as it rides on
-    // the weather's hours; so a failed or late air quality read leaves the air quality chart alone
-    // without its forecast, and holds back nothing else.
+    // are drawn as soon as its forecast comes, and the air's added once it comes too, on the
+    // weather's hours or, when the weather's read failed, on its own; so a failed or late read leaves
+    // only its own charts without their forecast, and holds back nothing else.
     /// Reads the forecast and the air quality forecast from `now` and draws them on the charts
     /// showing, when their period shows one and they still show.
     private func showForecast(from now: Date) async {

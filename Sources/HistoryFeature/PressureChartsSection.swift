@@ -180,13 +180,14 @@ struct PressureChartsSection<Adding: View>: View {
         let formatter: MomentFormatter
     }
 
-    // Every line spans the forecast's time too while one shows, so each lines up with the others.
+    // A line spans the forecast's time too only while it draws a forecast, so no chart runs on past
+    // now into a stretch it has nothing for (PressureCharts.interval(drawing:)).
     private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines, callout: MomentCallout?) -> some View {
         PressureTimelinePanel(
             timeline: timeline,
             forecast: forecast,
             period: lines.charts.period,
-            interval: lines.charts.shownInterval,
+            interval: lines.charts.interval(drawing: forecast?.segments.isEmpty == false),
             marks: lines.marks,
             firstEntry: lines.firstEntry,
             selected: lines.moment,
@@ -211,11 +212,12 @@ struct PressureChartsSection<Adding: View>: View {
     }
 
     private func condition(_ timeline: ConditionTimeline, _ lines: Lines, callout: MomentCallout?) -> some View {
-        ConditionTimelinePanel(
+        let forecast = lines.charts.forecast(continuing: timeline)
+        return ConditionTimelinePanel(
             timeline: timeline,
-            forecast: lines.charts.forecast(continuing: timeline),
+            forecast: forecast,
             period: lines.charts.period,
-            interval: lines.charts.shownInterval,
+            interval: lines.charts.interval(drawing: forecast?.segments.isEmpty == false),
             marks: lines.marks,
             firstEntry: lines.firstEntry,
             selected: lines.moment,

@@ -7,7 +7,8 @@ import SwiftUI
 /// selected, as a line over a soft fill, going on dashed over the forecast's hours in a shaded span
 /// labelled "Forecast" when it has a forecast, with a dashed upright line at the start of each entry logged in the period that the filter
 /// shows, in its kind's color, while the marks are shown, or, under the same title, a sentence
-/// saying the period holds no value of it.
+/// saying the period holds no value of it when it has no forecast either. A period with no value of
+/// it but a forecast draws the forecast alone.
 ///
 /// It draws and reads as the pressure panels do (``PressureTimelinePanel``): the line breaks where
 /// the history has a gap, a finger dragged along it selects the moment under it on every line of
@@ -58,7 +59,9 @@ struct ConditionTimelinePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             ChartHeader(title: timeline.condition.title, reading: headerReading)
-            if timeline.segments.isEmpty {
+            // The forecast alone when the period holds no value, as the air quality's does where the
+            // fill got no air for it; the words only with nothing at all to draw.
+            if timeline.segments.isEmpty && forecastPoints.isEmpty {
                 Text(timeline.condition.nothingToChart)
                     .font(.bodyRegular)
                     .foregroundStyle(Color.ink)
@@ -159,11 +162,12 @@ struct ConditionTimelinePanel: View {
 
     /// What VoiceOver says the chart shows: "From 40 to 68 degrees Fahrenheit. 3 migraines
     /// marked.", "All at 64 percent. No migraines in this period.", with the forecast's range after
-    /// the line's while one shows ("… Then the forecast, from 38 to 52 degrees Fahrenheit. …"), and
-    /// so on.
+    /// the line's while one shows ("… Then the forecast, from 38 to 52 degrees Fahrenheit. …"), or
+    /// the forecast's alone when the period holds no value ("Only the forecast, from 45 to 48, good.
+    /// …"), and so on.
     private var summary: String {
         guard let range = timeline.valueRange else {
-            return ""
+            return forecastSpoken.map { "Only the forecast, \($0). \(marks.spoken(in: locale))" } ?? ""
         }
         let condition = timeline.condition
         let lowest = condition.digits(range.lowerBound, locale: locale)
