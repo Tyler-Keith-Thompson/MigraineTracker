@@ -554,21 +554,6 @@
       "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
     ]
   },
-  "headacheasmigraine": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/eachKindsWarningHasItsOwnIdentifier(kind:expected:)"
-    ]
-  },
-  "otheridentifiercased": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
-    ]
-  },
-  "otheridentifierlowercased": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
-    ]
-  },
   "permissionpassthroughswapped": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceTests/thePermissionIsTheSystems()"
@@ -1251,21 +1236,6 @@
       "StoredMigraineModelDataUseTests/theModelMadeWithoutSwitchesIsFittedWithEveryOneOn()"
     ]
   },
-  "liveatanswer": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
-    ]
-  },
-  "livewindowstrict": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
-    ]
-  },
-  "livewindowalways": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionAnswerHandlerTests/aYesMoreThanAnHourLaterLogsItAtTheAnswersTime()"
-    ]
-  },
   "noatquestionstime": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "RiskQuestionAnswerHandlerTests/aNoIsKeptSealedAtTheWholeHourOfTheQuestion()"
@@ -1293,11 +1263,6 @@
       "RiskQuestionAnswerHandlerTests/anEntryTwoHoursFromTheStartHoldsTheYesBackAndOneASecondFurtherDoesNot(offset:expected:)"
     ]
   },
-  "yesduplicatewindowlonger": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionAnswerHandlerTests/anEntryTwoHoursFromTheStartHoldsTheYesBackAndOneASecondFurtherDoesNot(offset:expected:)"
-    ]
-  },
   "duplicateleftunkept": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "RiskQuestionAnswerHandlerTests/aYesAfterTheKindWasLoggedNearItLogsNothingMore()"
@@ -1308,49 +1273,9 @@
       "RiskQuestionAnswerHandlerTests/aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept()"
     ]
   },
-  "identifierwithoutkind": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
-    ]
-  },
-  "identifiermomentsalike": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
-    ]
-  },
-  "identifierwithoutaskedat": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
-    ]
-  },
-  "identifiernoversion": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
-    ]
-  },
-  "identifiernovariant": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
-    ]
-  },
   "noasmigraine": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "RiskQuestionAnswerHandlerTests/aNoToTheMorningQuestionIsKeptAtTheHourItNamed()"
-    ]
-  },
-  "yesactionasno": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/eachActionIsItsAnswer(action:expected:)"
-    ]
-  },
-  "dismissalanswers": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/anyOtherActionIsNotAnAnswer(action:)"
-    ]
-  },
-  "actionsforeground": {
-    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "RiskQuestionTests/theCategoryHasYesAndNoThatAnswerFromTheLockScreen()"
     ]
   },
   "negativesoverwritten": {

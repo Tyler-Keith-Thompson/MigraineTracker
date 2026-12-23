@@ -25,6 +25,7 @@ swift_library(
         "//Sources/LocationService",
         "//Sources/WeatherHistory",
         "//Sources/MigraineRiskService",
+        "//Sources/RiskQuestionModule",
         "//Sources/MigrainePrediction",
         "//Sources/TrainingSetModule",
         "//Sources/PressureHistory",

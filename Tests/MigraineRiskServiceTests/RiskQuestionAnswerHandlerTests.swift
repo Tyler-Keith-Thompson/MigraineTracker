@@ -5,6 +5,7 @@ import HealthService
 import MigraineLog
 import MigraineLogging
 import Mockable
+import RiskQuestionModule
 import Testing
 @testable import MigraineRiskService
 

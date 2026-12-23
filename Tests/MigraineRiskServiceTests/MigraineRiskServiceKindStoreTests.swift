@@ -661,13 +661,18 @@ struct MigraineRiskServiceKindStoreTests {
         }
     }
 
-    // Migraine's first risk, low, is worked out at 06:20 on day 23, before the pressure falls, with the
-    // store read. Joint pain is logged after it. At 09:20 the pressure has fallen and migraine's risk
-    // turns high, but the store can't be read for now and the service remembers no record of joint
-    // pain: no kind is notified, as migraine's notification couldn't be kept and could go out again
-    // after a relaunch.
+    // Migraine's first risk, low, is worked out at 06:20 on day 23, inside the quiet hours (22:00 to
+    // 08:00), before the pressure falls, with the store read: migraine's record holds the night's peak,
+    // at 02:00, to ask about once they end. Joint pain is logged after it. At 09:20 the quiet hours
+    // have ended, the pressure has fallen and migraine's risk turns high, but the store can't be read
+    // for now and the service remembers no record of joint pain: no kind is notified, not even the
+    // night's question, as migraine's notification couldn't be kept and could go out again after a
+    // relaunch. (The high risk itself is too early to tell, which asks nothing; the night's question
+    // is what migraine's remembered record would send.)
     @Test func aKindWhoseRecordIsUnknownHoldsBackEveryKindsNotification() async throws {
         try await withTestContainer {
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            let quietHours = try QuietHours(start: 22 * 60, end: 8 * 60)
             Container.migraineRiskService.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
@@ -685,9 +690,9 @@ struct MigraineRiskServiceKindStoreTests {
                 return on
             }
             Container.quietHoursPreference.register {
-                let noQuietHours = MockQuietHoursPreference()
-                given(noQuietHours).quietHours.willReturn(QuietHours.none)
-                return noQuietHours
+                let preference = MockQuietHoursPreference()
+                given(preference).quietHours.willReturn(quietHours)
+                return preference
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -723,7 +728,6 @@ struct MigraineRiskServiceKindStoreTests {
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
-            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             // Twenty-four days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the
             // three hours to 09:00 on days 1, 3, 5, 7, 9 and 23, the first five each followed by a
             // migraine at 10:00: the model fitted to them calls 09:00 on day 23 high.
@@ -741,6 +745,14 @@ struct MigraineRiskServiceKindStoreTests {
                 let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
                 try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
             }
+            let nightsPeak = HighRiskAlert(
+                lastLevel: .low,
+                quietPeak: QuietPeak(
+                    hour: midnight.addingTimeInterval((23 * 24 + 2) * 3_600),
+                    probability: 0.5,
+                    quietSince: midnight.addingTimeInterval((22 * 24 + 22) * 3_600)
+                )
+            )
             let storeReads = Mutex(0)
             let store = MockMigraineModelStore()
             given(store).models().willProduce {
@@ -750,7 +762,12 @@ struct MigraineRiskServiceKindStoreTests {
                 }
                 return DeferredTask {
                     guard read == 1 else { throw MigraineModelStoreError.cannotRead }
-                    return [:]
+                    return [PainKind.migraine.category: StoredMigraineModel(
+                        predictor: nil,
+                        trainedThrough: .distantPast,
+                        migrainesLogged: 5,
+                        alert: nightsPeak
+                    )]
                 }.eraseToAnyUnitOfWork()
             }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }

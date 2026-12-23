@@ -5,6 +5,7 @@ import Foundation
 import MigraineLog
 import Mockable
 import os
+import RiskQuestionModule
 
 /// The watch's side of logging a migraine: each one is kept in the watch's own sealed log, offered
 /// for Undo, and sent to the iPhone once Undo's time runs out; the watch's copy is removed once the
@@ -37,6 +38,20 @@ public protocol MigraineSender: Sendable {
     /// - Parameter state: The state the screen shows.
     /// - Returns: The state its work ended in, or nil when the screen stays as it is.
     func next(after state: WatchLogState) async -> WatchLogState?
+
+    /// Keeps `entry` in the watch's log and sends it to the iPhone at once, with no Undo, as work
+    /// that runs when it is executed: for a migraine the person logged by answering a question
+    /// rather than with the button, which has Undo of its own.
+    ///
+    /// An entry the watch's log already holds, as when the same answer arrives twice, isn't kept
+    /// again, but is sent again; the iPhone keeps it once. A send that fails leaves it in the watch's
+    /// log, which the next launch sends, as it does a migraine logged with the button.
+    ///
+    /// - Parameter entry: The migraine to keep and send.
+    /// - Returns: Work that keeps and sends it, and throws a ``/MigraineLog/MigraineLogError`` when the
+    ///   watch's log couldn't read or keep it, when nothing is sent, or `CancellationError` when it
+    ///   was cancelled before it was kept.
+    func keep(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
 
     /// Activates the watch session, sends every migraine in the watch's log that started before now
     /// and isn't on its way already, then removes each one from the watch's log as the iPhone's
@@ -88,6 +103,21 @@ struct _MigraineSender: MigraineSender {
             return await remove(entry)
         case .ready, .removed, .notRemoved, .failed:
             return nil
+        }
+    }
+
+    // The log is read at the entry's start alone, as MigraineReceiver reads the iPhone's: a copy of
+    // it carries the same start. The send runs in a task of its own (`send`), so it ends even when
+    // the caller stops waiting.
+    func keep(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
+        let migraineLog = migraineLog
+        let sender = self
+        return DeferredTask {
+            let held = try await migraineLog.entries(in: DateInterval(start: entry.start, duration: 0)).execute()
+            if !held.contains(where: { $0.id == entry.id }) {
+                try await migraineLog.append(entry).execute()
+            }
+            await sender.send(entry)
         }
     }
 
@@ -245,12 +275,14 @@ struct _MigraineSender: MigraineSender {
         }
     }
 
-    // The failed transfers are the watch's every kind, migraines and the recorder's batches of
-    // readings alike, so the words say which, and what becomes of it.
+    // The failed transfers are the watch's every kind, migraines, answers to a question and the
+    // recorder's batches of readings alike, so the words say which, and what becomes of it.
     /// Logs that the transfer of `userInfo` is sent no more this launch.
     private static func logGivingUp(on userInfo: [String: Data]) {
         if PressureReadingBatch.isBatch(userInfo) {
             logger.notice("A transfer of barometer readings kept failing; the readings are dropped")
+        } else if RiskQuestionAnswer.isAnswer(userInfo) {
+            logger.notice("A transfer of an answer to a question kept failing; the answer is dropped")
         } else {
             logger.notice("A migraine's transfer kept failing; it waits for the next launch")
         }
@@ -278,7 +310,13 @@ struct _MigraineSender: MigraineSender {
 extension [String: Data] {
     /// What a transfer of this user info carries, as the logs name it.
     fileprivate var transferContents: String {
-        PressureReadingBatch.isBatch(self) ? "barometer readings" : "a migraine"
+        if PressureReadingBatch.isBatch(self) {
+            "barometer readings"
+        } else if RiskQuestionAnswer.isAnswer(self) {
+            "an answer to a question"
+        } else {
+            "a migraine"
+        }
     }
 }
 

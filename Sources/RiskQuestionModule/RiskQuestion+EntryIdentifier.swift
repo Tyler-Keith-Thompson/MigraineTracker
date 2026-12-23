@@ -4,7 +4,8 @@ import MigraineLog
 
 // Name-based (RFC 9562 version 5, SHA-1) rather than random: the notification's delegate can be
 // called twice for one answer, and the same question then names the same entry, which the answer
-// handler logs once. SHA-1 because version 5 is defined over it; the identifier is no secret and
+// handler logs once; and a Yes on the watch names the entry the iPhone's Yes to the same question
+// would, so the iPhone keeps one. SHA-1 because version 5 is defined over it; the identifier is no secret and
 // needs no collision resistance beyond telling questions apart. The kind by its notification's
 // identifier, which folds another kind's name as the category compares it, and the moment by the
 // exact bits of its date, so no rounding makes two questions one.
@@ -16,7 +17,7 @@ extension RiskQuestion {
 
     /// The identifier of the entry a Yes to this question logs: the same for the same question, and
     /// another for any other kind or moment.
-    var entryIdentifier: UUID {
+    package var entryIdentifier: UUID {
         var name = withUnsafeBytes(of: Self.entryNamespace.uuid) { Data($0) }
         name.append(Data(kind.notificationIdentifier.utf8))
         switch moment {

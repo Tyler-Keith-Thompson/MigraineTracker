@@ -3,13 +3,14 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The Apple Watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the person's unit, beside its trend's arrow and over its change in three hours, the risk the iPhone worked out for the main kind of pain as a small badge of words and a symbol, and the large button that logs the main kind of pain the iPhone sent (a migraine before it sends one), with Undo for ten seconds after; a turn of the Digital Crown below, where the figure came from and when, how old it is once it is old, and the watch barometer's reading (the barometer's alone as the figure until the iPhone sends one), the first barometer reading of each minute sent to the iPhone while the app is in front.
+# The Apple Watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the person's unit, beside its trend's arrow and over its change in three hours, the risk the iPhone worked out for the main kind of pain as a small badge of words and a symbol, and the large button that logs the main kind of pain the iPhone sent (a migraine before it sends one), with Undo for ten seconds after; a turn of the Digital Crown below, where the figure came from and when, how old it is once it is old, and the watch barometer's reading (the barometer's alone as the figure until the iPhone sends one), the first barometer reading of each minute sent to the iPhone while the app is in front. And the watch's side of a question about the risk forwarded from the iPhone: its Yes and No registered, and the one the person taps sent on.
 swift_library(
     name = "WatchHomeFeature",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "WatchHomeFeature",
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/BarometerService",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
@@ -29,6 +30,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/WatchTransfer:WatchTransferDocumentation",
+        "//Sources/RiskQuestionModule:RiskQuestionModuleDocumentation",
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",

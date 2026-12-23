@@ -1,5 +1,6 @@
 import Foundation
 import MigraineLog
+import RiskQuestionModule
 import MigrainePrediction
 
 // Apart from the service's main file, to keep it under the length limit: what a kind's high risk

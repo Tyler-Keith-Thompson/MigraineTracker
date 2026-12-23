@@ -20,6 +20,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/BarometerService",
@@ -75,6 +76,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/BarometerService",
@@ -130,6 +132,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:watchos"],
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/BarometerService",

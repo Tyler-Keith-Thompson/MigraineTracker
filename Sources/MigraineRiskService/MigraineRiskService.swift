@@ -53,8 +53,9 @@ import WeatherHistory
 ///
 /// **The notification.** Being told a migraine is on its way can bring one on, so when a kind's risk
 /// turns high, at least an early sign (``/MigrainePrediction/HighRiskAlert``), the person is asked
-/// whether it is here ("Are you having a migraine?", ``RiskQuestion``), with Yes and No they answer
-/// from the lock screen (``RiskQuestionAnswerHandler``): at most once a day for each kind, never in
+/// whether it is here ("Are you having a migraine?", ``/RiskQuestionModule/RiskQuestion``), with
+/// Yes and No they answer from the lock screen
+/// (``/RiskQuestionModule/RiskQuestionAnswerHandler``): at most once a day for each kind, never in
 /// the 12 hours after an entry of the kind, and never in the person's quiet hours
 /// (``QuietHoursPreference``). A high risk inside them is asked about once they end ("Did you have a
 /// migraine around 2 AM?"), unless an entry came overnight or a question went out in the day

@@ -43,10 +43,6 @@ N = "LocalNotification+RiskQuestion.swift"
 PR = "_MigraineRiskService+Prompts.swift"
 AH = "RiskQuestionAnswerHandler.swift"
 QP = "QuietHoursPreference.swift"
-QC = "RiskQuestionCategory.swift"
-QA = "RiskQuestionAnswer.swift"
-Q = "RiskQuestion.swift"
-QE = "RiskQuestion+EntryIdentifier.swift"
 F = "LocalNotification+ForecastMatch.swift"
 P = "MatchNotificationPreference.swift"
 SM = "StoredMigraineModels.swift"
@@ -208,9 +204,6 @@ MUTANTS = [
     ),
     Mutant("wrongtitle", N, "\"High \\(kind.kind.name) risk\"", "\"High risk\""),
     Mutant("oneidentifier", N, "kind.notificationIdentifier", "\"highMigraineRisk\"", nth=1),
-    Mutant("headacheasmigraine", N, "\"highHeadacheRisk\"", "\"highMigraineRisk\""),
-    Mutant("otheridentifiercased", N, "name.folded", "name.description"),
-    Mutant("otheridentifierlowercased", N, "name.folded", "name.description.lowercased().filter { !$0.isWhitespace }"),
     Mutant("permissionpassthroughswapped", RN, "        notifications.permission()\n", "        notifications.requestPermission()\n"),
     # The file of every kind's model.
     Mutant("earliermodeldropped", SM, "models = [PainKind.migraine.category: try StoredMigraineModel(from: decoder)]", "models = [:]", mode="stmt"),
@@ -396,9 +389,6 @@ MUTANTS = [
     # The public initializer's, first in the file; the decoder's copy comes after it.
     Mutant("publicinitswitchesoff", S, ".allOn", "DataUse(calendar: false, health: true, medications: true)", nth=0),
     # The answers: Yes logs the kind and copies it to Health, No is kept sealed.
-    Mutant("liveatanswer", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "answeredAt"),
-    Mutant("livewindowstrict", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "answeredAt.timeIntervalSince(askedAt) < Self.liveStartWindow ? askedAt : answeredAt"),
-    Mutant("livewindowalways", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "askedAt"),
     Mutant("noatquestionstime", AH, "_MigraineRiskService.wholeHour(before: askedAt)", "askedAt"),
     Mutant("yesnothealth", AH, "HealthSync.save(entry, to: health, unkept: unkept, on: healthQueue)", "", mode="stmt"),
     Mutant("yesnotunkept", AH, "unkept.insert(entry)", "true"),
@@ -407,26 +397,11 @@ MUTANTS = [
     Mutant("yesduplicateanykind", AH, "$0.kind.category == entry.kind.category", "true"),
     Mutant("yesduplicatewindowhalf", AH, "2 * RiskQuestionAnswer.duplicateWindow", "RiskQuestionAnswer.duplicateWindow"),
     Mutant("yesduplicatewindowafteronly", AH, "entry.start.addingTimeInterval(-RiskQuestionAnswer.duplicateWindow)", "entry.start"),
-    Mutant("yesduplicatewindowlonger", AH, "2 * 60 * 60", "3 * 60 * 60"),
     Mutant("yesrandomidentifier", AH, "answer.question.entryIdentifier", "UUID()"),
     Mutant("duplicateleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=0),
     Mutant("failureleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=1),
-    # Each question names its entry.
-    Mutant("identifierwithoutkind", QE, "name.append(Data(kind.notificationIdentifier.utf8))", "", mode="stmt"),
-    Mutant("identifiermomentsalike", QE, "\"|overnight|\"", "\"|now|\""),
-    Mutant(
-        "identifierwithoutaskedat", QE,
-        "withUnsafeBytes(of: askedAt.timeIntervalSinceReferenceDate.bitPattern.bigEndian) { name.append(contentsOf: $0) }",
-        "",
-        mode="stmt",
-    ),
-    Mutant("identifiernoversion", QE, "(bytes[6] & 0x0F) | 0x50", "bytes[6]"),
-    Mutant("identifiernovariant", QE, "(bytes[8] & 0x3F) | 0x80", "bytes[8]"),
     Mutant("yesasmigraine", AH, "answer.question.kind.kind", "PainKind.migraine"),
     Mutant("noasmigraine", AH, "answer.question.kind", "PainKind.migraine.category", nth=1),
-    Mutant("yesactionasno", QA, "answer = .yes", "answer = .no", mode="stmt"),
-    Mutant("dismissalanswers", QA, "throw NotAnAnswer()", "answer = .no", mode="stmt"),
-    Mutant("actionsforeground", QC, "UNNotificationAction(identifier: yesIdentifier, title: yesTitle, options: [])", "UNNotificationAction(identifier: yesIdentifier, title: yesTitle, options: [.foreground])"),
     Mutant("negativesoverwritten", M, "(answers[kind] ?? []) + [hour]", "[hour]"),
     Mutant("modelsdropanswers", M, "kept.negativeAnswers", "[:]", nth=0),
     Mutant("hunchalertsdropanswers", M, "kept.negativeAnswers", "[:]", nth=1),

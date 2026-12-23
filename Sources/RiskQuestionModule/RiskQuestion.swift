@@ -36,7 +36,7 @@ public struct RiskQuestion: Hashable, Sendable, Codable {
     /// The user info a notification asking it carries.
     ///
     /// - Throws: `EncodingError` alone, which a kind's name never causes.
-    func userInfo() throws -> [String: String] {
+    package func userInfo() throws -> [String: String] {
         // Sorted, so one question always writes the same text.
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -51,7 +51,7 @@ public struct RiskQuestion: Hashable, Sendable, Codable {
     ///
     /// - Parameter userInfo: The notification's user info.
     /// - Throws: ``NotAnAnswer`` when it carries none, or one this version can't read.
-    init(userInfo: [AnyHashable: Any]) throws(NotAnAnswer) {
+    package init(userInfo: [AnyHashable: Any]) throws(NotAnAnswer) {
         guard let text = userInfo[Self.userInfoKey] as? String,
               let question = try? JSONDecoder().decode(RiskQuestion.self, from: Data(text.utf8)) else { throw NotAnAnswer() }
         self = question

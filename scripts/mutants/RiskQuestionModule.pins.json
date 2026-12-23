@@ -1,0 +1,89 @@
+{
+  "questionnotread": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/aQuestionReadsBackFromItsUserInfo()",
+      "RiskQuestionTests/eachActionIsItsAnswer(action:expected:)"
+    ]
+  },
+  "yesactionasno": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/eachActionIsItsAnswer(action:expected:)"
+    ]
+  },
+  "dismissalanswers": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/anyOtherActionIsNotAnAnswer(action:)"
+    ]
+  },
+  "actionsforeground": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/theCategoryHasYesAndNoThatAnswerFromTheLockScreen()"
+    ]
+  },
+  "liveatanswer": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionAnswerTests/aYesAboutNowStartsWhenAskedWithinTheHourAndWhenAnsweredAfter(after:startsWhenAsked:)"
+    ]
+  },
+  "livewindowstrict": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionAnswerTests/aYesAboutNowStartsWhenAskedWithinTheHourAndWhenAnsweredAfter(after:startsWhenAsked:)"
+    ]
+  },
+  "livewindowalways": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionAnswerTests/aYesAboutNowStartsWhenAskedWithinTheHourAndWhenAnsweredAfter(after:startsWhenAsked:)"
+    ]
+  },
+  "duplicatewindowlonger": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionAnswerTests/theDuplicateWindowIsTwoHours()"
+    ]
+  },
+  "livewindowlonger": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionAnswerTests/aYesAboutNowStartsWhenAskedWithinTheHourAndWhenAnsweredAfter(after:startsWhenAsked:)"
+    ]
+  },
+  "identifierwithoutkind": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifiermomentsalike": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifierwithoutaskedat": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifiernoversion": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
+    ]
+  },
+  "identifiernovariant": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
+    ]
+  },
+  "headacheasmigraine": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "NotificationIdentifierTests/eachKindHasItsOwnIdentifier(kind:expected:)",
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "otheridentifiercased": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "NotificationIdentifierTests/anotherKindIsNamedByItsFoldedName()"
+    ]
+  },
+  "otheridentifierlowercased": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "NotificationIdentifierTests/anotherKindIsNamedByItsFoldedName()"
+    ]
+  }
+}

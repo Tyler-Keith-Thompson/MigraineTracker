@@ -23,7 +23,12 @@
 # error, which returns nil before the check; the check covers only a cancellation that lands after
 # the sleep returned, which no test can order.
 #
-# Not planted: the logging in each catch, which tests don't pin.
+# Not planted: the logging in each catch, which tests don't pin; nor NullRiskQuestionAnswerHandler,
+# the default answer handler, which only logs.
+#
+# Not planted: the sorted keys of an answer's user info. Unsorted JSON takes the order of a
+# dictionary, which changes from one process to the next, so the mutant would be caught in some runs
+# and not others; the answer reads back the same either way.
 #
 # Not planted: the ties-to-lowest order in PressureReport's `<` on pressure alone beyond
 # `reporttiehighest`; and the `if let report` in PressureReportReceiver.reports(), whose nil is the
@@ -75,6 +80,8 @@ F = "PressureReportKeeper.swift"
 H = "KeychainPressureReportStore.swift"
 Y = "_SharedKeychain.swift"
 Z = "SharedKeychainError.swift"
+AU = "RiskQuestionAnswer+UserInfo.swift"
+AS = "RiskQuestionAnswerSender.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -128,7 +135,8 @@ MUTANTS = [
            mode="stmt"),
     Mutant("keptnotsent", S, "await send(entry)", "", mode="stmt", nth=0),
     Mutant("unsentnotsent", S, "await send(entry)", "", mode="stmt", nth=1),
-    Mutant("savenotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt"),
+    # The second: keep(_:)'s comes first in the file.
+    Mutant("savenotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt", nth=1),
     Mutant("savefailurelogged", S, "return .failed(entry)", "return .logged(entry)", mode="stmt"),
     Mutant("removenotremoving", S, "try await migraineLog.remove(entry).execute()", "", mode="stmt", nth=0),
     Mutant("notfoundnotremoved", S, "return .removed(entry)", "return .notRemoved(entry)", mode="stmt", nth=1),
@@ -316,4 +324,25 @@ MUTANTS = [
     Mutant("sentasipad", "PressureReadingBatch.swift", ".iPhone", "DeviceFamily.iPad", nth=0),
     # The mutant before this one wraps the first `.iPhone`; the received reading's is the second.
     Mutant("receivedasipad", "PressureReadingBatch.swift", ".iPhone", "DeviceFamily.iPad", nth=1),
+
+    # A migraine the person logged by answering a question on the watch (keep(_:)): kept once in the
+    # watch's log, whatever else started then, and sent.
+    Mutant("keepnotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt", nth=0),
+    Mutant("keepheldignored", S, "!held.contains(where: { $0.id == entry.id })", "true"),
+    Mutant("keepanyheldskips", S, "$0.id == entry.id", "true"),
+    Mutant("keepnotsent", S, "await sender.send(entry)", "", mode="stmt"),
+
+    # An answer to a question as it travels to the iPhone.
+    Mutant("answerkeyrenamed", AU, '"riskQuestionAnswer"', '"answer"'),
+
+    # The watch's side of an answer: a Yes as the question's entry through the migraine sender, a
+    # No to the iPhone.
+    Mutant("answeryesrandomid", AS, "answer.question.entryIdentifier", "UUID()"),
+    Mutant("answeryesatanswer", AS, "answer.entryStart", "answer.answeredAt"),
+    Mutant("answeryesasmigraine", AS, "answer.question.kind.kind", "PainKind.migraine"),
+    Mutant("answernonotsent", AS, "            return DeferredTask { try await session.transferUserInfo(try answer.userInfo()).execute() }", "            return DeferredTask {}", mode="stmt"),
+
+    # The iPhone's inbox hands an answer to the answer handler.
+    Mutant("inboxanswersasmigraines", N, "RiskQuestionAnswer.isAnswer(userInfo)", "false"),
+    Mutant("inboxanswernothandled", N, "try await answers.handle(answer).execute()", "", mode="stmt"),
 ]

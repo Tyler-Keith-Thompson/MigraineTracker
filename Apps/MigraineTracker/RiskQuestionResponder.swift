@@ -3,6 +3,7 @@ import Foundation
 import MigraineLog
 import MigraineRiskService
 import os
+import RiskQuestionModule
 import UserNotifications
 
 // Made in the app's init after the stores on disk are registered: the handler resolves them as it is

@@ -1,6 +1,7 @@
 import DependencyInjection
 import MigraineLog
 import SwiftUI
+import UserNotifications
 import WatchHomeFeature
 import WatchTransfer
 
@@ -8,6 +9,9 @@ import WatchTransfer
 /// (`Container.x.register { … }` in `init()`, before the first view resolves it).
 @main
 struct MigraineTrackerWatchApp: App {
+    // Kept here, as the notification center holds its delegate weakly.
+    private let riskQuestionResponder: WatchRiskQuestionResponder
+
     init() {
         // The watch's own migraine log, where a migraine waits until the iPhone has it: sealed as the
         // iPhone's is, in the watch's Application Support, which the system never clears. Runs before
@@ -37,6 +41,15 @@ struct MigraineTrackerWatchApp: App {
         // draw it, for as long as the app runs, so nothing cancels it.
         let keeper = Container.pressureReportKeeper()
         Task { await keeper.run() }
+
+        // A risk question the iPhone asks may show on the wrist, and its Yes or No reach this app
+        // rather than the iPhone's: the same category registered, and the delegate set before the
+        // app finishes launching, as the system hands over an answer that woke the app as soon as
+        // there is a delegate. A Yes is kept in the watch's log and sent by the sender above; a No
+        // goes to the iPhone. Made after the stores are registered, as it resolves the log.
+        let riskQuestionResponder = WatchRiskQuestionResponder()
+        self.riskQuestionResponder = riskQuestionResponder
+        riskQuestionResponder.register(on: .current())
     }
 
     var body: some Scene {

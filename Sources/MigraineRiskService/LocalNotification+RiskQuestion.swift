@@ -1,5 +1,6 @@
 import Foundation
 import MigraineLog
+import RiskQuestionModule
 
 extension LocalNotification {
     // The question never says risk, forecast or coming: being told a migraine is on its way can
@@ -77,21 +78,6 @@ extension PainKind {
         case .migraine: "Did you have a migraine around \(hour)?"
         case .headache: "Did you have a headache around \(hour)?"
         case .jointPain, .backPain, .other: "Did your \(name) flare around \(hour)?"
-        }
-    }
-}
-
-extension PainKind.Category {
-    /// What tells this kind's notification from the others'.
-    var notificationIdentifier: String {
-        switch kind {
-        case .migraine: "highMigraineRisk"
-        case .headache: "highHeadacheRisk"
-        case .jointPain: "highJointPainRisk"
-        case .backPain: "highBackPainRisk"
-        // The name folded as the category compares it, so two spellings of one kind replace each
-        // other's notification; the identifier only decides which notification a new one replaces.
-        case .other(let name): "highRisk:" + name.folded
         }
     }
 }

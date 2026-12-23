@@ -20,6 +20,7 @@ swift_library(
     deps = [
         "//Sources/WatchHomeFeature",
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/BarometerService",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
@@ -77,6 +78,7 @@ swift_library(
     deps = [
         "//Sources/WatchHomeFeature",
         "//Sources/WatchTransfer",
+        "//Sources/RiskQuestionModule",
         "//Sources/BarometerService",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",

@@ -1099,5 +1099,55 @@
       "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
       "WatchInboxTests/eachDeliveryWaitsUntilTheOneBeforeItIsKept()"
     ]
+  },
+  "keepheldignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderKeepTests/aMigraineTheWatchsLogHoldsAlreadyIsSentAgainButNotKeptTwice()"
+    ]
+  },
+  "keepanyheldskips": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderKeepTests/anotherMigraineAtTheSameStartDoesntStopItBeingKept()"
+    ]
+  },
+  "keepnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderKeepTests/aMigraineKeptIsInTheWatchsLogAndSentToThePhone()",
+      "MigraineSenderKeepTests/aMigraineTheWatchsLogHoldsAlreadyIsSentAgainButNotKeptTwice()"
+    ]
+  },
+  "answerkeyrenamed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/anAnswerThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn()"
+    ]
+  },
+  "answeryesrandomid": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RiskQuestionAnswerSenderTests/aYesAboutTheNightStartsAtTheHourAskedAbout()",
+      "RiskQuestionAnswerSenderTests/aYesKeepsTheQuestionsEntryThroughTheMigraineSender()"
+    ]
+  },
+  "answeryesatanswer": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RiskQuestionAnswerSenderTests/aYesAboutTheNightStartsAtTheHourAskedAbout()",
+      "RiskQuestionAnswerSenderTests/aYesKeepsTheQuestionsEntryThroughTheMigraineSender()"
+    ]
+  },
+  "answeryesasmigraine": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RiskQuestionAnswerSenderTests/aYesKeepsTheQuestionsEntryThroughTheMigraineSender()"
+    ]
+  },
+  "answernonotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RiskQuestionAnswerSenderTests/aNoIsSentToTheIPhoneAsTheAnswer()",
+      "RiskQuestionAnswerSenderTests/aNoWhileTheSessionIsntActivatedThrowsNotActivated()"
+    ]
+  },
+  "inboxanswernothandled": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/anAnswerFromTheWatchGoesToTheAnswerHandlerAlone()",
+      "WatchInboxTests/anAnswerTheHandlerCouldntKeepIsDroppedAndTheNextDeliveryStillGoesOn()"
+    ]
   }
 }

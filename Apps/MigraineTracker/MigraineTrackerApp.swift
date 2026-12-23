@@ -16,6 +16,7 @@ import MigraineRiskService
 import os
 import Persistence
 import PressureHistory
+import RiskQuestionModule
 import RootFeature
 import SwiftUI
 import SwiftUITracking
@@ -118,7 +119,10 @@ struct MigraineTrackerApp: App {
         // are registered, as it resolves them as it is made, and started before the app finishes
         // launching, as WatchConnectivity hands over what arrived while the app wasn't running as soon
         // as the session activates. It runs for as long as the app does, so nothing cancels it.
-        // Health gets each migraine when the home screen next copies the log there.
+        // Health gets each migraine when the home screen next copies the log there. A No to a risk
+        // question tapped on the watch goes to the same handler as one tapped here, registered
+        // before the inbox resolves it.
+        Container.watchRiskQuestionAnswerHandler.register { Container.riskQuestionAnswerHandler() }
         let watchInbox = Container.watchInbox()
         Task { await watchInbox.run() }
 

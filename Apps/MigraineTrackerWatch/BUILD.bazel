@@ -14,7 +14,8 @@ swift_library(
         # The migraine sender, the report receiver and the report keeper, started in
         # MigraineTrackerWatchApp.swift, and the report's Keychain store registered there.
         "//Sources/WatchTransfer",
-        # The one screen: the pressure, and the log button with Undo.
+        # The one screen: the pressure, and the log button with Undo; and the risk questions'
+        # responder, registered in MigraineTrackerWatchApp.swift.
         "//Sources/WatchHomeFeature",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
     ],

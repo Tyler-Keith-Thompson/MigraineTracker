@@ -12,6 +12,7 @@ import MigrainePrediction
 import Mockable
 import PressureHistory
 import PressureUnits
+import RiskQuestionModule
 import Synchronization
 import Testing
 import WeatherHistory

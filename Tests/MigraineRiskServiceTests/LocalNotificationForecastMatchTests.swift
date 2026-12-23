@@ -1,5 +1,6 @@
 import Foundation
 import MigraineLog
+import RiskQuestionModule
 import Testing
 @testable import MigraineRiskService
 

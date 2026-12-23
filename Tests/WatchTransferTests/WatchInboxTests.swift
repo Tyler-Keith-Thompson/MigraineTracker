@@ -5,6 +5,7 @@ import Foundation
 import MigraineLog
 import Mockable
 import PressureHistory
+import RiskQuestionModule
 import Testing
 import WatchTransfer
 
@@ -25,6 +26,7 @@ struct WatchInboxTests {
             Container.watchSession.register { session }
             Container.migraineReceiver.register { MockMigraineReceiver() }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             await sut.run()
@@ -55,6 +57,7 @@ struct WatchInboxTests {
             given(readings).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             await sut.run()
@@ -80,6 +83,7 @@ struct WatchInboxTests {
             let readings = MockPressureReadingReceiver()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             await sut.run()
@@ -105,6 +109,7 @@ struct WatchInboxTests {
             given(migraines).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             await sut.run()
@@ -130,6 +135,7 @@ struct WatchInboxTests {
             let readings = MockPressureReadingReceiver()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             await sut.run()
@@ -170,6 +176,7 @@ struct WatchInboxTests {
             given(readings).receive(.any).willProduce { _ in hand.yield("batch") }
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
             let expected = ["first", "batch", "last"]
 
             let sut = Container.watchInbox()
@@ -221,6 +228,7 @@ struct WatchInboxTests {
             let migraines = MockMigraineReceiver()
             given(migraines).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
             let running = Task { await sut.run() }
@@ -230,6 +238,134 @@ struct WatchInboxTests {
             await running.value
 
             verify(history).append(.value(batch.readings)).called(.once)
+            verify(migraines).receive(.value(entry.userInfo)).called(.once)
+        }
+    }
+
+    // A No tapped on the watch goes to the handler a No tapped on the iPhone goes to, which keeps
+    // it at the hour asked about (MigraineRiskService's RiskQuestionAnswerHandler).
+    @Test func anAnswerFromTheWatchGoesToTheAnswerHandlerAlone() async throws {
+        try await withTestContainer {
+            Container.watchInbox.useProduction()
+            let answer = RiskQuestionAnswer(
+                question: RiskQuestion(kind: PainKind.migraine.category, moment: .now(askedAt: Date(timeIntervalSince1970: 1_797_346_800))),
+                answer: .no,
+                answeredAt: Date(timeIntervalSince1970: 1_797_346_860)
+            )
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(try answer.userInfo())
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            let readings = MockPressureReadingReceiver()
+            let answers = MockRiskQuestionAnswerHandler()
+            given(answers).handle(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { readings }
+            Container.watchRiskQuestionAnswerHandler.register { answers }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(answers).handle(.value(answer)).called(.once)
+            verify(migraines).receive(.any).called(.never)
+            verify(readings).receive(.any).called(.never)
+        }
+    }
+
+    @Test func anAnswerThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn() async {
+        await withTestContainer {
+            Container.watchInbox.useProduction()
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_700_000_000))
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(["riskQuestionAnswer": Data("not json".utf8)])
+            delivery.yield(entry.userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            given(migraines).receive(.any).willReturn()
+            let answers = MockRiskQuestionAnswerHandler()
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.watchRiskQuestionAnswerHandler.register { answers }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(answers).handle(.any).called(.never)
+            verify(migraines).receive(.any).called(.once)
+            verify(migraines).receive(.value(entry.userInfo)).called(.once)
+        }
+    }
+
+    @Test func anAnswerTheHandlerCouldntKeepIsDroppedAndTheNextDeliveryStillGoesOn() async throws {
+        try await withTestContainer {
+            Container.watchInbox.useProduction()
+            let answer = RiskQuestionAnswer(
+                question: RiskQuestion(kind: PainKind.headache.category, moment: .overnight(hour: Date(timeIntervalSince1970: 1_797_346_800))),
+                answer: .no,
+                answeredAt: Date(timeIntervalSince1970: 1_797_350_400)
+            )
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_700_000_000))
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(try answer.userInfo())
+            delivery.yield(entry.userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            given(migraines).receive(.any).willReturn()
+            let answers = MockRiskQuestionAnswerHandler()
+            given(answers).handle(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.watchRiskQuestionAnswerHandler.register { answers }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(answers).handle(.value(answer)).called(.once)
+            verify(migraines).receive(.value(entry.userInfo)).called(.once)
+        }
+    }
+
+    // With no handler registered, as in a program that never registers one, an answer is dropped
+    // and the inbox goes on.
+    @Test func withNoHandlerRegisteredAnAnswerIsDroppedAndTheNextDeliveryStillGoesOn() async throws {
+        try await withTestContainer {
+            Container.watchInbox.useProduction()
+            Container.watchRiskQuestionAnswerHandler.useProduction()
+            let answer = RiskQuestionAnswer(
+                question: RiskQuestion(kind: PainKind.migraine.category, moment: .now(askedAt: Date(timeIntervalSince1970: 1_797_346_800))),
+                answer: .no,
+                answeredAt: Date(timeIntervalSince1970: 1_797_346_860)
+            )
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_700_000_000))
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(try answer.userInfo())
+            delivery.yield(entry.userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            given(migraines).receive(.any).willReturn()
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(migraines).receive(.any).called(.once)
             verify(migraines).receive(.value(entry.userInfo)).called(.once)
         }
     }
