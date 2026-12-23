@@ -207,7 +207,7 @@ struct SettingsViewAnalyticsTests {
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
                 given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
-                let expectedWords = "On. The notes go from this iPhone to PostHog and Axiom, the services Headfront uses"
+                let expectedWords = "On. The notes go from this iPhone to PostHog, Sentry and Axiom, the services Headfront uses"
                     + " to see how it's used and what went wrong, with nothing that identifies you. They're never sold."
                 var actualWords: String?
                 var actualValue: String?

@@ -4,6 +4,7 @@ import DebugDrawerAppInfoPlugin
 import DebugDrawerConsolePlugin
 import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
+import CrashReporting
 import DependencyInjection
 import Afluent
 import EnvelopeEncryption
@@ -27,6 +28,7 @@ import WatchTransfer
 // Debug builds alone link them (BUILD.bazel), so a release binary holds none of the sample data
 // and none of the drawer's analytics destination.
 #if DEBUG
+    import CrashReportingDrawer
     import MedicationEventsDrawer
     import SampleDataDrawer
     import UsageAnalyticsDrawer
@@ -45,6 +47,9 @@ struct MigraineTrackerApp: App {
     private static let postHogProjectToken = "phc_DgArj5GJ9ZcAjvBxKu9HjGMAgXafuKFZU7QfAq4wjWKA"
     // PostHog's US Cloud, where the project is.
     private static let postHogHost = #URL("https://us.i.posthog.com")
+    // Sentry's DSN, its public client key: it sends reports to the project and reads nothing, and
+    // every Sentry client ships it in its app, so it is no secret to keep out of the source.
+    private static let sentryDSN = "https://4d91c4a95c62e006585b89aca2779b71@o4511079902806016.ingest.us.sentry.io/4512652483887104"
     @Environment(\.scenePhase) private var scenePhase
     // Lazy rather than @ConstructorInjected: the schedule resolves the fill, which resolves the
     // stores, so it must not resolve before init() registers the stores on disk. Its first read is
@@ -81,6 +86,14 @@ struct MigraineTrackerApp: App {
         // nothing cancels it.
         let remoteLogging = AppRemoteLogging()
         Task { await remoteLogging.run() }
+        // Crash reports go to Sentry only while the person shares how they use the app, the one
+        // switch for both: nothing starts before they opt in, and opting out closes the SDK and
+        // deletes what it kept. Started this early so a crash in the rest of the launch is caught
+        // once they have. It follows the choice for as long as the app runs, so nothing cancels it.
+        let crashReporter = Container.crashReporter()
+        let consent = analytics.client.grantUpdates()
+        let crashReporting = Self.crashReportingConfiguration
+        Task { await crashReporter.run(crashReporting, following: consent) }
 
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
@@ -166,6 +179,8 @@ struct MigraineTrackerApp: App {
             DebugDrawer.shared.registerGlobal(SampleDataPlugin())
             // The raw dose events HealthKit returns, to see how it records an undone dose (MT-95).
             DebugDrawer.shared.registerGlobal(MedicationEventsPlugin())
+            // A non-fatal error through the crash reporter, to see one reach Sentry on a device.
+            DebugDrawer.shared.registerGlobal(CrashReportingPlugin())
         #endif
     }
 
@@ -249,6 +264,26 @@ struct MigraineTrackerApp: App {
             logger.error("A tracker was bootstrapped before the app's")
         }
         return analytics
+    }
+
+    /// Where crash reports go, each naming this build: its bundle identifier, version and build
+    /// number, and whether it is a debug or a release build.
+    private static var crashReportingConfiguration: CrashReportingConfiguration {
+        let info = Bundle.main.infoDictionary ?? [:]
+        #if DEBUG
+            let environment = CrashReportingEnvironment.debug
+        #else
+            let environment = CrashReportingEnvironment.release
+        #endif
+        return CrashReportingConfiguration(
+            dsn: sentryDSN,
+            release: CrashReportingConfiguration.release(
+                bundleIdentifier: Bundle.main.bundleIdentifier ?? "",
+                version: info["CFBundleShortVersionString"] as? String ?? "",
+                build: info["CFBundleVersion"] as? String ?? ""
+            ),
+            environment: environment
+        )
     }
 
     /// Runs `keySharing`'s pass, when there is one to run, then a pass of the sync.

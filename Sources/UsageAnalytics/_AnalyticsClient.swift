@@ -90,6 +90,21 @@ final class _AnalyticsClient: AnalyticsClient {
         }
     }
 
+    func grantUpdates() -> AsyncStream<Bool> {
+        // Traffluent's consent says it as each decision is made, in order, under its own lock, and
+        // only the analytics category is ever granted.
+        let statuses = consent.statuses(of: .analytics)
+        return AsyncStream { continuation in
+            let following = Task {
+                for await status in statuses {
+                    continuation.yield(status == .granted)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in following.cancel() }
+        }
+    }
+
     func synchronize() async {
         await tracker.flush()
         store?.synchronize()

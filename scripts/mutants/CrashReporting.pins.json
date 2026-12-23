@@ -1,0 +1,346 @@
+{
+  "neverstarts": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/aTestErrorWhileRunningGoesToTheSDKWithItsDescription()",
+      "CrashReporterTests/optingInAgainStartsTheSDKAgain()",
+      "CrashReporterTests/optingInStartsTheSDKOnceWithTheConfiguration()",
+      "CrashReporterTests/optingOutClosesTheSDKThenRemovesItsCacheDirectory()"
+    ]
+  },
+  "startstwice": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/optingInStartsTheSDKOnceWithTheConfiguration()"
+    ]
+  },
+  "notmarkedrunning": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/aTestErrorWhileRunningGoesToTheSDKWithItsDescription()",
+      "CrashReporterTests/optingInAgainStartsTheSDKAgain()",
+      "CrashReporterTests/optingInStartsTheSDKOnceWithTheConfiguration()",
+      "CrashReporterTests/optingOutClosesTheSDKThenRemovesItsCacheDirectory()"
+    ]
+  },
+  "neverclosed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/optingInAgainStartsTheSDKAgain()",
+      "CrashReporterTests/optingOutClosesTheSDKThenRemovesItsCacheDirectory()"
+    ]
+  },
+  "cachekept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/aCacheLeftByAnEarlierLaunchIsRemovedWhenThePersonHasntOptedInWithoutClosing()",
+      "CrashReporterTests/optingOutClosesTheSDKThenRemovesItsCacheDirectory()"
+    ]
+  },
+  "testerrordropped": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/aTestErrorWhileRunningGoesToTheSDKWithItsDescription()"
+    ]
+  },
+  "messagekept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "errorkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "requestkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "userkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()",
+      "OptionsTests/beforeSendScrubsEachEvent()"
+    ]
+  },
+  "breadcrumbskept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "extrakept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()",
+      "OptionsTests/beforeSendScrubsEachEvent()"
+    ]
+  },
+  "tagskept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "moduleskept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "fingerprintkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "transactionkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "loggerkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "servernamekept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportDropsTheRequestUserBreadcrumbsExtraTagsAndTheRest()"
+    ]
+  },
+  "contextskept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportKeepsItsStackReleaseAndTheAppSystemAndDeviceFamily()",
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "contextsdropped": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportKeepsItsStackReleaseAndTheAppSystemAndDeviceFamily()"
+    ]
+  },
+  "everycontextkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "everykeykept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportKeepsItsStackReleaseAndTheAppSystemAndDeviceFamily()",
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "emptycontextkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "nocontextsasempty": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "exceptionsunscrubbed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()",
+      "EventScrubberTests/anExceptionsMechanismKeepsItsTypeAndLosesItsDataDescriptionAndLink()"
+    ]
+  },
+  "threadsunscrubbed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "stackunscrubbed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "mechanismdatakept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/anExceptionsMechanismKeepsItsTypeAndLosesItsDataDescriptionAndLink()"
+    ]
+  },
+  "mechanismdesckept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/anExceptionsMechanismKeepsItsTypeAndLosesItsDataDescriptionAndLink()"
+    ]
+  },
+  "mechanismlinkkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/anExceptionsMechanismKeepsItsTypeAndLosesItsDataDescriptionAndLink()"
+    ]
+  },
+  "exceptionstackunscrubbed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "framevarskept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "contextlinekept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "precontextkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "postcontextkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberTests/aFrameLosesItsVariablesAndSourceLinesEverywhereItAppears()"
+    ]
+  },
+  "devicemodelkept": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "EventScrubberPropertyTests/anyEventLeavesWithNothingElse()",
+      "EventScrubberTests/aReportKeepsItsStackReleaseAndTheAppSystemAndDeviceFamily()",
+      "EventScrubberTests/everyOtherContextIsDroppedAndNoContextsLeftReadsAsNone()"
+    ]
+  },
+  "nodsn": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/theOptionsCarryTheDSNReleaseEnvironmentAndCacheDirectory()"
+    ]
+  },
+  "norelease": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/theOptionsCarryTheDSNReleaseEnvironmentAndCacheDirectory()"
+    ]
+  },
+  "noenvironment": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/aDebugBuildsEnvironmentIsDebug()",
+      "OptionsTests/theOptionsCarryTheDSNReleaseEnvironmentAndCacheDirectory()"
+    ]
+  },
+  "defaultcache": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/theOptionsCarryTheDSNReleaseEnvironmentAndCacheDirectory()"
+    ]
+  },
+  "pii": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/nothingThatNamesOrFollowsThePersonIsCollected()"
+    ]
+  },
+  "sessions": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/nothingThatNamesOrFollowsThePersonIsCollected()"
+    ]
+  },
+  "screenshots": {
+    "//Tests/CrashReportingTests:CrashReportingTestsSimulator": [
+      "OptionsTests/noScreenshotViewHierarchyReplayOrScreenTracingIsTaken()"
+    ]
+  },
+  "viewhierarchy": {
+    "//Tests/CrashReportingTests:CrashReportingTestsSimulator": [
+      "OptionsTests/noScreenshotViewHierarchyReplayOrScreenTracingIsTaken()"
+    ]
+  },
+  "replay": {
+    "//Tests/CrashReportingTests:CrashReportingTestsSimulator": [
+      "OptionsTests/noScreenshotViewHierarchyReplayOrScreenTracingIsTaken()"
+    ]
+  },
+  "replayonerror": {
+    "//Tests/CrashReportingTests:CrashReportingTestsSimulator": [
+      "OptionsTests/noScreenshotViewHierarchyReplayOrScreenTracingIsTaken()"
+    ]
+  },
+  "breadcrumbsmax": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "autobreadcrumbs": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "networkbreadcrumbs": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "beforebreadcrumb": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "swizzling": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "failedrequests": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/noBreadcrumbIsKeptNetworkOnesIncluded()"
+    ]
+  },
+  "tracing": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/tracingProfilingLogsAndMetricsAreOff()"
+    ]
+  },
+  "autoperformance": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/tracingProfilingLogsAndMetricsAreOff()"
+    ]
+  },
+  "networktracking": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/tracingProfilingLogsAndMetricsAreOff()"
+    ]
+  },
+  "viewcontrollertracing": {
+    "//Tests/CrashReportingTests:CrashReportingTestsSimulator": [
+      "OptionsTests/noScreenshotViewHierarchyReplayOrScreenTracingIsTaken()"
+    ]
+  },
+  "metrickit": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/tracingProfilingLogsAndMetricsAreOff()"
+    ]
+  },
+  "clientreports": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/tracingProfilingLogsAndMetricsAreOff()"
+    ]
+  },
+  "unscrubbed": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "OptionsTests/beforeSendScrubsEachEvent()"
+    ]
+  },
+  "releasewithoutbuild": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/theReleaseIsTheBundleIdentifierVersionAndBuildInSentrysForm()"
+    ]
+  },
+  "cacheinsentrysdefault": {
+    "//Tests/CrashReportingTests:CrashReportingTests": [
+      "CrashReporterTests/theDefaultCacheDirectoryIsADirectoryOfItsOwnInCaches()"
+    ]
+  }
+}

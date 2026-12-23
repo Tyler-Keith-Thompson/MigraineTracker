@@ -50,7 +50,7 @@ struct AnalyticsSection: View {
     private static let offWords = "Off. Nothing is noted."
     private static func onWords(deviceName: String) -> String {
         """
-        On. The notes go from this \(deviceName) to PostHog and Axiom, the services Headfront uses \
+        On. The notes go from this \(deviceName) to PostHog, Sentry and Axiom, the services Headfront uses \
         to see how it's used and what went wrong, with nothing that identifies you. They're never sold.
         """
     }

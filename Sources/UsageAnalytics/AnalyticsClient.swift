@@ -30,6 +30,12 @@ public protocol AnalyticsClient: Sendable {
     /// - Parameter granted: Whether the person opted in.
     func setGranted(_ granted: Bool)
 
+    /// Whether the person has turned usage analytics on: ``isGranted`` now, then each change
+    /// ``setGranted(_:)`` makes, in order. A call that changes nothing yields nothing.
+    ///
+    /// Each call returns a stream of its own, which ends once ``finish()`` has ended tracking.
+    func grantUpdates() -> AsyncStream<Bool>
+
     /// Makes every event tracked so far durable: written to the disk and flushed to storage, so it
     /// survives the app being stopped and the device losing power. Call it as the app moves to the
     /// background.

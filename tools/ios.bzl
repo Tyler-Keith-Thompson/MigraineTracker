@@ -12,6 +12,7 @@ IOS_PACKAGES = [
     "Sources/RootFeature",
     "Sources/SampleDataDrawer",
     "Sources/MedicationEventsDrawer",
+    "Sources/CrashReportingDrawer",
 ]
 
 # The test packages run in the simulator: each holds one ios_unit_test, named after the package,
@@ -26,5 +27,6 @@ SIMULATOR_TEST_PACKAGES = [
     "Tests/SettingsFeatureTests",
     "Tests/SampleDataDrawerTests",
     "Tests/MedicationEventsDrawerTests",
+    "Tests/CrashReportingDrawerTests",
     "Tests/RootFeatureTests",
 ]

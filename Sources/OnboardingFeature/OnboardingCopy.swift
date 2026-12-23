@@ -154,7 +154,7 @@ extension PermissionPage {
                 your location, your Health data or your risk.
                 """,
                 """
-                The notes go from this \(deviceName) to PostHog and Axiom, the services Headfront uses \
+                The notes go from this \(deviceName) to PostHog, Sentry and Axiom, the services Headfront uses \
                 to see how it's used and what went wrong, with nothing that identifies you. They're never \
                 sold.
                 """,

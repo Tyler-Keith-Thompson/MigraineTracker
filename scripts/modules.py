@@ -82,17 +82,21 @@ PACKAGES = [
     # Remote logging: the app's own entries read back from the system's log on the device (OSLogStore),
     # polled and handed to a driver with their composed messages.
     ("oslogclient", "https://github.com/CheekyGhost-Labs/OSLogClient", "2.0.1"),
+    # Crash reports, sent to Sentry only while the person shares how they use the app
+    # (CrashReporting). Its `Sentry` product is the static xcframework Sentry publishes for each
+    # release, which Bazel imports as it is.
+    ("sentry-cocoa", "https://github.com/getsentry/sentry-cocoa", "9.38.0"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
 # identity. Bazel links their products on Apple platforms only (a `select`), so the same targets
 # still build elsewhere, where the code using them is left out by `#if canImport`.
-APPLE_ONLY_PACKAGES = []
+APPLE_ONLY_PACKAGES = ["sentry-cocoa"]
 
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by
 # name. Bazel runs them on macOS alone: elsewhere they are incompatible, so `bazel test //...` skips
 # them, where a test binary that ran no tests would fail.
-APPLE_ONLY_TESTS = []
+APPLE_ONLY_TESTS = ["CrashReportingTests"]
 
 # Test targets that also run in the iOS simulator, by name: tests of a module every platform builds
 # that holds code for UIKit alone (`#if canImport(UIKit)`), or whose tests reach the Keychain, which
@@ -103,7 +107,7 @@ APPLE_ONLY_TESTS = []
 # test host and .bazelrc's simulator settings, which the app type, --ios and --simulator ship. A
 # target in PERFORMANCE_TESTS too takes only its debug tests into the simulator; its Performance/
 # tests stay on the Mac and Linux.
-SIMULATOR_TESTS = ["BarometerServiceTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests", "WatchTransferTests", "CalendarServiceTests", "KeySharingTests", "EnvelopeEncryptionTests"]
+SIMULATOR_TESTS = ["BarometerServiceTests", "CrashReportingTests", "LocationServiceTests", "HistoryBackfillTests", "HealthServiceTests", "WatchTransferTests", "CalendarServiceTests", "KeySharingTests", "EnvelopeEncryptionTests"]
 
 # Test targets that also run in the watchOS, tvOS or visionOS simulator, by name: tests of a library
 # module that holds code for that platform alone (`#if os(watchOS)`, `os(tvOS)`, `os(visionOS)`),
@@ -213,6 +217,7 @@ MODULES = [
     ("DesignSystem", "App", "The colors, fonts, spacing and components every screen draws with, for light and dark mode and Dynamic Type: text at the standard iOS sizes, spacing as named relationships that grow with the text, a full-width button for a screen's one main action and compact ones for the rest, cards, headings, notes, a risk's badge, a screen's one reading, rows of choices, a row of chips that scrolls sideways, and the width a line reads well at, and the name every screen's words give the device, iPhone or iPad.", []),
     ("TriggerFeature", "App", "The question Home and History ask once an episode is logged, \"Anything that came before it?\": a grid of large toggles, two to a row and one at the accessibility text sizes, one for each trigger the app lists (poor sleep, stress, alcohol, caffeine, a skipped meal, a period, bright light or screens, a strong smell) and Other, which asks for a short name, each saved on the entry as it is tapped, and a short line when a save fails.", ["MigraineLog", "MigraineLogging", "DesignSystem"]),
     ("HomeFeature", "App", "The home screen, on one iPhone screen at the default text size: the weather source's sea-level pressure now, in large type and the person's preferred unit, over faint contours of its day and the curve of its last day going on dashed over the forecast's next, drawn on as the screen appears, one line with the trend's arrow, its change over three hours and the forecast's largest change over the next day and when, or that it stays steady, the risk of the person's main kind of pain for the next 24 hours as a badge with one line on why, or how many more of it to log before there is one, an offer to notify the person when a risk turns high, which they can put away, and Details, which holds the phone barometer's reading (the barometer's alone as the figure until the weather's arrives), the change over a day, which of the person's own days the forecast looks like, how sure the risk is and a line for each other kind logged, with the first barometer reading of each minute recorded into the history, with roughly where it was taken, while it shows, and the one large button that logs the person's main kind of pain, with a smaller one that logs another kind, picked from large buttons (under it, or at the end of the screen at the accessibility text sizes), with an Undo button for a few seconds after, and, once one is logged, large toggles for what came before it; and, when the earlier history and log can't be opened on this device and no key is coming for them, a large button that starts a new history after asking once.", ["BarometerService", "PressureHistory", "PressureTrend", "MigraineLog", "MigrainePrediction", "MigraineRiskService", "HealthService", "MigraineLogging", "LocationService", "WeatherHistory", "PressureUnits", "HistoryBackfill", "KeySharing", "Hunches", "DesignSystem", "TriggerFeature", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
+    ("CrashReporting", "App", "Crash reports sent to Sentry only while the person shares how they use the app, with nothing about them: never started before they opt in, and closed, with every report it kept on the device deleted, the moment they opt out; each report cut down to its stack, the app's release, the system's version and the kind of device before it leaves, with no breadcrumbs, screenshots, network requests, tracing or profiling; the SDK behind a mocked seam.", ["dependencyinjection/DependencyInjection", "mockable/Mockable", "sentry-cocoa/Sentry"]),
     ("OnboardingFeature", "App", "The onboarding: how often weather and falling air pressure set off migraines, from the studies cited, what the app does, then motion and location access, each explained and asked for (no motion access on a device without a barometer, such as an iPad, where the pressure comes from the weather and the person's iPhone), and whether the person will share how they use the app, each page's way on pinned at the bottom; the list of sources with a link to each; skipped at any page.", ["BarometerService", "LocationService", "Onboarding", "UsageAnalytics", "DesignSystem", "afluent/Afluent", "dependencyinjection/DependencyInjection", "restservice/URLMacro", "traffluent/SwiftUITracking", "traffluent/Trackers"]),
     ("HistoryFeature", "App", "The history screen: one chart at a time, picked from a row of chips (the weather source's sea-level pressure, the phone barometer's, the weather's temperature in the person's unit, relative humidity, and the US Air Quality Index with its category in words), over the past day, week, month or all of the history, picked with a segmented control, each a line over a soft fill, the pressure's, temperature's, humidity's and air quality's lines going on as a dashed forecast over the next day or three days for a day or a week, each marking the entries logged in it, each kind of pain in a color and symbol of its own with a key under the chart once more than migraines are marked, behind a button that hides or shows them, with chips under the periods that show one kind of pain alone or every kind; a header over the chart shows its latest value, or the moment under a finger (with haptics) or VoiceOver, and a callout over the chart, on the side away from the finger and changing no layout, shows the moment's value, its other readings a tap away, and once the finger lifts holds it with a button that clears it and one that adds a migraine at that moment after asking when it started (with Undo for ten seconds after, and large toggles for what came before it); then each source's share of the time in at most six ranges of pressure as horizontal bars, closed until opened, and a row that opens every entry logged on a screen of its own, newest first, each named by its kind, beside its symbol, with what came before it in words, a button in words that adds or edits that with the same toggles, and beside it one that deletes it after asking.", ["MigraineLog", "HealthService", "MigraineLogging", "PressureHistory", "PressureHistogramModule", "PressureTimelineModule", "PressureUnits", "BarometerService", "WeatherHistory", "AirQualityHistory", "DesignSystem", "TriggerFeature", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks"]),
     ("SummaryWriting", "App", "Writes a summary's facts as a few plain sentences on the device: through Apple's on-device language model where the device has it, told to add no facts and keep every number, and as the template wrote them otherwise, or when the model's words change, drop or add a number, a date or a unit. Nothing leaves the device.", ["dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-log/Logging"]),
@@ -222,6 +227,7 @@ MODULES = [
     ("SampleDataDrawer", "App", "The debug drawer's Sample Data entries, in debug builds only: one that seeds the pressure history and the migraine log with a synthetic week and one that clears both, each after asking, and each running to the end whether or not the drawer stays open.", ["SampleData", "BarometerService", "PressureHistory", "MigraineLog", "afluent/Afluent", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
     ("MedicationEventsDrawer", "App", "The debug drawer's Medication events entry, in debug builds only: every medication dose event Apple Health returns for the last three days, before the app filters them, each with what was logged, its start, end and scheduled times to the second and its schedule type, and its medication named only by a letter in the order it first appears, never by its name; read again on Refresh.", ["HealthService", "MigraineLog", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
     ("UsageAnalyticsDrawer", "App", "The debug drawer's view of usage analytics, in debug builds only: each record the person consented to, shown in the drawer's Analytics list with its event's properties and the screen it was tracked on.", ["UsageAnalytics", "afluent/Afluent", "debugdrawer/DebugDrawerAnalytics", "traffluent/Events"]),
+    ("CrashReportingDrawer", "App", "The debug drawer's Send a test crash report entry, in debug builds only: a non-fatal error named by the time it was sent, through the crash reporter, so the owner can see it reach Sentry, or that crash reporting is off.", ["CrashReporting", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
     ("RootFeature", "App", "The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a compact bar of four tabs, each a symbol over its name.", ["HomeFeature", "HistoryFeature", "InsightsFeature", "SettingsFeature", "OnboardingFeature", "Onboarding", "UsageAnalytics", "DesignSystem", "dependencyinjection/DependencyInjection", "traffluent/Events", "traffluent/SwiftUITracking", "traffluent/Trackers"]),
 ]
 
@@ -229,7 +235,7 @@ MODULES = [
 # simulator; the umbrella and the docs leave them out, and a module that depends on one must be one
 # too. A test target that depends on one, or on a Bazel label (`//tools/...`), runs in the simulator
 # as an ios_unit_test.
-IOS_MODULES = ["DesignSystem", "TriggerFeature", "HomeFeature", "HistoryFeature", "InsightsFeature", "SettingsFeature", "OnboardingFeature", "RootFeature", "SampleDataDrawer", "MedicationEventsDrawer"]
+IOS_MODULES = ["DesignSystem", "TriggerFeature", "HomeFeature", "HistoryFeature", "InsightsFeature", "SettingsFeature", "OnboardingFeature", "RootFeature", "SampleDataDrawer", "MedicationEventsDrawer", "CrashReportingDrawer"]
 IOS_MINIMUM = "26.0"
 # The watchOS, tvOS and visionOS simulator tests' deployment targets (WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS, VISIONOS_SIMULATOR_TESTS): PLATFORMS' .watchOS, .tvOS and .visionOS.
@@ -253,7 +259,9 @@ EXAMPLE_MODULES = []
 # WatchHomeFeature: the watch's screen, which only the watch app shows.
 # PressureWidgetFeature: the watch's complications, which only its widget extension shows.
 # UsageAnalyticsDrawer: the debug drawer's destination, which only a debug build of the app links.
-NON_UMBRELLA_MODULES = ["SampleData", "WatchHomeFeature", "PressureWidgetFeature", "UsageAnalyticsDrawer"]
+# CrashReporting: Sentry's SDK, which only the iPhone app starts; the watch, which `import
+# MigraineTracker` builds for too, has no consent switch.
+NON_UMBRELLA_MODULES = ["SampleData", "WatchHomeFeature", "PressureWidgetFeature", "UsageAnalyticsDrawer", "CrashReporting"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -335,6 +343,7 @@ TEST_TARGETS = [
     ("CalendarServiceTests", ["CalendarService", TEST_SUPPORT, "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("UsageAnalyticsTests", ["UsageAnalytics", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "restservice/RESTServiceURLSession", "restservice/URLMacro", "swift-clocks/Clocks", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "traffluent/Destinations", "traffluent/Events", "traffluent/Persistence", "swift-system/SystemPackage", "traffluent/Sessions", "traffluent/SwiftUITracking", "traffluent/TrackingPlans", "traffluent/Trackers", "swift-distributed-tracing/Instrumentation"]),
     ("RemoteLoggingTests", ["RemoteLogging", "UsageAnalytics", TEST_SUPPORT, "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "oslogclient/OSLogClient", "restservice/RESTServiceURLSession", "restservice/URLMacro", "swift-clocks/Clocks", "swift-log/Logging", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("CrashReportingTests", ["CrashReporting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling", "sentry-cocoa/Sentry"]),
     ("UsageAnalyticsDrawerTests", ["UsageAnalyticsDrawer", "UsageAnalytics", "afluent/Afluent", "debugdrawer/DebugDrawerAnalytics", "traffluent/Events"]),
     ("OnboardingTests", ["Onboarding", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("PressureUnitsTests", ["PressureUnits", TEST_SUPPORT, "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
@@ -375,6 +384,7 @@ TEST_TARGETS = [
     ("SampleDataTests", ["SampleData", "BarometerService", "PressureTrend", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
     ("SampleDataDrawerTests", ["SampleDataDrawer", "SampleData", "BarometerService", "PressureHistory", "MigraineLog", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector"]),
     ("MedicationEventsDrawerTests", ["MedicationEventsDrawer", "HealthService", "MigraineLog", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector"]),
+    ("CrashReportingDrawerTests", ["CrashReportingDrawer", "CrashReporting", "dependencyinjection/DependencyInjection", "mockable/Mockable"]),
     ("RootFeatureTests", ["Hunches", "CalendarService", "SettingsFeature", "CloudSync", "KeySharing", "RootFeature", "InsightsFeature", "SummaryWriting", "Onboarding", "BarometerService", "PressureHistory", "MigraineLog", "MigraineLogging", "MigraineRiskService", "MigrainePrediction", "HealthService", "LocationService", "WeatherHistory", "AirQualityHistory", "PressureUnits", "HistoryBackfill", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-concurrency-extras/ConcurrencyExtras", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "UsageAnalytics", "traffluent/Events", "traffluent/SwiftUITracking", "traffluent/TrackerTesting", "traffluent/Trackers", "//tools/snapshots:BazelSnapshotTesting"]),
 ]
 

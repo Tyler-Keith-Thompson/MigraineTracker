@@ -27,5 +27,6 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
         .package(url: "https://github.com/apple/swift-distributed-tracing", from: "1.8.0"),
         .package(url: "https://github.com/CheekyGhost-Labs/OSLogClient", from: "2.0.1"),
+        .package(url: "https://github.com/getsentry/sentry-cocoa", from: "9.38.0"),
     ]
 )

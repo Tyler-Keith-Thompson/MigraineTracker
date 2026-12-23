@@ -176,7 +176,7 @@ struct SettingsViewDeviceNameTests {
                 let expectedCalendarAnswer = "Calendar access is turned off by a restriction on this iPad, such as Screen Time."
                 let expectedHealthWhy = "Headfront can learn whether your sleep, heart, activity, cycle and mood come before your "
                     + "pain. It reads them from the Health app on this iPad and keeps nothing."
-                let expectedAnalytics = "On. The notes go from this iPad to PostHog and Axiom, the services Headfront uses"
+                let expectedAnalytics = "On. The notes go from this iPad to PostHog, Sentry and Axiom, the services Headfront uses"
                     + " to see how it's used and what went wrong, with nothing that identifies you. They're never sold."
                 var actualCalendarWhy: String?
                 var actualCalendarAnswer: String?

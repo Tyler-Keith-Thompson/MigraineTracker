@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved eed96e1ce35edf6cac5340bec21d438f9830ee3e0824ad3777fcf3521e6a1d0f"
+          "FILE:@@//swift/Package.resolved f24a17db9132358bc009d05b871f7f2bd1f2a14ea7cbb2efc412cac54ba0db74"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -672,7 +672,9 @@
                 "@swiftpkg_restservice//:pkg_info.json": "restservice",
                 "@swiftpkg_swift_log//:pkg_info.json": "swift-log",
                 "@swiftpkg_traffluent//:pkg_info.json": "traffluent",
-                "@swiftpkg_swift_system//:pkg_info.json": "swift-system"
+                "@swiftpkg_swift_system//:pkg_info.json": "swift-system",
+                "@swiftpkg_swift_distributed_tracing//:pkg_info.json": "swift-distributed-tracing",
+                "@swiftpkg_sentry_cocoa//:pkg_info.json": "sentry-cocoa"
               }
             }
           },
@@ -697,6 +699,7 @@
                 "swiftpkg_mockable",
                 "swiftpkg_oslogclient",
                 "swiftpkg_restservice",
+                "swiftpkg_sentry_cocoa",
                 "swiftpkg_sseservice",
                 "swiftpkg_swift_algorithms",
                 "swiftpkg_swift_asn1",
@@ -1094,6 +1097,48 @@
               "binary_target_deps": false
             }
           },
+          "swiftpkg_swift_distributed_tracing": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_swift_distributed_tracing",
+              "commit": "d9acf0253296504eb10d8f961ed79b8dddf83ac2",
+              "remote": "https://github.com/apple/swift-distributed-tracing.git",
+              "version": "1.8.0",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_sentry_cocoa": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_sentry_cocoa",
+              "commit": "1864341857f35cf8fafa38fb9426bfa021323c8c",
+              "remote": "https://github.com/getsentry/sentry-cocoa",
+              "version": "9.38.0",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
           "swiftpkg_async_http_client": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
@@ -1395,27 +1440,6 @@
               "commit": "c6588776c40292b7f35e58d98dd38366e5585a04",
               "remote": "https://github.com/apple/swift-crypto.git",
               "version": "5.3.0",
-              "env": {},
-              "env_inherit": [],
-              "cached_json_directory": "",
-              "make_files_read_only": false,
-              "replace_scm_with_registry": false,
-              "target_deps": {},
-              "module_aliases": {},
-              "dep_module_aliases": "",
-              "bazel_target_mods": "",
-              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
-              "system_sdk_deps": false,
-              "binary_target_deps": false
-            }
-          },
-          "swiftpkg_swift_distributed_tracing": {
-            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
-            "attributes": {
-              "bazel_package_name": "swiftpkg_swift_distributed_tracing",
-              "commit": "d9acf0253296504eb10d8f961ed79b8dddf83ac2",
-              "remote": "https://github.com/apple/swift-distributed-tracing.git",
-              "version": "1.8.0",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1744,6 +1768,8 @@
             "swiftpkg_swift_log",
             "swiftpkg_traffluent",
             "swiftpkg_swift_system",
+            "swiftpkg_swift_distributed_tracing",
+            "swiftpkg_sentry_cocoa",
             "swift_deps_info",
             "swift_package"
           ],

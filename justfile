@@ -91,23 +91,72 @@ phone-install udid="":
     trap - EXIT
     bash {{PROJECT_ROOT}}/tools/iphone/install-iphone-app.sh "$ipa" "$udid"
 
-[doc('Install and launch the optimized build, without the debug drawer, on the connected iPhone or the one with this UDID, waiting for it to be unlocked')]
+# The release build carries dSYMs (--apple_generate_dsym, which also compiles full debug info), so
+# Sentry can symbolicate its crash reports. They are among the app's outputs beside the .ipa, and
+# are copied to RELEASE_DSYMS before the configuration is restored, where `just sentry-upload-dsyms`
+# finds them.
+[doc('Install and launch the optimized build, without the debug drawer, on the connected iPhone or the one with this UDID, waiting for it to be unlocked; its dSYMs go to .build/dsyms for `just sentry-upload-dsyms`')]
 phone-install-release udid="":
     #!/usr/bin/env bash
     set -euo pipefail
     udid="{{udid}}"
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
     profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
-    device=(--config=device --define=signing_profile="$profile")
+    device=(--config=device --define=signing_profile="$profile" --apple_generate_dsym)
     # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
     while IFS= read -r flag; do device+=("$flag"); done < <(bash {{PROJECT_ROOT}}/tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
     trap restore EXIT
     {{BAZEL_RELEASE}} build --config=release "${device[@]}" //Apps/MigraineTracker
-    ipa="$({{BAZEL_RELEASE}} info --config=release "${device[@]}" execution_root 2>/dev/null)/$({{BAZEL_RELEASE}} cquery --config=release "${device[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"
+    root="$({{BAZEL_RELEASE}} info --config=release "${device[@]}" execution_root 2>/dev/null)"
+    outputs="$({{BAZEL_RELEASE}} cquery --config=release "${device[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"
+    ipa="$root/$(grep '\.ipa$' <<<"$outputs")"
+    rm -rf "{{RELEASE_DSYMS}}"
+    mkdir -p "{{RELEASE_DSYMS}}"
+    grep '\.dSYM$' <<<"$outputs" | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
     restore
     trap - EXIT
     bash {{PROJECT_ROOT}}/tools/iphone/install-iphone-app.sh "$ipa" "$udid"
+
+# Where `just phone-install-release` leaves the release build's dSYMs.
+RELEASE_DSYMS := PROJECT_ROOT / ".build/dsyms"
+
+# The Sentry project crash reports go to (Apps/MigraineTracker's DSN names it).
+SENTRY_PROJECT := "mergeward/headfront"
+
+# The CLI is `sentry` (the newer one, in ~/.local/bin) or else `sentry-cli`. The token is the
+# Keychain's headfront-sentry-auth-token, else the CLI's own login; with neither, or no dSYMs, it
+# says so and skips, so it never fails a release for want of a credential.
+[doc("Upload the dSYMs `just phone-install-release` left in .build/dsyms to Sentry, so its crash reports are symbolicated; skips with a line when there's no token or login")]
+sentry-upload-dsyms:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! compgen -G "{{RELEASE_DSYMS}}/*.dSYM" >/dev/null; then
+        echo "No dSYMs in {{RELEASE_DSYMS}}: run just phone-install-release first. Skipping the upload."
+        exit 0
+    fi
+    if [[ -x "$HOME/.local/bin/sentry" ]]; then
+        cli=("$HOME/.local/bin/sentry")
+    elif command -v sentry >/dev/null; then
+        cli=(sentry)
+    elif command -v sentry-cli >/dev/null; then
+        cli=(sentry-cli)
+    else
+        echo "Neither sentry nor sentry-cli is installed. Skipping the dSYM upload."
+        exit 0
+    fi
+    if token=$(security find-generic-password -w -s headfront-sentry-auth-token 2>/dev/null) && [[ -n "$token" ]]; then
+        export SENTRY_AUTH_TOKEN="$token" SENTRY_FORCE_ENV_TOKEN=1
+    elif ! "${cli[@]}" auth status >/dev/null 2>&1 && ! "${cli[@]}" info >/dev/null 2>&1; then
+        echo "No Sentry token in the Keychain (headfront-sentry-auth-token) and no CLI login. Skipping the dSYM upload."
+        exit 0
+    fi
+    if [[ "${cli[0]}" == *sentry-cli ]]; then
+        IFS=/ read -r org project <<<"{{SENTRY_PROJECT}}"
+        "${cli[@]}" debug-files upload --org "$org" --project "$project" "{{RELEASE_DSYMS}}"
+    else
+        "${cli[@]}" debug-file upload "{{SENTRY_PROJECT}}" "{{RELEASE_DSYMS}}" --type dsym
+    fi
 
 [doc('Run one test target, e.g. just test-one //Tests/<Module>Tests')]
 test-one target:

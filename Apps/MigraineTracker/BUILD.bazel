@@ -44,6 +44,9 @@ swift_library(
         # The reading of the system's log the shipper takes entries from, set up in
         # AppRemoteLogging.swift.
         "@swiftpkg_oslogclient//:OSLogClient",
+        # Crash reports to Sentry while the person shares usage, following the analytics client's
+        # choice (MigraineTrackerApp.swift). The watch has no such switch, so it reports none.
+        "//Sources/CrashReporting",
         # `#URL`, PostHog's host (MigraineTrackerApp.swift).
         "@swiftpkg_restservice//:URLMacro",
         "@swiftpkg_traffluent//:Persistence",
@@ -67,6 +70,8 @@ swift_library(
         "//conditions:default": [
             # The drawer's Medication events entry, installed in MigraineTrackerApp.swift.
             "//Sources/MedicationEventsDrawer",
+            # The drawer's Send a test crash report entry, installed in MigraineTrackerApp.swift.
+            "//Sources/CrashReportingDrawer",
             # The drawer's Sample Data entries, installed in MigraineTrackerApp.swift.
             "//Sources/SampleDataDrawer",
             # The drawer's destination for usage analytics, registered in MigraineTrackerApp.swift.
@@ -179,7 +184,8 @@ config_setting(
 )
 
 # The app's own debug tools stay out of a release binary: an optimized build of the app holds no
-# symbol or name of SampleData, SampleDataDrawer, UsageAnalyticsDrawer or MedicationEventsDrawer,
+# symbol or name of SampleData, SampleDataDrawer, UsageAnalyticsDrawer, MedicationEventsDrawer or
+# CrashReportingDrawer,
 # and a debug build does, which shows the check finds them. `just test-release` runs it optimized, `just test` in debug.
 python_test(
     name = "release_binary_test",
