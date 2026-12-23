@@ -1,7 +1,7 @@
 import BarometerService
 
-/// The weather source's forecast at a place: one reading for each hour still to come that it gives
-/// a sea-level pressure for.
+/// The weather source's forecast at a place: one reading for each hour from the one it was asked
+/// from that it gives a sea-level pressure for.
 public struct WeatherForecast: Sendable, Hashable {
     /// The forecast hours, oldest first, each a reading whose source is
     /// ``/BarometerService/PressureSource/forecast``, carrying the hour's forecast

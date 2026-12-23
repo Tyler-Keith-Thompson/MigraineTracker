@@ -329,6 +329,83 @@ struct HomeViewRiskTests {
         }
     }
 
+    // Migraines too close together for any ordinary day: the risk's reason says so, under the badge
+    // and to VoiceOver, and never that more logging will bring a comparison.
+    @Test func migrainesTooCloseTogetherToCompareSayWhyRatherThanAskingForMoreLogging() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let started = SingleValueSubject<PressureReadings.Continuation>()
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { MockPressureHistoryStore() }
+                Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                // Not asked yet, so loading the screen writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { MockWallClock() }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewRiskTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce {
+                    AsyncStream { continuation in
+                        continuation.yield(.assessed([PainKind.migraine.category: .risk(MigraineRisk(
+                            probability: 0.9,
+                            median: 0.9,
+                            interval: 0.9 ... 0.9,
+                            usualProbability: 0.4,
+                            migrainesLogged: 6
+                        ).matching(.tooCloseTogether))]))
+                        continuation.finish()
+                    }
+                }
+                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
+                let expectedSummary = "Your migraines come too close together to compare with other days."
+                let expected = "High migraine risk for the next 24 hours. "
+                    + "Your migraines come too close together for Headfront to find enough days without one to compare the forecast with. "
+                    + "How sure: strong pattern, from 6 migraines."
+                var actual: String?
+                var actualSummary: String?
+
+                let sut = HomeView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
+                    _ = try await started.execute()
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: "High migraine risk") }) != nil,
+                        timeout: .seconds(5)
+                    )
+
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(viewWithAccessibilityIdentifier: "migraineRisk").accessibilityLabel().string()
+                        actualSummary = try view.find(text: expectedSummary).string()
+                    }
+                }
+
+                #expect(actual == expected)
+                #expect(actualSummary == expectedSummary)
+            }
+        }
+    }
+
     @Test func noRecentWeatherSaysWhatTheRiskWaitsFor() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {

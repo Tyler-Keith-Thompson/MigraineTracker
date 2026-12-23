@@ -59,6 +59,13 @@ CONDITIONS = (
 )
 
 
+# The rule that tells episodes too close together, whole, so a mutant can ask it of any episode.
+CROWDED = (
+    "episodeStarts.allSatisfy { start in\n"
+    "                Self.sameClockHours(around: start, until: now.hour, calendar: calendar).filter(rules.isOrdinary).count < Self.fewestOrdinaryDays\n"
+    "            }"
+)
+
 def swapped(text, first, second):
     """`text` with the conditions `first` and `second` swapped."""
     return re.sub(rf"conditions\.({first}|{second})\b", lambda m: f"conditions.{second if m.group(1) == first else first}", text)
@@ -367,11 +374,18 @@ MUTANTS = [
     Mutant("spreadoftwo", MM, "guard values.count >= MigraineMatch.fewestOrdinaryDays else { return nil }", "", mode="stmt"),
     Mutant("beforeloggingordinary", MM, "guard first >= firstHour, last <= nowHour else { return false }", "guard last <= nowHour else { return false }", mode="stmt"),
     Mutant("afternowordinary", MM, "guard first >= firstHour, last <= nowHour else { return false }", "guard first >= firstHour else { return false }", mode="stmt"),
-    Mutant(
-        "neareranepisodeordinary", MM,
-        "window.contains(start) || abs(start - window.lowerBound) < 86_400 || abs(start - window.upperBound) < 86_400",
-        "window.contains(start)",
-    ),
+    # The day's own hour more than a day from every episode, its window free to reach one.
+    Mutant("nearanepisodeordinary", MM, "abs($0 - moment) > 86_400", "abs($0 - moment) > 0"),
+    Mutant("exactlyadayordinary", MM, "abs($0 - moment) > 86_400", "abs($0 - moment) >= 86_400"),
+    # Too close together: only after two weeks of logging, only when no episode has three ordinary days
+    # by the rule alone, and never without episodes.
+    Mutant("crowdedanyepisode", MM, CROWDED, CROWDED.replace("episodeStarts.allSatisfy", "episodeStarts.contains")),
+    # The second copy, the original: crowdedanyepisode's replacement holds the first.
+    Mutant("crowdedonlywithnone", MM, "Self.fewestOrdinaryDays", "1", nth=1),
+    Mutant("crowdedwithoutlogging", MM, "rules.hasLogged(days: Self.crowdedLoggingDays)", "true"),
+    Mutant("crowdedloggingexclusive", MM, "nowHour - firstHour >= days * 24", "nowHour - firstHour > days * 24"),
+    Mutant("crowdedwithoutepisodes", MM, "!episodeStarts.isEmpty", "true"),
+    Mutant("nevertooclose", MM, "crowded ? .tooCloseTogether : .cannotCompareYet", "MigraineMatch.cannotCompareYet"),
     Mutant("loggingstartrounded", MM, "(loggingStart.timeIntervalSince1970 / 3_600).rounded(.up)", "(loggingStart.timeIntervalSince1970 / 3_600).rounded(.down) - 24"),
     # The fourth 90 in the file, after three in doc comments.
     Mutant("lookbackshorter", MM, "90", "30", nth=3),

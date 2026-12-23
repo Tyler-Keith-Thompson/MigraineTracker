@@ -10,3 +10,7 @@ Answers recorded from Open-Meteo on 2026-12-17, at latitude 39.74, longitude -10
 - `forecast-ahead-2026-12-17.json`: made by hand in the shape of the forecast API's answer to the
   forecast service's request (`forecast_days=7`), cut to the first six hours of 2026-12-17, with the
   pressure at 03:00 set to `null`.
+- `forecast-past-day-2026-12-17.json`: made by hand in the shape of the forecast API's answer to the
+  forecast service's request (`forecast_days=7&past_days=1`), cut to the six hours from 21:00 on
+  2026-12-16 to 02:00 on 2026-12-17, so it crosses midnight GMT; its hours of 2026-12-17 are
+  `forecast-ahead-2026-12-17.json`'s.

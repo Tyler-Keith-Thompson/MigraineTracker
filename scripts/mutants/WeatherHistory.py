@@ -110,7 +110,9 @@ MUTANTS = [
     # The forecast (WeatherForecastService.swift).
     Mutant("forecastnotcoarse", F, "location.coarse", "location"),
     Mutant("forecastarchive", F, "WeatherHistoryEndpoint.forecast.url", "WeatherHistoryEndpoint.archive.url"),
-    Mutant("forecastdaysdropped", F, '[URLQueryItem(name: "forecast_days", value: "7")]', "[]"),
+    Mutant("forecastdaysdropped", F, 'URLQueryItem(name: "forecast_days", value: "7")', 'URLQueryItem(name: "past_days", value: "1")'),
+    # The second copy, the original: forecastdaysdropped's replacement holds the first.
+    Mutant("pastdayszero", F, 'URLQueryItem(name: "past_days", value: "1")', 'URLQueryItem(name: "past_days", value: "0")', nth=1),
     Mutant("forecastdaysshort", F, '"7"', '"3"'),
     Mutant("forecastsharedqueryleft", F, "HourlyWeather.query(at: location)", '[URLQueryItem(name: "latitude", value: "39.74")]'),
     Mutant("forecastlanguagekept", F, "try $0.namingEnglish()", "$0"),

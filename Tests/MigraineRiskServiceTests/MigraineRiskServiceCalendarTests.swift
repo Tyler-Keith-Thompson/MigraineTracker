@@ -133,7 +133,9 @@ struct MigraineRiskServiceCalendarTests {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return
             }
-            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30))
+            // A migraine every 60 hours leaves no day more than a day from all of them, and 75 days of
+            // logging is long enough to say so.
+            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30).matching(.tooCloseTogether))
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -361,7 +363,9 @@ struct MigraineRiskServiceCalendarTests {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return
             }
-            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30))
+            // A migraine every 60 hours leaves no day more than a day from all of them, and 75 days of
+            // logging is long enough to say so.
+            let expectedRisk = RiskAssessment.risk(expectedModel.risk(of: features, migrainesLogged: 30).matching(.tooCloseTogether))
             let expectedShift = 73.88 / 15
 
             let sut = Container.migraineRiskService()

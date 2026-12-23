@@ -3,13 +3,21 @@ import TrainingSetModule
 
 // A few lines of InsightsModule's hour matching (HourMatching, OrdinaryHours) are written again
 // here rather than shared: the same clock hour moved a day at a time in the person's calendar, and a
-// day left out when its window comes within a day of an episode. That module sits above the log and
+// day left out when it comes near an episode. That module sits above the log and
 // builds for the iPhone alone, while this one builds for the watch too, and moving those lines into
 // TrainingSetModule would tie the insights' tested rules to this one's. A few lines cost less.
 //
 // Ordinary days on both sides of the episode, back 90 days and forward to the day before now,
 // rather than before it alone: a person who began logging a week ago has only days after their
 // first migraine, and every one of them is a day they would have logged one.
+//
+// A day is ordinary by its own hour alone, more than a day from every episode, its window free to
+// overlap one, unlike Insights' windows, which must be wholly clear: with a migraine every two or
+// three days no window of two days is, and a person with frequent migraines would never get a
+// comparison however long they logged. The day's hour itself still keeps a day from each episode,
+// so neither an episode's own day nor the day either side of it counts as ordinary. Rejected:
+// dropping the rule (the episodes' own days would be the ordinary ones), and only saying why there
+// is no comparison (the person who needs it most would never get one).
 /// Whether the weather around now looks like the weather around the person's episodes of one kind,
 /// more than their ordinary days at the same hour do.
 ///
@@ -19,9 +27,10 @@ import TrainingSetModule
 /// the history and the forecast; an episode's from the history around the hour it started in.
 ///
 /// **Ordinary days** of an episode are the same clock hour, in the calendar given, on each of the
-/// 90 days before it and the days after it, whose whole window (the day before and after it) the
-/// history holds as a day the person was logging: none of it before the logging's start, after now,
-/// or within a day of any episode's start. Each feature is standardised by its spread over them.
+/// 90 days before it and the days after it, more than a day from every episode's start, whose whole
+/// window (the day before and after it) the history holds as a day the person was logging: none of
+/// it before the logging's start or after now. The window may overlap an episode. Each feature is
+/// standardised by its spread over them.
 ///
 /// **A match** is an episode whose window is closer to now's, by the root mean square of the
 /// standardised differences over the features now's window, the episode's and the ordinary days'
@@ -30,7 +39,8 @@ import TrainingSetModule
 /// the number of episodes compared, are as close, so with one episode fewer than one in twenty, and
 /// with ten fewer than one in two hundred. An episode with fewer than ``fewestOrdinaryDays``
 /// ordinary days with a distance can't be compared; with none that can, the match is
-/// ``cannotCompareYet``.
+/// ``tooCloseTogether`` when, after ``crowdedLoggingDays`` of logging, no episode has
+/// ``fewestOrdinaryDays`` ordinary days at all, and ``cannotCompareYet`` otherwise.
 ///
 /// **What drove a match**: each feature both windows hold that stands at least one deviation from
 /// the ordinary days' mean the same way in both, within one deviation of each other, by how far the
@@ -38,6 +48,11 @@ import TrainingSetModule
 public enum MigraineMatch: Hashable, Sendable {
     /// No episode has enough ordinary days since the person began logging to compare with now.
     case cannotCompareYet
+    /// No episode has enough ordinary days to compare with now, because the episodes come too close
+    /// together: after ``crowdedLoggingDays`` days of logging, every episode has fewer than
+    /// ``fewestOrdinaryDays`` days more than a day from all of them, whatever the history holds, so
+    /// logging more of the same won't bring a comparison.
+    case tooCloseTogether
     /// The episodes compared, and those that matched.
     case compared(MatchComparison)
 
@@ -64,6 +79,11 @@ public enum MigraineMatch: Hashable, Sendable {
     public static let driversShown = 3
     /// The hours either side of an hour its window reads: 24.
     static let windowHours = 24
+    // Two weeks: by then a person with a migraine a week has had days between them, so having none
+    // says the episodes are crowded rather than that the logging is young.
+    /// The days of logging after which episodes left with too few ordinary days are
+    /// ``tooCloseTogether`` rather than waiting on more logging: 14.
+    public static let crowdedLoggingDays = 14
 
     /// The match of the weather around `now` with the windows of the episodes that started at
     /// `episodeStarts`, read from `examples`.
@@ -89,7 +109,12 @@ public enum MigraineMatch: Hashable, Sendable {
             return EpisodeMatch(start: start, values: WindowFeature.allCases.map { $0.value(in: features) }, now: nowValues, ordinaryDays: days)
         }
         guard !comparisons.isEmpty else {
-            self = .cannotCompareYet
+            // By the rule alone, whatever the history holds: a day without weather may get it from a
+            // fill, but a day near an episode stays near it.
+            let crowded = !episodeStarts.isEmpty && rules.hasLogged(days: Self.crowdedLoggingDays) && episodeStarts.allSatisfy { start in
+                Self.sameClockHours(around: start, until: now.hour, calendar: calendar).filter(rules.isOrdinary).count < Self.fewestOrdinaryDays
+            }
+            self = crowded ? .tooCloseTogether : .cannotCompareYet
             return
         }
         self = .compared(MatchComparison(episodes: comparisons))
@@ -99,7 +124,7 @@ public enum MigraineMatch: Hashable, Sendable {
     /// compared.
     public var matches: [EpisodeMatch] {
         switch self {
-        case .cannotCompareYet: []
+        case .cannotCompareYet, .tooCloseTogether: []
         case .compared(let comparison): comparison.matches
         }
     }
@@ -330,14 +355,17 @@ private struct OrdinaryDayRules {
     }
 
     /// Whether the day at `hour` is ordinary: its window, the day before and after it, wholly from
-    /// the logging's start to now, and none of it within a day of an episode's start.
+    /// the logging's start to now, and its hour more than a day from every episode's start.
     func isOrdinary(_ hour: Int) -> Bool {
         let first = hour - MigraineMatch.windowHours
         let last = hour + MigraineMatch.windowHours
         guard first >= firstHour, last <= nowHour else { return false }
-        let window = Double(first) * 3_600 ... Double(last) * 3_600
-        return !starts.contains { start in
-            window.contains(start) || abs(start - window.lowerBound) < 86_400 || abs(start - window.upperBound) < 86_400
-        }
+        let moment = Double(hour) * 3_600
+        return starts.allSatisfy { abs($0 - moment) > 86_400 }
+    }
+
+    /// Whether the person has been logging for `days` days or more by the hour of now.
+    func hasLogged(days: Int) -> Bool {
+        nowHour - firstHour >= days * 24
     }
 }

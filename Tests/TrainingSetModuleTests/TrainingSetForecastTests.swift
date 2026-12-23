@@ -142,6 +142,75 @@ struct TrainingSetForecastTests {
         #expect(tied.examples.first?.features.forecast.pressureLow == expectedTied)
     }
 
+    // The newest weather reading is at hour 0 and now is 2 hours and 10 minutes or 3 hours later, so
+    // the newest hour of the three before now with a reading is 0. The forecast read from that
+    // reading's hour gives every hour after it, those behind now too, its pressure falling a quarter
+    // an hour: the low and every change ahead are known.
+    @Test(arguments: [130, 180])
+    func aForecastFromTheNewestReadingsHourGivesTheLowAndEveryChangeAheadOfAnOlderReading(minutesOld: Int) throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let now = midnight.addingTimeInterval(Double(minutesOld) * 60)
+        let history = [PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: midnight,
+            source: .weather
+        ))]
+        let forecast = (0 ... 30).map { (hour: Int) -> PressureReading in
+            PressureReading(
+                pressure: Measurement(value: 1_013 - Double(hour) * 0.25, unit: .hectopascals),
+                timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                source: .forecast
+            )
+        }
+        let expectedHour = midnight
+        let expectedPressure = TrainingExample.ChangesAhead(sixHourChange: -1.5, twelveHourChange: -3, twentyFourHourChange: -6)
+        let expectedLow = TrainingExample.LowAhead(change: -6, hoursToLow: 24)
+
+        let sut = try TrainingSet(
+            entries: history,
+            migraineStarts: [],
+            hours: now.addingTimeInterval(-3 * 3_600) ..< now.addingTimeInterval(1),
+            forecast: forecast
+        )
+
+        #expect(sut.examples.last?.hour == expectedHour)
+        #expect(sut.examples.last?.features.forecast.pressure == expectedPressure)
+        #expect(sut.examples.last?.features.forecast.pressureLow == expectedLow)
+    }
+
+    // The same reading and a forecast that starts at the hour holding now, 2 or 3: hour 1, and hour 2
+    // with now at 3, behind now and after the reading, are in neither, so the low isn't read through
+    // them and stays missing, while the changes over 6, 12 and 24 hours, which read hours the
+    // forecast gives, are known.
+    @Test(arguments: [130, 180])
+    func anHourNeitherTheHistoryNorTheForecastGivesLeavesTheLowAheadMissing(minutesOld: Int) throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let now = midnight.addingTimeInterval(Double(minutesOld) * 60)
+        let history = [PressureHistoryEntry.reading(PressureReading(
+            pressure: Measurement(value: 1_013, unit: .hectopascals),
+            timestamp: midnight,
+            source: .weather
+        ))]
+        let forecast = (minutesOld / 60 ... 30).map { (hour: Int) -> PressureReading in
+            PressureReading(
+                pressure: Measurement(value: 1_013 - Double(hour) * 0.25, unit: .hectopascals),
+                timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                source: .forecast
+            )
+        }
+        let expectedPressure = TrainingExample.ChangesAhead(sixHourChange: -1.5, twelveHourChange: -3, twentyFourHourChange: -6)
+
+        let sut = try TrainingSet(
+            entries: history,
+            migraineStarts: [],
+            hours: now.addingTimeInterval(-3 * 3_600) ..< now.addingTimeInterval(1),
+            forecast: forecast
+        )
+
+        #expect(sut.examples.last?.features.forecast.pressure == expectedPressure)
+        #expect(sut.examples.last?.features.forecast.pressureLow == nil)
+    }
+
     // What follows an hour is weather alone: the same history with migraines or without gives the
     // same features after each hour.
     @Test func migrainesChangeNothingOfWhatFollowsAnHour() throws {

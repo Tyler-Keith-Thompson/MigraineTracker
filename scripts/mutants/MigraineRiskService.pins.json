@@ -437,6 +437,11 @@
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
+  "predictsaheadbehindnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastGapTests/aForecastOfHoursBehindNowAloneMakesNoPrediction()"
+    ]
+  },
   "matchinquiet": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceMatchTests/inTheQuietHoursAMatchSendsNoneAndRecordsNothing()"
@@ -718,6 +723,17 @@
   "forecastfromlater": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceForecastTests/theForecastAtTheLastKnownPlaceIsReadIntoTheRisk()"
+    ]
+  },
+  "forecastfromnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastGapTests/theHoursBetweenAnOlderReadingAndNowAreReadFromTheForecastSoTheLowAheadIsKnown(minutesOld:)",
+      "MigraineRiskServiceForecastTests/theForecastAtTheLastKnownPlaceIsReadIntoTheRisk()"
+    ]
+  },
+  "forecastfrombarometer": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceForecastGapTests/theHoursBetweenAnOlderReadingAndNowAreReadFromTheForecastSoTheLowAheadIsKnown(minutesOld:)"
     ]
   },
   "forecastfailurefails": {

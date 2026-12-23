@@ -1000,8 +1000,7 @@
   },
   "scoreownhourendexclusive": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "DayAheadPredictionsTests/anEntryAsThePredictionsHourEndsIsInItsWindow()",
-      "DayAheadPredictionsTests/scoringIsTheReferences()"
+      "DayAheadPredictionsTests/anEntryAsThePredictionsHourEndsIsInItsWindow()"
     ]
   },
   "scoreownhourshorter": {
@@ -1348,26 +1347,79 @@
   },
   "beforeloggingordinary": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
-      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()",
       "MigraineMatchTests/withTooFewOrdinaryDaysSinceTheLoggingsStartTheMatchCannotCompareYet()"
     ]
   },
   "afternowordinary": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
-      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+      "MigraineMatchOrdinaryDayTests/aDayExactlyADayFromAnEpisodeIsNotOrdinaryAndOneASecondFurtherIs(secondsPastThreeDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryThreeDaysAtTheSameMinuteIsTooCloseTogether()",
+      "MigraineMatchTests/aDayWhoseHourComesWithinADayOfAnotherEpisodeIsNotOrdinaryThoughItsWindowMayReachOne()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndWhoseHourIsAwayFromEpisodesAreOrdinary()"
     ]
   },
-  "neareranepisodeordinary": {
+  "nearanepisodeordinary": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()"
+      "MigraineMatchOrdinaryDayTests/aDayExactlyADayFromAnEpisodeIsNotOrdinaryAndOneASecondFurtherIs(secondsPastThreeDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryDayForThirtyDaysIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryThreeDaysAtTheSameMinuteIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/oneOrdinaryDayAnEpisodeIsTooFewSoTheEpisodesAreTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/someoneFiveDaysIntoLoggingStillCannotCompareYet()",
+      "MigraineMatchTests/aDayWhoseHourComesWithinADayOfAnotherEpisodeIsNotOrdinaryThoughItsWindowMayReachOne()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndWhoseHourIsAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "exactlyadayordinary": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/aDayExactlyADayFromAnEpisodeIsNotOrdinaryAndOneASecondFurtherIs(secondsPastThreeDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryThreeDaysAtTheSameMinuteIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/oneOrdinaryDayAnEpisodeIsTooFewSoTheEpisodesAreTooCloseTogether()",
+      "MigraineMatchTests/aDayWhoseHourComesWithinADayOfAnotherEpisodeIsNotOrdinaryThoughItsWindowMayReachOne()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndWhoseHourIsAwayFromEpisodesAreOrdinary()"
+    ]
+  },
+  "crowdedanyepisode": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/whileAnyEpisodeHasOrdinaryDaysTheMatchWaitsRatherThanCallingThemTooCloseTogether()"
+    ]
+  },
+  "crowdedonlywithnone": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryThreeDaysAtTheSameMinuteIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/oneOrdinaryDayAnEpisodeIsTooFewSoTheEpisodesAreTooCloseTogether()"
+    ]
+  },
+  "crowdedwithoutlogging": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/episodesAreTooCloseTogetherFromFourteenDaysOfLogging(hoursFromFourteenDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/someoneFiveDaysIntoLoggingStillCannotCompareYet()",
+      "MigraineMatchTests/withTooFewOrdinaryDaysSinceTheLoggingsStartTheMatchCannotCompareYet()"
+    ]
+  },
+  "crowdedloggingexclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/episodesAreTooCloseTogetherFromFourteenDaysOfLogging(hoursFromFourteenDays:expected:)"
+    ]
+  },
+  "crowdedwithoutepisodes": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchTests/noEpisodesCannotCompare()"
+    ]
+  },
+  "nevertooclose": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryDayForThirtyDaysIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/aMigraineEveryThreeDaysAtTheSameMinuteIsTooCloseTogether()",
+      "MigraineMatchOrdinaryDayTests/episodesAreTooCloseTogetherFromFourteenDaysOfLogging(hoursFromFourteenDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/oneOrdinaryDayAnEpisodeIsTooFewSoTheEpisodesAreTooCloseTogether()"
     ]
   },
   "loggingstartrounded": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
-      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+      "MigraineMatchOrdinaryDayTests/aDayExactlyADayFromAnEpisodeIsNotOrdinaryAndOneASecondFurtherIs(secondsPastThreeDays:expected:)",
+      "MigraineMatchOrdinaryDayTests/episodesAreTooCloseTogetherFromFourteenDaysOfLogging(hoursFromFourteenDays:expected:)",
+      "MigraineMatchTests/aDayWhoseHourComesWithinADayOfAnotherEpisodeIsNotOrdinaryThoughItsWindowMayReachOne()",
+      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndWhoseHourIsAwayFromEpisodesAreOrdinary()"
     ]
   },
   "lookbackshorter": {
@@ -1377,9 +1429,7 @@
   },
   "nodaysafter": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
-      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()",
-      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+      "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()"
     ]
   },
   "driverweak": {
@@ -1429,11 +1479,9 @@
   },
   "lookupwrongfeature": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "MigraineMatchTests/aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary()",
       "MigraineMatchTests/eachWindowFeatureReadsItsOwnNumber()",
       "MigraineMatchTests/nowLookingLikeAnEpisodesFrontMatchesItAndNamesWhatDroveIt()",
-      "MigraineMatchTests/nowLookingUnlikeAnEpisodeIsComparedAndDoesNotMatch()",
-      "MigraineMatchTests/onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary()"
+      "MigraineMatchTests/nowLookingUnlikeAnEpisodeIsComparedAndDoesNotMatch()"
     ]
   },
   "forecastpressureleftout": {

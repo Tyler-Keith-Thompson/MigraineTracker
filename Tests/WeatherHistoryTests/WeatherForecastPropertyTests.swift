@@ -21,7 +21,7 @@ struct WeatherForecastPropertyTests {
     // seven days, each value missing one time in five and otherwise a tenth, as the source writes
     // them, and a moment from a day before its first hour to a day after its last, to the second,
     // read through the real service over a mocked transport.
-    @Test("The forecast is each hour from the one holding now with a pressure, carrying every value of the hour", .tags(.randomized))
+    @Test("The forecast is each hour from the one holding its start with a pressure, carrying every value of the hour", .tags(.randomized))
     func theForecastMatchesANaiveWalkOfTheSeries() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 100, input: seeds) { seed in

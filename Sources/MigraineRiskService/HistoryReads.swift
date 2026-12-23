@@ -154,12 +154,14 @@ struct HistoryReads {
     }
 
     // No place known reads as no forecast here, unlike above: a prediction made without the hours
-    // ahead would score the history alone, which the warning it may earn mustn't rest on.
+    // ahead would score the history alone, which the warning it may earn mustn't rest on. From the
+    // hour of now, as the forecast's hours before it, read to fill a gap behind now, aren't ahead.
     /// Whether the recent example read the forecast's hours ahead: it was read, at a known place, and
-    /// held an hour within ``forecastHorizon``.
+    /// held an hour from the one holding now through ``forecastHorizon``.
     var predictsAhead: Bool {
         guard case .some(.some(let forecast)) = recentForecast else { return false }
-        return !forecast.isEmpty
+        let hourOfNow = _MigraineRiskService.wholeHour(before: now)
+        return forecast.contains { $0.timestamp >= hourOfNow }
     }
 
     /// The Health data a model of `hours` is fitted to, read once, or `nil` when it can't be read.
@@ -278,13 +280,22 @@ struct HistoryReads {
         return try read.get()
     }
 
-    /// The forecast from now, read once: none when no place is known, `nil` when it couldn't be read
-    /// or didn't answer in time.
+    /// The forecast from the newest weather reading of the recent history, or from now without one,
+    /// read once: none when no place is known, `nil` when it couldn't be read or didn't answer in
+    /// time.
     ///
-    /// - Throws: `CancellationError` alone, when the read was cancelled.
+    /// - Throws: `CancellationError` alone, when the read was cancelled, or the history's error when
+    ///   the recent history can't be read.
     private mutating func forecastAhead() async throws -> [PressureReading]? {
         if let recentForecast { return recentForecast }
-        let forecast = try await Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)
+        let start = Self.forecastStart(after: try await recentHistory(), at: now)
+        let forecast = try await Self.forecast(
+            from: start,
+            at: now,
+            locationService: locationService,
+            forecastService: forecastService,
+            clock: clock
+        )
         recentForecast = .some(forecast)
         return forecast
     }

@@ -139,6 +139,8 @@ struct MigraineRiskServiceForecastTests {
             let withoutForecast = try #require(try TrainingSet(entries: entries, migraineStarts: [], hours: hours).examples.last?.features)
             let expected = RiskAssessment.risk(model.risk(of: features, migrainesLogged: 6))
             let expectedPlace = BarometerService::Coordinate(latitude: 51.51, longitude: -0.13)
+            // The newest weather reading's time, from which the hours after it are read.
+            let expectedStart = midnight
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -146,7 +148,7 @@ struct MigraineRiskServiceForecastTests {
 
             #expect(actual?.assessment(of: PainKind.migraine.category) == expected)
             #expect(model.risk(of: features, migrainesLogged: 6) != model.risk(of: withoutForecast, migrainesLogged: 6))
-            verify(forecastService).hourlyForecast(at: .value(expectedPlace), from: .value(now)).called(.once)
+            verify(forecastService).hourlyForecast(at: .value(expectedPlace), from: .value(expectedStart)).called(.once)
         }
     }
 

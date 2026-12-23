@@ -14,11 +14,12 @@ import PressureUnits
 /// hours, temperature dropping over the next 6 hours." "Nothing in the forecast looks like your
 /// migraine days." When the forecast couldn't be read, "The last day looks like …" and "Nothing in
 /// the last day looks like …". Or, before any episode can be compared, that it needs a few more days
-/// of logging.
+/// of logging, or, when the episodes come too close together for more logging to help, that they
+/// do.
 struct MigraineMatchSentence: Equatable {
     /// The reason in a line, under the risk's badge: "The forecast looks like your migraine days.",
     /// "Nothing in the forecast looks like your migraine days.", "Not enough logging yet to compare
-    /// with your migraine days."
+    /// with your migraine days.", "Your migraines come too close together to compare with other days."
     let summary: String
     /// The sentence as the screen shows it.
     let text: String
@@ -34,9 +35,24 @@ struct MigraineMatchSentence: Equatable {
     ///   - unit: The unit pressures show in.
     ///   - locale: The language and region the numbers are written for.
     init(_ match: MigraineMatch, of kind: PainKind, unit: PressureUnit, locale: Locale) {
-        guard case .compared(let comparison) = match else {
+        let comparison: MatchComparison
+        switch match {
+        case .compared(let compared):
+            comparison = compared
+        case .cannotCompareYet:
             let sentence = "Headfront needs a few more days of logging to compare the forecast with your \(kind.name) days."
             self.init(summary: "Not enough logging yet to compare with your \(kind.name) days.", text: sentence, accessibilityText: sentence)
+            return
+        case .tooCloseTogether:
+            // Why there is no comparison, and no promise that logging more will bring one: it won't
+            // while the episodes keep coming this often.
+            let sentence = "Your \(kind.plural) come too close together for Headfront to find enough days without one "
+                + "to compare the forecast with."
+            self.init(
+                summary: "Your \(kind.plural) come too close together to compare with other days.",
+                text: sentence,
+                accessibilityText: sentence
+            )
             return
         }
         // What was compared, named: the forecast when its hours were weighed, the last day when the

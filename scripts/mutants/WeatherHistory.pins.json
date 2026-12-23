@@ -492,22 +492,26 @@
   },
   "forecastarchive": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDaysAndTheDayBefore()"
     ]
   },
   "forecastdaysdropped": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDaysAndTheDayBefore()"
+    ]
+  },
+  "pastdayszero": {
+    "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDaysAndTheDayBefore()"
     ]
   },
   "forecastdaysshort": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()"
+      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDaysAndTheDayBefore()"
     ]
   },
   "forecastsharedqueryleft": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
-      "WeatherForecastServiceTests/aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays()",
       "WeatherForecastServiceTests/theForecastsCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
     ]
   },
@@ -527,22 +531,19 @@
       "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
       "WeatherForecastServiceTests/aMomentPastEveryHourOfTheForecastGivesNoReadings()",
       "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
-      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)",
       "WeatherForecastServiceTests/theForecastsCoordinatesAreRoundedToTwoDecimalPlacesBeforeTheyAreSentAndTheReadingsCarryThem()"
     ]
   },
   "forecastcurrenthourdropped": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
       "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
-      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
-      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)"
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()"
     ]
   },
   "forecasthourrounded": {
     "//Tests/WeatherHistoryTests:WeatherHistoryTests": [
       "WeatherForecastPropertyTests/theForecastMatchesANaiveWalkOfTheSeries()",
-      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()",
-      "WeatherForecastServiceTests/theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight:expectedHours:)"
+      "WeatherForecastServiceTests/theForecastIsOneReadingAnHourFromTheOneHoldingNowMarkedAsTheForecastAtTheLocationSent()"
     ]
   },
   "forecasterrorsuntranslated": {

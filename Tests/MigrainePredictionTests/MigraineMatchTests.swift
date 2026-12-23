@@ -144,9 +144,9 @@ struct MigraineMatchTests {
     // The person began logging 10 days before the episode, and now is 10 days after it. A day's
     // window reads the day before and after it, so of the days before the episode those 2 to 9 days
     // before count (the 10th's window starts before the logging), and of those after, 2 to 9 days
-    // after (the 10th's ends after now); the day either side comes within a day of the episode.
+    // after (the 10th's ends after now); the day either side is a day from the episode, not more.
     // Every day before the logging's start, though the history holds its weather, is left out.
-    @Test func onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndAwayFromEpisodesAreOrdinary() throws {
+    @Test func onlyDaysWhoseWholeWindowIsFromTheLoggingsStartToNowAndWhoseHourIsAwayFromEpisodesAreOrdinary() throws {
         func features(_ hour: Int) -> TrainingExample.Features {
             let wave = { (length: Double, size: Double) in size * sin(Double(hour) * 2 * Double.pi / length) }
             return TrainingExample.Features(
@@ -188,9 +188,9 @@ struct MigraineMatchTests {
     }
 
     // A second episode five days and two hours after the first takes away the first's ordinary days
-    // 5 and 6 days after it, whose windows hold it, and 4 and 7 days after, whose windows come within
-    // a day of it, one ending 2 hours before it and the other starting 22 hours after.
-    @Test func aDayWhoseWindowComesWithinADayOfAnotherEpisodeIsNotOrdinary() throws {
+    // 5 and 6 days after it, whose hours come 2 hours before it and 22 hours after. Those 4 and 7
+    // days after stay ordinary, 26 and 46 hours from it, though their windows reach it.
+    @Test func aDayWhoseHourComesWithinADayOfAnotherEpisodeIsNotOrdinaryThoughItsWindowMayReachOne() throws {
         func features(_ hour: Int) -> TrainingExample.Features {
             let wave = { (length: Double, size: Double) in size * sin(Double(hour) * 2 * Double.pi / length) }
             return TrainingExample.Features(
@@ -215,7 +215,7 @@ struct MigraineMatchTests {
                 label: false
             )
         }
-        let expected = 12
+        let expected = 14
 
         let sut = MigraineMatch(
             examples: examples,

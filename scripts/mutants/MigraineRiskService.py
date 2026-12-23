@@ -182,7 +182,8 @@ MUTANTS = [
     Mutant("warnsofmigraine", PR, "post(.riskWarning(of: kind))", "post(.riskWarning(of: PainKind.migraine.category))"),
     Mutant("predictionwithoutforecast", PR, "risk.level == .high && forecastRead", "risk.level == .high"),
     Mutant("predictionnotmade", PR, "risk.level == .high && forecastRead", "false"),
-    Mutant("predictsaheadwithoutplace", H, "!forecast.isEmpty", "true"),
+    Mutant("predictsaheadwithoutplace", H, "forecast.contains { $0.timestamp >= hourOfNow }", "true"),
+    Mutant("predictsaheadbehindnow", H, "forecast.contains { $0.timestamp >= hourOfNow }", "!forecast.isEmpty"),
     Mutant("matchinquiet", RN, "guard !isQuiet(at: now) else { return alert }", "", mode="stmt"),
     Mutant("hunchesinquiet", HN, "!isQuiet(at: now)", "true"),
     Mutant("quietnotininputs", RD, "isQuiet(at: now)", "false"),
@@ -249,12 +250,20 @@ MUTANTS = [
     Mutant("fittedwithouthealthkept", RD, "!reads.fittedWithoutHealth", "true"),
     Mutant("healthnolookback", H, "hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack)", "hours.lowerBound"),
     # The forecast read into the hour now, and left out when it can't be read.
-    Mutant("forecastleftout", H, "Self.forecast(at: now, locationService: locationService, forecastService: forecastService, clock: clock)", "Optional([PressureReading]())"),
+    Mutant(
+        "forecastleftout", H,
+        "Self.forecast(\n            from: start,\n            at: now,\n            locationService: locationService,\n"
+        "            forecastService: forecastService,\n            clock: clock\n        )",
+        "Optional([PressureReading]())",
+    ),
     Mutant(
         "forecastfromlater", HF,
-        "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)",
-        "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now.addingTimeInterval(3_600))",
+        "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: start)",
+        "forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: start.addingTimeInterval(3_600))",
     ),
+    # Read on from the newest weather reading, so the hours between it and now have the forecast's.
+    Mutant("forecastfromnow", HF, "newest ?? now", "now"),
+    Mutant("forecastfrombarometer", HF, "reading.source == .weather", "true"),
     Mutant(
         "forecastfailurefails", HF,
         "            Self.forecastLogger.notice(\"Reading the forecast for the risk failed, so it is left out: \\(String(describing: error), privacy: .public)\")\n            return nil",

@@ -204,6 +204,31 @@ struct MigraineMatchSentenceTests {
         #expect(actual.accessibilityText == expected)
     }
 
+    // Episodes too close together for any ordinary day: the words say why, and promise nothing of
+    // more logging, which wouldn't help.
+    @Test func episodesTooCloseTogetherSayWhyAndPromiseNothingOfMoreLogging() {
+        let expectedText = "Your migraines come too close together for Headfront to find enough days without one "
+            + "to compare the forecast with."
+        let expectedSummary = "Your migraines come too close together to compare with other days."
+
+        let actual = MigraineMatchSentence(.tooCloseTogether, of: .migraine, unit: .inchesOfMercury, locale: Locale(identifier: "en_US"))
+
+        #expect(actual.text == expectedText)
+        #expect(actual.accessibilityText == expectedText)
+        #expect(actual.summary == expectedSummary)
+        #expect(!actual.text.contains("logging"))
+        #expect(!actual.summary.contains("logging"))
+    }
+
+    @Test func episodesOfAnotherKindTooCloseTogetherAreNamedByTheirKind() {
+        let expected = "Your episodes of joint pain come too close together for Headfront to find enough days without one "
+            + "to compare the forecast with."
+
+        let actual = MigraineMatchSentence(.tooCloseTogether, of: .jointPain(nil), unit: .hectopascals, locale: Locale(identifier: "en_US")).text
+
+        #expect(actual == expected)
+    }
+
     // Now's window is the episode's, every feature at the ordinary days' mean: the closest a window
     // can come, though nothing stands out to name.
     @Test func aMatchWithNoFeatureStandingOutNamesTheDaysAlone() throws {

@@ -94,7 +94,7 @@ struct WeatherForecastServiceTests {
         }
     }
 
-    @Test func aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDays() async throws {
+    @Test func aForecastRequestAsksTheForecastAPIForEveryVariableInFixedUnitsInGMTForSevenDaysAndTheDayBefore() async throws {
         try await withTestContainer {
             let fixture = try #require(Bundle.module.url(forResource: "forecast-ahead-2026-12-17", withExtension: "json", subdirectory: "Fixtures"))
             let body = try Data(contentsOf: fixture)
@@ -112,7 +112,7 @@ struct WeatherForecastServiceTests {
                 + "&hourly=pressure_msl,temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,"
                 + "precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m"
                 + "&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm"
-                + "&timezone=GMT&forecast_days=7"
+                + "&timezone=GMT&forecast_days=7&past_days=1"
             let sut = Container.weatherForecastService()
 
             _ = try await sut.hourlyForecast(
@@ -183,7 +183,7 @@ struct WeatherForecastServiceTests {
     }
 
     // Seconds after 2026-12-17T00:00Z, and the hours (since then) of the readings that come back:
-    // the hour holding the moment and every one after it with a pressure, 03:00 never.
+    // the hour holding the start and every one after it with a pressure, 03:00 never.
     @Test(arguments: [
         (-3_600.0, [0, 1, 2, 4, 5]),
         (-1, [0, 1, 2, 4, 5]),
@@ -197,7 +197,7 @@ struct WeatherForecastServiceTests {
         (21_600, []),
         (7 * 86_400, [])
     ] as [(Double, [Int])])
-    func theForecastKeepsTheHourHoldingNowAndEveryHourAfterIt(secondsAfterMidnight: Double, expectedHours: [Int]) async throws {
+    func theForecastKeepsTheHourHoldingItsStartAndEveryHourAfterIt(secondsAfterMidnight: Double, expectedHours: [Int]) async throws {
         try await withTestContainer {
             let fixture = try #require(Bundle.module.url(forResource: "forecast-ahead-2026-12-17", withExtension: "json", subdirectory: "Fixtures"))
             let body = try Data(contentsOf: fixture)
@@ -221,6 +221,38 @@ struct WeatherForecastServiceTests {
             ).execute()
 
             #expect(actual.readings.map(\.timestamp) == expected)
+        }
+    }
+
+    // The answer to past_days=1 reaches back over midnight GMT: asked from 22:40 on 2026-12-16, the
+    // hours from 22:00 come back, across the day's end, and 21:00 doesn't.
+    @Test func aStartBeforeMidnightGMTKeepsTheHoursOfTheDayBeforeFromTheOneHoldingIt() async throws {
+        try await withTestContainer {
+            let fixture = try #require(
+                Bundle.module.url(forResource: "forecast-past-day-2026-12-17", withExtension: "json", subdirectory: "Fixtures")
+            )
+            let body = try Data(contentsOf: fixture)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(RESTServiceResponse(
+                data: body,
+                response: HTTPResponse(status: .ok, headerFields: [.contentType: "application/json; charset=utf-8"]),
+                url: #URL("https://api.open-meteo.com/v1/forecast")
+            ))
+            Container.weatherHistoryTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.weatherForecastService.useProduction()
+            let midnight = Date(timeIntervalSince1970: 1_797_465_600)
+            let start = midnight.addingTimeInterval(-80 * 60)
+            let expectedHours = [-2, -1, 0, 1, 2].map { midnight.addingTimeInterval(Double($0) * 3_600) }
+            let expectedPressures = [1_022.6, 1_022.1, 1_021.4, 1_020.9, 1_019.8]
+            let sut = Container.weatherForecastService()
+
+            let actual = try await sut.hourlyForecast(at: Coordinate(latitude: 39.74, longitude: -104.99), from: start).execute()
+
+            #expect(actual.readings.map(\.timestamp) == expectedHours)
+            #expect(actual.readings.map { $0.pressure.converted(to: .hectopascals).value } == expectedPressures)
+            #expect(actual.readings.allSatisfy { $0.source == .forecast })
         }
     }
 

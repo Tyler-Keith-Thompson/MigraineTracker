@@ -4,6 +4,7 @@ import Clocks
 import Foundation
 import LocationService
 import os
+import PressureHistory
 import WeatherHistory
 
 // Apart from HistoryReads, which holds the reads' cache, as the forecast read is a static function
@@ -26,12 +27,31 @@ extension HistoryReads {
         readings.filter { $0.timestamp <= now.addingTimeInterval(forecastHorizon) }
     }
 
-    /// The weather source's forecast from `now` through ``forecastHorizon`` after it, at the place
-    /// `locationService` last knew, none when it knows no place, or `nil` when the forecast can't be
-    /// read or doesn't answer within `forecastTimeout` on `clock`.
+    // The newest weather reading rather than the newest hour of the three the risk may be read from:
+    // an older hour has an example only when no newer one does, so the forecast from the newest is
+    // the one every example the reads build can need. The weather's alone, as the barometer's
+    // readings, often newer, don't stand for an hour's weather.
+    /// Where the forecast is read from for `entries`, the history up to `now`: the time of their
+    /// newest weather reading, or `now` when they hold none.
+    static func forecastStart(after entries: [PressureHistoryEntry], at now: Date) -> Date {
+        let newest = entries.lazy.compactMap { entry -> Date? in
+            guard case .reading(let reading) = entry, reading.source == .weather else { return nil }
+            return reading.timestamp
+        }.max()
+        return newest ?? now
+    }
+
+    // From `start` rather than now: the risk's hour is that of the newest weather reading, up to
+    // three hours old, and the low ahead needs every one of the 24 hours after it, so the hours
+    // between it and now come from the forecast's past hours, which its answer holds back to the day
+    // before. Through `forecastHorizon` after now all the same, so no hour past a day ahead is read.
+    /// The weather source's forecast from the hour holding `start` through ``forecastHorizon`` after
+    /// `now`, at the place `locationService` last knew, none when it knows no place, or `nil` when
+    /// the forecast can't be read or doesn't answer within `forecastTimeout` on `clock`.
     ///
     /// - Throws: `CancellationError` alone, when the read was cancelled.
     static func forecast(
+        from start: Date,
         at now: Date,
         locationService: LocationService,
         forecastService: WeatherForecastService,
@@ -43,7 +63,7 @@ extension HistoryReads {
                 return []
             }
             // Built for this call, so the timeout cancels this request alone.
-            let forecast = try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: now)
+            let forecast = try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: start)
                 .timeout(forecastTimeout, clock: clock, customError: WeatherHistoryError.transportFailed)
                 .execute()
             return withinHorizon(forecast.readings, of: now)
