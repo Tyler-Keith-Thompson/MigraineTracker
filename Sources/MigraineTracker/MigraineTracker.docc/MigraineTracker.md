@@ -52,6 +52,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/HistoryBackfill``
 - ``/WatchTransfer``
 - ``/UsageAnalytics``
+- ``/RemoteLogging``
 - ``/WatchHomeFeature``
 - ``/PressureWidgetFeature``
 - ``/SampleData``

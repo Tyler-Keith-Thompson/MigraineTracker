@@ -52,7 +52,8 @@ struct OnboardingViewAnalyticsTests {
                 Container.onboardingRecord.register { MockOnboardingRecord() }
                 let noted = """
                     If you turn this on, Headfront notes how you use it: which screens you open, whether \
-                    you finish this introduction, the units you pick, and whether you turn on sync.
+                    you finish this introduction, the units you pick, and whether you turn on sync. When \
+                    something breaks, it also notes what went wrong.
                     """
                 let never = """
                     It never notes your migraines or other pain, what came before them, the air pressure, \

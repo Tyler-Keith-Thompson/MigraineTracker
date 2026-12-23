@@ -27,4 +27,5 @@
 @_exported import HistoryBackfill
 @_exported import WatchTransfer
 @_exported import UsageAnalytics
+@_exported import RemoteLogging
 @_exported import SummaryWriting

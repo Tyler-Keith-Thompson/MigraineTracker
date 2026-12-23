@@ -100,8 +100,9 @@ struct SettingsViewAnalyticsTests {
                 Container.healthService.register { healthService }
                 let expectedWhat = "Notes how you use Headfront: which screens you open, whether you finished the "
                     + "introduction, the units you pick, and whether you turn on sync or let Headfront use your calendar, "
-                    + "Health data or medications. Never your migraines or other pain, "
-                    + "what came before them, the air pressure, your location, your Health data or your risk."
+                    + "Health data or medications. When something breaks, it also notes what went wrong. "
+                    + "Never your migraines or other pain, what came before them, the air pressure, your "
+                    + "location, your Health data or your risk."
                 var actualWhat: String?
                 var actualWords: String?
                 var actualValue: String?
@@ -206,8 +207,8 @@ struct SettingsViewAnalyticsTests {
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
                 given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
-                let expectedWords = "On. The notes go from this iPhone to PostHog, the analytics service Headfront uses,"
-                    + " with nothing that identifies you. They're never sold."
+                let expectedWords = "On. The notes go from this iPhone to PostHog and Axiom, the services Headfront uses"
+                    + " to see how it's used and what went wrong, with nothing that identifies you. They're never sold."
                 var actualWords: String?
                 var actualValue: String?
 

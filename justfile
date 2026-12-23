@@ -81,6 +81,8 @@ phone-install udid="":
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
     profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile")
+    # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
+    while IFS= read -r flag; do device+=("$flag"); done < <(bash {{PROJECT_ROOT}}/tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL}} build --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
     trap restore EXIT
     {{BAZEL}} build "${device[@]}" //Apps/MigraineTracker
@@ -97,6 +99,8 @@ phone-install-release udid="":
     [[ -n "$udid" ]] || udid=$(bash {{PROJECT_ROOT}}/tools/iphone/connected-iphone.sh)
     profile=$(bash {{PROJECT_ROOT}}/tools/iphone/signing-profile.sh {{PHONE_BUNDLE_ID}} "$udid" {{PHONE_ENTITLEMENTS}})
     device=(--config=device --define=signing_profile="$profile")
+    # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
+    while IFS= read -r flag; do device+=("$flag"); done < <(bash {{PROJECT_ROOT}}/tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
     trap restore EXIT
     {{BAZEL_RELEASE}} build --config=release "${device[@]}" //Apps/MigraineTracker
@@ -174,6 +178,13 @@ generate *args="":
 [doc('Build optimized: the library and the speed-reliant tests, not the debug-only test targets')]
 release:
     {{BAZEL_RELEASE}} build --config=release //...
+
+# `-w` last, with no value, has security ask for the token itself without echoing it, so it never
+# appears in a process's arguments; the phone recipes read it back (tools/iphone/axiom-flags.sh).
+[doc('Store the Axiom API token remote logging sends with in the login Keychain (asks for it): the phone install recipes then build it into the app; without it the app sends nothing')]
+axiom-token:
+    security add-generic-password -U -a "$USER" -s headfront-axiom-ingest-token -w
+    @echo "Stored. The next just phone-install or phone-install-release builds it in."
 
 [doc('Store the BuildBuddy API key in the login Keychain (asks for it), once per Mac: every project from the template then builds with the remote cache (tools/bazel)')]
 buildbuddy-key:

@@ -1,0 +1,486 @@
+{
+  "ownentriessent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()",
+      "RemoteLogDriverTests/theDriverAsksOSLogClientForTheAppsSubsystemsAloneLessItsOwn()"
+    ]
+  },
+  "everysubsystemsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
+    ]
+  },
+  "everylevelsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
+    ]
+  },
+  "noticenotsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
+    ]
+  },
+  "faultnotsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "RemoteLogDriverTests/anEntryIsQueuedWithItsComposedMessageLoggerLevelTimeAndTheContext()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
+    ]
+  },
+  "infosent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
+    ]
+  },
+  "startmomentdropped": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()"
+    ]
+  },
+  "beforestartsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()"
+    ]
+  },
+  "driverignoresconsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "RemoteLogDriverTests/theConsentIsAskedForEachEntryAndNoneIsQueuedWhileThePersonDoesntShare()"
+    ]
+  },
+  "sharingneverstarts": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()",
+      "OSLogClientDriverTests/aValueNotLoggedAsPublicReachesTheDriverAsPrivate()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()",
+      "RemoteLogDriverTests/anEntryIsQueuedWithItsComposedMessageLoggerLevelTimeAndTheContext()",
+      "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()",
+      "RemoteLogDriverTests/nothingIsQueuedBeforeSharingStartsOrOnceItStops()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()",
+      "RemoteLogDriverTests/theConsentIsAskedForEachEntryAndNoneIsQueuedWhileThePersonDoesntShare()"
+    ]
+  },
+  "sharingstartsatdawn": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()"
+    ]
+  },
+  "sharingneverstops": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "RemoteLogDriverTests/nothingIsQueuedBeforeSharingStartsOrOnceItStops()"
+    ]
+  },
+  "nofilters": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/theDriverAsksOSLogClientForTheAppsSubsystemsAloneLessItsOwn()"
+    ]
+  },
+  "driverrenamed": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/theDriverAsksOSLogClientForTheAppsSubsystemsAloneLessItsOwn()"
+    ]
+  },
+  "macoverridesilent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "OSLogClientDriverTests/aValueNotLoggedAsPublicReachesTheDriverAsPrivate()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()"
+    ]
+  },
+  "noinitialcheck": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "LogShipperConsentTests/theConsentIsAskedEveryTenSecondsAndTheDriverStartedAgainEachTimeWhileThePersonShares()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/cancellingTheRunEndsItAndTakesTheDriverOffThePolling()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()"
+    ]
+  },
+  "notickcheck": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/theConsentIsAskedEveryTenSecondsAndTheDriverStartedAgainEachTimeWhileThePersonShares()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperConsentTests/whileThePersonDoesntShareTheDriverIsntStartedAndNothingIsSent()"
+    ]
+  },
+  "nostopatend": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/cancellingTheRunEndsItAndTakesTheDriverOffThePolling()"
+    ]
+  },
+  "offdriverkeepssharing": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()"
+    ]
+  },
+  "offnotstopped": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()"
+    ]
+  },
+  "offkeepsoutbox": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()"
+    ]
+  },
+  "sharingrestartseachcheck": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()"
+    ]
+  },
+  "neverstarted": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()"
+    ]
+  },
+  "pollingnotstarted": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "LogShipperConsentTests/theConsentIsAskedEveryTenSecondsAndTheDriverStartedAgainEachTimeWhileThePersonShares()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/cancellingTheRunEndsItAndTakesTheDriverOffThePolling()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()"
+    ]
+  },
+  "sharingforgotten": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/cancellingTheRunEndsItAndTakesTheDriverOffThePolling()"
+    ]
+  },
+  "consentslower": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()"
+    ]
+  },
+  "consentfaster": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/theConsentIsAskedEveryTenSecondsAndTheDriverStartedAgainEachTimeWhileThePersonShares()"
+    ]
+  },
+  "batchsmaller": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()"
+    ]
+  },
+  "batchlarger": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()"
+    ]
+  },
+  "driverwithoutconsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()"
+    ]
+  },
+  "sendignoresconsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/entriesQueuedWhileThePersonSharedArentSentOnceTheyNoLongerDo()"
+    ]
+  },
+  "dropkeepsoutbox": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()"
+    ]
+  },
+  "nocutoff": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()"
+    ]
+  },
+  "cutoffignored": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()"
+    ]
+  },
+  "sentkept": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()"
+    ]
+  },
+  "failuredrops": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()"
+    ]
+  },
+  "batchreplacesoutbox": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()"
+    ]
+  },
+  "capacitysmaller": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/aThousandEntriesAreAllKept()",
+      "LogOutboxTests/pastAThousandEntriesTheOldestAreDropped()"
+    ]
+  },
+  "capacitylarger": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/pastAThousandEntriesTheOldestAreDropped()"
+    ]
+  },
+  "ageshorter": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/anEntryMadeMoreThanADayBeforeNowIsDroppedAndOneADayOldKept()",
+      "LogOutboxTests/anyAppendsMatchTheReference()"
+    ]
+  },
+  "agelonger": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/anEntryMadeMoreThanADayBeforeNowIsDroppedAndOneADayOldKept()",
+      "LogOutboxTests/anyAppendsMatchTheReference()",
+      "LogOutboxTests/entriesHeldAgeOutWhenMoreAreAdded()"
+    ]
+  },
+  "dayoldentrydropped": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/anEntryMadeMoreThanADayBeforeNowIsDroppedAndOneADayOldKept()",
+      "LogOutboxTests/anyAppendsMatchTheReference()"
+    ]
+  },
+  "noagelimit": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/anEntryMadeMoreThanADayBeforeNowIsDroppedAndOneADayOldKept()",
+      "LogOutboxTests/anyAppendsMatchTheReference()",
+      "LogOutboxTests/entriesHeldAgeOutWhenMoreAreAdded()"
+    ]
+  },
+  "newestdropped": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/pastAThousandEntriesTheOldestAreDropped()"
+    ]
+  },
+  "newbeforeheld": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/anyAppendsMatchTheReference()",
+      "LogOutboxTests/entriesAreKeptOldestFirstAfterThoseAlreadyHeld()",
+      "LogOutboxTests/pastAThousandEntriesTheOldestAreDropped()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()"
+    ]
+  },
+  "removingnothing": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogOutboxTests/entriesSentAreRemovedAndThoseAddedSinceKept()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()"
+    ]
+  },
+  "wrongpath": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "AxiomIngestTests/aDatasetNameOfLettersDigitsHyphensAndUnderscoresIsTaken(dataset:)",
+      "AxiomIngestTests/theEndpointIsTheDatasetsIngestOnAxiomsAPIHost()"
+    ]
+  },
+  "tokenuntrimmed": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/noTokenOrABlankOneThrowsNoToken(token:)",
+      "AxiomIngestTests/whitespaceAroundTheTokenIsTrimmedOff()"
+    ]
+  },
+  "blanktokentaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/noTokenOrABlankOneThrowsNoToken(token:)"
+    ]
+  },
+  "malformedtokentaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aTokenABearerAuthorizationCantCarryThrowsMalformedToken(token:)"
+    ]
+  },
+  "anydatasettaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameAxiomDoesntTakeThrowsInvalidDataset(dataset:)"
+    ]
+  },
+  "emptydatasettaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameAxiomDoesntTakeThrowsInvalidDataset(dataset:)"
+    ]
+  },
+  "longdatasettaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameAxiomDoesntTakeThrowsInvalidDataset(dataset:)"
+    ]
+  },
+  "hyphenrefused": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameOfLettersDigitsHyphensAndUnderscoresIsTaken(dataset:)"
+    ]
+  },
+  "underscorerefused": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameOfLettersDigitsHyphensAndUnderscoresIsTaken(dataset:)"
+    ]
+  },
+  "slashtaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameAxiomDoesntTakeThrowsInvalidDataset(dataset:)"
+    ]
+  },
+  "nonasciitaken": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestTests/aDatasetNameAxiomDoesntTakeThrowsInvalidDataset(dataset:)"
+    ]
+  },
+  "nobearer": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()"
+    ]
+  },
+  "nolanguage": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()"
+    ]
+  },
+  "ratelimitnotretried": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBusyAnswerIsWaitedOutAndTheBatchPostedAgain(failure:)"
+    ]
+  },
+  "transportnotretried": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchThatDidntArriveIsPostedOnceMore(failure:)",
+      "AxiomIngestServiceTests/aBatchThatTwiceDidntArriveThrowsTheTransportsFailure(failure:)"
+    ]
+  },
+  "messagenotsent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "OSLogClientDriverTests/aValueNotLoggedAsPublicReachesTheDriverAsPrivate()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()",
+      "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()",
+      "RemoteLogDriverTests/nothingIsQueuedBeforeSharingStartsOrOnceItStops()",
+      "RemoteLogDriverTests/theConsentIsAskedForEachEntryAndNoneIsQueuedWhileThePersonDoesntShare()"
+    ]
+  },
+  "wrongsubsystem": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()"
+    ]
+  },
+  "wronglevel": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()"
+    ]
+  },
+  "wrongtime": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()",
+      "LogOutboxTests/aThousandEntriesAreAllKept()",
+      "LogOutboxTests/anEntryMadeMoreThanADayBeforeNowIsDroppedAndOneADayOldKept()",
+      "LogOutboxTests/anOutboxThatNoLongerBeginsWithTheEntriesSentIsLeftAsItIs()",
+      "LogOutboxTests/entriesAreKeptOldestFirstAfterThoseAlreadyHeld()",
+      "LogOutboxTests/entriesHeldAgeOutWhenMoreAreAdded()",
+      "LogOutboxTests/entriesSentAreRemovedAndThoseAddedSinceKept()",
+      "LogOutboxTests/pastAThousandEntriesTheOldestAreDropped()",
+      "LogShipperConsentTests/anEntryQueuedBeforeSharingWentOffIsntSentOnceItIsBackOn()",
+      "LogShipperConsentTests/turningSharingOffTakesTheDriverOffAndDropsWhatWaitsAndNothingLoggedWhileOffGoes()",
+      "LogShipperTests/aHundredEntriesGoAtOnceWithoutWaitingForTheMinute()",
+      "LogShipperTests/anEntryLoggedWhileSharingAndHandedOverAfterALaterCheckStillGoes()",
+      "LogShipperTests/entriesASendFailedToDeliverGoWithTheNextBatchAndThoseDeliveredDont()",
+      "LogShipperTests/theEntriesTheDriverQueuesGoInABatchAMinuteAfterTheLast()",
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()"
+    ]
+  },
+  "levelname": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()"
+    ]
+  },
+  "nofraction": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()"
+    ]
+  },
+  "wrongfamily": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()"
+    ]
+  },
+  "wrongversion": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "AxiomIngestServiceTests/aBatchIsPostedAsAJSONArrayToTheDatasetWithTheTokenAsABearer()",
+      "ComposedMessagePropertyTests/anyComposedMessageReachesTheBodyAsComposedInItsMessageAlone()"
+    ]
+  },
+  "iphoneother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "ipadother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "watchother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "macmodelother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "armother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)",
+      "RemoteLogContextTests/theRunningContextNamesTheSystemAndAFamilyButNoModel()"
+    ]
+  },
+  "intelother": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "othermac": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  }
+}

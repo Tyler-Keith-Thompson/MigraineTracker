@@ -75,6 +75,13 @@ struct MigraineTrackerApp: App {
         // this one included, has a value.
         analytics = Self.startAnalytics()
 
+        // What went wrong, sent to Axiom under the same consent: while the person shares how they
+        // use the app, the app's own entries at notice level and above, as the system's log composed
+        // them. Nothing goes from a build given no token. It runs for as long as the app does, so
+        // nothing cancels it.
+        let remoteLogging = AppRemoteLogging()
+        Task { await remoteLogging.run() }
+
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
         Self.registerFilesOnDisk()

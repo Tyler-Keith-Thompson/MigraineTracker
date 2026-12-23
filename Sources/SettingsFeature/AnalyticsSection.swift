@@ -2,8 +2,9 @@ import DesignSystem
 import SwiftUI
 import UsageAnalytics
 
-/// The "Help improve Headfront" page's switch for usage analytics: what is noted and what never is,
-/// a large row that turns it on and off, and what that means now in plain words.
+/// The "Help improve Headfront" page's switch for usage analytics and remote logging: what is
+/// noted and what never is, a large row that turns it on and off, and what that means now in plain
+/// words.
 ///
 /// It is off until the person turns it on, here or at the end of the onboarding. Turning it off
 /// drops what was noted and not yet sent, and notes nothing after.
@@ -24,13 +25,13 @@ struct AnalyticsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rowSpacing) {
-            // What it lists must match UsageAnalytics' events.
+            // What it lists must match UsageAnalytics' events and what RemoteLogging sends.
             Text("""
                 Notes how you use Headfront: which screens you open, whether you finished the \
                 introduction, the units you pick, and whether you turn on sync or let Headfront use your \
-                calendar, Health data or medications. Never your migraines \
-                or other pain, what came before them, the air pressure, your location, your Health \
-                data or your risk.
+                calendar, Health data or medications. When something breaks, it also notes what went \
+                wrong. Never your migraines or other pain, what came before them, the air pressure, your \
+                location, your Health data or your risk.
                 """)
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
@@ -49,8 +50,8 @@ struct AnalyticsSection: View {
     private static let offWords = "Off. Nothing is noted."
     private static func onWords(deviceName: String) -> String {
         """
-        On. The notes go from this \(deviceName) to PostHog, the analytics service Headfront uses, \
-        with nothing that identifies you. They're never sold.
+        On. The notes go from this \(deviceName) to PostHog and Axiom, the services Headfront uses \
+        to see how it's used and what went wrong, with nothing that identifies you. They're never sold.
         """
     }
 }

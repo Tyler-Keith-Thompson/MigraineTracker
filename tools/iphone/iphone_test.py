@@ -22,6 +22,7 @@ INSTALL = HERE / "install-iphone-app.sh"
 CONNECTED = HERE / "connected-iphone.sh"
 PROVISION = HERE / "provision-iphone.sh"
 SIGNING_PROFILE = HERE / "signing-profile.sh"
+AXIOM_FLAGS = HERE / "axiom-flags.sh"
 
 STILL_LOCKED = "ERROR: The operation failed because the device was still locked. (com.apple.dt.CoreDeviceError error 10003 (0x2713))"
 DISK_IMAGE = "ERROR: Failed to read the metadata for the developer disk image mounted on this device. (com.apple.dt.CoreDeviceError error 12018 (0x2EF2))"
@@ -53,9 +54,15 @@ exit 65
 """
 
 # The profiles the tests write are plain plists, so decoding one is reading it. The Keychain holds
-# no certificate.
+# no certificate, and a generic password only when the test writes one: the Axiom token, for the
+# account the test names, as security prints a password asked for with -w.
 STAND_IN_SECURITY = """#!/usr/bin/env bash
 if [[ "$1" == cms ]]; then cat "$4"; exit 0; fi
+if [[ "$*" == "find-generic-password -w -s headfront-axiom-ingest-token -a $(cat "{work}/keychain-account" 2>/dev/null)" && -f "{work}/keychain-token" ]]; then
+    cat "{work}/keychain-token"
+    exit 0
+fi
+echo "security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain." >&2
 exit 44
 """
 
@@ -114,6 +121,50 @@ class StandIns:
 
 def run(arguments, environment):
     return subprocess.run(["bash", *map(str, arguments)], env=environment, capture_output=True, text=True, timeout=60)
+
+
+class AxiomFlagsTests(unittest.TestCase):
+    def test_a_token_in_the_keychain_becomes_a_define_with_the_event_service_and_cache_uploads_off(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("tester")
+        (stand_ins.work / "keychain-token").write_text("xaat-stand-in\n")
+        expected = ["--define=axiom_ingest_token=xaat-stand-in", "--bes_backend=", "--remote_upload_local_results=false"]
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout.splitlines(), expected)
+        self.assertEqual(actual.stderr, "")
+
+    def test_no_token_in_the_keychain_prints_nothing_and_succeeds(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("tester")
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout, "")
+        self.assertEqual(actual.stderr, "")
+
+    def test_another_accounts_token_isnt_read(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("someone-else")
+        (stand_ins.work / "keychain-token").write_text("xaat-stand-in\n")
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout, "")
+
+    def test_an_empty_token_prints_nothing(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("tester")
+        (stand_ins.work / "keychain-token").write_text("")
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout, "")
 
 
 class InstallTests(unittest.TestCase):

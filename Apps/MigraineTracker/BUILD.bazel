@@ -2,6 +2,7 @@ load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:ios.bzl", "ios_application")
 load("//tools:python_test.bzl", "python_test")
 load("//tools:swift_rules.bzl", "swift_library")
+load(":remote_logging_infoplist.bzl", "remote_logging_infoplist")
 
 # The app's own code: the composition root and nothing a test needs to reach.
 swift_library(
@@ -37,6 +38,12 @@ swift_library(
         # Usage analytics: the client whose tracker every view tracks through, its record store on
         # disk and PostHog, the server it sends to (MigraineTrackerApp.swift).
         "//Sources/UsageAnalytics",
+        # What went wrong, sent to Axiom while the person shares how they use the app, run in
+        # MigraineTrackerApp.swift with the token and dataset remote_logging read into Info.plist.
+        "//Sources/RemoteLogging",
+        # The reading of the system's log the shipper takes entries from, set up in
+        # AppRemoteLogging.swift.
+        "@swiftpkg_oslogclient//:OSLogClient",
         # `#URL`, PostHog's host (MigraineTrackerApp.swift).
         "@swiftpkg_restservice//:URLMacro",
         "@swiftpkg_traffluent//:Persistence",
@@ -66,6 +73,17 @@ swift_library(
             "//Sources/UsageAnalyticsDrawer",
         ],
     }),
+)
+
+# Where remote logging goes, from --define=axiom_ingest_token and --define=axiom_dataset, which
+# `just phone-install` and `just phone-install-release` pass (tools/iphone/axiom-flags.sh). Without
+# a token the app sends nothing. Kept out of the remote cache, as it can hold the token.
+remote_logging_infoplist(
+    name = "remote_logging",
+    tags = [
+        "no-remote",
+        "no-remote-cache",
+    ],
 )
 
 # `--config=release`, which builds optimized (.bazelrc).
@@ -103,7 +121,12 @@ ios_application(
         "iphone",
         "ipad",
     ],
-    infoplists = ["Info.plist"],
+    # The second names the Axiom dataset and, when the build is given one, the token remote logging
+    # sends with (remote_logging_infoplist.bzl).
+    infoplists = [
+        "Info.plist",
+        ":remote_logging",
+    ],
     # The launch screen's color (Info.plist's UILaunchScreen names it), DesignSystem's surface in light
     # and dark mode, so the app opens on the color its screens are drawn on.
     resources = glob(["Resources/**"]),
