@@ -52,8 +52,9 @@ import WeatherHistory
 /// line in the details saying why the barometer's doesn't; with no weather reading either, the screen says
 /// motion access is off and offers a button that opens the app's page in Settings.
 ///
-/// In a regular width, a full-screen iPad's, the risk stands beside the pressure rather than under
-/// it, and the words, the panels and the buttons keep to the width a line reads well at.
+/// In a regular width (a full-screen iPad, a large iPhone held sideways) the pressure and, beside
+/// it, the risk over the details are two columns of one width spanning the width between the
+/// margins, as the pinned buttons under them do.
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
@@ -163,9 +164,8 @@ public struct HomeView: View {
                             migraineLogAnswer
                             LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
                         }
-                        // On an iPad, the words and the panels over the figures keep to the width
-                        // a line reads well at, from the pressure's leading edge.
-                        .leadingReadableWidth()
+                        // As wide as the columns under them; the panel's sentences keep to the readable
+                        // width within it (StartOverPanel).
                         PressureAndRisk(spacing: sectionSpacing) {
                             content
                         } risk: {
@@ -175,12 +175,11 @@ public struct HomeView: View {
                                 locale: locale,
                                 dismissal: NotificationOfferDismissal(defaults: homeDefaults)
                             )
+                        } details: {
+                            HomeDetails(model: model, state: state, mainKind: mainKind, unit: unit, locale: locale, deviceName: deviceName)
                         }
-                        HomeDetails(model: model, state: state, mainKind: mainKind, unit: unit, locale: locale, deviceName: deviceName)
-                            .leadingReadableWidth()
                         if dynamicTypeSize.isAccessibilitySize {
                             otherKindButton
-                                .leadingReadableWidth()
                         }
                     }
                     .padding(Spacing.margin)
@@ -225,8 +224,8 @@ public struct HomeView: View {
                     otherKindButton
                 }
             }
-            // As wide as the words over the figures on an iPad, from the pressure's leading edge.
-            .leadingReadableWidth()
+            // As wide as the columns over it, the width between the margins in a regular width too,
+            // the text button centered under its capsule.
             .padding(.horizontal, Spacing.margin)
             .padding(.vertical, .betweenItems)
             .background(Color.surface)

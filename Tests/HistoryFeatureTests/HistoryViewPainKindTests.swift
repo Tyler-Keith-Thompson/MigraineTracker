@@ -18,7 +18,7 @@ import WeatherHistory
 @testable import HistoryFeature
 
 // Entries of every kind in the history: the list names each one's kind, its Delete button says it to
-// VoiceOver, and the readout names the kinds that started in the moment selected. The log and the
+// VoiceOver, and the callout names the kinds that started in the moment selected. The log and the
 // pressure history are the real ones, in memory; the unit, the clock and Health mocks. See
 // HistoryViewTests.swift for withMainSerialExecutor and the waits.
 @MainActor
@@ -93,8 +93,9 @@ struct HistoryViewPainKindTests {
         }
     }
 
-    // The entries that start in the hour from 3:00 PM, the moment the drag selects, the readout's
-    // line for each kind, each after its kind's symbol, and the one sentence VoiceOver reads them as.
+    // The entries that start in the hour from 3:00 PM, the moment the drag selects, the callout's
+    // line for each kind, each after its kind's symbol, hidden from VoiceOver, which hears them as the
+    // one sentence that ends the chart's value.
     @Test(arguments: zip(
         [
             [(1_797_348_600, PainKind.jointPain(nil))],
@@ -107,7 +108,7 @@ struct HistoryViewPainKindTests {
             (["2 migraines started", "1 headache started"], "2 migraines and 1 headache started")
         ] as [([String], String)]
     ))
-    func theReadoutNamesTheKindsThatStartedInTheMoment(starts: [(TimeInterval, PainKind)], expected: ([String], String)) async throws {
+    func theCalloutNamesTheKindsThatStartedInTheMoment(starts: [(TimeInterval, PainKind)], expected: ([String], String)) async throws {
         let (expectedLines, expectedLabel) = expected
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -158,6 +159,7 @@ struct HistoryViewPainKindTests {
                 let threePM = Date(timeIntervalSince1970: 1_797_346_800)
                 var actual: [String] = []
                 var actualLabel: String?
+                var actualHidden: Bool?
                 var actualSymbols: Int?
 
                 let sut = HistoryView()
@@ -187,13 +189,15 @@ struct HistoryViewPainKindTests {
                     try await sut.inspection.inspect { view in
                         let started = try view.find(viewWithAccessibilityIdentifier: "momentStarted")
                         actual = try started.findAll(ViewType.Text.self).map { try $0.string() }
-                        actualLabel = try started.accessibilityLabel().string()
+                        actualHidden = try started.accessibilityHidden()
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                         actualSymbols = started.findAll(PainMarkSymbol.self).count
                     }
                 }
 
                 #expect(actual == expectedLines)
-                #expect(actualLabel == expectedLabel)
+                #expect(actualLabel?.hasSuffix("\(expectedLabel).") == true)
+                #expect(actualHidden == true)
                 #expect(actualSymbols == expectedLines.count)
             }
         }

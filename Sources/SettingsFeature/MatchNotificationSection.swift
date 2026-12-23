@@ -35,6 +35,7 @@ struct MatchNotificationSection: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             SwitchRow(
                 title: "Tell me when the forecast looks like my \(mainKind.category.kind.name) days",
                 isOn: step.isOn,
@@ -50,6 +51,7 @@ struct MatchNotificationSection: View {
             // While the system asks: the row answers once the person has.
             .disabled(step == .asking)
             InlineNote(step.words(deviceName: deviceName))
+                .leadingReadableWidth()
                 .accessibilityIdentifier("matchNotificationStatus")
         }
     }

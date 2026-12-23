@@ -21,6 +21,7 @@ struct WeatherSummaryParagraph: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             CertaintyLabel(words: certainty, certainty: level)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -36,7 +36,7 @@ struct HistoryViewSyncedBarometerTests {
         (true, "iPad", "Barometer, from your iPad and iPhone", "Barometer pressure from your iPad and iPhone"),
         (false, "iPad", "Barometer, from your iPhone", "Barometer pressure from your iPhone")
     ])
-    func theBarometersLineReadoutAndHistogramNameTheDeviceItIsOnOrTheIPhoneOnADeviceWithNoBarometer(
+    func theBarometersLineItsMomentAndHistogramNameTheDeviceItIsOnOrTheIPhoneOnADeviceWithNoBarometer(
         isAvailable: Bool,
         deviceName: String,
         expectedTitle: String,
@@ -85,7 +85,6 @@ struct HistoryViewSyncedBarometerTests {
                 let expectedSpokenReading = "\(expectedSpokenName) 840 hectopascals"
                 var actualTimelineTitle: String?
                 var actualHistogramTitle: String?
-                var actualReadoutTitle: String?
                 var actualChartLabel: String?
                 var actualHistogramLabel: String?
                 var actualSpokenMoment: String?
@@ -120,14 +119,12 @@ struct HistoryViewSyncedBarometerTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualReadoutTitle = try view.find(MomentReadout.self).find(text: expectedTitle).string()
                         actualSpokenMoment = try view.find(viewWithAccessibilityIdentifier: "barometerTimeline").accessibilityValue().string()
                     }
                 }
 
                 #expect(actualTimelineTitle == expectedTimelineTitle)
                 #expect(actualHistogramTitle == expectedTitle)
-                #expect(actualReadoutTitle == expectedTitle)
                 #expect(actualChartLabel == expectedChartLabel)
                 #expect(actualHistogramLabel == expectedHistogramLabel)
                 #expect(actualSpokenMoment?.contains(expectedSpokenReading) == true)

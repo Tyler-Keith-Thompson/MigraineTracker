@@ -27,7 +27,7 @@ struct ConditionTimelinePanel: View {
     let firstEntry: Date?
     /// The moment selected on the screen's lines, or nil while none is.
     let selected: PressureMoment?
-    // On the chart, which is there while a finger drags, rather than on the readout, which shows
+    // On the chart, which is there while a finger drags, rather than on the callout, which shows
     // only once it lifts.
     /// The haptics the scrub has called for, which the feedback plays on each change of: a light tick
     /// for a move into another moment, a stronger tap for one holding a migraine or a break in a
@@ -42,6 +42,8 @@ struct ConditionTimelinePanel: View {
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
+    /// The callout of the moment selected, over the chart, or nil while none is.
+    let callout: MomentCallout?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.withinItem) private var lineSpacing
 
@@ -61,6 +63,8 @@ struct ConditionTimelinePanel: View {
                 InlineNote(caption)
                     .accessibilityHidden(true)
                 chart
+                    // Over the ends written under it, so a callout taller than the chart covers them.
+                    .zIndex(1)
                 if dynamicTypeSize.isAccessibilitySize {
                     TimelineEnds(span: span)
                 }
@@ -90,7 +94,8 @@ struct ConditionTimelinePanel: View {
             formatter: formatter,
             identifier: condition.timelineIdentifier,
             scrub: scrub,
-            addMigraine: addMigraine
+            addMigraine: addMigraine,
+            callout: callout
         )
     }
 

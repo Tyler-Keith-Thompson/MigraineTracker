@@ -2,7 +2,7 @@ import DesignSystem
 import PressureTimelineModule
 import SwiftUI
 
-/// The panel that asks, under the readout, when a migraine added at a moment on the history's
+/// The panel that asks, under the callout, when a migraine added at a moment on the history's
 /// charts started: the day and the time in large type, buttons that move it a day, an hour or five
 /// minutes earlier or later, and buttons that add it or don't.
 ///
@@ -39,7 +39,7 @@ struct MigraineStartConfirmation: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var startIsFocused: Bool
 
-    // In the screen under the readout rather than a sheet, so the chart and the moment the person
+    // In the screen under the callout rather than a sheet, so the chart and the moment the person
     // picked stay in sight while they move the start.
     // A card, as Home's panel for another kind is: one question, apart from the charts around it.
     var body: some View {
@@ -73,6 +73,9 @@ struct MigraineStartConfirmation: View {
                     .foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("nearbyMigraine")
+                    // A sentence, held to the width a line reads well at while the card and its
+                    // buttons span the screen's.
+                    .leadingReadableWidth()
             }
             VStack(spacing: stepSpacing) {
                 addButton

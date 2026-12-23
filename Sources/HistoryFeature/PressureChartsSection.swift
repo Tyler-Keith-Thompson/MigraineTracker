@@ -11,10 +11,10 @@ import SwiftUI
 /// kind other than a migraine; then, under "Time at each pressure", closed until opened, each
 /// source's histogram; or a sentence when the history can't be read.
 ///
-/// Every chart selects the same moment, so the moment stays while another chart is picked. Once the
-/// finger lifts, or VoiceOver steps to a moment, the readout of every value there stands above the
-/// chips, with its button that adds a migraine at the moment; what the screen shows for adding it
-/// follows the readout.
+/// A callout over the chart's plot, on the half away from the moment, shows the moment selected
+/// while a finger scrubs and holds it once the finger lifts or VoiceOver steps to it, with its button
+/// that adds a migraine at the moment; what the screen shows for adding it follows the chart, once
+/// that button is tapped, and the callout is then put away while the rule stays at the moment.
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -28,13 +28,13 @@ struct PressureChartsSection<Adding: View>: View {
     let pressure: HistoryView.PressureState
     /// Every entry the person logged that the filter shows, in any order, or nil while they aren't
     /// known (the log is being read, or couldn't be); those in the charts' period are marked, each
-    /// by its kind, and the readout names the kind of each in the moment selected.
+    /// by its kind, and the callout names the kind of each in the moment selected.
     let entries: [MigraineEntry]?
     /// When every entry in the log started, whatever the filter shows, or nil while they aren't
     /// known; the whole history's lines reach back to the earliest, so they span the same time
     /// whichever kind is picked.
     let loggedStarts: [Date]?
-    /// Which kinds the filter shows, which the marks' and the readout's words follow.
+    /// Which kinds the filter shows, which the marks' and the callout's words follow.
     let filter: PainKindFilter
     /// Whether the log holds a kind other than a migraine, in or out of the period.
     let logHoldsOtherKinds: Bool
@@ -44,19 +44,24 @@ struct PressureChartsSection<Adding: View>: View {
     @Binding var series: HistorySeries
     /// Whether the histograms show, under their heading.
     @Binding var showsHistograms: Bool
+    /// Whether the callout's "All readings" is open.
+    @Binding var showsAllReadings: Bool
+    /// Whether the callout of the moment selected shows over the chart: false once its "Add a
+    /// migraine here" was tapped, until the person scrubs or picks another moment.
+    let showsCallout: Bool
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
     // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
     // outside SwiftUI and leaves an @Environment property at the simulator's value, so a view test
-    // would read the readout's times in the Mac's time zone rather than the one it hosts the screen in.
+    // would read the callout's times in the Mac's time zone rather than the one it hosts the screen in.
     // The panels under it take them through the MomentFormatter, or as lets of their own.
-    /// The locale the readout's words and numbers are written in.
+    /// The locale the callout's words and numbers are written in.
     let locale: Locale
-    /// The calendar the readout's times are written in.
+    /// The calendar the callout's times are written in.
     let calendar: Calendar
-    /// The time zone the readout's times are written in.
+    /// The time zone the callout's times are written in.
     let timeZone: TimeZone
     /// Whether the barometer readings were taken on this device; false on one with no barometer,
     /// such as an iPad without one, whose barometer readings are synced from the person's iPhone and
@@ -118,33 +123,39 @@ struct PressureChartsSection<Adding: View>: View {
                 formatter: formatter
             )
             let offered = HistorySeries.offered(in: charts, barometerIsOnThisDevice: barometerIsOnThisDevice)
-            // Only once the finger lifts, or VoiceOver steps: while it drags, the header over the
-            // chart shows the moment, and a card opening above would move the chart under it.
-            if case .held = selection.phase, let moment {
-                readout(moment, lines: lines)
-                    .leadingReadableWidth()
-            }
-            // Under the readout whose button opened it, where the person's eyes are, and apart from
-            // it, so it stays when the moment is cleared or another is picked.
-            adding
-                .leadingReadableWidth()
-            VStack(alignment: .leading, spacing: groupSpacing) {
-                HistorySeriesPicker(offered: offered, selection: $series)
-                chart(series.resolved(among: offered), lines)
-                if migraineStarts != nil, charts.hasLines {
-                    VStack(alignment: .leading, spacing: headingSpacing) {
-                        MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
-                        PainMarkLegend(marks: marks)
+            // One stack of the charts' group and the histograms, rather than the two as siblings in
+            // the screen's, so the group's zIndex ranks it over the histograms alone: on the section
+            // as a whole it would land on both, which then tie, and the later would be drawn over the
+            // callout and take its taps.
+            VStack(alignment: .leading, spacing: sectionSpacing) {
+                VStack(alignment: .leading, spacing: groupSpacing) {
+                    HistorySeriesPicker(offered: offered, selection: $series)
+                    chart(series.resolved(among: offered), lines, isHeld: selection.phase.isHeld)
+                        // Over what follows it, so a callout that grows past the chart's foot covers
+                        // the buttons under it rather than showing through.
+                        .zIndex(1)
+                    // Under the chart whose callout opened it, where the person's eyes are, and apart
+                    // from the callout, so it stays when the moment is cleared or another is picked.
+                    // Only once the person asked for it, the one change to the screen's layout a
+                    // moment makes.
+                    adding
+                    if migraineStarts != nil, charts.hasLines {
+                        VStack(alignment: .leading, spacing: headingSpacing) {
+                            MigraineMarkerToggle(showsMigraines: $showsMigraines, logHoldsOtherKinds: logHoldsOtherKinds)
+                            PainMarkLegend(marks: marks)
+                        }
                     }
-                    .leadingReadableWidth()
                 }
+                // Over the histograms' heading, so the callout covers it too.
+                .zIndex(1)
+                histograms(charts)
             }
-            histograms(charts)
         case .failed:
             Text("The pressure history can't be shown right now. Try again later.")
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
         }
     }
 
@@ -170,7 +181,7 @@ struct PressureChartsSection<Adding: View>: View {
     }
 
     // Every line spans the forecast's time too while one shows, so each lines up with the others.
-    private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines) -> some View {
+    private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines, callout: MomentCallout?) -> some View {
         PressureTimelinePanel(
             timeline: timeline,
             forecast: forecast,
@@ -182,22 +193,24 @@ struct PressureChartsSection<Adding: View>: View {
             pulse: lines.pulse,
             formatter: lines.formatter,
             scrub: scrub,
-            addMigraine: addMigraine
+            addMigraine: addMigraine,
+            callout: callout
         )
     }
 
-    /// The chart of `series`.
-    @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines) -> some View {
+    /// The chart of `series`, with the callout of the moment selected over it.
+    @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines, isHeld: Bool) -> some View {
+        let callout = showsCallout ? lines.moment.map { self.callout($0, series: series, lines: lines, isHeld: isHeld) } : nil
         switch series {
-        case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines)
-        case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines)
-        case .temperature: condition(lines.charts.temperatureTimeline, lines)
-        case .humidity: condition(lines.charts.humidityTimeline, lines)
-        case .airQuality: condition(lines.charts.airQualityTimeline, lines)
+        case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
+        case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines, callout: callout)
+        case .temperature: condition(lines.charts.temperatureTimeline, lines, callout: callout)
+        case .humidity: condition(lines.charts.humidityTimeline, lines, callout: callout)
+        case .airQuality: condition(lines.charts.airQualityTimeline, lines, callout: callout)
         }
     }
 
-    private func condition(_ timeline: ConditionTimeline, _ lines: Lines) -> some View {
+    private func condition(_ timeline: ConditionTimeline, _ lines: Lines, callout: MomentCallout?) -> some View {
         ConditionTimelinePanel(
             timeline: timeline,
             period: lines.charts.period,
@@ -208,19 +221,23 @@ struct PressureChartsSection<Adding: View>: View {
             pulse: lines.pulse,
             formatter: lines.formatter,
             scrub: scrub,
-            addMigraine: addMigraine
+            addMigraine: addMigraine,
+            callout: callout
         )
     }
 
-    /// The readout of the moment held.
-    private func readout(_ moment: PressureMoment, lines: Lines) -> some View {
-        MomentReadout(
+    /// The callout of the moment selected over the chart of `series`.
+    private func callout(_ moment: PressureMoment, series: HistorySeries, lines: Lines, isHeld: Bool) -> MomentCallout {
+        MomentCallout(
             moment: moment,
+            series: series,
             sources: [.weather, .barometer],
             conditions: lines.charts.conditionTimelines.map(\.condition),
             formatter: lines.formatter,
+            isHeld: isHeld,
             // Never at a moment still to come.
-            addMigraine: moment.isForecast ? nil : addMigraine.map { add in { add(moment) } }
+            addMigraine: moment.isForecast ? nil : addMigraine.map { add in { add(moment) } },
+            showsAll: $showsAllReadings
         ) {
             scrub(.clear)
         }
@@ -266,5 +283,12 @@ struct PressureChartsSection<Adding: View>: View {
                 barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName
             )
         }
+    }
+}
+
+extension TimelineScrub.Phase {
+    /// Whether a moment stays selected with no finger on the chart.
+    fileprivate var isHeld: Bool {
+        if case .held = self { true } else { false }
     }
 }

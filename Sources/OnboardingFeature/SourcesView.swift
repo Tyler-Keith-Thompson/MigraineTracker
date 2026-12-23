@@ -35,6 +35,7 @@ public struct SourcesView: View {
                     .font(.bodyRegular)
                     .foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .leadingReadableWidth()
 
                 // A list parted by hairlines, as the history's log is: a box for each study would
                 // read as a wall of frames.
@@ -44,6 +45,7 @@ public struct SourcesView: View {
                             .font(.bodyRegular)
                             .foregroundStyle(Color.ink)
                             .fixedSize(horizontal: false, vertical: true)
+                            .leadingReadableWidth()
                         Link(destination: citation.link) {
                             Text(OnboardingCopy.open(citation))
                                 .font(.bodyRegular.weight(.semibold))
@@ -64,8 +66,9 @@ public struct SourcesView: View {
                     }
                 }
             }
-            // On an iPad, held to the width a line reads well at, from the title's edge.
-            .leadingReadableWidth()
+            // The list's rows and their hairlines span the width between the margins; the sentences in
+            // them keep to the readable width.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.margin)
             // The header above names the screen where it stands alone; this names it wherever a
             // navigation container hosts it.
@@ -74,7 +77,6 @@ public struct SourcesView: View {
         // Pinned, as the onboarding's own actions are, so the way back is on screen without scrolling.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PageButton(title: OnboardingCopy.back, hint: OnboardingCopy.backHint, style: .primary, action: onBack)
-                .leadingReadableWidth()
                 .padding(.horizontal, Spacing.margin)
                 .padding(.vertical, buttonSpacing)
                 .background(Color.surface)

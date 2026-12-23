@@ -7,7 +7,7 @@ import PressureUnits
 /// How the history screen writes and says a moment selected on its line charts, in the screen's
 /// locale, calendar and time zone and the person's unit.
 ///
-/// The readout between the lines shows the words, and each line's VoiceOver value says them,
+/// The callout over the chart shows the words, and each line's VoiceOver value says them,
 /// so what a person reads and hears is the same.
 struct MomentFormatter {
     /// The unit the pressures are written in.
@@ -27,12 +27,12 @@ struct MomentFormatter {
     /// Which kinds the filter shows, which the words name when none of them started in a moment or
     /// they can't be shown.
     let filter: PainKindFilter
-    /// Whether the log holds a kind other than a migraine, when the readout tells kinds apart and
+    /// Whether the log holds a kind other than a migraine, when the callout tells kinds apart and
     /// the words, with every kind shown, name pain in general.
     let logHoldsOtherKinds: Bool
 
     // A span rather than its start alone: a point stands for all of its bucket, which may be a
-    // minute or several days, and its length says how precise the readout is.
+    // minute or several days, and its length says how precise the callout is.
     /// When `moment` starts and ends: "Dec 15, 2026, 3:00 – 4:00 PM", or the days alone for a
     /// moment of a day or more: "Dec 13 – 14, 2026".
     func time(of moment: PressureMoment, spoken: Bool = false) -> String {
@@ -52,6 +52,23 @@ struct MomentFormatter {
         return (interval.start ..< interval.end).formatted(style)
     }
 
+    // The callout's, narrower than the header's over it, which already says the year.
+    /// When `moment` starts and ends, as the callout writes it: "Dec 15, 3:00 – 4:00 PM" without the
+    /// year, or the days alone for a moment of a day or more: "Dec 13 – 14, 2026".
+    func compactTime(of moment: PressureMoment) -> String {
+        let interval = moment.interval
+        guard interval.duration < 86_400 else {
+            return time(of: interval)
+        }
+        let day = interval.start.formatted(
+            Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone).month(.abbreviated).day()
+        )
+        let hours = (interval.start ..< interval.end).formatted(
+            Date.IntervalFormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+        )
+        return "\(day), \(hours)"
+    }
+
     /// A source's pressure in the moment with its unit, "1013 hPa", the forecast's after the word,
     /// "Forecast: 1013 hPa", or "No reading".
     func pressure(of reading: PressureMoment.Reading) -> String {
@@ -69,6 +86,15 @@ struct MomentFormatter {
             return "Change over 3 hours: —"
         }
         return "Change over 3 hours: \(change.digits) \(change.symbol)"
+    }
+
+    /// A source's change over the three hours before the moment as the callout writes it beside the
+    /// pressure: "+1.2 hPa in 3 h", or "— in 3 h" when there aren't the readings to tell.
+    func compactChange(of reading: PressureMoment.Reading) -> String {
+        guard let change = reading.threeHourChange?.formatted(changeStyle) else {
+            return "— in 3 h"
+        }
+        return "\(change.digits) \(change.symbol) in 3 h"
     }
 
     /// A weather condition's value in the moment with its unit, "68°F" or "64%", or "No reading".
@@ -108,7 +134,7 @@ struct MomentFormatter {
         return kinds.counted.map { StartedLine(kind: $0.kind, words: "\($0.kind.counted($0.count)) started") }
     }
 
-    /// The readout's line for the entries while no moment is selected: "Migraines: —", "Headaches:
+    /// The callout's line for the entries while no moment is selected: "Migraines: —", "Headaches:
     /// —" for the kind picked, or "Pain logged: —" with every kind shown and another than migraine
     /// logged.
     var noMomentStarted: String {
@@ -116,9 +142,9 @@ struct MomentFormatter {
     }
 
     // In a moment still to come the forecast's pressure stands in the weather's place, which has
-    // none there, said first as the readout shows it, and elsewhere the forecast, which has none
+    // none there, said first as the callout shows it, and elsewhere the forecast, which has none
     // either, goes unsaid.
-    /// The whole readout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
+    /// The whole callout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
     /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
     /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. US Air
     /// Quality Index 42, good. No migraine started.", or in a moment in the forecast, "… Forecast
@@ -170,15 +196,15 @@ struct MomentFormatter {
 extension PressureSource {
     // The panels' names, written again here rather than shared, since each view's words are its own
     // to change. A moment in the forecast shows its pressure in the weather's row, under the
-    // weather's title, so the readout never titles a row the forecast's.
+    // weather's title, so the callout never titles a row the forecast's.
     // An iPhone's barometer keeps "phone", as people say it. Another device with a barometer, an
     // iPad, charts its own readings and the iPhone's synced ones, the iPhone's standing in a minute
     // both read, so the title names both rather than claim the line is the iPad's alone; on an
     // iPhone an iPad's minutes are the exception, read only while the iPhone read none.
-    /// The source as the readout titles it: "Weather, sea level", "Your phone's barometer" (on an
+    /// The source as the callout titles it: "Weather, sea level", "Your phone's barometer" (on an
     /// iPad, "Barometer, from your iPad and iPhone"), or on a device with no barometer of its own, "Barometer, from
     /// your iPhone".
-    func readoutTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
+    func calloutTitle(barometerIsOnThisDevice: Bool, deviceName: String) -> String {
         switch self {
         case .weather: "Weather, sea level"
         case .barometer where !barometerIsOnThisDevice: "Barometer, from your iPhone"

@@ -35,6 +35,7 @@ struct CalendarSection: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             answer
         }
     }
@@ -54,12 +55,15 @@ struct CalendarSection: View {
             .accessibilityIdentifier("useCalendar")
         case .allowed:
             InlineNote("Headfront uses how busy each day of your calendar is.")
+                .leadingReadableWidth()
                 .accessibilityIdentifier("calendarAnswer")
         case .refused:
             InlineNote("Calendar access is off. You can turn it on in the Settings app, under Headfront.")
+                .leadingReadableWidth()
                 .accessibilityIdentifier("calendarAnswer")
         case .restricted:
             InlineNote("Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time.")
+                .leadingReadableWidth()
                 .accessibilityIdentifier("calendarAnswer")
         }
     }

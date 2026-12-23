@@ -45,6 +45,8 @@ struct StartOverPanel: View {
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
+        // The panel spans the width between the margins; its sentences keep to the readable width.
+        .leadingReadableWidth()
         .accessibilityElement(children: .combine)
     }
 

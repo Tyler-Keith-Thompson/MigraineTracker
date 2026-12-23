@@ -10,13 +10,13 @@ import SwiftUI
 // resolving its own: the screen resolves them once, from the container it was made in, where a
 // value made again with each body would resolve from whichever container is current then. On the
 // main actor, as the screen is: it reads and writes the screen's state.
-/// Adding a migraine at a moment on the History charts: the panel under the readout that asks when
+/// Adding a migraine at a moment on the History charts: the panel under the callout that asks when
 /// it started while `backdate` holds a start, what the screen says about the migraine added, with
 /// Undo and the toggles for what came before it, and the work `addition` waits on (the save, Undo's
 /// time, the removal, the copy to Health), the same as Home's button.
 @MainActor
 struct MigraineAddition {
-    /// Where adding the migraine stands, which the words under the readout show.
+    /// Where adding the migraine stands, which the words under the callout show.
     @Binding var addition: MigraineLogState
     /// The start the panel asks about, or nil while the panel is closed.
     @Binding var backdate: BackdatedStart?

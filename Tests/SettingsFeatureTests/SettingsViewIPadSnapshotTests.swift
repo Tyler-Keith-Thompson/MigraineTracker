@@ -19,8 +19,8 @@ import ViewInspector
 @testable import SettingsFeature
 
 // The settings screen on an iPad, in a regular width, light and dark, at the smallest text size and
-// the largest accessibility one: one column held to the width a line reads well at, which at the
-// largest size is the screen's. Set up as SettingsViewSnapshotTests.swift; this sets the horizontal
+// the largest accessibility one: one column of rows spanning the width between the margins, each
+// value and chevron at the trailing one. Set up as SettingsViewSnapshotTests.swift; this sets the horizontal
 // size class too, and the device name the app's root sets on an iPad, so the words say "this iPad",
 // and at the accessibility size the window is as tall as the screen's content.
 @MainActor

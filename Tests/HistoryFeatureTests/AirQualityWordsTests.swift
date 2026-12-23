@@ -4,7 +4,7 @@ import Testing
 @testable import HistoryFeature
 
 // The EPA's categories at each edge of its breakpoints, by the index rounded to a whole number,
-// and the words the readout and VoiceOver give an index.
+// and the words the callout and VoiceOver give an index.
 @Suite
 struct AirQualityWordsTests {
     @Test(arguments: [

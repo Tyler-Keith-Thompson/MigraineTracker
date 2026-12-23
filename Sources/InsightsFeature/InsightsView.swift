@@ -13,7 +13,8 @@ import SwiftUI
 /// chance; share it with a doctor), how the patterns and the latest episodes are compared, and the
 /// hours a card's changes span. Once the log holds two kinds or more, a row of chips picks "All
 /// kinds", the first pick, or one kind alone. Each part stands under a heading of its own, so the
-/// screen scans by heading; in a regular width it keeps to the readable width at the title's edge.
+/// screen scans by heading; in a regular width its chips, cards and sections span the width between
+/// the margins, and only its sentences keep to the readable width at the title's edge.
 ///
 /// For each kind shown (named above its part when more than one shows), first, under "Your latest
 /// migraines", an early look at the latest three episodes the patterns don't cover yet (every one
@@ -88,13 +89,14 @@ public struct InsightsView: View {
                             .accessibilityIdentifier("insightsUpdating")
                     }
                 }
+                // The title and the notes under it are words alone, held to the readable width.
                 .leadingReadableWidth()
-                // On an iPad, the note and everything under it keep to the readable width at the title's
-                // edge, as History's choices and log do; the pattern cards stand two to a row within it.
+                // The chips, the cards and the sections span the width between the margins in a
+                // regular width too, the pattern cards two to a row across it; only sentences keep to
+                // the readable width, each where it stands.
                 VStack(alignment: .leading, spacing: sectionSpacing) {
                     content
                 }
-                .leadingReadableWidth()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.margin)
@@ -139,6 +141,7 @@ public struct InsightsView: View {
             .font(.bodyRegular)
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
+            .leadingReadableWidth()
     }
 }
 

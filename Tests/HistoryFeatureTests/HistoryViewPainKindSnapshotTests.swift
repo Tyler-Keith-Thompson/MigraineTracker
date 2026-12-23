@@ -274,12 +274,12 @@ struct HistoryViewPainKindSnapshotTests {
         }
     }
 
-    // The readout alone, drawn as the screen built it once the hour from 3:00 PM is selected: two
+    // The callout alone, drawn as the screen built it once the hour from 3:00 PM is held: two
     // migraines, a headache, joint pain and sinus pain started in it, each kind on a line of its
     // own after its symbol in its color. Inside the screen's margin, at the top of a window tall
     // enough for all of it at its text size.
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
-    func momentReadoutNamingEveryKindThatStarted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+    func momentCalloutNamingEveryKindThatStarted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_349_920)
             let clock = MockWallClock()
@@ -345,7 +345,7 @@ struct HistoryViewPainKindSnapshotTests {
             Container.temperatureUnitPreference.register { temperaturePreference }
             let threePM = Date(timeIntervalSince1970: 1_797_346_800)
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_200 : 820
-            var readout: MomentReadout?
+            var callout: MomentCallout?
 
             let screen = HistoryView()
             let inspection = screen.inspection
@@ -372,15 +372,15 @@ struct HistoryViewPainKindSnapshotTests {
                 // The kinds' lines show once the view updates with the moment, not at the scrub.
                 try await wait(
                     until: (try? await inspection.inspect { view in
-                        _ = try view.find(MomentReadout.self).find(viewWithAccessibilityIdentifier: "momentStarted")
+                        _ = try view.find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "momentStarted")
                     }) != nil,
                     timeout: .seconds(5)
                 )
                 try await inspection.inspect { view in
-                    readout = try view.find(MomentReadout.self).actualView()
+                    callout = try view.find(MomentCallout.self).actualView()
                 }
             }
-            let sut = try #require(readout)
+            let sut = try #require(callout)
             let controller = UIHostingController(
                 rootView: sut
                     .environment(\.colorScheme, colorScheme)

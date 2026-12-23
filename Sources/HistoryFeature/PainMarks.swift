@@ -41,7 +41,7 @@ struct PainMarks: Equatable {
     /// What VoiceOver says a line marks: "3 migraines marked.", "2 migraines and 1 headache
     /// marked.", "No migraines in this period.", that they're hidden, or that what the filter shows
     /// can't be shown ("Migraines can't be shown right now.", "Your pain log can't be shown right
-    /// now."); the kinds listed as `locale` joins a list, as the readout does.
+    /// now."); the kinds listed as `locale` joins a list, as the callout does.
     func spoken(in locale: Locale) -> String {
         // Unknown before hidden: the button that hides them isn't there while they're unknown.
         guard let entries else {

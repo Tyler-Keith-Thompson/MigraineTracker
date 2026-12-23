@@ -20,7 +20,7 @@ import WeatherHistory
 /// A segmented control at the top picks the period: the past day, week or month, or all of the
 /// history, a week to start with. Once the log holds two kinds or more, a row of chips under it
 /// picks which to show: "All kinds", the first pick, or one kind alone, whose marks, entries in the
-/// readout and rows in the log are then all the screen shows. The pick holds across periods while
+/// callout and rows in the log are then all the screen shows. The pick holds across periods while
 /// the screen shows, and goes back to every kind when the last entry of its kind is deleted. While
 /// the log can't be read, the chips stay as it was last read, so the pick stays in view and can be
 /// changed.
@@ -39,20 +39,24 @@ import WeatherHistory
 /// A header over the chart shows its title and, in large type, its newest value. A finger dragged
 /// along the chart selects the moment under it, a solid upright line, with a light haptic each time
 /// it moves into another moment and a stronger one for a moment holding a migraine or a break in a
-/// line, and the header shows that moment's time and value. Lifting the finger holds the moment, and
-/// a readout under the period's control shows every value there: each source's pressure and its
-/// change over the three hours before, the temperature, the humidity and the air quality, and any
-/// migraine that started in it, until "Clear the time" or another period. The moment holds while
-/// another chart is picked. VoiceOver steps the moment with a swipe up or down on the chart and reads
-/// it as the chart's value; the chart also plays as an Audio Graph.
+/// line, and the header shows that moment's time and value. A callout over the top of the plot, on
+/// the half away from the finger, shows the moment's time, the chart's value there (a pressure with
+/// its change over the three hours before) and any migraine that started in it, drawn over the chart
+/// so nothing on the screen moves. Lifting the finger holds the moment and the callout, which then
+/// offers × to clear it, "All readings" for every other series' value there, and "Add a migraine
+/// here", until ×, another period or another chart; a tap elsewhere on the chart, the callout's own
+/// card included, moves it there. The callout keeps one width while the moment stays in one half of
+/// the chart. VoiceOver steps the moment with a swipe up or down on the chart and reads it as the
+/// chart's value; the chart also plays as an Audio Graph.
 ///
-/// With a moment held, the readout's "Add a migraine here" button, or a VoiceOver action on the
-/// chart, opens a panel under the readout that asks when the migraine started: at the moment's start
+/// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
+/// chart, puts the callout away, leaving the moment's line on the chart, until the person scrubs or
+/// picks another moment, and opens a panel under the chart that asks when the migraine started: at the moment's start
 /// for a moment of an hour or less and at its middle for a longer one, moved a day, an hour or five
 /// minutes at a time with large buttons, from the start of the period to now (`BackdatedStart`).
 /// When a migraine is already logged within an hour of that time, the panel says when, and still
 /// adds this one if asked. Once added, the migraine is marked on the chart and counted at once, and
-/// the words under the readout say when it started, with Undo under them for ten seconds, by the
+/// the words under the chart say when it started, with Undo under them for ten seconds, by the
 /// screen's own clock. It goes to Apple Health once Undo can no longer take it back, as one logged
 /// on Home does (`MigraineLogging`), or, when the person leaves while Undo shows, the next time
 /// History or Home appears, once the app may write there.
@@ -89,7 +93,7 @@ public struct HistoryView: View {
     // The person's choice while the screen shows rather than a state read from anywhere; the marks
     // show to start with, since where migraines fall is what the lines are for.
     @State private var showsMigraines = true
-    // An input to what the charts, the readout and the list show, like the period; kept across periods
+    // An input to what the charts, the callout and the list show, like the period; kept across periods
     // while the screen lives. Read through `shownFilter`, since the entries it picks can be deleted.
     @State private var filter = PainKindFilter.all
     // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
@@ -109,6 +113,13 @@ public struct HistoryView: View {
     @State private var series = HistorySeries.pressure
     // The person's choice while the screen shows; closed to start with, as the bars drop the time.
     @State private var showsHistograms = false
+    // The person's choice while the screen shows, kept as the moment moves, as one who opened every
+    // reading reads them moment after moment; closed to start with, so the callout stays small.
+    @State private var showsAllReadings = false
+    // Apart from `pressure`'s selection, which the add leaves where it is: whether the callout shows
+    // over the moment selected, false once its add opened the panel under the chart, so the callout
+    // doesn't cover the panel or the words after it; any move of the selection shows it again.
+    @State private var showsCallout = true
     // Whether the log shows on its screen over this one.
     @State private var showsLog = false
     // The name being typed for Other among the triggers, while its field shows.
@@ -142,15 +153,15 @@ public struct HistoryView: View {
                         .font(.screenTitle)
                         .foregroundStyle(Color.ink)
                         .accessibilityAddTraits(.isHeader)
-                    // On an iPad, the controls and the log's row keep to the readable width; the chart
-                    // takes it all.
+                    // The controls, the chart and the log's row span the width between the margins in a
+                    // regular width too, so their trailing ends meet the margin; only sentences keep
+                    // to the readable width.
                     VStack(alignment: .leading, spacing: itemSpacing) {
                         HistoryPeriodPicker(selection: $period)
                         // As last read rather than as read now, so while the log can't be read the pick
                         // the words name still shows, and can be changed.
                         PainKindFilterPicker(categories: state.lastReadCategories, filter: $filter)
                     }
-                    .leadingReadableWidth()
                     PressureChartsSection(
                         pressure: pressure,
                         entries: state.knownEntries?.filter(shownFilter.includes),
@@ -160,6 +171,8 @@ public struct HistoryView: View {
                         showsMigraines: $showsMigraines,
                         series: $series,
                         showsHistograms: $showsHistograms,
+                        showsAllReadings: $showsAllReadings,
+                        showsCallout: showsCallout,
                         scrub: scrub,
                         addMigraine: migraineAdder,
                         locale: locale,
@@ -170,6 +183,9 @@ public struct HistoryView: View {
                     ) {
                         adding.panel
                     }
+                    // Over the rows after it, so a held moment's callout that grows past the chart
+                    // covers them rather than showing through.
+                    .zIndex(1)
                     // As wide as the chart and the histograms' heading over it, so the chevrons line up.
                     logRow
                 }
@@ -199,6 +215,11 @@ public struct HistoryView: View {
         }
         .task(id: period) {
             await loadPressure(over: period)
+        }
+        // A moment is a place on the chart the person was looking at, so another chart starts with
+        // none rather than a callout over a line it may not have.
+        .onChange(of: series) {
+            scrub(.clear)
         }
         // The screen's own, so a request made once the screen is gone reads nothing.
         .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
@@ -309,6 +330,7 @@ public struct HistoryView: View {
     /// Moves the selection on the line charts by what the person did, over the moments they show.
     private func scrub(_ action: TimelineScrub.Action) {
         guard case .loaded(let charts, let selection) = pressure else { return }
+        showsCallout = true
         let starts = state.knownEntries?.filter(shownFilter.includes).map(\.start)
         pressure = .loaded(charts, selection.applying(action, over: charts.moments(migraines: starts)))
     }
@@ -324,7 +346,10 @@ public struct HistoryView: View {
     /// saved or removed or the charts aren't read.
     private var migraineAdder: ((PressureMoment) -> Void)? {
         guard !addition.isBusy, case .loaded(let charts, _) = pressure else { return nil }
-        return { moment in backdate = BackdatedStart(in: moment.interval, notBefore: charts.interval.start, now: clock.now) }
+        return { moment in
+            showsCallout = false
+            backdate = BackdatedStart(in: moment.interval, notBefore: charts.interval.start, now: clock.now)
+        }
     }
 
     /// Adding a migraine at a moment, with the screen's services and settings.

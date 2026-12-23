@@ -8,7 +8,9 @@ import SwiftUI
 /// next, and how sure that is (``CertaintyLabel``); then Edit and Delete, Delete asking once to be
 /// sure.
 ///
-/// VoiceOver reads each line on its own, its symbols spelled out, and each button apart.
+/// VoiceOver reads each line on its own, its symbols spelled out, and each button apart. In a
+/// regular width the card spans the width between the margins and its lines keep to the width a
+/// line reads well at.
 struct HunchCard: View {
     /// The hunch and how it holds up.
     let insight: HunchInsight
@@ -38,6 +40,7 @@ struct HunchCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(conditions.spoken)
                     .accessibilityAddTraits(.isHeader)
+                    .leadingReadableWidth()
                 line(InsightsCopy.held(check.heldBeforeEpisodes, of: check.episodes, ordinaryDays: check.ordinaryDays, kinds: insight.hunch.kinds))
                 line(InsightsCopy.lastHeld(check.lastHeld, units: units))
                 line(InsightsCopy.forecast(check.nextHolds, forecastRead: forecastRead, units: units))
@@ -80,6 +83,7 @@ struct HunchCard: View {
                         .foregroundStyle(Color.signal)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("hunchNotRemoved")
+                        .leadingReadableWidth()
                 }
                 buttons {
                     Button(InsightsCopy.editHunch, action: edit)
@@ -103,11 +107,13 @@ struct HunchCard: View {
         return layout(content)
     }
 
-    // Monospaced digits, so a count or a time doesn't shift as it changes.
+    // Monospaced digits, so a count or a time doesn't shift as it changes. Held to the readable
+    // width, as the card's lines are sentences, while the card spans the width between the margins.
     private func line(_ words: String) -> some View {
         Text(words)
             .font(.bodyRegular.monospacedDigit())
             .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .leadingReadableWidth()
     }
 }

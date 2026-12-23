@@ -187,8 +187,9 @@ struct HistoryViewConditionsTests {
         }
     }
 
-    // 2:00 PM holds 12 °C, 55 percent and an index of 42, which the EPA calls good.
-    @Test func aSelectedMomentShowsTheWeathersTemperatureHumidityAndAirQualityInTheReadoutAndStaysOnEachChartPicked() async throws {
+    // 2:00 PM holds 12 °C, 55 percent and an index of 42, which the EPA calls good. Each chart picked
+    // after starts with no moment.
+    @Test func aSelectedMomentShowsTheWeathersTemperatureHumidityAndAirQualityInTheCalloutUntilAnotherChartIsPicked() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -235,8 +236,9 @@ struct HistoryViewConditionsTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 86_400 * 2)).execute()
-                let expectedRows = ["Temperature", "12°C", "Humidity", "55%", "Air quality", "42, Good"]
-                let expectedStarts: [Date?] = [twoPM, twoPM, twoPM]
+                // The humidity chart's own value under the callout's time, then the others behind "All readings".
+                let expectedRows = ["55%", "Temperature", "12°C", "Air quality", "42, Good"]
+                let expectedStarts: [Date?] = [twoPM, nil, nil]
                 let expectedValue = "December 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM. Weather sea-level pressure 1010 hectopascals, "
                     + "not enough readings for a change over 3 hours. Phone barometer pressure, no reading. "
                     + "Temperature 12 degrees Celsius. Relative humidity 55 percent. US Air Quality Index 42, good. No migraine started."
@@ -266,8 +268,12 @@ struct HistoryViewConditionsTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        let texts = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualRows = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 6, texts.count)]) }
+                        try view.find(viewWithAccessibilityIdentifier: "allReadings").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        let texts = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        let others = texts.firstIndex(of: "Temperature").map { Array(texts[$0 ..< min($0 + 4, texts.count)]) } ?? []
+                        actualRows = Array(texts.dropFirst().prefix(1)) + others
                         actualStarts = [try view.find(ConditionTimelinePanel.self).actualView().selected?.interval.start]
                         actualValue = try view.find(viewWithAccessibilityIdentifier: "humidityTimeline").accessibilityValue().string()
                     }
@@ -432,9 +438,9 @@ struct HistoryViewConditionsTests {
         }
     }
 
-    // VoiceOver's swipe up on the humidity line selects the first moment, 2:00 PM, on every chart picked
-    // after it.
-    @Test func voiceOverStepsTheSelectionOnEveryLineFromAConditionsLine() async throws {
+    // VoiceOver's swipe up on the humidity line selects the first moment, 2:00 PM, which every chart
+    // picked after it, the humidity's again included, starts without.
+    @Test func voiceOverStepsTheSelectionOnAConditionsLineAndAnotherChartStartsWithout() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -470,8 +476,8 @@ struct HistoryViewConditionsTests {
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let expectedPressureStarts: [Date?] = [twoPM, twoPM]
-                let expectedConditionStarts: [Date?] = [twoPM, twoPM, twoPM]
+                let expectedPressureStarts: [Date?] = [nil, nil]
+                let expectedConditionStarts: [Date?] = [twoPM, nil, nil, nil]
                 var actualPressureStarts: [Date?]?
                 var actualConditionStarts: [Date?]?
 
@@ -494,6 +500,9 @@ struct HistoryViewConditionsTests {
                     }
                     var pressureStarts: [Date?] = []
                     var conditionStarts: [Date?] = []
+                    try await sut.inspection.inspect { view in
+                        conditionStarts += try view.findAll(ConditionTimelinePanel.self).map { try $0.actualView().selected?.interval.start }
+                    }
                     for chip in ["Pressure", "Barometer", "Temperature", "Humidity", "Air"] {
                         try await sut.inspection.inspect { view in
                             try view.find(button: chip).tap()

@@ -18,7 +18,7 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// What the readout and the lines say of the pain logged once the log holds another kind than a
+// What the callout and the lines say of the pain logged once the log holds another kind than a
 // migraine, and the span the whole history's lines take whichever kind is picked. The pressure
 // history is the real one, in memory, holding six hours of the weather's pressure (so the moments
 // are hours) and the barometer's last half hour; the clock is a mock at Tuesday, December 15, 2026,
@@ -27,7 +27,7 @@ import WeatherHistory
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewPainKindWordsTests {
     // The kinds logged, at 2:52 PM and 1:52 PM, the filter button tapped, if any, and what the
-    // readout and each line's VoiceOver value say of the hour from 11:00 AM, which holds no entry.
+    // callout and each line's VoiceOver value say of the hour from 11:00 AM, which holds no entry.
     @Test(arguments: zip(
         [
             ([PainKind.migraine, .migraine], nil),
@@ -115,7 +115,7 @@ struct HistoryViewPainKindWordsTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        let readout = try view.find(MomentReadout.self)
+                        let readout = try view.find(MomentCallout.self)
                         actual = try readout.findAll(ViewType.Text.self).map { try $0.string() }
                         actualSymbols = readout.findAll(PainMarkSymbol.self).count
                         actualValues = try ["weatherTimeline"].map { identifier in
@@ -133,7 +133,7 @@ struct HistoryViewPainKindWordsTests {
     }
 
     // The kinds logged, from 2:52 PM back an hour apart, the filter button tapped, if any, and, once
-    // a deletion's read of the log again fails: what the readout and the line's VoiceOver value say
+    // a deletion's read of the log again fails: what the callout and the line's VoiceOver value say
     // with or without a moment, and the list's sentence. The kind picked stays named, as the person was looking at it when the read failed.
     @Test(arguments: zip(
         [
@@ -257,7 +257,7 @@ struct HistoryViewPainKindWordsTests {
                         try view.find(PressureTimelinePanel.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualMoment = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
                         actualValuesMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }
@@ -391,7 +391,7 @@ struct HistoryViewPainKindWordsTests {
                         try view.find(PressureTimelinePanel.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualMoment = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualMoment = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
                         actualValuesMoment = try ["weatherTimeline"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).accessibilityValue().string()
                         }

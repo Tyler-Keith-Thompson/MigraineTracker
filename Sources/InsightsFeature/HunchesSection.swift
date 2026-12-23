@@ -79,6 +79,7 @@ struct HunchesSection: View {
                     .foregroundStyle(Color.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("hunchAlertStatus")
+                    .leadingReadableWidth()
             }
         }
         .accessibilityIdentifier("hunches")
@@ -131,6 +132,7 @@ struct HunchesSection: View {
             .font(.bodyRegular)
             .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .leadingReadableWidth()
     }
 }
 

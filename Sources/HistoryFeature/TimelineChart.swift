@@ -46,15 +46,23 @@ struct TimelineChart: View {
     let scrub: (TimelineScrub.Action) -> Void
     /// Asks when a migraine added at a moment started, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
+    /// The callout of the moment selected, drawn over the top of the plot, or nil while none is.
+    let callout: MomentCallout?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    // One chart at a time, so it leaves room on a phone's screen for the header above it and the
-    // readout once a moment is held: at 200 a week's daily swing and each migraine's mark still read
-    // apart on a phone's width. Scaled, rather than fixed, so it grows with the axis labels' text.
+    // One chart at a time, so it leaves room on a phone's screen for the header above it: at 200 a
+    // week's daily swing and each migraine's mark still read apart on a phone's width. Scaled, rather
+    // than fixed, so it grows with the axis labels' text.
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 200
     // Fixed rather than scaled: a mark's symbol stands for its kind, which the key names in text
     // that grows, and a symbol grown with the text would hide the line under it.
     private let symbolSize: CGFloat = 10
     @ScaledSpacing(.withinItem) private var symbolSpacing
+    // Between the callout and the rule beside it, and the plot's top over it.
+    @ScaledSpacing(.betweenItems) private var calloutGap
+    // Wide enough for a moment's hours with its day, and the two actions, on a line each at the
+    // default size. A plot under 480 points (every iPhone held upright), whose 0.6 is narrower, gets
+    // the compact callout, which leaves out what the header shows.
+    @ScaledMetric(relativeTo: .footnote) private var calloutWidth: CGFloat = 288
 
     var body: some View {
         Chart {
@@ -134,6 +142,12 @@ struct TimelineChart: View {
         .chartXScale(domain: span.domain)
         .chartXSelection(value: selection)
         .chartYScale(domain: yDomain)
+        // Where the plot and the selection's rule stand, for the callout over the chart.
+        .chartBackground { proxy in
+            GeometryReader { geometry in
+                Color.clear.preference(key: ChartPlotKey.self, value: ChartPlot(proxy: proxy, geometry: geometry, selected: selected?.interval.start))
+            }
+        }
         // Aligned, so the first and last labels sit inside the chart rather than cut off at its
         // edges. At the accessibility sizes even two dates don't fit under the line, so the
         // chart's ends are written under it instead (`TimelineEnds`).
@@ -168,14 +182,12 @@ struct TimelineChart: View {
             }
         }
         .frame(height: chartHeight)
-        // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
-        .padding(.top, marks.distinguishesKinds ? symbolSize + symbolSpacing : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name) over time, \(period.span)")
         .accessibilityValue(selected.map(formatter.spoken) ?? summary)
         .accessibilityAdjustableAction(adjust)
         // On the chart, where VoiceOver steps to a moment, so a person adds a migraine there without
-        // first finding the readout's button; offered only while a moment is selected.
+        // first finding the callout's button; offered only while a moment is selected.
         .accessibilityActions {
             if let selected, !selected.isForecast, let addMigraine {
                 Button("Add a migraine here") {
@@ -185,6 +197,18 @@ struct TimelineChart: View {
         }
         .accessibilityChartDescriptor(self)
         .accessibilityIdentifier(identifier)
+        // After the chart's own accessibility, which ignores its children, so the callout's buttons
+        // are elements of their own; before the room for the symbols, so it lays out in the chart's
+        // frame.
+        .overlayPreferenceValue(ChartPlotKey.self, alignment: .topLeading) { plot in
+            if let callout {
+                CalloutLayout(plot: plot, gap: calloutGap, maxWidth: calloutWidth, spansChart: dynamicTypeSize.isAccessibilitySize) {
+                    callout.compact(plot.map { CalloutPlacement.isCompact(plotWidth: $0.frame.width, maxWidth: calloutWidth) } == true)
+                }
+            }
+        }
+        // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
+        .padding(.top, marks.distinguishesKinds ? symbolSize + symbolSpacing : 0)
     }
 
     // The line's own range with a tenth of it either side, so the line never touches the plot's top

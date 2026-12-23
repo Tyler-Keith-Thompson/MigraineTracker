@@ -6,7 +6,7 @@ import SwiftUI
 /// logged ("Migraine", "Joint pain", "Sinus pain"), each with its kind's symbol, in one row that
 /// scrolls sideways; nothing while the log holds fewer than two kinds.
 ///
-/// Picking a kind shows only its marks on the charts, its entries in the readout and its rows in
+/// Picking a kind shows only its marks on the charts, its entries in the callout and its rows in
 /// the log. The chosen one differs by more than its color: a fill behind it, and VoiceOver's
 /// "selected".
 struct PainKindFilterPicker: View {

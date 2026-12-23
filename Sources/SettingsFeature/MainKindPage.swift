@@ -31,6 +31,7 @@ struct MainKindPage: View {
                     .font(.bodyRegular)
                     .foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .leadingReadableWidth()
                 ChoiceRows(MainKindOption.allCases, columns: dynamicTypeSize.settingsChoiceColumns, spacing: rowSpacing) { option in
                     let title = option == .other ? mainKind.otherName.map { "Other: \($0)" } ?? "Other" : option.title
                     SettingsChoice(title: title, label: title, isSelected: option.holds(mainKind)) {
@@ -68,6 +69,7 @@ struct MainKindPage: View {
                     .font(.bodyRegular)
                     .foregroundStyle(Color.signal)
                     .fixedSize(horizontal: false, vertical: true)
+                    .leadingReadableWidth()
                     .accessibilityIdentifier("mainKindNameProblem")
             }
             // As wide as its words: a full-width capsule is kept for a screen's one main action.

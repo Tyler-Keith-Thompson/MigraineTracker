@@ -151,9 +151,10 @@ public struct SettingsView: View {
                         .accessibilityAddTraits(.isHeader)
                     rows
                 }
-                // One column on an iPad too, held to the width a line reads well at, from the
-                // title's edge, as the other screens hold theirs.
-                .leadingReadableWidth()
+                // The rows span the width between the margins in a regular width too, so each value
+                // and chevron ends at the trailing margin; the pages hold their sentences to the
+                // readable width.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Spacing.margin)
             }
             .background(Color.surface)

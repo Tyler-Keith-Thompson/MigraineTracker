@@ -193,5 +193,6 @@ struct KindSection: View {
             .font(.bodyRegular)
             .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .leadingReadableWidth()
     }
 }

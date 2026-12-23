@@ -457,13 +457,15 @@ struct HistoryViewForecastTests {
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let sixPM = Date(timeIntervalSince1970: 1_797_357_600)
+                // The weather's chart's value is the forecast's, then, opened by "All readings", every
+                // other one; no "Add a migraine here" at a moment still to come.
                 let expected = [
-                    "Dec 15, 2026, 6:00\u{2009}–\u{2009}7:00\u{202F}PM",
-                    "Weather, sea level", "Forecast: 1006 hPa", "Change over 3 hours: -3.0 hPa",
-                    "Your phone's barometer", "No reading", "Change over 3 hours: —",
-                    "Temperature", "No reading", "Humidity", "No reading", "Air quality", "No reading",
+                    "Dec 15, 6:00\u{2009}–\u{2009}7:00\u{202F}PM",
+                    "Forecast: 1006 hPa", "-3.0 hPa in 3 h",
                     "No migraine started",
-                    "Clear the time"
+                    "Your phone's barometer", "No reading", "— in 3 h",
+                    "Temperature", "No reading", "Humidity", "No reading", "Air quality", "No reading",
+                    "All readings"
                 ]
                 let expectedSpoken = "December 15, 2026, 6:00\u{2009}–\u{2009}7:00\u{202F}PM. "
                     + "Forecast sea-level pressure 1006 hectopascals, change over 3 hours -3.0 hectopascals. "
@@ -506,7 +508,10 @@ struct HistoryViewForecastTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actual = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        try view.find(viewWithAccessibilityIdentifier: "allReadings").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actual = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
                         actualSpoken = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline").accessibilityValue().string()
                     }
                 }
@@ -574,9 +579,10 @@ struct HistoryViewForecastTests {
                 Container.barometerService.register { barometerService }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedFirstForecastHour = threePM.addingTimeInterval(3_600)
-                let expectedWeatherRow = ["Weather, sea level", "No reading"]
+                // The weather's chart's own value, under the callout's time.
+                let expectedWeatherRow = "No reading"
                 var actualFirstForecastHour: Date?
-                var actualWeatherRow: [String]?
+                var actualWeatherRow: String?
                 var addOffered = false
 
                 let sut = HistoryView()
@@ -606,8 +612,8 @@ struct HistoryViewForecastTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        let texts = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
-                        actualWeatherRow = texts.firstIndex(of: "Weather, sea level").map { Array(texts[$0 ... $0 + 1]) }
+                        let texts = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualWeatherRow = texts.dropFirst().first
                         addOffered = (try? view.find(viewWithAccessibilityIdentifier: "addMigraine")) != nil
                     }
                 }

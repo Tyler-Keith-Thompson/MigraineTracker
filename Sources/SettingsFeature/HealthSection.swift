@@ -36,6 +36,7 @@ struct HealthSection: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             answer
         }
     }
@@ -70,6 +71,7 @@ struct HealthSection: View {
 
     private func words(_ text: String) -> some View {
         InlineNote(text)
+            .leadingReadableWidth()
             .accessibilityIdentifier("healthAnswer")
     }
 }

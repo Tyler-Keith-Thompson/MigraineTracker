@@ -382,9 +382,9 @@ struct HistoryViewSeriesTests {
         }
     }
 
-    // While the finger drags, the header over the chart shows the moment and its value, and the readout
-    // stays away, so nothing opens above the chart under the finger; lifting it shows the readout.
-    @Test func theHeaderShowsTheMomentUnderTheFingerAndTheReadoutWaitsForItToLift() async throws {
+    // While the finger drags, the header over the chart shows the moment and its value, and the callout
+    // stays away, so nothing opens above the chart under the finger; lifting it shows the callout.
+    @Test func theHeaderAndTheCalloutShowTheMomentUnderTheFingerAndTheCalloutsActionsWaitForItToLift() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -437,6 +437,7 @@ struct HistoryViewSeriesTests {
                 var actualHeader: [String]?
                 var actualReadoutWhileDragging: Bool?
                 var actualReadoutLifted: Bool?
+                var actualCalloutWhileDragging: Bool?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -460,15 +461,18 @@ struct HistoryViewSeriesTests {
                         actualHeader = try ["chartHeaderValue", "chartHeaderTime"].map { identifier in
                             try view.find(viewWithAccessibilityIdentifier: identifier).text().string()
                         }
-                        actualReadoutWhileDragging = (try? view.find(MomentReadout.self)) != nil
+                        let callout = try view.find(MomentCallout.self)
+                        actualReadoutWhileDragging = (try? callout.find(viewWithAccessibilityIdentifier: "addMigraine")) != nil
+                        actualCalloutWhileDragging = (try? callout.find(text: "1010 hPa")) != nil
                         try view.find(PressureTimelinePanel.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualReadoutLifted = (try? view.find(MomentReadout.self)) != nil
+                        actualReadoutLifted = (try? view.find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "addMigraine")) != nil
                     }
                 }
 
                 #expect(actualHeader == expectedHeader)
+                #expect(actualCalloutWhileDragging == true)
                 #expect(actualReadoutWhileDragging == false)
                 #expect(actualReadoutLifted == true)
             }

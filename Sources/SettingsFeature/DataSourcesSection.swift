@@ -18,6 +18,7 @@ struct DataSourcesSection: View {
             ForEach(DataSource.allCases, id: \.self) { source in
                 VStack(alignment: .leading, spacing: linkSpacing) {
                     InlineNote(source.credit)
+                        .leadingReadableWidth()
                     Link(destination: source.link) {
                         Text(source.linkTitle)
                             .font(.footnoteRegular.weight(.semibold))

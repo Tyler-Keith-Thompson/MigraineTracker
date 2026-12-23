@@ -25,6 +25,9 @@ struct AddedMigraineAnswer: View {
                         .foregroundStyle(Color.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("addedMigraine")
+                        // A sentence, held to the width a line reads well at while the card spans
+                        // the screen's.
+                        .leadingReadableWidth()
                     if state.undoable != nil {
                         UndoButton(action: undo)
                             .disabled(state.isBusy)

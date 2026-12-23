@@ -1,10 +1,10 @@
 import Foundation
 import PressureTimelineModule
 
-// The condition panel's, the readout's and VoiceOver's words for a condition, kept in one place,
+// The condition panel's, the callout's and VoiceOver's words for a condition, kept in one place,
 // as all three name a condition and write its values alike.
 extension ConditionTimeline.Condition {
-    /// The condition's name, as a chart's title and a readout's row write it: "Temperature",
+    /// The condition's name, as a chart's title and a callout's row write it: "Temperature",
     /// "Humidity" or "Air quality".
     var title: String {
         switch self {
@@ -42,7 +42,7 @@ extension ConditionTimeline.Condition {
         return rounded.formatted(.number.grouping(.never).precision(.fractionLength(0)).locale(locale))
     }
 
-    /// `value` with its unit, as a readout writes it: "68°F", "64%", "64, Moderate".
+    /// `value` with its unit, as a callout writes it: "68°F", "64%", "64, Moderate".
     func written(_ value: Double, locale: Locale) -> String {
         switch self {
         case .temperature(let unit): "\(digits(value, locale: locale))\(unit.dimension.symbol)"

@@ -1,10 +1,16 @@
 import SwiftUI
 
 extension View {
-    /// Holds the view to the width a line of text reads well at, centered in what's wider, as UIKit's
-    /// readable content guide does: about 672 points at the default text size on an iPad, growing
-    /// with Dynamic Type until, at the accessibility sizes, it is wider than any screen. In a compact
-    /// width (an iPhone, or an iPad in Split View or Slide Over) it changes nothing.
+    /// Holds running prose (a paragraph or a note of a sentence or more) to the width a line of text
+    /// reads well at, centered in what's wider, as UIKit's readable content guide does: about 672
+    /// points at the default text size, growing with Dynamic Type until, at the accessibility sizes,
+    /// it is wider than any screen. It applies in a regular width (an iPad, a large iPhone held
+    /// sideways); in a compact one (an iPhone held upright, an iPad in Split View or Slide Over) it
+    /// changes nothing.
+    ///
+    /// Only for prose: lists and rows, charts, chip rows, segmented controls, cards in a grid and a
+    /// screen's pinned main button span the width between the margins, so their trailing ends meet
+    /// the trailing margin.
     ///
     /// - Returns: The view, no wider than the readable width.
     public func readableContentWidth() -> some View {

@@ -158,7 +158,7 @@ struct HistoryViewPainKindFilterTests {
         }
     }
 
-    @Test func pickingAKindShowsOnlyItsMarksRowsAndReadoutAndAllKindsShowsEveryKindAgain() async throws {
+    @Test func pickingAKindShowsOnlyItsMarksRowsAndCalloutAndAllKindsShowsEveryKindAgain() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -271,7 +271,7 @@ struct HistoryViewPainKindFilterTests {
                         actualHeadacheRows = try view
                             .findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
                             .map { try $0.accessibilityLabel().string() }
-                        actualReadoutOfHeadache = try view.find(MomentReadout.self).findAll(ViewType.Text.self).map { try $0.string() }
+                        actualReadoutOfHeadache = try view.find(MomentCallout.self).findAll(ViewType.Text.self).map { try $0.string() }
                         actualHeadacheSelected = try view.find(button: "Headache").accessibilityTraits().contains(.isSelected)
                         try view.find(button: "All kinds").tap()
                     }

@@ -41,8 +41,10 @@ struct SyncSection: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             switchRow
             InlineNote(step.words(deviceName: deviceName))
+                .leadingReadableWidth()
                 .accessibilityIdentifier("syncStatus")
         }
     }

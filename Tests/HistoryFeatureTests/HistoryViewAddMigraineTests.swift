@@ -27,7 +27,7 @@ import WeatherHistory
 // at 3:30 PM, and Health a mock whose writes open a gate, since nothing waits for them. The wall
 // clock is a mock at 3:52 PM; Undo's time is a TestClock the test advances once the screen sleeps
 // on it. A finger on a chart is what Swift Charts' selection would report, sent through the line's
-// own scrub. The panel that asks when the migraine started shows under the readout; its words are
+// own scrub. The panel that asks when the migraine started shows under the callout; its words are
 // written in the screen's locale and time zone, en_US and UTC.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
@@ -1035,6 +1035,13 @@ struct HistoryViewAddMigraineTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
                         timeout: .seconds(5)
                     )
+                    // The add put the callout away; a tap on the moment brings it back.
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM))
+                        try panel.actualView().scrub(.lift)
+                    }
                     try await sut.inspection.inspect { view in
                         actualUndo = (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil
                         actualLabels = try view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })

@@ -34,11 +34,13 @@ struct AnalyticsSection: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
             SwitchRow(title: "Share how you use Headfront", isOn: granted, identifier: "analyticsSwitch") {
                 granted.toggle()
                 analytics.setGranted(granted)
             }
             InlineNote(granted ? Self.onWords(deviceName: deviceName) : Self.offWords)
+                .leadingReadableWidth()
                 .accessibilityIdentifier("analyticsStatus")
         }
     }

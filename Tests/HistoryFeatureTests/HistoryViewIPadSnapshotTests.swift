@@ -28,7 +28,7 @@ import WeatherHistory
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewIPadSnapshotTests {
-    // Each line marks the moment, and the readout beside them shows it, the barometer's line named
+    // Each line marks the moment, and the callout beside them shows it, the barometer's line named
     // as from the iPhone.
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewOnAnIPadWithAMomentSelected(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -167,7 +167,7 @@ struct HistoryViewIPadSnapshotTests {
     }
 
     // The week's weather line goes on as the forecast for three days, every line's axis with it, and
-    // the readout beside them shows a moment in the forecast.
+    // the callout beside them shows a moment in the forecast.
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewOnAnIPadWithTheForecastAndAMomentInItSelected(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
         try await withTestContainer {

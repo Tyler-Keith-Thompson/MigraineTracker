@@ -57,7 +57,8 @@ struct HistoryLog: View {
                 }
                 content
             }
-            .leadingReadableWidth()
+            // The rows span the width between the margins, so each Delete ends at the trailing one;
+            // the sentences keep to the readable width (ScreenSentence).
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.margin)
         }

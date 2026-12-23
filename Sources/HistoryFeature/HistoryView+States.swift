@@ -55,7 +55,7 @@ extension HistoryView {
         }
 
         /// Whether the log held any kind other than a migraine when it was last read, when the marks,
-        /// the readout and the list tell kinds apart and the words name pain in general.
+        /// the callout and the list tell kinds apart and the words name pain in general.
         var holdsOtherKinds: Bool {
             lastReadCategories.contains { $0 != PainKind.migraine.category }
         }
