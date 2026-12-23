@@ -31,6 +31,11 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             let calendarUse = MockCalendarUsePreference()
             given(calendarUse).isOn.willReturn(true)
             Container.calendarUsePreference.register { calendarUse }
@@ -122,6 +127,11 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func aModelFittedWhileASwitchWasFlippedAndFlippedBackIsNotKept() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             let calendarUse = MockCalendarUsePreference()
             given(calendarUse).isOn.willReturn(true)
             Container.calendarUsePreference.register { calendarUse }
@@ -203,6 +213,11 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func aModelFittedWithNoFlipIsKeptUnderTheSwitchesTheRiskBeganWith() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             let calendarUse = MockCalendarUsePreference()
             given(calendarUse).isOn.willReturn(false)
             Container.calendarUsePreference.register { calendarUse }

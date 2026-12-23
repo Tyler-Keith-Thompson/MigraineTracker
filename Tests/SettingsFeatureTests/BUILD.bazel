@@ -19,6 +19,7 @@ swift_library(
         "//Sources/HealthService",
         "//Sources/CloudSync",
         "//Sources/MigraineRiskService",
+        "//Sources/MigrainePrediction",
         "//Sources/SettingsFeature",
         "//Sources/DesignSystem",
         "//Sources/PressureUnits",

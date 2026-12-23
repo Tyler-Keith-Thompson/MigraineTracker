@@ -35,6 +35,11 @@ struct MigraineRiskServiceDataUseTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.calendarUseDefaults.register { defaults }
             Container.calendarUsePreference.useProduction()
             Container.healthUseDefaults.register { defaults }
@@ -143,6 +148,11 @@ struct MigraineRiskServiceDataUseTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.calendarUseDefaults.register { defaults }
             Container.calendarUsePreference.useProduction()
             Container.healthUseDefaults.register { defaults }
@@ -221,6 +231,11 @@ struct MigraineRiskServiceDataUseTests {
     @Test func withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.calendarService.useProduction()
             Container.healthService.useProduction()
             let calendarOff = MockCalendarUsePreference()

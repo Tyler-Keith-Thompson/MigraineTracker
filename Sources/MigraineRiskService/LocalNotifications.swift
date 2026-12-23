@@ -16,6 +16,20 @@ struct LocalNotification: Hashable, Sendable {
     let title: String
     /// The notification's text.
     let body: String
+    /// The category whose actions it offers, such as Yes and No, or `nil` for none.
+    let categoryIdentifier: String?
+    /// What the app reads back when the person answers it, such as which question it asked.
+    let userInfo: [String: String]
+
+    /// The notification `identifier` of `title` over `body`, offering the actions of the category
+    /// `categoryIdentifier` (none unless given) and carrying `userInfo` (nothing unless given).
+    init(identifier: String, title: String, body: String, categoryIdentifier: String? = nil, userInfo: [String: String] = [:]) {
+        self.identifier = identifier
+        self.title = title
+        self.body = body
+        self.categoryIdentifier = categoryIdentifier
+        self.userInfo = userInfo
+    }
 }
 
 /// Why a notification couldn't be shown.
@@ -71,6 +85,10 @@ protocol LocalNotifications: Sendable {
                 content.title = notification.title
                 content.body = notification.body
                 content.sound = .default
+                if let category = notification.categoryIdentifier {
+                    content.categoryIdentifier = category
+                }
+                content.userInfo = notification.userInfo
                 do {
                     let request = UNNotificationRequest(identifier: notification.identifier, content: content, trigger: nil)
                     try await UNUserNotificationCenter.current().add(request)

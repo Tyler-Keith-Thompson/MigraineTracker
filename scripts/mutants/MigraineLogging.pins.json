@@ -180,6 +180,36 @@
       "MigraineLogStateOutcomeTests/undoOfAnEntryTheLogNoLongerHoldsEndsRemovedAndRemovesItFromHealth()"
     ]
   },
+  "insertreportsalways": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncKindTests/aKeptHeadacheIsSavedLikeAMigraine()",
+      "HealthSyncKindTests/theFirstKeptMigraineSavesTheLogsMigrainesAndHeadachesAlone()",
+      "HealthSyncTests/aKeptMigraineIsSavedWithoutAskingOnceThePersonHasBeenAsked()",
+      "HealthSyncTests/aMigraineHandedOverTwiceIsSavedOnce()",
+      "HealthSyncTests/aMigraineKeptByAnotherTakingItsPlaceIsSavedOnceThePersonHasBeenAsked()",
+      "HealthSyncTests/catchingUpAsksForTheMigraineNotKeptOnceTheLogIsRead()",
+      "HealthSyncTests/catchingUpLeavesOutTheMigraineNotKeptWhenTheJobRunsRatherThanWhenItIsQueued()",
+      "HealthSyncTests/catchingUpSavesTheMigrainesLoggedBeforeNowButTheOneNotKept()",
+      "HealthSyncTests/keepingAMigraineTakesItOutOfTheRecordOfThoseNotKept()",
+      "HealthSyncTests/savingAMigraineAnotherTookThePlaceOfTakesItOutOfTheRecordOfThoseNotKept()",
+      "HealthSyncTests/theFirstKeptMigraineAsksAndThenSavesEveryMigraineInTheLog()",
+      "HealthSyncTests/theFirstKeptMigraineLeavesOutTheMigrainesNotKeptOnAnyScreen()",
+      "MigraineLogStateOutcomeTests/aKeptEntryIsCopiedToHealthAndEndsInNothing()",
+      "MigraineLogStateRecordTests/aCatchUpQueuedOnOneScreenLeavesOutAMigraineAnotherScreenOffersUndoFor()",
+      "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()",
+      "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryAndIsCopiedToHealthOnceItsAppendSucceeds()",
+      "MigraineLogStateRecordTests/aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady()",
+      "MigraineLogStateRecordTests/aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing()",
+      "MigraineLogStateRecordTests/aScreenGoingAwayInAnyOtherStateComesBackReadyAndWritesNothing(state:)",
+      "MigraineLogStateRecordTests/abandoningAnEndOtherThanASavesWritesNothing(state:)",
+      "MigraineLogStateRecordTests/noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway()",
+      "MigraineLogStateRecordTests/undoFailingWithAnErrorOfAnotherKindKeepsTheEntryAndCopiesItToHealthOnce()",
+      "MigraineLogStateRecordTests/undoLeavesTheEntryInTheRecordUntilTheLogNoLongerHoldsIt()",
+      "MigraineLogStateRecordTests/undoTheLogFailsKeepsTheEntryAndCopiesItToHealthOnce()",
+      "UnkeptMigrainesTests/anEntryAlreadyRecordedIsNotInsertedAgain()",
+      "UnkeptMigrainesTests/anEntryRecordedOnceIsInserted()"
+    ]
+  },
   "keepkeepsrecord": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "HealthSyncTests/keepingAMigraineTakesItOutOfTheRecordOfThoseNotKept()",

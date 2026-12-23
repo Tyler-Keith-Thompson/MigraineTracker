@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import SwiftUI
@@ -36,6 +37,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -115,6 +124,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -191,6 +208,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -276,6 +301,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -349,6 +382,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -423,6 +464,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -500,6 +549,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -595,6 +652,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -684,6 +749,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -797,6 +870,14 @@ struct SettingsViewHealthTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

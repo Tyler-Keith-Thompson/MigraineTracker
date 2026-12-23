@@ -26,9 +26,10 @@ extension _MigraineRiskService {
     /// everything was read, so the risk need not be worked out again for it.
     ///
     /// Nothing goes out while the hunches, the hours they are read over, or the record of the last
-    /// notifications can't be read.
+    /// notifications can't be read, nor in the person's quiet hours, which the risk's inputs tell
+    /// apart so the next risk after them tells of what holds then.
     func notifyOfHunches(at now: Date, reads: inout HistoryReads) async -> Bool {
-        guard hunchNotification.isOn else { return true }
+        guard hunchNotification.isOn, !isQuiet(at: now) else { return true }
         let hunches: [Hunch]
         do {
             hunches = try await hunchStore.hunches().execute()

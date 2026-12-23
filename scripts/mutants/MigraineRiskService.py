@@ -20,6 +20,12 @@
 # rather than sorted. A dictionary's order changes from one process to the next, so such a mutant
 # would be caught in some runs and not others.
 #
+# Not planted: a quiet peak kept for a risk too early to tell (prompting's certainty check). It
+# repeats HighRiskAlert's own rule, which MigrainePrediction's mutants pin, and the service's tests
+# keep models sure enough that no risk here is too early to tell. Nor the forecast's cap removed from
+# the read (HistoryReads.forecast): no risk, match or hunch reads a forecast hour past a day today, so
+# it changes nothing a caller can see; withinHorizon's own mutants pin the cap.
+#
 # MigraineRiskService.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -33,7 +39,14 @@ H = "HistoryReads.swift"
 HF = "HistoryReads+Forecast.swift"
 SR = "StoredModelsRead.swift"
 L = "LastAlertRecords.swift"
-N = "LocalNotification+HighRisk.swift"
+N = "LocalNotification+RiskQuestion.swift"
+PR = "_MigraineRiskService+Prompts.swift"
+AH = "RiskQuestionAnswerHandler.swift"
+QP = "QuietHoursPreference.swift"
+QC = "RiskQuestionCategory.swift"
+QA = "RiskQuestionAnswer.swift"
+Q = "RiskQuestion.swift"
+QE = "RiskQuestion+EntryIdentifier.swift"
 F = "LocalNotification+ForecastMatch.swift"
 P = "MatchNotificationPreference.swift"
 SM = "StoredMigraineModels.swift"
@@ -110,13 +123,17 @@ MUTANTS = [
     Mutant("trainingnotreused", H, "if let trainingEntries { return try trainingEntries.get() }", "", mode="stmt"),
     Mutant("featuresnotreused", H, "if let recent { return try recent.get() }", "", mode="stmt"),
     # The alert record remembered, and failing closed.
-    Mutant("memoryignored", R, "lastAlerts[kind] ?? read.alertRecord(of: kind)", "read.alertRecord(of: kind)"),
+    Mutant("memoryignored", RN, "lastAlerts[kind] ?? read.alertRecord(of: kind)", "read.alertRecord(of: kind)"),
     Mutant(
-        "failsopen", R,
+        "failsopen", RN,
         "lastAlerts[kind] ?? read.alertRecord(of: kind)",
         "Optional(lastAlerts[kind] ?? read.alertRecord(of: kind) ?? HighRiskAlert())",
     ),
-    Mutant("unknownkindskipped", R, "return nil", "continue", mode="stmt"),
+    Mutant("unknownkindskipped", RN, "return nil", "continue", mode="stmt"),
+    # Survives since MT-99: a question now needs a certainty of early sign or better, and with the
+    # record unreadable every kind's model is fitted again from the test's few weeks, which reads as
+    # too early to tell, so nothing is due with or without the record. Catching it needs a fitted
+    # model that is sure, from a history far longer than a suite's minute allows.
     Mutant("otherkindsnotifiedwhileunknown", R, "alerts?[kind]", "lastAlerts[kind] ?? read.alertRecord(of: kind)"),
     Mutant("memorynotset", R, "lastAlerts[kind] = recorded", "", mode="stmt"),
     Mutant("memorynotheld", L, "$0[kind] = newValue", "", mode="stmt"),
@@ -134,29 +151,66 @@ MUTANTS = [
     Mutant("newkindunknown", SR, "models[kind]?.alert ?? HighRiskAlert()", "models[kind]?.alert"),
     Mutant("alwayswritten", RN, "guard models != stored else { return true }", "", mode="stmt"),
     Mutant("neverkept", R, "keptAll = await keep(kept, over: read.models)", "", mode="stmt"),
-    # Notifying.
-    Mutant("notifyignoresalert", RN, "guard alert.isDue(for: risk.level, at: now) else { return false }", "guard risk.level == .high else { return false }", mode="stmt"),
+    # Notifying: asking, or warning once earned, outside the quiet hours.
+    Mutant(
+        "promptignoresalert", PR,
+        "alert.isDue(for: risk.level, certainty: risk.certainty, at: now, lastEntryStart: lastEntryStart)",
+        "risk.level == .high",
+    ),
     Mutant("notifyignorespermission", RN, "guard try await notifications.permission().execute() == .allowed else { return false }", "", mode="stmt"),
     Mutant("notificationfailurecounted", RN, "try await notifications.post(notification).execute()", "try? await notifications.post(notification).execute()", mode="stmt"),
-    Mutant("notifiesofmigraine", RN, "post(.highRisk(of: kind))", "post(.highRisk(of: PainKind.migraine.category))"),
-    # Before sentnotrecorded, whose old text sits inside this one: its new spells that text another way.
+    Mutant("asksofmigraine", PR, "RiskQuestion(kind: kind, moment: .now(askedAt: now))", "RiskQuestion(kind: PainKind.migraine.category, moment: .now(askedAt: now))"),
+    Mutant("sentnotrecorded", PR, "alert.recording(risk.level, at: now, sent: sent)", "alert.recording(risk.level, at: now, sent: false)"),
+    Mutant("matchnotrecorded", R, "recordingMatch(match, of: kind, at: now, in: prompted)", "prompted"),
+    Mutant("promptignoresquiet", PR, "quietHours.contains(now, in: calendar)", "false", nth=0),
+    Mutant("nopeakkept", PR, "alert = alert.recordingQuietPeak(peak)", "", mode="stmt"),
     Mutant(
-        "matchnotrecorded", R,
-        "recordingMatch(match, of: kind, at: now, in: alert.recording(risk.level, at: now, sent: sent))",
-        "alert.recording(risk.level, at: now, sent: sent == true)",
+        "peakhourasnow", PR,
+        "QuietPeak(workedOutAt: now, probability: risk.probability, quietSince: quietSince, calendar: calendar)",
+        "QuietPeak(hour: now, probability: risk.probability, quietSince: quietSince)",
     ),
-    Mutant("sentnotrecorded", R, "alert.recording(risk.level, at: now, sent: sent)", "alert.recording(risk.level, at: now, sent: false)"),
+    Mutant(
+        "predictionduringepisode", PR,
+        "alert.recordingPrediction(at: Self.wholeHour(before: now), madeAt: now, lastEntryStart: lastEntryStart)",
+        "alert.recordingPrediction(at: Self.wholeHour(before: now), madeAt: now, lastEntryStart: nil)",
+    ),
+    Mutant("morningneverasked", PR, "alert.quietPeak != nil", "false"),
+    Mutant("morningasnow", PR, ".overnight(hour: hour)", "RiskQuestion.Moment.now(askedAt: hour)"),
+    Mutant("morningnotrecorded", PR, "alert = alert.recordingMorningQuestion(at: now, sent: sent)", "", mode="stmt"),
+    Mutant("warnswithoutforecast", PR, "precision.stage == .warning && forecastRead", "precision.stage == .warning"),
+    Mutant("neverwarns", PR, "precision.stage == .warning && forecastRead", "false"),
+    Mutant("warnsofmigraine", PR, "post(.riskWarning(of: kind))", "post(.riskWarning(of: PainKind.migraine.category))"),
+    Mutant("predictionwithoutforecast", PR, "risk.level == .high && forecastRead", "risk.level == .high"),
+    Mutant("predictionnotmade", PR, "risk.level == .high && forecastRead", "false"),
+    Mutant("predictsaheadwithoutplace", H, "!forecast.isEmpty", "true"),
+    Mutant("matchinquiet", RN, "guard !isQuiet(at: now) else { return alert }", "", mode="stmt"),
+    Mutant("hunchesinquiet", HN, "!isQuiet(at: now)", "true"),
+    Mutant("quietnotininputs", RD, "isQuiet(at: now)", "false"),
+    # The forecast read a day ahead at most.
+    Mutant("horizonlonger", HF, "$0.timestamp <= now.addingTimeInterval(forecastHorizon)", "$0.timestamp <= now.addingTimeInterval(forecastHorizon + 3_600)"),
+    Mutant("horizonexclusive", HF, "$0.timestamp <= now.addingTimeInterval(forecastHorizon)", "$0.timestamp < now.addingTimeInterval(forecastHorizon)"),
+    # The notifications' words.
+    Mutant("questionsaysrisk", N, "\"Are you having a migraine?\"", "\"Is your migraine risk high?\"", nth=2),
+    Mutant("othersaskedasmigraine", N, "\"Is your \\(name) flaring?\"", "\"Are you having a migraine?\""),
+    Mutant("nocategory", N, "RiskQuestionCategory.identifier", "nil"),
+    Mutant("hourcycleignored", N, "cycle == .oneToTwelve || cycle == .zeroToEleven", "true"),
+    Mutant("noonasmorning", N, "hour < 12", "hour <= 12"),
+    Mutant("midnightaszero", N, "hour % 12 == 0 ? 12 : hour % 12", "hour % 12"),
+    Mutant("minutesdroppedtwelve", N, "(minute == 0 ? \"\" : minutes)", "\"\""),
+    Mutant("minutesalwaystwelve", N, "(minute == 0 ? \"\" : minutes)", "minutes"),
+    Mutant("minutesdroppedtwentyfour", N, "\"\\(hour)\" + minutes", "\"\\(hour)\" + \":00\""),
+    Mutant("minutesunpadded", N, "minute < 10 ? \":0\" : \":\"", "\":\""),
     Mutant(
         "wrongbody", N,
-        "\"The air pressure is changing in a way linked to \\(kind.kind.plural). The risk is high for the next 24 hours.\"",
+        "\"Your \\(kind.kind.name) risk is high for the next 24 hours.\"",
         "\"The risk is high.\"",
     ),
     Mutant("wrongtitle", N, "\"High \\(kind.kind.name) risk\"", "\"High risk\""),
-    Mutant("oneidentifier", N, "kind.notificationIdentifier", "\"highMigraineRisk\""),
+    Mutant("oneidentifier", N, "kind.notificationIdentifier", "\"highMigraineRisk\"", nth=1),
     Mutant("headacheasmigraine", N, "\"highHeadacheRisk\"", "\"highMigraineRisk\""),
     Mutant("otheridentifiercased", N, "name.folded", "name.description"),
     Mutant("otheridentifierlowercased", N, "name.folded", "name.description.lowercased().filter { !$0.isWhitespace }"),
-    Mutant("permissionpassthroughswapped", R, "        notifications.permission()\n", "        notifications.requestPermission()\n"),
+    Mutant("permissionpassthroughswapped", RN, "        notifications.permission()\n", "        notifications.requestPermission()\n"),
     # The file of every kind's model.
     Mutant("earliermodeldropped", SM, "models = [PainKind.migraine.category: try StoredMigraineModel(from: decoder)]", "models = [:]", mode="stmt"),
     Mutant("earliermodelfails", SM, "container.contains(.models)", "true"),
@@ -288,7 +342,7 @@ MUTANTS = [
     Mutant("hunchunreadablerecordsends", HN, "            return nil", "            return [:]", mode="stmt"),
     Mutant("hunchrevisionnotcompared", RD, "hunchNotification.isOn ? hunchStore.revision : nil", "Int?.none"),
     Mutant("hunchalertsnotsealed", SM, "!hunchAlerts.isEmpty", "false"),
-    Mutant("hunchalertsdroppedbymodels", M, "try read().hunchAlerts", "[UUID: Date]()"),
+    Mutant("hunchalertsdroppedbymodels", M, "kept.hunchAlerts", "[UUID: Date]()", nth=0),
     Mutant("hunchalertsdroppedwhileunreadable", M, "error.losesTheModel", "true"),
     Mutant("hunchalertslostfilethrows", M, "error.losesTheModel", "!error.losesTheModel"),
     # A hunch is told of again within the day once its conditions change (MT-88 review).
@@ -332,4 +386,43 @@ MUTANTS = [
     Mutant("unrecordedswitchesoff", S, "try container.decodeIfPresent(DataUse.self, forKey: .dataUse) ?? .allOn", "DataUse(calendar: false, health: false, medications: false)"),
     # The public initializer's, first in the file; the decoder's copy comes after it.
     Mutant("publicinitswitchesoff", S, ".allOn", "DataUse(calendar: false, health: true, medications: true)", nth=0),
+    # The answers: Yes logs the kind and copies it to Health, No is kept sealed.
+    Mutant("liveatanswer", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "answeredAt"),
+    Mutant("livewindowstrict", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "answeredAt.timeIntervalSince(askedAt) < Self.liveStartWindow ? askedAt : answeredAt"),
+    Mutant("livewindowalways", AH, "answeredAt.timeIntervalSince(askedAt) <= Self.liveStartWindow ? askedAt : answeredAt", "askedAt"),
+    Mutant("noatquestionstime", AH, "_MigraineRiskService.wholeHour(before: askedAt)", "askedAt"),
+    Mutant("yesnothealth", AH, "HealthSync.save(entry, to: health, unkept: unkept, on: healthQueue)", "", mode="stmt"),
+    Mutant("yesnotunkept", AH, "unkept.insert(entry)", "true"),
+    # A Yes logs nothing the log already holds, nor twice for one question.
+    Mutant("yesduplicatenotchecked", AH, "!logged.contains(where: { $0.kind.category == entry.kind.category })", "true"),
+    Mutant("yesduplicateanykind", AH, "$0.kind.category == entry.kind.category", "true"),
+    Mutant("yesduplicatewindowhalf", AH, "2 * RiskQuestionAnswer.duplicateWindow", "RiskQuestionAnswer.duplicateWindow"),
+    Mutant("yesduplicatewindowafteronly", AH, "entry.start.addingTimeInterval(-RiskQuestionAnswer.duplicateWindow)", "entry.start"),
+    Mutant("yesduplicatewindowlonger", AH, "2 * 60 * 60", "3 * 60 * 60"),
+    Mutant("yesrandomidentifier", AH, "answer.question.entryIdentifier", "UUID()"),
+    Mutant("duplicateleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=0),
+    Mutant("failureleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=1),
+    # Each question names its entry.
+    Mutant("identifierwithoutkind", QE, "name.append(Data(kind.notificationIdentifier.utf8))", "", mode="stmt"),
+    Mutant("identifiermomentsalike", QE, "\"|overnight|\"", "\"|now|\""),
+    Mutant(
+        "identifierwithoutaskedat", QE,
+        "withUnsafeBytes(of: askedAt.timeIntervalSinceReferenceDate.bitPattern.bigEndian) { name.append(contentsOf: $0) }",
+        "",
+        mode="stmt",
+    ),
+    Mutant("identifiernoversion", QE, "(bytes[6] & 0x0F) | 0x50", "bytes[6]"),
+    Mutant("identifiernovariant", QE, "(bytes[8] & 0x3F) | 0x80", "bytes[8]"),
+    Mutant("yesasmigraine", AH, "answer.question.kind.kind", "PainKind.migraine"),
+    Mutant("noasmigraine", AH, "answer.question.kind", "PainKind.migraine.category", nth=1),
+    Mutant("yesactionasno", QA, "answer = .yes", "answer = .no", mode="stmt"),
+    Mutant("dismissalanswers", QA, "throw NotAnAnswer()", "answer = .no", mode="stmt"),
+    Mutant("actionsforeground", QC, "UNNotificationAction(identifier: yesIdentifier, title: yesTitle, options: [])", "UNNotificationAction(identifier: yesIdentifier, title: yesTitle, options: [.foreground])"),
+    Mutant("negativesoverwritten", M, "(answers[kind] ?? []) + [hour]", "[hour]"),
+    Mutant("modelsdropanswers", M, "kept.negativeAnswers", "[:]", nth=0),
+    Mutant("hunchalertsdropanswers", M, "kept.negativeAnswers", "[:]", nth=1),
+    Mutant("answersnotread", SM, "negativeAnswers = Dictionary(answers.map { ($0.kind, $0.hours) }, uniquingKeysWith: { _, later in later })", "negativeAnswers = [:]", mode="stmt"),
+    # The quiet hours' preference.
+    Mutant("quietdefaultnone", QP, "return .standard", "return .none", mode="stmt"),
+    Mutant("quietpickhalf", QP, "defaults.set(quietHours.end, forKey: Self.endKey)", "", mode="stmt"),
 ]

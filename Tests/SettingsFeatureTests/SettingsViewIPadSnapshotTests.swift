@@ -7,6 +7,7 @@ import DependencyInjection
 import DesignSystem
 import HealthService
 import MigraineLog
+import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import PressureUnits
@@ -35,6 +36,14 @@ struct SettingsViewIPadSnapshotTests {
             let matchNotification = MockMatchNotificationPreference()
             given(matchNotification).isOn.willReturn(false)
             Container.matchNotificationPreference.register { matchNotification }
+            let quietHours = MockQuietHoursPreference()
+            given(quietHours).quietHours.willReturn(.standard)
+            Container.quietHoursPreference.register { quietHours }
+            let riskService = MockMigraineRiskService()
+            given(riskService).dayAheadPrecision().willProduce {
+                DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+            }
+            Container.migraineRiskService.register { riskService }
             let unitPreference = MockPressureUnitPreference()
             given(unitPreference).unit.willReturn(.inchesOfMercury)
             Container.pressureUnitPreference.register { unitPreference }

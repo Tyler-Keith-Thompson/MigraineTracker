@@ -8,7 +8,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert()
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(actual)
     }
@@ -17,7 +17,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .moderate, lastSent: nil)
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(actual)
     }
@@ -26,7 +26,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .high, lastSent: now.addingTimeInterval(-3 * 24 * 3_600))
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(!actual)
     }
@@ -35,7 +35,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .low, lastSent: nil)
 
-        let actual = [RiskLevel.low, .moderate].map { sut.isDue(for: $0, at: now) }
+        let actual = [RiskLevel.low, .moderate].map { sut.isDue(for: $0, certainty: .strongPattern, at: now, lastEntryStart: nil) }
 
         #expect(actual == [false, false])
     }
@@ -44,7 +44,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .low, lastSent: now.addingTimeInterval(-24 * 3_600 + 1))
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(!actual)
     }
@@ -53,7 +53,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .low, lastSent: now.addingTimeInterval(-24 * 3_600))
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(actual)
     }
@@ -62,7 +62,7 @@ struct HighRiskAlertTests {
         let now = Date(timeIntervalSince1970: 1_797_379_200)
         let sut = HighRiskAlert(lastLevel: .low, lastSent: now.addingTimeInterval(3_600))
 
-        let actual = sut.isDue(for: .high, at: now)
+        let actual = sut.isDue(for: .high, certainty: .strongPattern, at: now, lastEntryStart: nil)
 
         #expect(!actual)
     }

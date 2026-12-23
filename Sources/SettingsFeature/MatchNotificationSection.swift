@@ -53,6 +53,10 @@ struct MatchNotificationSection: View {
             InlineNote(step.words(deviceName: deviceName))
                 .leadingReadableWidth()
                 .accessibilityIdentifier("matchNotificationStatus")
+            // Why it is off until turned on, and why a high risk asks rather than warns.
+            InlineNote("A forecast can bring on \(mainKind.category.kind.withArticle) for some people.")
+                .leadingReadableWidth()
+                .accessibilityIdentifier("matchNotificationCaution")
         }
     }
 }

@@ -17,8 +17,12 @@ public final class UnkeptMigraines: Sendable {
     public init() {}
 
     /// Records `entry` as not kept.
-    public func insert(_ entry: MigraineEntry) {
-        _ = identifiers.withLock { $0.insert(entry.id) }
+    ///
+    /// - Returns: Whether `entry` wasn't recorded already, so of several callers logging one entry
+    ///   only one goes on.
+    @discardableResult
+    public func insert(_ entry: MigraineEntry) -> Bool {
+        identifiers.withLock { $0.insert(entry.id).inserted }
     }
 
     /// Records `entry` as kept, or as gone from the log. Does nothing when it wasn't recorded.

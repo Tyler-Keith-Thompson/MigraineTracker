@@ -17,13 +17,13 @@ import WeatherHistory
 @testable import MigraineRiskService
 
 // The alert record when the store fails, and the queue that orders every risk. Times count from
-// 2026-12-16 00:00 UTC. A store that fails keeps no model, so those tests fit one to 24 days of
+// 2026-12-16 00:00 UTC. A store that can't be read keeps no model, so those tests fit one to 24 days of
 // weather and migraines; the rest keep one that calls a fall of 6 hPa in a day high.
 @Suite(.timeLimit(.minutes(1)))
 struct MigraineRiskServiceAlertRecordTests {
-    // A model kept under a lost key can never be read or replaced: the service remembers the record
-    // itself, so the second high risk isn't notified again.
-    @Test func aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh() async throws {
+    // A store that can't keep the record: the service remembers it itself, so the second high risk
+    // isn't asked about again.
+    @Test func aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.calendarUsePreference.register {
@@ -40,6 +40,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -76,29 +81,45 @@ struct MigraineRiskServiceAlertRecordTests {
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
-            // Twenty-four days of hourly weather, steady at 1015 hPa but for a fall of 6 hPa over the
-            // three hours to 09:00 on days 1, 3, 5, 7, 9 and 23, the first five each followed by a
-            // migraine at 10:00: the model fitted to them calls 09:00 on day 23 high.
-            let readings = (0 ..< 24 * 24).map { hour in
-                let fallDay = [1, 3, 5, 7, 9, 23].contains(hour / 24)
-                let pressure = fallDay && (7 ... 9).contains(hour % 24) ? 1_015 - 2 * Double(hour % 24 - 6) : 1_015
-                return PressureReading(
-                    pressure: Measurement(value: pressure, unit: .hectopascals),
-                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+            // A model that calls the 6 hPa fall in the day before 2026-12-17 00:20 high, sure of it
+            // (each weight's precision is 10,000), read each time but never kept: the record read
+            // with it always says nothing went out.
+            var weights = [Double](repeating: 0, count: 45)
+            weights[5] = -1
+            weights[44] = -2
+            let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
+            let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
+                "featureSet": "pressure",
+                "means": [Double](repeating: 0, count: 22),
+                "deviations": [Double](repeating: 1, count: 22),
+                "varies": [Bool](repeating: true, count: 44),
+                "weights": weights,
+                "precision": precision,
+                "usualProbability": 0.1
+            ] as [String: Any]))
+            for day in 16 ... 20 {
+                try await Container.migraineLogStore().append(MigraineEntry(start: midnight.addingTimeInterval(Double(-day) * 24 * 3_600))).execute()
+            }
+            let kept = StoredMigraineModel(
+                predictor: .bayesianLogisticRegression(model),
+                trainedThrough: midnight,
+                migrainesLogged: 5,
+                alert: HighRiskAlert()
+            )
+            try await Container.pressureHistoryStore().append([
+                PressureReading(pressure: Measurement(value: 1_020, unit: .hectopascals), timestamp: midnight, source: .weather),
+                PressureReading(
+                    pressure: Measurement(value: 1_014, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(24 * 3_600),
                     source: .weather
                 )
-            }
-            try await Container.pressureHistoryStore().append(readings).execute()
-            for day in [1, 3, 5, 7, 9] {
-                let start = midnight.addingTimeInterval(Double(day * 24 + 10) * 3_600)
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            ]).execute()
             let store = MockMigraineModelStore()
-            given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
-            given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.missingDataKey }.eraseToAnyUnitOfWork() }
+            given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
+            given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.cannotSave }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
             let clock = MockWallClock()
-            given(clock).now.willReturn(midnight.addingTimeInterval((23 * 24 + 9) * 3_600 + 20 * 60))
+            given(clock).now.willReturn(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
@@ -137,6 +158,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -231,6 +257,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -320,6 +351,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -395,6 +431,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -516,6 +557,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -613,6 +659,11 @@ struct MigraineRiskServiceAlertRecordTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }

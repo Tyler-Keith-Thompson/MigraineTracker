@@ -111,7 +111,7 @@ struct MigraineRiskView: View {
     }
 
     private var offerWords: some View {
-        Text("Get a notification when the risk turns high, once a day at most.")
+        Text("Let Headfront ask how you are when your risk is high, once a day at most.")
             .font(.footnoteRegular)
             .foregroundStyle(Color.inkMuted)
             .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +122,9 @@ struct MigraineRiskView: View {
         Button("Notify me", action: notify)
             .buttonStyle(.compact)
             .disabled(offer == .asking)
-            .accessibilityLabel(offerNamesAKind ? "Notify me when the \(kind.name) risk turns high" : "Notify me when a risk turns high")
+            .accessibilityLabel(
+                offerNamesAKind ? "Let Headfront ask when your \(kind.name) risk is high" : "Let Headfront ask when your risk is high"
+            )
             .accessibilityIdentifier("notifyMe")
     }
 

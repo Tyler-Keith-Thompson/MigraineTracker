@@ -88,6 +88,7 @@ MUTANTS = [
     # The copy in Health. Each write runs only for the job that takes its migraine out of the record:
     # by occurrence of that guard, keeping (0) and saving (1).
     Mutant("removereportsabsent", U, "$0.remove(entry.id) != nil", "$0.remove(entry.id) == nil"),
+    Mutant("insertreportsalways", U, "$0.insert(entry.id).inserted", "true"),
     Mutant("keepkeepsrecord", H, "guard unkept.remove(entry), entry.kind.isHeadache else { return }", "", nth=0, mode="stmt"),
     Mutant("savekeepsrecord", H, "guard unkept.remove(entry), entry.kind.isHeadache else { return }", "", nth=1, mode="stmt"),
     Mutant("keepignoresrecord", H, "unkept.remove(entry)", "unkept.remove(entry) || 0 == 0", nth=0),

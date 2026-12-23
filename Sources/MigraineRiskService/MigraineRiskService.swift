@@ -51,12 +51,20 @@ import WeatherHistory
 /// which explains the risk in the person's own terms. A forecast that can't be read is left out:
 /// the risk is still worked out, its hours ahead missing.
 ///
-/// **The notification.** When a kind's risk turns high, and no notification of that kind went out
-/// in the day before (``/MigrainePrediction/HighRiskAlert``), and the person allows notifications,
-/// one says so, naming the kind. Each kind has its own record, so one kind's notification doesn't
-/// hold back another's. Nothing is pushed: the notification is local, and nothing leaves the device.
-/// The record of the last risk and alert is kept with each kind's model, and the service remembers
-/// the last one too, so a store that can't keep it doesn't notify again at every risk. A person who
+/// **The notification.** Being told a migraine is on its way can bring one on, so when a kind's risk
+/// turns high, at least an early sign (``/MigrainePrediction/HighRiskAlert``), the person is asked
+/// whether it is here ("Are you having a migraine?", ``RiskQuestion``), with Yes and No they answer
+/// from the lock screen (``RiskQuestionAnswerHandler``): at most once a day for each kind, never in
+/// the 12 hours after an entry of the kind, and never in the person's quiet hours
+/// (``QuietHoursPreference``). A high risk inside them is asked about once they end ("Did you have a
+/// migraine around 2 AM?"), unless an entry came overnight or a question went out in the day
+/// before. Each hour a kind's risk is high with the forecast read is a day-ahead prediction, scored
+/// silently against the entries of the day after it; a kind whose newest 20 or more, on 10 days or
+/// more, are right 9 times in 10 (``/MigrainePrediction/DayAheadPrecision``) warns ahead instead
+/// ("High migraine risk"), while the forecast was read, and asks again as soon as that slips.
+/// Nothing is pushed: the notification is local, and nothing leaves the device. The record of the
+/// last risk, question and predictions is kept with each kind's model, and the service remembers the
+/// last one too, so a store that can't keep it doesn't ask again at every risk. A person who
 /// turned on ``MatchNotificationPreference`` is told the same way, once a day at most for each kind,
 /// when the weather comes to match one of that kind's episodes. When the
 /// models kept can't be read for now (as before the device's first unlock) and the service
@@ -64,7 +72,8 @@ import WeatherHistory
 /// record it can't read may say one went out within the day, and a notification of another kind
 /// would be remembered only until the app quits. With ``HunchNotificationPreference`` on, a hunch
 /// that held in the last 3 hours or holds in the forecast's next 12 is told of once a day at most;
-/// none while that record can't be read.
+/// none while that record can't be read. Neither goes out in the quiet hours, and the forecast is
+/// read 24 hours ahead at most for every notification.
 ///
 /// Every risk is worked out one at a time, in the order asked for, so two can't both decide to
 /// notify. A risk asked for while nothing it is worked out from has changed since the last (the
@@ -120,6 +129,13 @@ public protocol MigraineRiskService: Sendable {
     /// - Returns: Work that yields the permission once the person answered, and never throws but
     ///   `CancellationError`.
     func requestNotificationPermission() -> any AsynchronousUnitOfWork<NotificationPermission>
+
+    /// How right each kind's day-ahead predictions have been, and so whether its notification asks
+    /// or warns ahead, after every risk asked for before it, as work that runs when it is executed.
+    ///
+    /// - Returns: Work that yields each logged kind's precision, and throws a
+    ///   ``/MigraineLog/MigraineLogError`` when the log can't be read, or `CancellationError`.
+    func dayAheadPrecision() -> any AsynchronousUnitOfWork<[PainKind.Category: DayAheadPrecision]>
 }
 
 // A queue rather than an actor: working out a risk awaits the stores, and an actor would let a
@@ -133,7 +149,7 @@ struct _MigraineRiskService: MigraineRiskService {
     static let logger = Logger(subsystem: "MigraineRiskService", category: "MigraineRiskService")
     @ConstructorInjected(Container.pressureHistoryStore) var history: PressureHistoryStore
     @ConstructorInjected(Container.migraineLogStore) var migraineLog: MigraineLogStore
-    @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.migraineLogClock) var clock: WallClock
     @ConstructorInjected(Container.migraineModelStore) var modelStore: MigraineModelStore
     @ConstructorInjected(Container.migraineRiskNotifications) var notifications: LocalNotifications
     @ConstructorInjected(Container.calendarService) var calendarService: CalendarService
@@ -143,6 +159,7 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.weatherForecastService) var forecastService: WeatherForecastService
     @ConstructorInjected(Container.matchNotificationPreference) var matchNotification: MatchNotificationPreference
     @ConstructorInjected(Container.hunchNotificationPreference) var hunchNotification: HunchNotificationPreference
+    @ConstructorInjected(Container.quietHoursPreference) var quietHoursPreference: QuietHoursPreference
     @ConstructorInjected(Container.hunchStore) var hunchStore: HunchStore
     @ConstructorInjected(Container.pressureUnitPreference) var pressureUnitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) var temperatureUnitPreference: TemperatureUnitPreference
@@ -150,7 +167,7 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineRiskClock) var waitClock: AnyClock<Duration>
     private let queue = SerialTaskQueue()
     private let assessments = PassthroughSubject<RiskAssessments<PainKind.Category>>()
-    private let lastAlerts = LastAlertRecords()
+    let lastAlerts = LastAlertRecords()
     let lastHunchAlerts = LastHunchAlerts()
     private let lastAssessment = LastAssessment()
     let lastHealthReadGaps = LastHealthReadGaps()
@@ -207,14 +224,6 @@ struct _MigraineRiskService: MigraineRiskService {
         }
     }
 
-    func notificationPermission() -> any AsynchronousUnitOfWork<NotificationPermission> {
-        notifications.permission()
-    }
-
-    func requestNotificationPermission() -> any AsynchronousUnitOfWork<NotificationPermission> {
-        notifications.requestPermission()
-    }
-
     /// Works out the risks after every one asked for before them, and tells every subscriber.
     private func assess() async {
         let service = self
@@ -226,7 +235,7 @@ struct _MigraineRiskService: MigraineRiskService {
     // writes it and both notify. The queue's job runs to the end even when the caller is cancelled,
     // so the record is never left half written.
     /// Runs `job` after every job queued before it, and gives its result.
-    private func serially<Result: Sendable>(_ job: @escaping @Sendable () async -> Result) async throws -> Result {
+    func serially<Result: Sendable>(_ job: @escaping @Sendable () async -> Result) async throws -> Result {
         try await queue.enqueue { await job() }
     }
 
@@ -316,24 +325,6 @@ struct _MigraineRiskService: MigraineRiskService {
         return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
     }
 
-    // Failing closed: a record that couldn't be read may say an alert went out within the day. While
-    // any kind's is unknown, no model is kept, which would replace it with one that doesn't, so no
-    // kind is notified either: a notification of a kind whose record is known would be remembered
-    // only in memory, and sent again after a relaunch the same day.
-    /// The alert record of each of `kinds`, the one the service remembers first, as it is the newest
-    /// whether or not the store kept it; or `nil` when any kind's is unknown.
-    private func alertRecords(
-        of kinds: some Sequence<PainKind.Category>,
-        in read: StoredModelsRead
-    ) -> [PainKind.Category: HighRiskAlert]? {
-        var records: [PainKind.Category: HighRiskAlert] = [:]
-        for kind in kinds {
-            guard let record = lastAlerts[kind] ?? read.alertRecord(of: kind) else { return nil }
-            records[kind] = record
-        }
-        return records
-    }
-
     /// The risk of `kind` at the time `reads` are for, from its `log`, with its model fitted again
     /// first when `stored` is out of date, and the person notified when it turned high unless
     /// `alert`, the alert record, is `nil` for unknown; and what to keep for it when the models are
@@ -372,8 +363,8 @@ struct _MigraineRiskService: MigraineRiskService {
                 Self.logger.notice("An alert record couldn't be read, so no alert goes out")
                 return KindAssessment(assessment: .risk(risk), kept: current.stored)
             }
-            let sent = await notifyIfDue(alert, of: risk, kind: kind, at: now)
-            let recorded = await recordingMatch(match, of: kind, at: now, in: alert.recording(risk.level, at: now, sent: sent))
+            let prompted = await prompting(alert, of: risk, kind: kind, log: log, reads: reads)
+            let recorded = await recordingMatch(match, of: kind, at: now, in: prompted)
             lastAlerts[kind] = recorded
             return KindAssessment(assessment: .risk(risk), kept: current.stored.with(recorded))
         } catch {

@@ -52,6 +52,23 @@ public protocol MigraineModelStore: Sendable {
     ///   couldn't be read (they are never written over unread), or what ``keep(_:)`` throws. The
     ///   records kept before stay when it throws one of the store's errors.
     func keepHunchAlerts(_ alerts: [UUID: Date]) -> any AsynchronousUnitOfWork<Void>
+
+    /// The hours the person answered No to a question about each kind, earliest first, none when
+    /// they never did, as work that runs when it is executed.
+    ///
+    /// - Returns: Work that yields the hours by kind, and throws what ``models()`` throws.
+    func negativeAnswers() -> any AsynchronousUnitOfWork<[PainKind.Category: [Date]]>
+
+    /// Keeps that the person answered No about `kind` at `hour`, beside the models and every answer
+    /// kept, as work that runs when it is executed; an hour kept already is kept once.
+    ///
+    /// - Parameters:
+    ///   - hour: The hour the question asked about.
+    ///   - kind: The kind of pain it asked about.
+    /// - Returns: Work that keeps it, and throws what ``models()`` throws when the file couldn't be
+    ///   read (it is never written over unread), or what ``keep(_:)`` throws. The answers kept before
+    ///   stay when it throws one of the store's errors.
+    func keepNegativeAnswer(at hour: Date, of kind: PainKind.Category) -> any AsynchronousUnitOfWork<Void>
 }
 
 // An actor: a read and a write of the one file mustn't interleave, and the service calls one at a
@@ -102,27 +119,47 @@ actor _MigraineModelStore: MigraineModelStore {
         DeferredTask { try await self.write(hunchAlerts: alerts) }
     }
 
+    nonisolated func negativeAnswers() -> any AsynchronousUnitOfWork<[PainKind.Category: [Date]]> {
+        DeferredTask { try await self.read().negativeAnswers }
+    }
+
+    nonisolated func keepNegativeAnswer(at hour: Date, of kind: PainKind.Category) -> any AsynchronousUnitOfWork<Void> {
+        DeferredTask { try await self.write(negativeAnswerAt: hour, of: kind) }
+    }
+
     // The hunches' records kept as they were: a model fitted again mustn't forget a notification that
     // went out within the day. A file that can never be opened loses them, as the models it held are
     // lost too, and the service fits and keeps new ones; one that can't be read for now, as before
     // the first unlock, is never written over, as the service keeps no model while a kind's alert
     // record can't be read. Read and written in one call on the actor, so nothing comes between.
-    /// Seals `models` with the hunches' records kept, and puts them in the storage; nothing when the
-    /// file can't be read for now.
+    /// Seals `models` with the hunches' records and the answers kept, and puts them in the storage;
+    /// nothing when the file can't be read for now.
     private func write(_ models: [PainKind.Category: StoredMigraineModel]) throws(MigraineModelStoreError) {
-        let hunchAlerts: [UUID: Date]
+        let kept: StoredMigraineModels
         do throws(MigraineModelStoreError) {
-            hunchAlerts = try read().hunchAlerts
+            kept = try read()
         } catch where error.losesTheModel {
-            hunchAlerts = [:]
+            kept = StoredMigraineModels([:])
         }
-        try write(StoredMigraineModels(models, hunchAlerts: hunchAlerts))
+        try write(StoredMigraineModels(models, hunchAlerts: kept.hunchAlerts, negativeAnswers: kept.negativeAnswers))
     }
 
-    /// Seals `hunchAlerts` with the models kept, and puts them in the storage; nothing when the models
-    /// can't be read.
+    /// Seals `hunchAlerts` with the models and the answers kept, and puts them in the storage;
+    /// nothing when the models can't be read.
     private func write(hunchAlerts: [UUID: Date]) throws(MigraineModelStoreError) {
-        try write(StoredMigraineModels(try read().models, hunchAlerts: hunchAlerts))
+        let kept = try read()
+        try write(StoredMigraineModels(kept.models, hunchAlerts: hunchAlerts, negativeAnswers: kept.negativeAnswers))
+    }
+
+    // Read and written in one call on the actor, so a model kept meanwhile can't drop it, nor it the
+    // model.
+    /// Seals a No about `kind` at `hour` with everything kept, and puts it in the storage; nothing
+    /// when the file can't be read.
+    private func write(negativeAnswerAt hour: Date, of kind: PainKind.Category) throws(MigraineModelStoreError) {
+        let kept = try read()
+        var answers = kept.negativeAnswers
+        answers[kind] = Array(Set((answers[kind] ?? []) + [hour])).sorted()
+        try write(StoredMigraineModels(kept.models, hunchAlerts: kept.hunchAlerts, negativeAnswers: answers))
     }
 
     /// The models and hunches' records the storage holds, opened; none when it holds nothing.

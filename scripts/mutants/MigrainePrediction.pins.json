@@ -666,9 +666,86 @@
       "HighRiskAlertTests/aRiskThatIsNotHighIsNotDue()"
     ]
   },
-  "alertwhilehigh": {
+  "alertwhilespellsent": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellAskedAboutIsNotAskedAboutAgain()",
       "HighRiskAlertTests/aRiskThatStaysHighIsNotDue()"
+    ]
+  },
+  "spellanylevel": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aRiskTurningHighStartsASpellWhateverTheRecordSaid()"
+    ]
+  },
+  "spellatturnonly": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellHeldBackByAnEntryIsAskedAboutOnceTwelveHoursHavePassed()",
+      "HighRiskAlertSpellTests/aSpellTooEarlyToTellWhenItTurnedHighIsAskedAboutOnceItIsAnEarlySign()"
+    ]
+  },
+  "spellkeptwhennothigh": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aRiskThatIsNotHighLeavesNoSpellAskedAbout()"
+    ]
+  },
+  "spellforgotten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellAskedAboutStaysAskedAboutWhileItStaysHigh()"
+    ]
+  },
+  "spellsentignored": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellAskedAboutIsNotAskedAboutAgain()",
+      "HighRiskAlertSpellTests/aSpellAskedAboutStaysAskedAboutWhileItStaysHigh()",
+      "HighRiskAlertTests/recordingALevelKeepsTheMatchRecord()",
+      "HighRiskAlertTests/recordingAnAlertSentKeepsTheLevelAndTheTime()"
+    ]
+  },
+  "recordlosesspell": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aPredictionRecordedKeepsTheRestOfTheRecord()",
+      "HighRiskAlertQuestionTests/theMorningQuestionSentClearsThePeakAndCountsAsAQuestion()"
+    ]
+  },
+  "spelldefaultnotasked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRecordWithoutPredictionsWritesNoneOfTheirFields()",
+      "HighRiskAlertTests/aRecordKeptBeforeTheMatchAlertReadsWithNone()",
+      "HighRiskAlertTests/aRiskThatStaysHighIsNotDue()",
+      "HighRiskAlertTests/recordingALevelKeepsTheMatchRecord()",
+      "HighRiskAlertTests/recordingAnAlertSentKeepsTheLevelAndTheTime()"
+    ]
+  },
+  "spellnotread": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellHeldBackReadsBackAsItWasWritten()"
+    ]
+  },
+  "spellolddefaultnotasked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRecordWithAPeakAndPredictionsReadsBackAsItWasWritten()",
+      "HighRiskAlertSpellTests/aRecordWithoutASpellReadsAsAskedAboutWhenItsLastLevelWasHigh()",
+      "HighRiskAlertTests/aRecordKeptBeforeTheMatchAlertReadsWithNone()"
+    ]
+  },
+  "spellalwayswritten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRecordWithoutPredictionsWritesNoneOfTheirFields()"
+    ]
+  },
+  "spellneverwritten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aSpellHeldBackReadsBackAsItWasWritten()"
+    ]
+  },
+  "alertanycertainty": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRiskTooEarlyToTellIsNotDue()"
+    ]
+  },
+  "alertcertaintytoohigh": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/anEarlySignIsDue()"
     ]
   },
   "alertnointerval": {
@@ -682,20 +759,25 @@
       "HighRiskAlertTests/aRiskThatTurnsHighADayAfterTheLastAlertIsDue()"
     ]
   },
-  "riskrecordlosesmatch": {
+  "alertafterentry": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "HighRiskAlertTests/recordingALevelKeepsTheMatchRecord()"
+      "HighRiskAlertQuestionTests/aHighRiskUnderTwelveHoursAfterAnEntryIsNotDue()"
     ]
   },
-  "matchedforgotten": {
+  "alertafterentryinclusive": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "HighRiskAlertTests/recordingAMatchNotSentKeepsTheLastMatchAlertsTime()",
-      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+      "HighRiskAlertQuestionTests/aHighRiskTwelveHoursAfterAnEntryIsDue()"
     ]
   },
-  "matchrecordloseslevel": {
+  "alertfutureentryholds": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
-      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+      "HighRiskAlertQuestionTests/anEntryAfterNowHoldsNothingBack()",
+      "HighRiskAlertQuestionTests/anEntryStartingAfterNowDoesNotSkipTheMorningQuestion()"
+    ]
+  },
+  "morningfutureentryskips": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/anEntryStartingAfterNowDoesNotSkipTheMorningQuestion()"
     ]
   },
   "alertsentforgotten": {
@@ -706,6 +788,95 @@
   "alertsentalways": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "HighRiskAlertTests/recordingWithNoAlertSentKeepsTheLastAlertsTime()"
+    ]
+  },
+  "recordloseslevel": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aPredictionRecordedKeepsTheRestOfTheRecord()",
+      "HighRiskAlertQuestionTests/theMorningQuestionSentClearsThePeakAndCountsAsAQuestion()",
+      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+    ]
+  },
+  "recordlosesmatch": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingALevelKeepsTheMatchRecord()"
+    ]
+  },
+  "recordlosespredictions": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/recordingALevelOrAMatchKeepsThePredictions()"
+    ]
+  },
+  "peaklowerreplaces": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/theHigherPeakOfOneNightIsKept()"
+    ]
+  },
+  "peakothernightkept": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aPeakOfAnotherNightReplacesTheOneKept()"
+    ]
+  },
+  "morningwhilequiet": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/theMorningQuestionWaitsForTheQuietHoursToEnd(minute:asks:)"
+    ]
+  },
+  "morningstalepeak": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aPeakADayOldIsNotAskedAbout()"
+    ]
+  },
+  "morningafterovernightentry": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()"
+    ]
+  },
+  "morningignoresquestions": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aQuestionInTheDayBeforeSkipsTheMorningQuestion()"
+    ]
+  },
+  "morningkeepspeak": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aMorningQuestionNotSentClearsThePeakAlone()",
+      "HighRiskAlertQuestionTests/theMorningQuestionSentClearsThePeakAndCountsAsAQuestion()"
+    ]
+  },
+  "morningsentforgotten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/theMorningQuestionSentClearsThePeakAndCountsAsAQuestion()"
+    ]
+  },
+  "predictionnotrecorded": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aPredictionRecordedKeepsTheRestOfTheRecord()"
+    ]
+  },
+  "predictionafterentry": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/anEntryStartingAtNowHoldsThePredictionBack()",
+      "HighRiskAlertSpellTests/noPredictionIsRecordedInTheDayAfterAnEntryStarted()"
+    ]
+  },
+  "predictionafterentryinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/aPredictionIsRecordedADayAfterAnEntryStarted()"
+    ]
+  },
+  "predictionfutureentryholds": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertSpellTests/anEntryStartingAfterNowHoldsNoPredictionBack()"
+    ]
+  },
+  "predictionsnotread": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRecordWithAPeakAndPredictionsReadsBackAsItWasWritten()"
+    ]
+  },
+  "peaknotread": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/aRecordWithAPeakAndPredictionsReadsBackAsItWasWritten()"
     ]
   },
   "matchalertunmatched": {
@@ -736,6 +907,12 @@
       "HighRiskAlertTests/aMatchADayAfterTheLastAlertIsDue()"
     ]
   },
+  "matchedforgotten": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertTests/recordingAMatchNotSentKeepsTheLastMatchAlertsTime()",
+      "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
+    ]
+  },
   "matchsentforgotten": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "HighRiskAlertTests/recordingAMatchSentKeepsItAndTheTimeAndTheLevelsRecord()"
@@ -744,6 +921,183 @@
   "matchsentalways": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "HighRiskAlertTests/recordingAMatchNotSentKeepsTheLastMatchAlertsTime()"
+    ]
+  },
+  "quietstartexclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aWindowFromOneToThreeInTheAfternoonHoldsOnlyThoseHours(minute:expected:)"
+    ]
+  },
+  "quietendinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aWindowFromOneToThreeInTheAfternoonHoldsOnlyThoseHours(minute:expected:)"
+    ]
+  },
+  "quietcrossingstartexclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aWindowFromElevenToHalfPastSixCrossesMidnight(minute:expected:)",
+      "QuietHoursTests/theStandardQuietHoursRunFromTenAtNightToEightInTheMorning(minute:expected:)",
+      "QuietHoursTests/theWindowIsReadOnThePersonsClock()"
+    ]
+  },
+  "quietcrossingendinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "HighRiskAlertQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "HighRiskAlertQuestionTests/theMorningQuestionWaitsForTheQuietHoursToEnd(minute:asks:)",
+      "QuietHoursTests/aWindowFromElevenToHalfPastSixCrossesMidnight(minute:expected:)",
+      "QuietHoursTests/theStandardQuietHoursRunFromTenAtNightToEightInTheMorning(minute:expected:)"
+    ]
+  },
+  "quietequalholdsall": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aStartEqualToTheEndHoldsNoMinute()"
+    ]
+  },
+  "quietstartunchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aStartOutsideTheDayThrowsStartOutOfRange(start:)"
+    ]
+  },
+  "quietendunchecked": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/anEndOutsideTheDayThrowsEndOutOfRange(end:)"
+    ]
+  },
+  "quietwindowsameday": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aMomentAfterMidnightIsInTheWindowThatBeganTheEveningBefore()"
+    ]
+  },
+  "quietwindowdaybefore": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietHoursTests/aMomentBeforeMidnightIsInTheWindowThatBeganThatEvening()"
+    ]
+  },
+  "scorewindowendinclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/anEntryAtTheWindowsEndIsOutsideIt()"
+    ]
+  },
+  "scoredbeforeend": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/aWindowWithNoEntryIsWrong()",
+      "DayAheadPredictionsTests/anEntryBeforeThePredictionIsOutsideIt()",
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "scoredearly": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/aPredictionWhoseWindowHasNotEndedIsNotScored()",
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "scoreownhourcounts": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/anEntryInThePredictionsOwnHourIsOutsideItsWindow()",
+      "DayAheadPredictionsTests/anEntryMakesRightTheEarlierHoursPredictionsAlone()",
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "scoreownhourendexclusive": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/anEntryAsThePredictionsHourEndsIsInItsWindow()",
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "scoreownhourshorter": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/anEntryInThePredictionsOwnHourIsOutsideItsWindow()",
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "predictionskeptforever": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/aPredictionMoreThanAYearBeforeTheLatestIsDropped()"
+    ]
+  },
+  "predictionsuncapped": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/theNewestFiveHundredAreKept()"
+    ]
+  },
+  "predictionsrepeated": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPredictionsTests/scoringIsTheReferences()"
+    ]
+  },
+  "peakbeforequiet": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietPeakTests/aPeakInTheQuietHoursFirstHourIsAskedAboutAtTheirStart()"
+    ]
+  },
+  "peakatquietstart": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietPeakTests/thePeakIsAskedAboutAtTheWholeHourItWasWorkedOutIn()",
+      "QuietPeakTests/theProbabilityAndTheQuietHoursStartAreKept()",
+      "QuietPeakTests/theWholeHourIsThePersonsClocks()"
+    ]
+  },
+  "peakatnow": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietPeakTests/aPeakInTheQuietHoursFirstHourIsAskedAboutAtTheirStart()",
+      "QuietPeakTests/thePeakIsAskedAboutAtTheWholeHourItWasWorkedOutIn()",
+      "QuietPeakTests/theProbabilityAndTheQuietHoursStartAreKept()",
+      "QuietPeakTests/theWholeHourIsThePersonsClocks()"
+    ]
+  },
+  "peakinutc": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietPeakTests/theWholeHourIsThePersonsClocks()"
+    ]
+  },
+  "peakroundedup": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "QuietPeakTests/aPeakAtTheQuietHoursStartIsAskedAboutThen()",
+      "QuietPeakTests/aPeakInTheQuietHoursFirstHourIsAskedAboutAtTheirStart()",
+      "QuietPeakTests/thePeakIsAskedAboutAtTheWholeHourItWasWorkedOutIn()",
+      "QuietPeakTests/theProbabilityAndTheQuietHoursStartAreKept()",
+      "QuietPeakTests/theWholeHourIsThePersonsClocks()"
+    ]
+  },
+  "precisionstrict": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/exactlyNineInTenOfTwentyOnTenDaysWarns()",
+      "DayAheadPrecisionTests/theStageIsTheReferences()"
+    ]
+  },
+  "precisionnodayminimum": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/manyPredictionsOnNineDaysAsk()",
+      "DayAheadPrecisionTests/theStageIsTheReferences()"
+    ]
+  },
+  "precisionnocountminimum": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/exactlyNineInTenOfTwentyOnTenDaysWarns()",
+      "DayAheadPrecisionTests/newWrongPredictionsFallBackToAsking()",
+      "DayAheadPrecisionTests/nineteenPredictionsAllRightAsk()",
+      "DayAheadPrecisionTests/onlyTheNewestThatMeetBothMinimumsCount()",
+      "DayAheadPrecisionTests/theStageIsTheReferences()"
+    ]
+  },
+  "precisionenoughwithoutdays": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/manyPredictionsOnNineDaysAsk()"
+    ]
+  },
+  "precisionoldestfirst": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/newWrongPredictionsFallBackToAsking()",
+      "DayAheadPrecisionTests/onlyTheNewestThatMeetBothMinimumsCount()",
+      "DayAheadPrecisionTests/theStageIsTheReferences()"
+    ]
+  },
+  "precisionwithoutenough": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "DayAheadPrecisionTests/manyPredictionsOnNineDaysAsk()",
+      "DayAheadPrecisionTests/nineteenPredictionsAllRightAsk()",
+      "DayAheadPrecisionTests/noScoresAsk()",
+      "DayAheadPrecisionTests/theStageIsTheReferences()"
     ]
   },
   "fittedfromnone": {
@@ -979,8 +1333,7 @@
   "notstandardised": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "MigraineMatchTests/aComparisonNeedsThreeFeaturesNowTheEpisodeAndTheSpreadAllHold()",
-      "MigraineMatchTests/aDistanceIsOverTheFeaturesAskedForAndNeedsThemAll()",
-      "MigraineMatchTests/theMatchIsTheSortedReferencesRank()"
+      "MigraineMatchTests/aDistanceIsOverTheFeaturesAskedForAndNeedsThemAll()"
     ]
   },
   "fewersharedfeatures": {

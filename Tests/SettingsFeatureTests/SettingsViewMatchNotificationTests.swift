@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import MigraineLog
+import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import SwiftUI
@@ -73,6 +74,14 @@ struct SettingsViewMatchNotificationTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let expectedLabel = "Tell me when the forecast looks like my migraine days"
                 let expectedWords = "Off. No notification goes out."
                 var actualLabel: String?
@@ -153,6 +162,14 @@ struct SettingsViewMatchNotificationTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let expected = "Tell me when the forecast looks like my joint pain days"
                 var actual: String?
 
@@ -222,6 +239,14 @@ struct SettingsViewMatchNotificationTests {
                     .isOn.willReturn(false)
                     .turnOn().willProduce { DeferredTask { NotificationPermission.allowed }.eraseToAnyUnitOfWork() }
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let expectedWords = "On. Once a day at most for each kind of pain you log."
                 var actualValue: String?
 
@@ -301,6 +326,14 @@ struct SettingsViewMatchNotificationTests {
                     .isOn.willReturn(false)
                     .turnOn().willProduce { DeferredTask { NotificationPermission.denied }.eraseToAnyUnitOfWork() }
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let expectedWords = "On, but notifications are off for Headfront. Turn them on in your iPhone's Settings to get these."
                 var actualValue: String?
 
@@ -379,6 +412,14 @@ struct SettingsViewMatchNotificationTests {
                     .isOn.willReturn(true)
                     .turnOff().willReturn()
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
+                let riskService = MockMigraineRiskService()
+                given(riskService).dayAheadPrecision().willProduce {
+                    DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
                 let expectedBefore = "On. Once a day at most for each kind of pain you log."
                 let expectedAfter = "Off. No notification goes out."
                 var actualBefore: String?

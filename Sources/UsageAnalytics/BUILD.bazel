@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# How the person uses the app, as typed events (the screens they open, finishing or skipping the introduction, the units they pick, turning sync on or off), never their pain log, triggers, pressure, location, Health data, risk or anything else about their health, recorded only once they opt in, and nothing recorded, kept or queued until then or after they opt out; kept on the device until delivered, to no server yet.
+# How the person uses the app, as typed events (the screens they open, finishing or skipping the introduction, the units they pick, picking quiet hours (never the hours themselves), turning sync on or off), never their pain log, triggers, pressure, location, Health data, risk or anything else about their health, recorded only once they opt in, and nothing recorded, kept or queued until then or after they opt out; kept on the device until delivered, to no server yet.
 swift_library(
     name = "UsageAnalytics",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

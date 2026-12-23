@@ -38,7 +38,8 @@ import WeatherHistory
 /// features are read from, with the forecast after them; the calendar's load and the Health data for
 /// each; and the examples the weather around now is matched against the episodes' with.
 struct HistoryReads {
-    private static let logger = Logger(subsystem: "MigraineRiskService", category: "HistoryReads")
+    // Internal rather than private, as the forecast's read in HistoryReads+Forecast.swift logs too.
+    static let logger = Logger(subsystem: "MigraineRiskService", category: "HistoryReads")
     /// The history read, the service's own.
     let history: PressureHistoryStore
     /// The person's calendar, the service's own.
@@ -150,6 +151,15 @@ struct HistoryReads {
     /// the next one reads them again.
     var recentLeftOutAFailedRead: Bool {
         recentWithoutHealth || recentWithoutForecast
+    }
+
+    // No place known reads as no forecast here, unlike above: a prediction made without the hours
+    // ahead would score the history alone, which the warning it may earn mustn't rest on.
+    /// Whether the recent example read the forecast's hours ahead: it was read, at a known place, and
+    /// held an hour within ``forecastHorizon``.
+    var predictsAhead: Bool {
+        guard case .some(.some(let forecast)) = recentForecast else { return false }
+        return !forecast.isEmpty
     }
 
     /// The Health data a model of `hours` is fitted to, read once, or `nil` when it can't be read.

@@ -48,7 +48,6 @@
   },
   "queuebypassed": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt()",
       "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()"
     ]
   },
@@ -201,7 +200,8 @@
   },
   "memoryignored": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()"
     ]
   },
   "failsopen": {
@@ -226,12 +226,14 @@
   },
   "memorynotset": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()"
     ]
   },
   "memorynotheld": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()",
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()"
     ]
   },
   "keptwhileunknown": {
@@ -255,7 +257,6 @@
   },
   "modelsnotgathered": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
       "MigraineRiskServiceKindTests/aKindWithNoEntriesLeftIsKeptNoMore()",
       "MigraineRiskServiceKindTests/eachKindIsAssessedFromItsOwnEntriesAlone()",
       "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
@@ -274,7 +275,8 @@
   },
   "lostasunreadable": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineModelStoreHunchAlertTests/keepingModelsOverAFileThatCanNeverBeOpenedKeepsNoHunchAlert()",
+      "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()"
     ]
   },
   "transientaslost": {
@@ -285,7 +287,6 @@
   },
   "lostrecordunknown": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
       "MigraineRiskServiceTests/aStoreThatFailsStillGivesTheAssessment()"
     ]
   },
@@ -305,7 +306,6 @@
   },
   "neverkept": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
       "MigraineRiskServiceKindTests/aKindWithNoEntriesLeftIsKeptNoMore()",
       "MigraineRiskServiceKindTests/eachKindIsAssessedFromItsOwnEntriesAlone()",
       "MigraineRiskServiceKindTests/eachKindsFeatureSetFollowsItsOwnCount()",
@@ -320,8 +320,13 @@
       "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
     ]
   },
-  "notifyignoresalert": {
+  "promptignoresalert": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()"
     ]
   },
@@ -330,9 +335,14 @@
       "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()"
     ]
   },
-  "notifiesofmigraine": {
+  "asksofmigraine": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()"
+    ]
+  },
+  "sentnotrecorded": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()"
     ]
   },
   "matchnotrecorded": {
@@ -342,44 +352,216 @@
       "MigraineRiskServiceMatchTests/withTheMatchNotificationOnAMatchSendsOneAndRecordsIt()"
     ]
   },
-  "sentnotrecorded": {
+  "promptignoresquiet": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()"
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
+      "MigraineRiskServiceQuestionTests/theStandardQuietHoursHoldBackTheQuestionAtTwentyPastMidnight()"
+    ]
+  },
+  "nopeakkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()"
+    ]
+  },
+  "peakhourasnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()"
+    ]
+  },
+  "predictionduringepisode": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceSpellTests/noPredictionIsRecordedInTheDayAfterAnEntry()"
+    ]
+  },
+  "morningneverasked": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()"
+    ]
+  },
+  "morningasnow": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()"
+    ]
+  },
+  "morningnotrecorded": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()"
+    ]
+  },
+  "warnswithoutforecast": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/earnedPredictionsStillAskWithoutTheForecast()"
+    ]
+  },
+  "neverwarns": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()"
+    ]
+  },
+  "warnsofmigraine": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceWarningKindTests/aHeadachesEarnedPredictionsWarnOfAHeadache()"
+    ]
+  },
+  "predictionwithoutforecast": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/aRiskWorkedOutWithoutTheForecastMakesNoPrediction()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
+      "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
+    ]
+  },
+  "predictionnotmade": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()"
+    ]
+  },
+  "predictsaheadwithoutplace": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceKindStoreTests/aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord()",
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/aRiskWorkedOutWithoutTheForecastMakesNoPrediction()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsStillAskWithoutTheForecast()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
+      "MigraineRiskServiceTests/withFiveMigrainesTheModelFittedToTheYearBeforeYesterdayDecidesAndIsKept()"
+    ]
+  },
+  "matchinquiet": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMatchTests/inTheQuietHoursAMatchSendsNoneAndRecordsNothing()"
+    ]
+  },
+  "hunchesinquiet": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceHunchTests/inTheQuietHoursAHunchThatHoldsSendsNothing()"
+    ]
+  },
+  "quietnotininputs": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()"
+    ]
+  },
+  "horizonlonger": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "HistoryReadsForecastHorizonTests/theForecastIsReadThroughTwentyFourHoursAfterNowAndNoFurther()"
+    ]
+  },
+  "horizonexclusive": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "HistoryReadsForecastHorizonTests/anHourExactlyADayAheadIsRead()"
+    ]
+  },
+  "questionsaysrisk": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/aHighRiskAMinuteBeforeTheQuietHoursAsks()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsStillAskWithoutTheForecast()",
+      "MigraineRiskServiceQuestionTests/predictionsBelowNineInTenAsk()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
+      "RiskQuestionTests/noQuestionSaysRiskForecastOrComing()",
+      "RiskQuestionTests/theQuestionAboutNowAsksWhetherTheMigraineIsHere()"
+    ]
+  },
+  "othersaskedasmigraine": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "RiskQuestionTests/anotherKindsQuestionNamesItAsThePersonWroteIt()",
+      "RiskQuestionTests/eachKindsQuestionNamesIt(kind:expected:)"
+    ]
+  },
+  "nocategory": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/aHighRiskAMinuteBeforeTheQuietHoursAsks()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()",
+      "RiskQuestionTests/theQuestionAboutNowAsksWhetherTheMigraineIsHere()"
+    ]
+  },
+  "hourcycleignored": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
+      "RiskQuestionTests/theMorningQuestionNamesTheHourOnATwentyFourHourClock()"
+    ]
+  },
+  "noonasmorning": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theTwelveHourClocksBoundsAreNamedAsItNamesThem(hour:expected:)"
+    ]
+  },
+  "midnightaszero": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theTwelveHourClocksBoundsAreNamedAsItNamesThem(hour:expected:)"
+    ]
+  },
+  "minutesdroppedtwelve": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/aTimeFiveMinutesPastTheHourIsNamedWithTwoDigitsOnATwelveHourClock()",
+      "RiskQuestionTests/aTimeOffTheHourIsNamedWithItsMinutesOnATwelveHourClock()"
+    ]
+  },
+  "minutesalwaystwelve": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theMorningQuestionNamesTheHourOnATwelveHourClock()",
+      "RiskQuestionTests/theTwelveHourClocksBoundsAreNamedAsItNamesThem(hour:expected:)"
+    ]
+  },
+  "minutesdroppedtwentyfour": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
+      "RiskQuestionTests/aTimeOffTheHourIsNamedWithItsMinutesOnATwentyFourHourClock(minuteOfDay:expected:)"
+    ]
+  },
+  "minutesunpadded": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "RiskQuestionTests/aTimeFiveMinutesPastTheHourIsNamedWithTwoDigitsOnATwelveHourClock()",
+      "RiskQuestionTests/aTimeOffTheHourIsNamedWithItsMinutesOnATwentyFourHourClock(minuteOfDay:expected:)",
+      "RiskQuestionTests/theMorningQuestionNamesTheHourOnATwentyFourHourClock()"
     ]
   },
   "wrongbody": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()"
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()",
+      "RiskQuestionTests/theWarningSaysTheRiskIsHighForTheNextDay()"
     ]
   },
   "wrongtitle": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/anotherKindsNotificationNamesItAsThePersonWroteIt()",
-      "MigraineRiskServiceKindTests/eachKindsNotificationNamesIt(kind:identifier:title:plural:)",
-      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
-      "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedWhenThePersonAllowsIt()"
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()",
+      "RiskQuestionTests/theWarningSaysTheRiskIsHighForTheNextDay()"
     ]
   },
   "oneidentifier": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/anotherKindsNotificationNamesItAsThePersonWroteIt()",
-      "MigraineRiskServiceKindTests/eachKindsNotificationNamesIt(kind:identifier:title:plural:)",
-      "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()"
+      "RiskQuestionTests/eachKindsWarningHasItsOwnIdentifier(kind:expected:)",
+      "RiskQuestionTests/theWarningSaysTheRiskIsHighForTheNextDay()",
+      "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
     ]
   },
   "headacheasmigraine": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/eachKindsNotificationNamesIt(kind:identifier:title:plural:)"
+      "RiskQuestionTests/eachKindsWarningHasItsOwnIdentifier(kind:expected:)"
     ]
   },
   "otheridentifiercased": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/anotherKindsNotificationNamesItAsThePersonWroteIt()"
+      "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
     ]
   },
   "otheridentifierlowercased": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceKindTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
+      "RiskQuestionTests/twoSpellingsOfOneKindShareTheirNotificationsIdentifier()"
     ]
   },
   "permissionpassthroughswapped": {
@@ -601,7 +783,6 @@
   },
   "matchsamekindasrisk": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "LocalNotificationForecastMatchTests/theMatchsNotificationNeverReplacesTheHighRisks()",
       "LocalNotificationForecastMatchTests/theNotificationNamesTheKindWhoseDaysTheForecastLooksLike()"
     ]
   },
@@ -638,7 +819,6 @@
   },
   "unsettledgiven": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()",
       "MigraineRiskServiceHealthTests/onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt()",
       "MigraineRiskServiceInputsTests/aRiskThatFailedInPartIsWorkedOutAgainThoughNothingChanged()"
     ]
@@ -695,12 +875,12 @@
   },
   "unsettledbyunkept": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()"
     ]
   },
   "failedkeepsettles": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
-      "MigraineRiskServiceAlertRecordTests/aStoreThatCanNeverKeepTheRecordStillNotifiesOnceWhileTheRiskStaysHigh()"
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()"
     ]
   },
   "lastcomparesnothing": {
@@ -901,12 +1081,15 @@
   },
   "calendarswitchunread": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/aModelFittedWithNoFlipIsKeptUnderTheSwitchesTheRiskBeganWith()",
       "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
       "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
     ]
   },
   "healthswitchunread": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/aModelFittedWhileASwitchWasFlippedAndFlippedBackIsNotKept()",
+      "MigraineRiskServiceDataUseFlipTests/healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk()",
       "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
       "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
       "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
@@ -914,6 +1097,7 @@
   },
   "medicationswitchunread": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/aModelFittedWithNoFlipIsKeptUnderTheSwitchesTheRiskBeganWith()",
       "MigraineRiskServiceDataUseTests/aFlipOfAnySwitchWorksTheRiskOutAgainWhereNothingElseChanged(switchName:)",
       "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
     ]
@@ -953,6 +1137,8 @@
   },
   "switchesnotkept": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceDataUseFlipTests/aModelFittedWithNoFlipIsKeptUnderTheSwitchesTheRiskBeganWith()",
+      "MigraineRiskServiceDataUseFlipTests/healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk()",
       "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
       "MigraineRiskServiceDataUseTests/withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications()"
     ]
@@ -966,6 +1152,7 @@
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineModelStoreHunchAlertTests/keepingModelsKeepsTheHunchAlertsAndKeepingHunchAlertsKeepsTheModels()",
       "MigraineModelStoreHunchAlertTests/keepingModelsOverAFileThatCanNeverBeOpenedKeepsNoHunchAlert()",
+      "MigraineModelStoreNegativeAnswerTests/keepingModelsOrHunchAlertsKeepsTheAnswersAndAnAnswerKeepsTheModels()",
       "MigraineModelStoreTests/aModelKeptInAFileReadsBackFromAnotherStoreOverTheFile()",
       "MigraineModelStoreTests/aModelSealedUnderAnEarlierKeyStillHeldReadsBackAndIsKeptAgainUnderTheCurrentOne()",
       "MigraineModelStoreTests/aStoreInMemoryHoldsNothingAtFirstAndThenEachKindsModelKept()",
@@ -976,6 +1163,14 @@
       "MigraineRiskServiceKindStoreTests/aKindWhoseHistoryCannotBeReadKeepsTheModelItHad()",
       "MigraineRiskServiceKindStoreTests/theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures()",
       "MigraineRiskServiceKindTests/oneKindsNotificationDoesNotHoldBackAnothers()",
+      "MigraineRiskServiceQuestionTests/aHighRiskAMinuteBeforeTheQuietHoursAsks()",
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsStillAskWithoutTheForecast()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/predictionsBelowNineInTenAsk()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
       "MigraineRiskServiceTests/aNotificationTheSystemRefusesIsNotCountedAsSent()",
       "MigraineRiskServiceTests/aPersonWhoRefusedNotificationsGetsTheRiskAndNoNotification()",
       "MigraineRiskServiceTests/aRiskThatTurnsHighIsNotifiedAtMostOnceADay()",
@@ -984,6 +1179,7 @@
       "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
       "MigraineRiskServiceTests/withTooFewHoursToFitThereIsNoRiskAndNoNotification()",
+      "MigraineRiskServiceWarningKindTests/aHeadachesEarnedPredictionsWarnOfAHeadache()",
       "StoredMigraineModelDataUseTests/aModelKeptWithoutItsSwitchesReadsAsFittedWithEveryOneOn()",
       "StoredMigraineModelDataUseTests/theSwitchesAModelWasFittedUnderAreKeptWithIt(dataUse:)",
       "StoredMigraineModelTests/aFileKeptBeforeTheConditionsReadsFromTheStoreWithoutItsPredictor()",
@@ -998,6 +1194,7 @@
   },
   "publicinitswitchesoff": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceAlertRecordTests/aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh()",
       "MigraineRiskServiceAlertRecordTests/twoRisksAskedForAtOnceNotifyOnce()",
       "MigraineRiskServiceDataUseTests/eachFlipWorksTheRiskOutAgainWithItsModelFittedUnderTheSwitchesOfNow()",
       "MigraineRiskServiceForecastTests/aCancelledForecastStopsTheRisk()",
@@ -1013,6 +1210,14 @@
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithNoPlaceKnownIsGivenAgainWithoutReadingAgain()",
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain()",
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatTimedOutIsWorkedOutAgain()",
+      "MigraineRiskServiceQuestionTests/aHighRiskAMinuteBeforeTheQuietHoursAsks()",
+      "MigraineRiskServiceQuestionTests/aHighRiskInTheQuietHoursSendsNothingAndKeepsItsPeak()",
+      "MigraineRiskServiceQuestionTests/anEntryLoggedOvernightSkipsTheMorningQuestion()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsStillAskWithoutTheForecast()",
+      "MigraineRiskServiceQuestionTests/earnedPredictionsWarnWithTheForecastAndRecordThisHoursPrediction()",
+      "MigraineRiskServiceQuestionTests/onceTheQuietHoursEndTheNightsPeakIsAskedAboutInThePersonsClock()",
+      "MigraineRiskServiceQuestionTests/predictionsBelowNineInTenAsk()",
+      "MigraineRiskServiceQuestionTests/theQuietHoursEndingWithinTheHourWorksTheRiskOutAgainAndAsksAboutTheNight()",
       "MigraineRiskServiceTests/aKeptPredictorAskingForMigrainesAlreadyLoggedIsFittedAgain()",
       "MigraineRiskServiceTests/aModelKeptForAnEarlierHourIsFittedAgainForThisOne()",
       "MigraineRiskServiceTests/aModelKeptForFewerMigrainesIsFittedAgain()",
@@ -1026,7 +1231,147 @@
       "MigraineRiskServiceTests/aWeatherReadingOfTheOldestHourWithinThreeHoursStillTells()",
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()",
       "MigraineRiskServiceTests/withTooFewHoursToFitThereIsNoRiskAndNoNotification()",
+      "MigraineRiskServiceWarningKindTests/aHeadachesEarnedPredictionsWarnOfAHeadache()",
       "StoredMigraineModelDataUseTests/theModelMadeWithoutSwitchesIsFittedWithEveryOneOn()"
+    ]
+  },
+  "liveatanswer": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
+    ]
+  },
+  "livewindowstrict": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
+    ]
+  },
+  "livewindowalways": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesMoreThanAnHourLaterLogsItAtTheAnswersTime()"
+    ]
+  },
+  "noatquestionstime": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aNoIsKeptSealedAtTheWholeHourOfTheQuestion()"
+    ]
+  },
+  "yesnothealth": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesToTheMorningQuestionLogsItAtTheHourItNamed()",
+      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
+    ]
+  },
+  "yesnotunkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesToTheMorningQuestionLogsItAtTheHourItNamed()",
+      "RiskQuestionAnswerHandlerTests/aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth()"
+    ]
+  },
+  "yesduplicateanykind": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/anEntryOfAnotherKindNearItDoesNotHoldTheYesBack()"
+    ]
+  },
+  "yesduplicatewindowafteronly": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/anEntryTwoHoursFromTheStartHoldsTheYesBackAndOneASecondFurtherDoesNot(offset:expected:)"
+    ]
+  },
+  "yesduplicatewindowlonger": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/anEntryTwoHoursFromTheStartHoldsTheYesBackAndOneASecondFurtherDoesNot(offset:expected:)"
+    ]
+  },
+  "duplicateleftunkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesAfterTheKindWasLoggedNearItLogsNothingMore()"
+    ]
+  },
+  "failureleftunkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept()"
+    ]
+  },
+  "identifierwithoutkind": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifiermomentsalike": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifierwithoutaskedat": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/anotherKindOrMomentNamesAnotherEntry()"
+    ]
+  },
+  "identifiernoversion": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
+    ]
+  },
+  "identifiernovariant": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theEntrysIdentifierIsANameBasedVersionFiveUUID()"
+    ]
+  },
+  "noasmigraine": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aNoToTheMorningQuestionIsKeptAtTheHourItNamed()"
+    ]
+  },
+  "yesactionasno": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/eachActionIsItsAnswer(action:expected:)"
+    ]
+  },
+  "dismissalanswers": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/anyOtherActionIsNotAnAnswer(action:)"
+    ]
+  },
+  "actionsforeground": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionTests/theCategoryHasYesAndNoThatAnswerFromTheLockScreen()"
+    ]
+  },
+  "negativesoverwritten": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreNegativeAnswerTests/aStoreHoldsNoAnswerAtFirstAndThenEachHourOnceInOrder()"
+    ]
+  },
+  "modelsdropanswers": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreNegativeAnswerTests/keepingModelsOrHunchAlertsKeepsTheAnswersAndAnAnswerKeepsTheModels()"
+    ]
+  },
+  "hunchalertsdropanswers": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreNegativeAnswerTests/keepingModelsOrHunchAlertsKeepsTheAnswersAndAnAnswerKeepsTheModels()"
+    ]
+  },
+  "answersnotread": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineModelStoreNegativeAnswerTests/aStoreHoldsNoAnswerAtFirstAndThenEachHourOnceInOrder()",
+      "MigraineModelStoreNegativeAnswerTests/answersReadBackAsWritten()",
+      "MigraineModelStoreNegativeAnswerTests/keepingModelsOrHunchAlertsKeepsTheAnswersAndAnAnswerKeepsTheModels()",
+      "RiskQuestionAnswerHandlerTests/aNoIsKeptSealedAtTheWholeHourOfTheQuestion()",
+      "RiskQuestionAnswerHandlerTests/aNoToTheMorningQuestionIsKeptAtTheHourItNamed()"
+    ]
+  },
+  "quietdefaultnone": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "QuietHoursPreferenceTests/aStartWithoutAnEndReadsAsTheStandardHours()",
+      "QuietHoursPreferenceTests/aStoredMinuteOutsideTheDayReadsAsTheStandardHours()",
+      "QuietHoursPreferenceTests/theQuietHoursAreTenAtNightToEightInTheMorningUntilThePersonPicks()"
+    ]
+  },
+  "quietpickhalf": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "QuietHoursPreferenceTests/aPickIsReadBack()",
+      "QuietHoursPreferenceTests/noQuietHoursPickedReadBackAsNone()"
     ]
   }
 }

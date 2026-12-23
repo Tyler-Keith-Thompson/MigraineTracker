@@ -42,6 +42,11 @@ struct MigraineRiskServiceKindTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -137,6 +142,11 @@ struct MigraineRiskServiceKindTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -213,6 +223,11 @@ struct MigraineRiskServiceKindTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -297,6 +312,11 @@ struct MigraineRiskServiceKindTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -429,6 +449,11 @@ struct MigraineRiskServiceKindTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -536,6 +561,11 @@ struct MigraineRiskServiceKindTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -626,14 +656,16 @@ struct MigraineRiskServiceKindTests {
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = LocalNotification(
-                identifier: "highJointPainRisk",
-                title: "High joint pain risk",
-                body: "The air pressure is changing in a way linked to episodes of joint pain. The risk is high for the next 24 hours."
-            )
+            let expectedQuestion = RiskQuestion(kind: PainKind.jointPain(nil).category, moment: .now(askedAt: now))
+            let expectedTitle = "Is your joint pain flaring?"
             let expectedLevels: [PainKind.Category: RiskLevel?] = [PainKind.migraine.category: .high, PainKind.jointPain(nil).category: .high]
             let expectedRecords: [PainKind.Category: HighRiskAlert] = [
-                PainKind.migraine.category: HighRiskAlert(lastLevel: .high, lastSent: now.addingTimeInterval(-3_600), lastMatched: false),
+                PainKind.migraine.category: HighRiskAlert(
+                    lastLevel: .high,
+                    sentThisSpell: false,
+                    lastSent: now.addingTimeInterval(-3_600),
+                    lastMatched: false
+                ),
                 PainKind.jointPain(nil).category: HighRiskAlert(lastLevel: .high, lastSent: now, lastMatched: false)
             ]
 
@@ -644,54 +676,11 @@ struct MigraineRiskServiceKindTests {
 
             #expect(actualLevels == expectedLevels)
             #expect(actualRecords == expectedRecords)
-            verify(notifications).post(.value(expected)).called(.once)
+            verify(notifications).post(.matching { notification in
+                notification.title == expectedTitle && (try? RiskQuestion(userInfo: notification.userInfo)) == expectedQuestion
+            }).called(.once)
             verify(notifications).post(.any).called(.once)
         }
-    }
-
-    // Each kind's notification names it, the migraine's keeping the identifier it had before.
-    @Test(arguments: [
-        (PainKind.migraine, "highMigraineRisk", "High migraine risk", "migraines"),
-        (PainKind.headache, "highHeadacheRisk", "High headache risk", "headaches"),
-        (PainKind.jointPain(.knees), "highJointPainRisk", "High joint pain risk", "episodes of joint pain"),
-        (PainKind.backPain, "highBackPainRisk", "High back pain risk", "episodes of back pain")
-    ])
-    func eachKindsNotificationNamesIt(kind: PainKind, identifier: String, title: String, plural: String) {
-        let expected = LocalNotification(
-            identifier: identifier,
-            title: title,
-            body: "The air pressure is changing in a way linked to \(plural). The risk is high for the next 24 hours."
-        )
-
-        let actual = LocalNotification.highRisk(of: kind.category)
-
-        #expect(actual == expected)
-    }
-
-    @Test func anotherKindsNotificationNamesItAsThePersonWroteIt() throws {
-        let kind = PainKind.other(name: try PainName("Sinus  Pain"))
-        let expected = LocalNotification(
-            identifier: "highRisk:sinuspain",
-            title: "High Sinus  Pain risk",
-            body: "The air pressure is changing in a way linked to episodes of Sinus  Pain. The risk is high for the next 24 hours."
-        )
-
-        let actual = LocalNotification.highRisk(of: kind.category)
-
-        #expect(actual == expected)
-    }
-
-    // "Straße" and "STRASSE" are one kind once case-folded, though lowercasing keeps them apart, so a
-    // notification of one replaces the other's.
-    @Test func twoSpellingsOfOneKindShareTheirNotificationsIdentifier() throws {
-        let first = PainKind.other(name: try PainName("Straße pain")).category
-        let second = PainKind.other(name: try PainName("STRASSE PAIN")).category
-        let expected = "highRisk:strassepain"
-
-        let actual = [LocalNotification.highRisk(of: first).identifier, LocalNotification.highRisk(of: second).identifier]
-
-        #expect(first == second)
-        #expect(actual == [expected, expected])
     }
 
     // The store can't be read for now and the service remembers no record of joint pain, so no model
@@ -713,6 +702,11 @@ struct MigraineRiskServiceKindTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -791,6 +785,11 @@ struct MigraineRiskServiceKindTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }

@@ -4,6 +4,7 @@ import DependencyInjection
 import DesignSystem
 import HealthService
 import MigraineLog
+import MigrainePrediction
 import MigraineRiskService
 import OnboardingFeature
 import PressureUnits
@@ -42,9 +43,11 @@ import UsageAnalytics
 /// while the switch is off and behind "Remove access" while it is on. Turning a switch back on reads
 /// again without asking, unless iOS says the person was never asked, when the section offers to ask.
 ///
-/// Notifications holds "Tell me when the forecast looks like my migraine days", a switch, off until
-/// the person turns it on, which then asks to allow notifications; a notification goes out at most
-/// once a day for each kind of pain they log, when the weather comes to look like that kind's days.
+/// Notifications says what a high risk does, asking "Are you having a migraine?" until the day-ahead
+/// predictions are right 9 times in 10, then warning ahead, with how many were right so far; holds
+/// "Tell me when the forecast looks like my migraine days", a switch, off until the person turns it
+/// on, which then asks to allow notifications; and "Don't ask between", the hour the quiet hours
+/// start and the hour they end, each picked from a menu on the person's clock and tracked.
 ///
 /// Sync holds "Sync with your other devices", a switch, on until the person turns it off, over
 /// where syncing stands in words, which follow each pass that ends while the settings show.
@@ -74,6 +77,8 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.healthUsePreference) private var healthUsePreference: HealthUsePreference
     @ConstructorInjected(Container.medicationUsePreference) private var medicationUsePreference: MedicationUsePreference
     @ConstructorInjected(Container.settingsURLOpener) private var urlOpener: URLOpener
+    @ConstructorInjected(Container.quietHoursPreference) private var quietHoursPreference: QuietHoursPreference
+    @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -99,6 +104,8 @@ public struct SettingsView: View {
     @State private var syncStep: SyncStep
     @State private var analyticsGranted: Bool
     @State private var matchStep: MatchNotificationStep
+    @State private var precisionStep = DayAheadPrecisionStep.checking
+    @State private var quietHours: QuietHours
     // The app's own switches, kept here as the units are and written through to their preferences,
     // which tell of a change made elsewhere through updates().
     @State private var inUse: Set<DataUseSwitched.Source>
@@ -112,6 +119,7 @@ public struct SettingsView: View {
     // Read here and handed to the pages that write it, rather than read again in a child view,
     // which ViewInspector builds outside SwiftUI and can leave at the simulator's value.
     @Environment(\.deviceName) private var deviceName
+    @Environment(\.locale) private var locale
     // Read here, where the flips of the data switches are, as the screen is the view hosted.
     @Environment(\.tracker) private var tracker
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
@@ -121,7 +129,8 @@ public struct SettingsView: View {
     /// The screen, resolving the pressure and temperature unit preferences, the main kind
     /// preference, the calendar service, the Health service, the device sync, the usage analytics,
     /// the forecast notification's preference, the switches for the calendar, the Health data and
-    /// the medications, and what opens the Settings and Health apps from the current container.
+    /// the medications, what opens the Settings and Health apps, the quiet hours preference and the
+    /// risk service from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -134,6 +143,7 @@ public struct SettingsView: View {
         _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
         _analyticsGranted = State(initialValue: _analytics.wrappedValue.isGranted)
         _matchStep = State(initialValue: MatchNotificationStep(isOn: _matchNotification.wrappedValue.isOn))
+        _quietHours = State(initialValue: _quietHoursPreference.wrappedValue.quietHours)
         _inUse = State(initialValue: DataUsePreferences(
             calendar: _calendarUsePreference.wrappedValue,
             health: _healthUsePreference.wrappedValue,
@@ -240,12 +250,13 @@ public struct SettingsView: View {
     // A row a page, each with where its setting stands, so the list answers most questions without
     // opening one.
     private var rows: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let values = rowValues
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in
                 if index > 0 {
                     Hairline()
                 }
-                SettingsRow(page, value: value(of: page), spokenValue: spokenValue(of: page)) {
+                SettingsRow(page, value: values.value(of: page), spokenValue: values.spokenValue(of: page)) {
                     self.page = page
                 }
             }
@@ -280,8 +291,14 @@ public struct SettingsView: View {
                 opensHealth = await urlOpener.canOpen(DataUseSwitched.Source.healthApp)
             }
         case .notifications:
-            SettingsPageLayout(title: page.title) {
-                MatchNotificationSection(step: $matchStep, preference: matchNotification, mainKind: mainKind, deviceName: deviceName)
+            NotificationsPage(
+                matchStep: $matchStep, matchPreference: matchNotification, precision: precisionStep, quietHours: quietHours,
+                mainKind: mainKind, deviceName: deviceName, locale: locale, pickQuietHours: pickQuietHours
+            )
+            // Read each time the page shows, as a risk worked out since may have scored more.
+            .task {
+                guard let next = await DayAheadPrecisionStep.read(from: riskService) else { return }
+                precisionStep = next
             }
         case .sync:
             SettingsPageLayout(title: page.title) {
@@ -306,32 +323,17 @@ public struct SettingsView: View {
         )
     }
 
-    /// What `page`'s row shows of its setting now, or nil for a page that holds none.
-    private func value(of page: SettingsPage) -> String? {
-        switch page {
-        case .units: "\(unit.symbol) · \(temperatureUnit.symbol)"
-        case .mainKind: mainKind.title
-        case .dataAndPermissions: dataValue
-        case .notifications: matchStep.isOn ? "On" : "Off"
-        case .sync: syncStep.value
-        case .analytics: analyticsGranted ? "On" : "Off"
-        case .about: nil
-        }
-    }
-
-    /// What VoiceOver says of `page`'s setting: the units by name, as it would spell a symbol out.
-    private func spokenValue(of page: SettingsPage) -> String? {
-        page == .units ? "\(unit.name), \(temperatureUnit.name)" : value(of: page)
-    }
-
-    // What the person let the app read, by name, as the page's sections do: granted in iOS and its
-    // switch on. "Off" while none is, and while each is still being checked.
-    /// The data the predictions read beyond the weather: "Health on", "Calendar and Health on".
-    private var dataValue: String {
+    // What the person let the app read, as the page's sections say it: granted in iOS and its switch
+    // on, so none while each is still being checked.
+    /// What each row shows of its page's setting now.
+    private var rowValues: SettingsRowValues {
         let granted: [DataUseSwitched.Source?] = [
             calendarStep.isInUse ? .calendar : nil, healthStep.isInUse ? .health : nil, medicationStep.isInUse ? .medications : nil
         ]
-        return inUse.intersection(granted.compactMap { $0 }).listValue
+        return SettingsRowValues(
+            unit: unit, temperatureUnit: temperatureUnit, mainKind: mainKind, dataInUse: inUse.intersection(granted.compactMap { $0 }),
+            notificationsOn: matchStep.isOn, sync: syncStep, analyticsGranted: analyticsGranted
+        )
     }
 }
 
@@ -379,6 +381,14 @@ extension SettingsView {
         setUse(of: source, on: true)
     }
 
+    /// Keeps the quiet hours the person picked, and tracks the pick, never the hours.
+    private func pickQuietHours(_ picked: QuietHours) {
+        guard picked != quietHours else { return }
+        quietHoursPreference.pick(picked)
+        quietHours = picked
+        tracker.track(QuietHoursPicked())
+    }
+
     /// Writes `source`'s switch to its preference and the screen, and tracks the change.
     private func setUse(of source: DataUseSwitched.Source, on isOn: Bool) {
         tracker.track(DataUseSwitched(source: source, enabled: isOn))
@@ -386,15 +396,5 @@ extension SettingsView {
         DataUsePreferences(calendar: calendarUsePreference, health: healthUsePreference, medications: medicationUsePreference)
             .turn(source, on: isOn)
         inUse.set(source, included: isOn)
-    }
-
-    /// What the screen shows: a case for each state it can be in.
-    private enum ViewState: Equatable {
-        /// The list, and the page pushed over it, if any.
-        case settings
-        /// The onboarding, shown again.
-        case onboarding
-        /// The studies the onboarding cites.
-        case sources
     }
 }

@@ -17,6 +17,7 @@ struct TrackingPlanTests {
             "data_use_switched": ["enabled": "Bool", "source": "Source"],
             "onboarding_ended": ["outcome": "Outcome"],
             "pressure_unit_picked": ["unit": "Unit"],
+            "quiet_hours_picked": [:],
             "sync_switched": ["enabled": "Bool"],
             "temperature_unit_picked": ["unit": "Unit"]
         ]

@@ -14,8 +14,8 @@ import HealthService
 /// What the risks of now are worked out from, as far as the service can tell without reading it:
 /// the log's and the history's revisions, the whole hour of now, the time zone and region the days
 /// and holidays are counted in, what the person lets the app read and use, whether they asked to be
-/// told of a forecast match, and, while they asked to be told when a hunch holds, the hunches'
-/// revision.
+/// told of a forecast match, while they asked to be told when a hunch holds, the hunches' revision,
+/// and whether the person's quiet hours hold now.
 struct RiskInputs: Hashable, Sendable {
     /// The migraine log's revision.
     let logRevision: Int
@@ -40,9 +40,14 @@ struct RiskInputs: Hashable, Sendable {
     /// The hunches' revision while the person asked to be told when one holds, `nil` while they
     /// didn't: a hunch written or removed then changes what is told of.
     let hunchRevision: Int?
+    // The quiet hours' edge rather than their minutes: a risk worked out inside them sends nothing,
+    // so the first one after them, even within the same hour, is worked out again to ask about the
+    // night and tell what was held back.
+    /// Whether the person's quiet hours hold now.
+    let isQuiet: Bool
 
     /// The inputs of the risks worked out in `calendar` from the other values given (no hunches told
-    /// of unless `hunchRevision` is given), its time zone
+    /// of unless `hunchRevision` is given, outside the quiet hours unless `isQuiet`), its time zone
     /// and its locale's region (the device's when it has no locale) read as they stand now.
     init(
         logRevision: Int,
@@ -54,7 +59,8 @@ struct RiskInputs: Hashable, Sendable {
         medicationAccess: MedicationAccess?,
         dataUse: DataUse,
         tellsOfMatches: Bool,
-        hunchRevision: Int? = nil
+        hunchRevision: Int? = nil,
+        isQuiet: Bool = false
     ) {
         self.logRevision = logRevision
         self.historyRevision = historyRevision
@@ -67,5 +73,6 @@ struct RiskInputs: Hashable, Sendable {
         self.dataUse = dataUse
         self.tellsOfMatches = tellsOfMatches
         self.hunchRevision = hunchRevision
+        self.isQuiet = isQuiet
     }
 }

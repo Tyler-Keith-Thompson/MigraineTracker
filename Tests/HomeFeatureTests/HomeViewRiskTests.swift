@@ -495,7 +495,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
-                let expectedReason = "Get a notification when the risk turns high, once a day at most."
+                let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualLabel: String?
 
                 let sut = HomeView()
@@ -513,7 +513,7 @@ struct HomeViewRiskTests {
                     }
                 }
 
-                #expect(actualLabel == "Notify me when the migraine risk turns high")
+                #expect(actualLabel == "Let Headfront ask when your migraine risk is high")
                 verify(riskService).requestNotificationPermission().called(.never)
             }
         }
@@ -639,7 +639,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
-                let expectedReason = "Get a notification when the risk turns high, once a day at most."
+                let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualOffers = -1
 
                 let sut = HomeView()

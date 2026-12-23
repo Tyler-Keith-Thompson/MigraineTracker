@@ -23,8 +23,9 @@ swift_library(
         # What the Apple Watch sends, and the pressure report sent to it, started in
         # MigraineTrackerApp.swift.
         "//Sources/WatchTransfer",
-        # The migraine model's sealed file store, registered in MigraineTrackerApp.swift, and the risk
-        # service started there.
+        # The migraine model's sealed file store, registered in MigraineTrackerApp.swift, the risk
+        # service started there, and the risk questions' category and answer handler, which
+        # RiskQuestionResponder.swift hands each Yes or No.
         "//Sources/MigraineRiskService",
         # The data key's creation gate, held until key sharing has looked for another device's key,
         # and the key sharing run as the app comes to the front (MigraineTrackerApp.swift).

@@ -9,24 +9,43 @@ import MigraineLog
 // way and read at the same time, so a file that can't be read for now holds back both, and one
 // written by a version before hunches reads as none sent. Rejected: a file of their own (a second key
 // read and a second write a risk), and the defaults (when a hunch held is health data).
-/// Each kind's model as the store seals it, and when a notification of each hunch last went out:
-/// `{"models": [{"kind": …, "model": …}, …], "hunchAlerts": [{"hunch": …, "sent": …}, …]}`, or one
-/// model alone, which an earlier version kept and which reads as the migraine's.
+// The No answers ride here too, apart from each kind's model: the answer handler adds one while
+// the service may be fitting a model, and the store's keep(_:) reads them back before it writes, so
+// neither writer drops the other's. A confirmed "not having one" at an hour is health data.
+/// Each kind's model as the store seals it, when a notification of each hunch last went out, and
+/// the hours the person answered No to a question about each kind:
+/// `{"models": [{"kind": …, "model": …}, …], "hunchAlerts": [{"hunch": …, "sent": …}, …],
+/// "negativeAnswers": [{"kind": …, "hours": […]}, …]}`, or one model alone, which an earlier
+/// version kept and which reads as the migraine's.
 struct StoredMigraineModels: Hashable, Sendable, Codable {
     /// Each kind's model.
     let models: [PainKind.Category: StoredMigraineModel]
     /// When a notification that each hunch holds last went out, by the hunch's identifier.
     let hunchAlerts: [UUID: Date]
+    /// The hours the person answered No about, by kind, earliest first.
+    let negativeAnswers: [PainKind.Category: [Date]]
 
-    /// The file of `models` and `hunchAlerts`, none unless given.
-    init(_ models: [PainKind.Category: StoredMigraineModel], hunchAlerts: [UUID: Date] = [:]) {
+    /// The file of `models`, `hunchAlerts` and `negativeAnswers`, none unless given.
+    init(
+        _ models: [PainKind.Category: StoredMigraineModel],
+        hunchAlerts: [UUID: Date] = [:],
+        negativeAnswers: [PainKind.Category: [Date]] = [:]
+    ) {
         self.models = models
         self.hunchAlerts = hunchAlerts
+        self.negativeAnswers = negativeAnswers
     }
 
     private enum CodingKeys: String, CodingKey {
         case models
         case hunchAlerts
+        case negativeAnswers
+    }
+
+    /// One kind and the hours its questions were answered No, as the file holds them.
+    private struct NegativeAnswers: Codable {
+        let kind: PainKind.Category
+        let hours: [Date]
     }
 
     /// One kind and its model, as the file holds it.
@@ -53,25 +72,36 @@ struct StoredMigraineModels: Hashable, Sendable, Codable {
         guard container.contains(.models) else {
             models = [PainKind.migraine.category: try StoredMigraineModel(from: decoder)]
             hunchAlerts = [:]
+            negativeAnswers = [:]
             return
         }
         let pairs = try container.decode([Pair].self, forKey: .models)
         models = Dictionary(pairs.map { ($0.kind, $0.model) }, uniquingKeysWith: { _, later in later })
         let alerts = try container.decodeIfPresent([HunchAlert].self, forKey: .hunchAlerts) ?? []
         hunchAlerts = Dictionary(alerts.map { ($0.hunch, $0.sent) }, uniquingKeysWith: { _, later in later })
+        let answers = try container.decodeIfPresent([NegativeAnswers].self, forKey: .negativeAnswers) ?? []
+        negativeAnswers = Dictionary(answers.map { ($0.kind, $0.hours) }, uniquingKeysWith: { _, later in later })
     }
 
     // In the categories' order and the hunches' identifiers', so the same records seal to the same
-    // text; no hunch field at all with none, so a file without hunches reads as it did before them.
-    /// Writes each kind and its model, then each hunch's alert record.
+    // text; no hunch or answer field at all with none, so a file without them reads as it did
+    // before them.
+    /// Writes each kind and its model, then each hunch's alert record, then each kind's No answers.
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         let pairs = models.keys.sorted().compactMap { kind in models[kind].map { Pair(kind: kind, model: $0) } }
         try container.encode(pairs, forKey: .models)
-        guard !hunchAlerts.isEmpty else { return }
-        let alerts = hunchAlerts.keys.sorted { $0.uuidString < $1.uuidString }.compactMap { hunch in
-            hunchAlerts[hunch].map { HunchAlert(hunch: hunch, sent: $0) }
+        if !hunchAlerts.isEmpty {
+            let alerts = hunchAlerts.keys.sorted { $0.uuidString < $1.uuidString }.compactMap { hunch in
+                hunchAlerts[hunch].map { HunchAlert(hunch: hunch, sent: $0) }
+            }
+            try container.encode(alerts, forKey: .hunchAlerts)
         }
-        try container.encode(alerts, forKey: .hunchAlerts)
+        if !negativeAnswers.isEmpty {
+            let answers = negativeAnswers.keys.sorted().compactMap { kind in
+                negativeAnswers[kind].map { NegativeAnswers(kind: kind, hours: $0) }
+            }
+            try container.encode(answers, forKey: .negativeAnswers)
+        }
     }
 }

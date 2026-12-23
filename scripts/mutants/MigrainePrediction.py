@@ -18,6 +18,10 @@
 # both throw notFinite. Nor a day missing a feature compared anyway (distance's `guard let` binds, so a stmt
 # mutant there wouldn't build); anOrdinaryDayMissingAFeatureNowHoldsIsNotCompared pins it.
 #
+# Not planted: DayAheadPrecision's day components changed (a Set literal in the schemata's ternary
+# doesn't build); onlyTheNewestThatMeetBothMinimumsCount and manyPredictionsOnNineDaysAsk pin the days
+# counted.
+#
 # MigrainePrediction.pins.json beside this file names the tests that caught each mutant; `just mutate`
 # writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run under a
 # mutant before it counts as caught (120 by default).
@@ -37,6 +41,10 @@ K = "RiskLevel.swift"
 RC = "RiskCertainty.swift"
 M = "MigraineRisk.swift"
 A = "HighRiskAlert.swift"
+Q = "QuietHours.swift"
+DP = "DayAheadPredictions.swift"
+DPR = "DayAheadPrecision.swift"
+QPK = "QuietPeak.swift"
 P = "MigrainePredictor.swift"
 RA = "RiskAssessments.swift"
 MM = "MigraineMatch.swift"
@@ -196,32 +204,66 @@ MUTANTS = [
     Mutant("strongcutinclusive", RC, "spread > Self.strongSpread", "spread >= Self.strongSpread"),
     Mutant("nanspreadsure", RC, "!spread.isFinite", "false"),
     Mutant("certaintyorderreversed", RC, "allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0", "allCases.firstIndex(of: lhs) ?? 0 > allCases.firstIndex(of: rhs) ?? 0"),
-    # The once-a-day rule.
-    Mutant("alertanylevel", A, "level == .high", "true"),
-    Mutant("alertwhilehigh", A, "lastLevel != .high", "true"),
+    # The question's rule: once a day, early sign or better, 12 hours after an entry.
+    Mutant("alertanylevel", A, "level == .high", "true", nth=0),
+    # A spell of high risk asked about once, at its first risk every rule allows.
+    Mutant("alertwhilespellsent", A, "!isSpellSent", "true"),
+    Mutant("spellanylevel", A, "lastLevel == .high && sentThisSpell", "sentThisSpell"),
+    Mutant("spellatturnonly", A, "lastLevel == .high && sentThisSpell", "lastLevel == .high"),
+    Mutant("spellkeptwhennothigh", A, "level == .high && (isSpellSent || sent)", "isSpellSent || sent"),
+    Mutant("spellforgotten", A, "level == .high && (isSpellSent || sent)", "level == .high && sent"),
+    Mutant("spellsentignored", A, "level == .high && (isSpellSent || sent)", "level == .high && isSpellSent"),
+    Mutant("recordlosesspell", A, "sentThisSpell ?? self.sentThisSpell", "sentThisSpell ?? false"),
+    Mutant("spelldefaultnotasked", A, "self.sentThisSpell = sentThisSpell ?? (lastLevel == .high)", "self.sentThisSpell = sentThisSpell ?? false", mode="stmt"),
+    Mutant(
+        "spellnotread", A,
+        "sentThisSpell = try container.decodeIfPresent(Bool.self, forKey: .sentThisSpell) ?? (lastLevel == .high)",
+        "sentThisSpell = lastLevel == .high",
+        mode="stmt",
+    ),
+    Mutant(
+        "spellolddefaultnotasked", A,
+        "sentThisSpell = try container.decodeIfPresent(Bool.self, forKey: .sentThisSpell) ?? (lastLevel == .high)",
+        "sentThisSpell = try container.decodeIfPresent(Bool.self, forKey: .sentThisSpell) ?? false",
+        mode="stmt",
+    ),
+    Mutant("spellalwayswritten", A, "sentThisSpell != (lastLevel == .high)", "true"),
+    Mutant("spellneverwritten", A, "sentThisSpell != (lastLevel == .high)", "false"),
+    Mutant("alertanycertainty", A, "certainty >= Self.minimumCertainty", "true"),
+    Mutant("alertcertaintytoohigh", A, "RiskCertainty.earlySign", "RiskCertainty.someEvidence"),
     Mutant("alertnointerval", A, "return now.timeIntervalSince(lastSent) >= Self.minimumInterval", "return true", mode="stmt"),
     Mutant("alertintervalstrict", A, "now.timeIntervalSince(lastSent) >= Self.minimumInterval", "now.timeIntervalSince(lastSent) > Self.minimumInterval"),
-    # Before alertsentforgotten and matchsentforgotten, whose old text sits inside these: each new
-    # spells that text with `self.`, so the file holds one copy of it still.
+    Mutant("alertafterentry", A, "now.timeIntervalSince(lastEntryStart) < Self.quietAfterEntry", "false"),
+    Mutant("alertafterentryinclusive", A, "now.timeIntervalSince(lastEntryStart) < Self.quietAfterEntry", "now.timeIntervalSince(lastEntryStart) <= Self.quietAfterEntry"),
+    Mutant("alertfutureentryholds", A, "lastEntryStart <= now", "true", nth=2),
+    Mutant("morningfutureentryskips", A, "lastEntryStart <= now", "true", nth=0),
+    Mutant("alertsentforgotten", A, "sent ? now : lastSent", "lastSent", nth=0),
+    Mutant("alertsentalways", A, "sent ? now : lastSent", "now", nth=0),
+    # The record's fields kept by every change of one of them.
+    Mutant("recordloseslevel", A, "lastLevel ?? self.lastLevel", "lastLevel ?? nil"),
+    Mutant("recordlosesmatch", A, "lastMatched ?? self.lastMatched", "lastMatched ?? nil"),
+    Mutant("recordlosespredictions", A, "predictions ?? self.predictions", "predictions ?? DayAheadPredictions()"),
+    # The quiet hours' peak and the morning question.
+    Mutant("peaklowerreplaces", A, "kept.probability >= peak.probability", "false"),
+    Mutant("peakothernightkept", A, "kept.quietSince == peak.quietSince", "true"),
+    Mutant("morningwhilequiet", A, "!quietHours.contains(now, in: calendar)", "true"),
+    Mutant("morningstalepeak", A, "now.timeIntervalSince(quietPeak.hour) < Self.minimumInterval", "true"),
+    Mutant("morningafterovernightentry", A, "lastEntryStart >= quietPeak.quietSince", "false"),
+    Mutant("morningignoresquestions", A, "return isOpen(at: now, lastEntryStart: lastEntryStart) ? quietPeak.hour : nil", "return quietPeak.hour", mode="stmt"),
+    Mutant("morningkeepspeak", A, "with(lastSent: sent ? now : lastSent, quietPeak: .some(nil))", "with(lastSent: sent ? now : lastSent)"),
+    Mutant("morningsentforgotten", A, "with(lastSent: sent ? now : lastSent, quietPeak: .some(nil))", "with(quietPeak: .some(nil))"),
+    Mutant("predictionnotrecorded", A, "with(predictions: predictions.recording(hour))", "self"),
+    # No prediction while an episode is under way.
+    Mutant("predictionafterentry", A, "now.timeIntervalSince(lastEntryStart) < DayAheadPredictions.window", "false"),
+    Mutant("predictionafterentryinclusive", A, "now.timeIntervalSince(lastEntryStart) < DayAheadPredictions.window", "now.timeIntervalSince(lastEntryStart) <= DayAheadPredictions.window"),
+    Mutant("predictionfutureentryholds", A, "lastEntryStart <= now", "true", nth=1),
     Mutant(
-        "riskrecordlosesmatch", A,
-        "        HighRiskAlert(lastLevel: level, lastSent: sent ? now : lastSent, lastMatched: lastMatched, lastMatchSent: lastMatchSent)",
-        "        HighRiskAlert(lastLevel: level, lastSent: sent ? now : self.lastSent)",
+        "predictionsnotread", A,
+        "predictions = try container.decodeIfPresent(DayAheadPredictions.self, forKey: .predictions) ?? DayAheadPredictions()",
+        "predictions = DayAheadPredictions()",
         mode="stmt",
     ),
-    Mutant(
-        "matchedforgotten", A,
-        "        HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)",
-        "        HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: lastMatched, lastMatchSent: sent ? now : self.lastMatchSent)",
-        mode="stmt",
-    ),
-    Mutant(
-        "matchrecordloseslevel", A,
-        "HighRiskAlert(lastLevel: lastLevel, lastSent: lastSent, lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)",
-        "HighRiskAlert(lastLevel: nil, lastSent: self.lastSent, lastMatched: matched, lastMatchSent: sent ? now : self.lastMatchSent)",
-    ),
-    Mutant("alertsentforgotten", A, "sent ? now : lastSent", "lastSent"),
-    Mutant("alertsentalways", A, "sent ? now : lastSent", "now"),
+    Mutant("peaknotread", A, "quietPeak = try container.decodeIfPresent(QuietPeak.self, forKey: .quietPeak)", "quietPeak = nil", mode="stmt"),
     # The match's alert, kept in the same record.
     Mutant("matchalertunmatched", A, "guard matched, lastMatched != true else { return false }", "guard lastMatched != true else { return false }", mode="stmt"),
     Mutant("matchalertwhilematched", A, "guard matched, lastMatched != true else { return false }", "guard matched else { return false }", mode="stmt"),
@@ -230,8 +272,42 @@ MUTANTS = [
     Mutant("matchalertnointerval", A, "lastMatchSent.map { now.timeIntervalSince($0) >= Self.minimumInterval } ?? true", "true"),
     Mutant("matchalertnevernone", A, "lastMatchSent.map { now.timeIntervalSince($0) >= Self.minimumInterval } ?? true", "lastMatchSent.map { $0.distance(to: now) >= Self.minimumInterval } ?? false"),
     Mutant("matchalertintervalstrict", A, "now.timeIntervalSince($0) >= Self.minimumInterval", "now.timeIntervalSince($0) > Self.minimumInterval"),
-    Mutant("matchsentforgotten", A, "sent ? now : lastMatchSent", "lastMatchSent"),
-    Mutant("matchsentalways", A, "sent ? now : lastMatchSent", "now"),
+    Mutant("matchedforgotten", A, "with(lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)", "with(lastMatched: lastMatched, lastMatchSent: sent ? now : lastMatchSent)"),
+    Mutant("matchsentforgotten", A, "with(lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)", "with(lastMatched: matched, lastMatchSent: lastMatchSent)"),
+    Mutant("matchsentalways", A, "with(lastMatched: matched, lastMatchSent: sent ? now : lastMatchSent)", "with(lastMatched: matched, lastMatchSent: now)"),
+    # The quiet hours.
+    Mutant("quietstartexclusive", Q, "start <= minute && minute < end", "start < minute && minute < end"),
+    Mutant("quietendinclusive", Q, "start <= minute && minute < end", "start <= minute && minute <= end"),
+    Mutant("quietcrossingstartexclusive", Q, "minute >= start || minute < end", "minute > start || minute < end"),
+    Mutant("quietcrossingendinclusive", Q, "minute >= start || minute < end", "minute >= start || minute <= end"),
+    Mutant("quietequalholdsall", Q, "start > end", "start >= end"),
+    Mutant("quietstartunchecked", Q, "guard (0 ..< Self.minutesInADay).contains(start) else { throw .startOutOfRange }", "", mode="stmt"),
+    Mutant("quietendunchecked", Q, "guard (0 ..< Self.minutesInADay).contains(end) else { throw .endOutOfRange }", "", mode="stmt"),
+    Mutant("quietwindowsameday", Q, "calendar.minutePastMidnight(of: date) >= start ? date : calendar.date(byAdding: .day, value: -1, to: date) ?? date", "date"),
+    Mutant("quietwindowdaybefore", Q, "calendar.minutePastMidnight(of: date) >= start ? date : calendar.date(byAdding: .day, value: -1, to: date) ?? date", "calendar.date(byAdding: .day, value: -1, to: date) ?? date"),
+    # The day-ahead predictions and their scores.
+    Mutant("scorewindowendinclusive", DP, "starts[first] < end", "starts[first] <= end"),
+    Mutant("scoredbeforeend", DP, "guard end <= now else { return nil }", "guard end < now else { return nil }", mode="stmt"),
+    Mutant("scoredearly", DP, "guard end <= now else { return nil }", "", mode="stmt"),
+    Mutant("scoreownhourcounts", DP, "$0 >= hour.addingTimeInterval(Self.ownHour)", "$0 >= hour"),
+    Mutant("scoreownhourendexclusive", DP, "$0 >= hour.addingTimeInterval(Self.ownHour)", "$0 > hour.addingTimeInterval(Self.ownHour)"),
+    Mutant("scoreownhourshorter", DP, "60 * 60", "30 * 60", nth=1),
+    Mutant("predictionskeptforever", DP, "latest.timeIntervalSince($0) <= Self.keptFor", "true"),
+    Mutant("predictionsuncapped", DP, "Array(recent.suffix(Self.capacity))", "recent"),
+    Mutant("predictionsrepeated", DP, "self.hours = Array(Set(hours)).sorted()", "self.hours = hours.sorted()", mode="stmt"),
+    # The night's peak: the whole hour on the person's clock, never before the quiet hours began.
+    Mutant("peakbeforequiet", QPK, "max(wholeHour, quietSince)", "wholeHour"),
+    Mutant("peakatquietstart", QPK, "max(wholeHour, quietSince)", "quietSince"),
+    Mutant("peakatnow", QPK, "calendar.dateInterval(of: .hour, for: now)?.start ?? now", "now"),
+    Mutant("peakinutc", QPK, "calendar.dateInterval(of: .hour, for: now)?.start ?? now", "Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600)"),
+    Mutant("peakroundedup", QPK, "calendar.dateInterval(of: .hour, for: now)?.start ?? now", "calendar.dateInterval(of: .hour, for: now)?.end ?? now"),
+    # The precision rule.
+    Mutant("precisionstrict", DPR, "right * Self.requiredOutOf >= predictions * Self.requiredRight", "right * Self.requiredOutOf > predictions * Self.requiredRight"),
+    Mutant("precisionnodayminimum", DPR, "if counted >= Self.minimumPredictions, days.count >= Self.minimumDays { break }", "if counted >= Self.minimumPredictions { break }", mode="stmt"),
+    Mutant("precisionnocountminimum", DPR, "if counted >= Self.minimumPredictions, days.count >= Self.minimumDays { break }", "if days.count >= Self.minimumDays { break }", mode="stmt"),
+    Mutant("precisionenoughwithoutdays", DPR, "predictions >= Self.minimumPredictions && days >= Self.minimumDays", "predictions >= Self.minimumPredictions"),
+    Mutant("precisionoldestfirst", DPR, "$0.hour > $1.hour", "$0.hour < $1.hour"),
+    Mutant("precisionwithoutenough", DPR, "isEnough", "true", nth=1),
     # The predictor.
     Mutant("fittedfromnone", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged >= Self.migrainesNeeded - 1"),
     Mutant("fittedfromtwo", P, "migrainesLogged >= Self.migrainesNeeded", "migrainesLogged > Self.migrainesNeeded", nth=1),

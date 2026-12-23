@@ -15,6 +15,7 @@ import KeySharing
 import LocationService
 import MigraineLog
 import MigraineLogging
+import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import Onboarding
@@ -52,6 +53,9 @@ struct RootViewTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -142,6 +146,9 @@ struct RootViewTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -233,6 +240,9 @@ struct RootViewTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
                 let started = SingleValueSubject<Void>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -332,6 +342,9 @@ struct RootViewTests {
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
+                let quietHours = MockQuietHoursPreference()
+                given(quietHours).quietHours.willReturn(.standard)
+                Container.quietHoursPreference.register { quietHours }
                 let started = SingleValueSubject<PressureReadings.Continuation>()
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)

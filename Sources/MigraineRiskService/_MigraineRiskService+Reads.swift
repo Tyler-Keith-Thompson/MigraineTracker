@@ -26,7 +26,8 @@ extension _MigraineRiskService {
             medicationAccess: try? await healthService.medicationAccess().execute(),
             dataUse: dataUseSwitches.now,
             tellsOfMatches: matchNotification.isOn,
-            hunchRevision: hunchNotification.isOn ? hunchStore.revision : nil
+            hunchRevision: hunchNotification.isOn ? hunchStore.revision : nil,
+            isQuiet: isQuiet(at: now)
         )
     }
 

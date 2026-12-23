@@ -89,7 +89,6 @@
       "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
       "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
       "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
-      "AnalyticsClientConsentTests/concurrentChoicesLeaveTheChoiceKeptAndTheOneTrackedByAlike()",
       "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
       "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"

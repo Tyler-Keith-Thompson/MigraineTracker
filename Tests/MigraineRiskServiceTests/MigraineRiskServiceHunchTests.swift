@@ -43,6 +43,11 @@ struct MigraineRiskServiceHunchTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -122,6 +127,111 @@ struct MigraineRiskServiceHunchTests {
         }
     }
 
+    // The quiet hours hold back a hunch too.
+    @Test func inTheQuietHoursAHunchThatHoldsSendsNothing() async throws {
+        try await withTestContainer {
+            Container.migraineRiskService.useProduction()
+            Container.calendarUsePreference.register {
+                let on = MockCalendarUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.healthUsePreference.register {
+                let on = MockHealthUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            Container.medicationUsePreference.register {
+                let on = MockMedicationUsePreference()
+                given(on).isOn.willReturn(true)
+                return on
+            }
+            // Quiet all day but 23:59, so now is in the quiet hours.
+            let allDay = try QuietHours(start: 0, end: 1_439)
+            Container.quietHoursPreference.register {
+                let quiet = MockQuietHoursPreference()
+                given(quiet).quietHours.willReturn(allDay)
+                return quiet
+            }
+            Container.migraineRiskClock.register { AnyClock(TestClock()) }
+            let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+            let lastPlace = MockLocationService()
+            given(lastPlace).lastKnownLocation().willProduce { DeferredTask { LocationService::Coordinate?.none }.eraseToAnyUnitOfWork() }
+            Container.locationService.register { lastPlace }
+            Container.weatherForecastService.register { MockWeatherForecastService() }
+            let matchPreference = MockMatchNotificationPreference()
+            given(matchPreference).isOn.willReturn(false)
+            Container.matchNotificationPreference.register { matchPreference }
+            let hunchPreference = MockHunchNotificationPreference()
+            given(hunchPreference).isOn.willReturn(true)
+            Container.hunchNotificationPreference.register { hunchPreference }
+            let pressureUnit = MockPressureUnitPreference()
+            given(pressureUnit).unit.willReturn(.inchesOfMercury)
+            Container.pressureUnitPreference.register { pressureUnit }
+            let temperatureUnit = MockTemperatureUnitPreference()
+            given(temperatureUnit).unit.willReturn(.fahrenheit)
+            Container.temperatureUnitPreference.register { temperatureUnit }
+            let calendarService = MockCalendarService()
+            given(calendarService).access.willReturn(.allowed)
+            given(calendarService).load(in: .any, calendar: .any).willProduce { _, _ in DeferredTask { CalendarLoad?.none }.eraseToAnyUnitOfWork() }
+            Container.calendarService.register { calendarService }
+            let healthService = MockHealthService()
+            given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.requested }.eraseToAnyUnitOfWork() }
+            given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
+            given(healthService).healthSamples(in: .any).willProduce { _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
+            Container.healthService.register { healthService }
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = .gmt
+            gregorian.locale = Locale(identifier: "en_US")
+            let gmt = gregorian
+            Container.migraineRiskCalendar.register { gmt }
+            Container.pressureHistoryStore.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.migraineModelStore.useProduction()
+            Container.hunchStore.useProduction()
+            // A day of hourly weather at 1000 hPa, up to the hour holding now.
+            try await Container.pressureHistoryStore().append((0 ... 24).map { hour in
+                PressureReading(
+                    pressure: Measurement(value: 1_000, unit: .hectopascals),
+                    timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                    source: .weather
+                )
+            }).execute()
+            // The owner's: the weather's sea-level pressure at 29.6 inHg or lower.
+            let hunch = try Hunch(conditions: [
+                HunchCondition(
+                    series: .weatherPressure,
+                    measure: .level,
+                    direction: .atOrBelow,
+                    threshold: Measurement(value: 29.6, unit: UnitPressure.inchesOfMercury).converted(to: .hectopascals).value
+                )
+            ])
+            try await Container.hunchStore().keep(hunch).execute()
+            let now = Mutex(midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
+            let clock = MockWallClock()
+            given(clock).now.willProduce { now.withLock { $0 } }
+            Container.migraineLogClock.register { clock }
+            let notifications = MockLocalNotifications()
+            given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
+            given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.migraineRiskNotifications.register { notifications }
+            let expected = LocalNotification(
+                identifier: "hunchHolds:" + hunch.id.uuidString,
+                title: "Your hunch holds now",
+                body: "Pressure 29.6 inHg or lower"
+            )
+            let expectedKept: [UUID: Date] = [:]
+
+            let sut = Container.migraineRiskService()
+            var risks = sut.risks().makeAsyncIterator()
+            _ = await risks.next()
+            let actualKept = try await Container.migraineModelStore().hunchAlerts().execute()
+
+            verify(notifications).post(.value(expected)).called(.never)
+            #expect(actualKept == expectedKept)
+        }
+    }
+
     // The same hunch kept again an hour later: with its threshold moved to 29.7 inHg it is another rule,
     // told of again within the day; kept unchanged, it keeps its day of silence.
     @Test(arguments: [(29.7, 2), (29.6, 1)])
@@ -142,6 +252,11 @@ struct MigraineRiskServiceHunchTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
@@ -245,6 +360,11 @@ struct MigraineRiskServiceHunchTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -339,6 +459,11 @@ struct MigraineRiskServiceHunchTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -430,6 +555,11 @@ struct MigraineRiskServiceHunchTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
@@ -531,6 +661,11 @@ struct MigraineRiskServiceHunchTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -623,6 +758,11 @@ struct MigraineRiskServiceHunchTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let lastPlace = MockLocationService()
@@ -713,6 +853,11 @@ struct MigraineRiskServiceHunchTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
@@ -821,6 +966,11 @@ struct MigraineRiskServiceHunchTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)

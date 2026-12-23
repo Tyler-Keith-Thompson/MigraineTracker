@@ -29,6 +29,7 @@ swift_library(
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",
         "//Sources/MigraineRiskService",
+        "//Sources/MigrainePrediction",
         "//Sources/HealthService",
         "//Sources/LocationService",
         "//Sources/WeatherHistory",

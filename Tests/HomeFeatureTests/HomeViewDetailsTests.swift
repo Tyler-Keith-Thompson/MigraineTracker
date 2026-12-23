@@ -178,7 +178,7 @@ struct HomeViewDetailsTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
-                let expectedReason = "Get a notification when the risk turns high, once a day at most."
+                let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualOffers = -1
                 var actualShowsRisk = false
 

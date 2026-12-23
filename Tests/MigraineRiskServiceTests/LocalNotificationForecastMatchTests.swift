@@ -1,3 +1,4 @@
+import Foundation
 import MigraineLog
 import Testing
 @testable import MigraineRiskService
@@ -16,11 +17,20 @@ struct LocalNotificationForecastMatchTests {
         #expect(actual == expected)
     }
 
-    // An identifier of its own, so it doesn't replace the high risk's notification of the same kind.
-    @Test func theMatchsNotificationNeverReplacesTheHighRisks() {
+    // An identifier of its own, so it doesn't replace the warning or the question of the same kind.
+    @Test func theMatchsNotificationNeverReplacesTheWarningOrTheQuestion() throws {
         let kinds = [PainKind.migraine, .headache, .jointPain(nil), .backPain].map(\.category)
+        let now = Date(timeIntervalSince1970: 1_797_379_200)
+        func replaces(_ kind: PainKind.Category) throws -> Bool {
+            let match = LocalNotification.forecastMatch(of: kind).identifier
+            let question = try LocalNotification.riskQuestion(
+                RiskQuestion(kind: kind, moment: .now(askedAt: now)),
+                calendar: Calendar(identifier: .gregorian)
+            )
+            return match == LocalNotification.riskWarning(of: kind).identifier || match == question.identifier
+        }
 
-        let actual = kinds.filter { LocalNotification.forecastMatch(of: $0).identifier == LocalNotification.highRisk(of: $0).identifier }
+        let actual = try kinds.filter(replaces)
 
         #expect(actual.isEmpty)
     }

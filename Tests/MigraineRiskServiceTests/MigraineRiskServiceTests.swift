@@ -45,6 +45,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -140,6 +145,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -212,6 +222,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -301,6 +316,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -403,6 +423,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -509,6 +534,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -582,6 +612,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -657,6 +692,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -749,7 +789,7 @@ struct MigraineRiskServiceTests {
             #expect(actualKept?.predictor != MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 5, loggingStart: midnight))
             #expect(actualKept?.trainedThrough == trainedThrough)
             #expect(actualKept?.migrainesLogged == 5)
-            #expect(actualKept?.alert == HighRiskAlert(lastLevel: .high, lastSent: nil, lastMatched: false))
+            #expect(actualKept?.alert == HighRiskAlert(lastLevel: .high, sentThisSpell: false, lastSent: nil, lastMatched: false))
         }
     }
 
@@ -773,6 +813,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -888,6 +933,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -995,6 +1045,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -1081,6 +1136,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -1172,6 +1232,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -1260,6 +1325,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -1366,6 +1436,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -1441,6 +1516,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -1519,10 +1599,15 @@ struct MigraineRiskServiceTests {
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
-            let expected = LocalNotification(
-                identifier: "highMigraineRisk",
-                title: "High migraine risk",
-                body: "The air pressure is changing in a way linked to migraines. The risk is high for the next 24 hours."
+            let expected = try LocalNotification(
+                identifier: "riskQuestion:highMigraineRisk",
+                title: "Are you having a migraine?",
+                body: "Answer Yes or No. Each answer helps Headfront learn your pattern.",
+                categoryIdentifier: "riskQuestion",
+                userInfo: RiskQuestion(
+                    kind: PainKind.migraine.category,
+                    moment: .now(askedAt: midnight.addingTimeInterval(24 * 3_600 + 20 * 60))
+                ).userInfo()
             )
 
             let sut = Container.migraineRiskService()
@@ -1551,6 +1636,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -1658,6 +1748,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -1737,7 +1832,7 @@ struct MigraineRiskServiceTests {
             given(notifications).post(.any).willProduce { _ in DeferredTask { throw LocalNotificationsError.cannotPost }.eraseToAnyUnitOfWork() }
             Container.migraineRiskNotifications.register { notifications }
             // The match's alert is off, so the record says no match.
-            let expected = HighRiskAlert(lastLevel: .high, lastSent: nil, lastMatched: false)
+            let expected = HighRiskAlert(lastLevel: .high, sentThisSpell: false, lastSent: nil, lastMatched: false)
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -1771,6 +1866,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
@@ -1893,6 +1993,11 @@ struct MigraineRiskServiceTests {
                 given(on).isOn.willReturn(true)
                 return on
             }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
+            }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }
             Container.migraineRiskClock.register { AnyClock(TestClock()) }
@@ -2009,6 +2114,11 @@ struct MigraineRiskServiceTests {
                 let on = MockMedicationUsePreference()
                 given(on).isOn.willReturn(true)
                 return on
+            }
+            Container.quietHoursPreference.register {
+                let noQuietHours = MockQuietHoursPreference()
+                given(noQuietHours).quietHours.willReturn(QuietHours.none)
+                return noQuietHours
             }
             Container.pressureUnitPreference.register { MockPressureUnitPreference() }
             Container.temperatureUnitPreference.register { MockTemperatureUnitPreference() }

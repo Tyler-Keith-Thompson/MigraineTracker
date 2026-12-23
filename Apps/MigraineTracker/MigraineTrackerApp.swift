@@ -20,6 +20,7 @@ import SwiftUI
 import SwiftUITracking
 import Trackers
 import UsageAnalytics
+import UserNotifications
 import WatchTransfer
 
 // Debug builds alone link them (BUILD.bazel), so a release binary holds none of the sample data
@@ -47,6 +48,8 @@ struct MigraineTrackerApp: App {
     // Made in init() after startAnalytics() registers the client's record store and destination,
     // which the client resolves as it is made.
     private let analytics: AppAnalytics
+    // Kept here, as the notification center holds its delegate weakly.
+    private let riskQuestionResponder: RiskQuestionResponder
 
     init() {
         // No data key is made until key sharing has looked in the person's iCloud for another of
@@ -72,6 +75,15 @@ struct MigraineTrackerApp: App {
         // Made after the stores on disk and the state file are registered, as it resolves them.
         let deviceSync = DeviceSyncTrigger()
         self.deviceSync = deviceSync
+
+        // The risk questions' Yes and No, answered from the lock screen: the category registered and
+        // the delegate set before the app finishes launching, as the system hands over an answer that
+        // woke the app as soon as there is a delegate. Made after the stores on disk are registered,
+        // as the answer handler resolves them.
+        let riskQuestionResponder = RiskQuestionResponder()
+        self.riskQuestionResponder = riskQuestionResponder
+        UNUserNotificationCenter.current().setNotificationCategories([RiskQuestionCategory.notificationCategory])
+        UNUserNotificationCenter.current().delegate = riskQuestionResponder
 
         // What the Apple Watch sends: migraines, kept in the log registered above, each once however
         // often it arrives, with a receipt back to the watch once kept, and the watch barometer's
