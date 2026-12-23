@@ -26,10 +26,11 @@ import ViewInspector
 import WeatherHistory
 @testable import HomeFeature
 
-// The home screen on a large iPhone held sideways, a regular width and a compact height: two columns
-// of the same width, the pressure with the forecast's day ahead in the leading one and the risk over
-// the details in the trailing one, the pinned buttons spanning both, everything inside the safe area
-// on both sides, in light and dark at the default text size. See HomeViewSnapshotTests.swift for the
+// The home screen on a large iPhone held sideways, a regular width and a compact height: the
+// pressure and its trend with the forecast's day ahead in the leading third beside the day's curve,
+// as tall as the room above the pinned buttons with its words, the cards under them scrolled to, the
+// capsule at the readable width with "Log another kind of pain" beside it on one line, everything
+// inside the safe area on both sides, in light and dark at the default text size. See HomeViewSnapshotTests.swift for the
 // traits each sets and why these need no serial executor; this sets the horizontal size class too.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))

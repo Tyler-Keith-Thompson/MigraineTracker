@@ -8,11 +8,23 @@ import SwiftUI
 // job (what the pressure is doing, the risk, the button) fits on one screen, and open again on the
 // next appearance if they left it open (HomeModel). Rejected: a DisclosureGroup, whose label and
 // chevron are the system's and whose content a view test can't open.
+// In a regular width there is room to show them, so they are a card beside the risk's with no
+// button, and the main risk in full goes in the risk's own card (MigraineRiskView's inFull).
 /// The home screen's details, under a "Details" button that opens and closes them: the barometer's
 /// reading here, the pressure's change over the day, the main risk in full with how sure it is, and
-/// a line for each other kind's risk.
+/// a line for each other kind's risk; or, shown open, the same but the main risk, in a card.
 struct HomeDetails: View {
-    /// Whether the details show.
+    /// How the details show.
+    enum Presentation: Equatable {
+        /// Under a button that opens and closes them, the main risk in full among them.
+        case disclosure
+        /// Open in a card with no button, leaving the main risk to its own card.
+        case open
+    }
+
+    /// How the details show.
+    let presentation: Presentation
+    /// Whether the details show, under the button.
     @Binding var isOpen: Bool
     /// The line about the device's barometer, or `nil` when there is none to say.
     let local: LocalPressureLabel?
@@ -27,11 +39,22 @@ struct HomeDetails: View {
 
     /// Whether there is anything to show, without which the button doesn't show either.
     var holdsAnything: Bool {
-        local != nil || dayChange != nil || !(risk?.label.details.isEmpty ?? true) || !(risk?.others.isEmpty ?? true)
+        local != nil || dayChange != nil || holdsMainRisk || !(risk?.others.isEmpty ?? true)
+    }
+
+    /// Whether the main risk in full is among the details.
+    private var holdsMainRisk: Bool {
+        presentation == .disclosure && !(risk?.label.details.isEmpty ?? true)
     }
 
     var body: some View {
-        if holdsAnything {
+        if holdsAnything, presentation == .open {
+            Card {
+                content
+                    .frame(maxHeight: .infinity, alignment: .topLeading)
+            }
+            .accessibilityIdentifier("homeDetailsCard")
+        } else if holdsAnything {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 Button {
                     withAnimation(reduceMotion ? nil : .smooth) {
@@ -74,7 +97,9 @@ struct HomeDetails: View {
                     .accessibilityIdentifier("pressureDayChange")
             }
             if let risk {
-                riskLines(risk.label)
+                if holdsMainRisk {
+                    riskLines(risk.label)
+                }
                 ForEach(risk.others, id: \.text) { other in
                     otherKindLine(other)
                 }
@@ -151,15 +176,25 @@ extension HomeDetails {
     ///   - unit: The unit the pressure is shown in.
     ///   - locale: The language and region the words and numbers are written for.
     ///   - deviceName: What the words call this device, whose barometer they name.
+    ///   - presentation: How the details show.
     @MainActor
-    init(model: HomeModel, state: HomeView.ViewState, mainKind: PainKind, unit: PressureUnit, locale: Locale, deviceName: String) {
+    init(
+        model: HomeModel,
+        state: HomeView.ViewState,
+        mainKind: PainKind,
+        unit: PressureUnit,
+        locale: Locale,
+        deviceName: String,
+        presentation: Presentation
+    ) {
         let isOpen = Binding { model.showsDetails } set: { model.showsDetails = $0 }
         let risk = model.risk.details(mainKind: mainKind, unit: unit, locale: locale)
         guard case .reading(let shown, let tendency, _) = state else {
-            self.init(isOpen: isOpen, local: nil, dayChange: nil, risk: risk)
+            self.init(presentation: presentation, isOpen: isOpen, local: nil, dayChange: nil, risk: risk)
             return
         }
         self.init(
+            presentation: presentation,
             isOpen: isOpen,
             local: shown.localLabel(in: unit, locale: locale, deviceName: deviceName),
             dayChange: PressureTendencyLabel(tendency, in: unit, locale: locale).twentyFourHours,

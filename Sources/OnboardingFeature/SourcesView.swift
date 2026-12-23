@@ -77,6 +77,7 @@ public struct SourcesView: View {
         // Pinned, as the onboarding's own actions are, so the way back is on screen without scrolling.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PageButton(title: OnboardingCopy.back, hint: OnboardingCopy.backHint, style: .primary, action: onBack)
+                .pinnedActionWidth()
                 .padding(.horizontal, Spacing.margin)
                 .padding(.vertical, buttonSpacing)
                 .background(Color.surface)

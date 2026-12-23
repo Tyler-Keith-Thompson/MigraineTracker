@@ -23,6 +23,9 @@ struct MigraineRiskView: View {
     let offer: Offer
     /// Whether the risks shown are being worked out again, and it is taking a while.
     let isUpdating: Bool
+    /// Whether the reason is told in full, the span, the whole match and how sure, as a regular
+    /// width's card shows it with no details to open; otherwise the line of reason alone.
+    let inFull: Bool
     /// What the offer's button does.
     let notify: () -> Void
     /// What the offer's dismiss button does.
@@ -45,9 +48,9 @@ struct MigraineRiskView: View {
         VStack(alignment: .leading, spacing: itemSpacing) {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 title
-                ForEach(label.summary, id: \.self) { line in
+                ForEach(reason, id: \.self) { line in
                     Text(line)
-                        .font(.footnoteRegular.monospacedDigit())
+                        .font(reasonFont.monospacedDigit())
                         .foregroundStyle(Color.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -65,6 +68,17 @@ struct MigraineRiskView: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // In full only where there is more than the line: a label waiting for a model holds its words
+    // in the line alone.
+    private var reason: [String] {
+        inFull && !label.details.isEmpty ? label.details : label.summary
+    }
+
+    // The full reason reads as the details' lines do; the line alone is a note under the badge.
+    private var reasonFont: Font {
+        inFull ? .bodyRegular : .footnoteRegular
     }
 
     // A badge only for a level: what the section waits for is words to read, not a state to glance at.

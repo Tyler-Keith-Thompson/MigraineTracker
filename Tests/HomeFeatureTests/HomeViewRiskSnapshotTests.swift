@@ -416,7 +416,8 @@ struct HomeViewRiskSnapshotTests {
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "nothingMatches": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -435,7 +436,8 @@ struct HomeViewRiskSnapshotTests {
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "highWithOffer": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -447,7 +449,8 @@ struct HomeViewRiskSnapshotTests {
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .shown,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "updating": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -459,7 +462,8 @@ struct HomeViewRiskSnapshotTests {
                 kind: .migraine,
                 offerNamesAKind: false,
                 offer: .none,
-                isUpdating: true
+                isUpdating: true,
+                inFull: false
             ) {} dismiss: {},
             "model": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -471,35 +475,40 @@ struct HomeViewRiskSnapshotTests {
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "firstMigraine": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 1), of: .migraine),
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "threeMoreMigraines": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraines(remaining: 3), of: .migraine),
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "migraineHours": MigraineRiskView(
                 label: MigraineRiskLabel(InsufficientData.migraineHours, of: .migraine),
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "noRecentWeather": MigraineRiskView(
                 label: .noRecentWeather(of: .migraine),
                 kind: .migraine,
                 offerNamesAKind: true,
                 offer: .none,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {},
             "jointPainWithOtherKinds": MigraineRiskView(
                 label: MigraineRiskLabel(
@@ -511,7 +520,8 @@ struct HomeViewRiskSnapshotTests {
                 kind: .jointPain(nil),
                 offerNamesAKind: false,
                 offer: .shown,
-                isUpdating: false
+                isUpdating: false,
+                inFull: false
             ) {} dismiss: {}
         ]
 

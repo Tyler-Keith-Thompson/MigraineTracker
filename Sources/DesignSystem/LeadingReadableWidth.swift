@@ -6,8 +6,8 @@ extension View {
     /// rather than centered, so it starts at the same edge as the screen's title, inside whatever it
     /// sits in; in a compact width it changes nothing.
     ///
-    /// Only for prose: lists and rows, charts, chip rows, segmented controls, cards in a grid and a
-    /// screen's pinned main button span the width between the margins.
+    /// Only for prose: lists and rows, charts, chip rows, segmented controls and cards in a grid span
+    /// the width between the margins; a screen's pinned actions take `pinnedActionWidth()`.
     ///
     /// - Returns: The view, no wider than the readable width, at the leading edge.
     public func leadingReadableWidth() -> some View {

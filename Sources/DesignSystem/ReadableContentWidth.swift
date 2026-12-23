@@ -8,12 +8,26 @@ extension View {
     /// sideways); in a compact one (an iPhone held upright, an iPad in Split View or Slide Over) it
     /// changes nothing.
     ///
-    /// Only for prose: lists and rows, charts, chip rows, segmented controls, cards in a grid and a
-    /// screen's pinned main button span the width between the margins, so their trailing ends meet
-    /// the trailing margin.
+    /// Only for prose: lists and rows, charts, chip rows, segmented controls and cards in a grid
+    /// span the width between the margins, so their trailing ends meet the trailing margin. A
+    /// screen's pinned actions take `pinnedActionWidth()`.
     ///
     /// - Returns: The view, no wider than the readable width.
     public func readableContentWidth() -> some View {
+        modifier(ReadableContentWidth())
+    }
+
+    // The readable width rather than the margins': a capsule over a whole iPad's width, or a large
+    // iPhone's held sideways, reads as a bar rather than a button, and a thumb has far to go to its
+    // middle. Rejected: a cap in PrimaryButtonStyle itself, which would also narrow a primary button
+    // inside a card or a panel, where it spans what holds it; a fixed number of points, which
+    // wouldn't grow with the words.
+    /// Holds a screen's pinned actions (its main button and the quieter ones under it) to the readable
+    /// width, centered, in a regular width, as `readableContentWidth()` holds prose; in a compact
+    /// width they span the width between the margins.
+    ///
+    /// - Returns: The view, no wider than the readable width in a regular width.
+    public func pinnedActionWidth() -> some View {
         modifier(ReadableContentWidth())
     }
 }

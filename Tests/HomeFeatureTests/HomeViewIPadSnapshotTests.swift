@@ -27,9 +27,11 @@ import WeatherHistory
 @testable import HomeFeature
 
 // The home screen on an iPad, in a regular width: the weather's pressure alone, as an iPad has no
-// barometer, with the forecast's day ahead under its trend when the forecast is read, or, before the
-// weather fill stores a reading, that it waits for the weather, with the risk beside it rather than
-// under it, in light and dark, at the smallest text size and the largest accessibility one. See
+// barometer, over the day's curve filling the screen with its words (the forecast's dashes and its
+// low when the forecast is read), or, before the weather fill stores a reading, that it waits for the
+// weather; under it the risk's card beside the details' card, open, one over the other at the
+// accessibility sizes, and the pinned button at the readable width, in light and dark, at the
+// smallest text size and the largest accessibility one. See
 // HomeViewSnapshotTests.swift for the traits each sets and why these need no serial executor; this
 // sets the horizontal size class too, and the device name the app's root sets on an iPad.
 @MainActor

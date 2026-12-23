@@ -68,21 +68,28 @@ struct PressureSparkline: View {
         .accessibilityHidden(true)
     }
 
-    /// The area, the line and the forecast's dashes in `size`.
-    private func curve(in size: CGSize) -> some View {
+    /// The area, the line and the forecast's dashes in `size`, the newest reading's dot on the line;
+    /// the large curve of a regular width draws them too (PressureCurve).
+    func curve(in size: CGSize) -> some View {
         let plot = plot(in: size)
         return ZStack(alignment: .topLeading) {
-            plot.area(of: recorded)
+            plot.area(along: day, through: recorded.count - 1)
                 .fill(LinearGradient(colors: [Color.front.opacity(0.28), Color.front.opacity(0)], startPoint: .top, endPoint: .bottom))
-            plot.line(through: recorded)
+            plot.line(along: day, from: 0, through: recorded.count - 1)
                 .stroke(Color.front, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            plot.line(through: forecast)
+            plot.line(along: day, from: recorded.count - 1, through: day.count - 1)
                 .stroke(Color.front, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [4, 5]))
             Circle()
                 .fill(Color.front)
                 .frame(width: dotSize, height: dotSize)
                 .position(plot.position(of: latest))
         }
+    }
+
+    /// The recorded day and the forecast's after it as one series, the newest reading once, so the
+    /// solid line and the dashes leave it along the same tangent.
+    var day: [Point] {
+        recorded + forecast.dropFirst()
     }
 
     // Fixed rather than scaled: the dot marks a point on a line whose height scales, not text.
@@ -139,48 +146,82 @@ struct SparklinePlot {
 
     /// A smooth line through `points`, or an empty path for fewer than two.
     func line(through points: [PressureSparkline.Point]) -> Path {
-        Path.smoothLine(through: points.map(position))
+        line(along: points, from: 0, through: points.count - 1)
     }
 
-    /// The line through `points` closed down to the size's bottom, for the fill under it.
-    func area(of points: [PressureSparkline.Point]) -> Path {
+    /// The stretch of the smooth line through all of `points` from index `start` through `end`, its
+    /// bends worked out from the whole series, so two stretches meeting at a point meet smoothly.
+    func line(along points: [PressureSparkline.Point], from start: Int, through end: Int) -> Path {
+        Path.smoothLine(through: points.map(position), from: start, through: end)
+    }
+
+    /// The stretch of the line along `points` from the first through index `end`, closed down to
+    /// the size's bottom, for the fill under it.
+    func area(along points: [PressureSparkline.Point], through end: Int) -> Path {
         let positions = points.map(position)
-        guard let first = positions.first, let last = positions.last, positions.count > 1 else { return Path() }
-        var path = Path.smoothLine(through: positions)
-        path.addLine(to: CGPoint(x: last.x, y: size.height))
-        path.addLine(to: CGPoint(x: first.x, y: size.height))
+        guard positions.indices.contains(end), end > 0 else { return Path() }
+        var path = Path.smoothLine(through: positions, from: 0, through: end)
+        path.addLine(to: CGPoint(x: positions[end].x, y: size.height))
+        path.addLine(to: CGPoint(x: positions[0].x, y: size.height))
         path.closeSubpath()
         return path
     }
 }
 
 extension Path {
-    // Catmull-Rom's tangents with each control point's height held between its two neighbours', so
-    // the line never overshoots a reading: a smooth curve that only passes through what was read,
-    // as a monotone interpolation does.
-    /// A smooth line through `points`, in order, or an empty path for fewer than two.
-    static func smoothLine(through points: [CGPoint]) -> Path {
+    // A monotone cubic (Steffen's, as d3's curveMonotoneX draws): each point's tangent the smaller
+    // of its two neighbouring slopes, flat where the line turns, and each control point a third of
+    // its segment's width along it, so the line never overshoots a reading or doubles back in time
+    // where readings are unevenly spaced, as the hourly forecast after a day's sparse readings is.
+    // Rejected: Catmull-Rom's tangents, whose control points reach a sixth of the neighbours' span
+    // past a short segment's end and drew a hook there.
+    /// The stretch from index `start` through `end` of a smooth line through `points`, in order of
+    /// their x, or an empty path when the stretch holds fewer than two points.
+    static func smoothLine(through points: [CGPoint], from start: Int, through end: Int) -> Path {
         var path = Path()
-        guard let first = points.first, points.count > 1 else { return path }
-        path.move(to: first)
-        for index in 1 ..< points.count {
+        guard start >= 0, end < points.count, start < end else { return path }
+        let tangents = monotoneTangents(of: points)
+        path.move(to: points[start])
+        for index in start + 1 ... end {
             let previous = points[index - 1]
             let current = points[index]
-            let before = points[max(index - 2, 0)]
-            let after = points[min(index + 1, points.count - 1)]
-            let low = min(previous.y, current.y)
-            let high = max(previous.y, current.y)
-            let start = CGPoint(
-                x: previous.x + (current.x - before.x) / 6,
-                y: min(max(previous.y + (current.y - before.y) / 6, low), high)
+            let third = (current.x - previous.x) / 3
+            path.addCurve(
+                to: current,
+                control1: CGPoint(x: previous.x + third, y: previous.y + tangents[index - 1] * third),
+                control2: CGPoint(x: current.x - third, y: current.y - tangents[index] * third)
             )
-            let end = CGPoint(
-                x: current.x - (after.x - previous.x) / 6,
-                y: min(max(current.y - (after.y - previous.y) / 6, low), high)
-            )
-            path.addCurve(to: current, control1: start, control2: end)
         }
         return path
+    }
+
+    /// Each point's slope on the monotone line through `points`.
+    private static func monotoneTangents(of points: [CGPoint]) -> [CGFloat] {
+        guard points.count > 1 else { return points.map { _ in 0 } }
+        let widths = zip(points, points.dropFirst()).map { $1.x - $0.x }
+        let slopes = zip(zip(points, points.dropFirst()), widths).map { pair, width in
+            width > 0 ? (pair.1.y - pair.0.y) / width : 0
+        }
+        let inner = (1 ..< points.count - 1).map { index in
+            interiorTangent(slopes: (slopes[index - 1], slopes[index]), widths: (widths[index - 1], widths[index]))
+        }
+        let first = endTangent(slope: slopes[0], neighbour: inner.first ?? slopes[0])
+        let last = endTangent(slope: slopes[slopes.count - 1], neighbour: inner.last ?? slopes[slopes.count - 1])
+        return points.count == 2 ? [slopes[0], slopes[0]] : [first] + inner + [last]
+    }
+
+    private static func interiorTangent(slopes: (CGFloat, CGFloat), widths: (CGFloat, CGFloat)) -> CGFloat {
+        guard slopes.0 * slopes.1 > 0, widths.0 + widths.1 > 0 else { return 0 }
+        let weighted = (slopes.0 * widths.1 + slopes.1 * widths.0) / (widths.0 + widths.1)
+        let sign: CGFloat = slopes.0 > 0 ? 1 : -1
+        return sign * min(abs(slopes.0), abs(slopes.1), abs(weighted) / 2) * 2
+    }
+
+    // The end's tangent the one that makes its segment's curve bend once, held to the segment's
+    // own direction so it never turns back at the edge.
+    private static func endTangent(slope: CGFloat, neighbour: CGFloat) -> CGFloat {
+        let tangent = (3 * slope - neighbour) / 2
+        return tangent * slope > 0 ? tangent : 0
     }
 }
 

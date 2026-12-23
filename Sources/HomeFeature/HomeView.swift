@@ -52,9 +52,10 @@ import WeatherHistory
 /// line in the details saying why the barometer's doesn't; with no weather reading either, the screen says
 /// motion access is off and offers a button that opens the app's page in Settings.
 ///
-/// In a regular width (a full-screen iPad, a large iPhone held sideways) the pressure and, beside
-/// it, the risk over the details are two columns of one width spanning the width between the
-/// margins, as the pinned buttons under them do.
+/// In a regular width (a full-screen iPad, a large iPhone held sideways) the day's curve fills the
+/// screen under the reading and its trend, with words at its start, now and the forecast's turn, over
+/// the risk and the details, open, in a row of cards (`RegularHome`); the pinned buttons keep to the
+/// readable width, centered.
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
@@ -125,9 +126,9 @@ public struct HomeView: View {
     @State private var triggers: TriggerSelection?
     // The name being typed for Other among the triggers, while its field shows.
     @State private var triggerNaming: TriggerPicker.Naming?
-    // The gaps between sections grow with the text; the side margin stays fixed (Spacing.margin).
-    @ScaledSpacing(.betweenSections) private var sectionSpacing
+    // The gap between the pinned buttons grows with the text; the side margin stays fixed (Spacing.margin).
     @ScaledSpacing(.withinItem) private var lineSpacing
+    @ScaledSpacing(.betweenGroups) private var gutter
     // The words' environment is read here and handed to the views that write it, rather than read
     // again in a child view: see PressureSection.
     @Environment(\.locale) private var locale
@@ -136,6 +137,8 @@ public struct HomeView: View {
     @Environment(\.deviceName) private var deviceName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -157,30 +160,21 @@ public struct HomeView: View {
         GeometryReader { geometry in
             ScrollViewReader { scroller in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: sectionSpacing) {
-                        Group {
-                            StartOverPanel(model: startOver, deviceName: deviceName)
-                            painKindPicker
-                            migraineLogAnswer
-                            LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
-                        }
-                        // As wide as the columns under them; the panel's sentences keep to the readable
-                        // width within it (StartOverPanel).
-                        PressureAndRisk(spacing: sectionSpacing) {
-                            content
-                        } risk: {
-                            model.risk.view(
-                                mainKind: mainKind,
-                                unit: unit,
-                                locale: locale,
-                                dismissal: NotificationOfferDismissal(defaults: homeDefaults)
-                            )
-                        } details: {
-                            HomeDetails(model: model, state: state, mainKind: mainKind, unit: unit, locale: locale, deviceName: deviceName)
-                        }
-                        if dynamicTypeSize.isAccessibilitySize {
-                            otherKindButton
-                        }
+                    HomeContent(
+                        state: state,
+                        model: model,
+                        mainKind: mainKind,
+                        unit: unit,
+                        words: HomeContent.Words(locale: locale, calendar: calendar, timeZone: timeZone, deviceName: deviceName),
+                        clock: clock,
+                        dismissal: NotificationOfferDismissal(defaults: homeDefaults),
+                        isRegular: horizontalSizeClass == .regular,
+                        isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
+                        height: geometry.size.height - 2 * Spacing.margin.points
+                    ) {
+                        panels
+                    } otherKindButton: {
+                        otherKindButton
                     }
                     .padding(Spacing.margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
@@ -216,17 +210,8 @@ public struct HomeView: View {
         // Undo at the scroll's edge, so there the rarer "Log another kind of pain" goes to the end
         // of what scrolls, and one-tap logging stays pinned.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: lineSpacing) {
-                MainKindButton(mainKind: mainKind, isBusy: logState.isBusy) {
-                    log(mainKind)
-                }
-                if !dynamicTypeSize.isAccessibilitySize {
-                    otherKindButton
-                }
-            }
-            // As wide as the columns over it, the width between the margins in a regular width too,
-            // the text button centered under its capsule.
-            .padding(.horizontal, Spacing.margin)
+            pinnedActions
+                .padding(.horizontal, Spacing.margin)
             .padding(.vertical, .betweenItems)
             .background(Color.surface)
         }
@@ -270,30 +255,34 @@ public struct HomeView: View {
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 
-    @ViewBuilder private var content: some View {
-        switch state {
-        case .waiting:
-            PressureMessage(title: "Reading the air pressure", detail: "It shows here in a moment.")
-        case .reading(let shown, let tendency, let weather):
-            PressureSection(
-                shown: shown,
-                tendency: PressureTendencyLabel(tendency, in: unit, locale: locale),
-                outlook: shown.weather.flatMap { model.forecast.dayAhead(from: $0, clock: clock) }.map { ahead in
-                    PressureOutlookLabel(ahead.outlook, now: ahead.now, in: unit, locale: locale, calendar: calendar, timeZone: timeZone)
-                },
-                sparkline: shown.weather.flatMap { latest in
-                    PressureSparkline(weather: weather, latest: latest, forecast: model.forecast.readings(at: latest))
-                },
-                unit: unit,
-                locale: locale,
-                calendar: calendar,
-                timeZone: timeZone,
-                deviceName: deviceName
-            )
-        case .waitingForWeather:
-            PressureMessage(title: "Waiting for the weather", detail: "The pressure from the weather service shows here shortly.")
-        case .notAuthorized:
-            MotionAccessMessage(spacing: sectionSpacing)
+    @ViewBuilder private var panels: some View {
+        StartOverPanel(model: startOver, deviceName: deviceName)
+        painKindPicker
+        migraineLogAnswer
+        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
+    }
+
+    // The width between the margins, or in a regular width the readable width, centered, the text
+    // button centered under its capsule. In a compact height (an iPhone held sideways) two rows of
+    // buttons would take a third of the screen, so the text button goes beside the capsule, on the
+    // trailing side, as wide as its words.
+    @ViewBuilder private var pinnedActions: some View {
+        let mainButton = MainKindButton(mainKind: mainKind, isBusy: logState.isBusy) {
+            log(mainKind)
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            mainButton.pinnedActionWidth()
+        } else if verticalSizeClass == .compact {
+            HStack(spacing: gutter) {
+                mainButton.pinnedActionWidth()
+                otherKindButton.fixedSize()
+            }
+        } else {
+            VStack(spacing: lineSpacing) {
+                mainButton
+                otherKindButton
+            }
+            .pinnedActionWidth()
         }
     }
 

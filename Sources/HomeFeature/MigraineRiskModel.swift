@@ -55,15 +55,18 @@ final class MigraineRiskModel {
     ///   - unit: The unit pressures show in.
     ///   - locale: The language and region the numbers are written for.
     ///   - dismissal: Where a dismissal of the offer is kept.
+    ///   - inFull: Whether the reason is told in full, as a regular width shows it with no details to
+    ///     open, rather than in a line.
     /// - Returns: The view of the risk, with the offer under it while it shows.
-    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale, dismissal: NotificationOfferDismissal) -> MigraineRiskView? {
+    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale, dismissal: NotificationOfferDismissal, inFull: Bool) -> MigraineRiskView? {
         guard let details = details(mainKind: mainKind, unit: unit, locale: locale) else { return nil }
         return MigraineRiskView(
             label: details.label,
             kind: mainKind,
             offerNamesAKind: details.others.isEmpty,
             offer: shownOffer,
-            isUpdating: isUpdating
+            isUpdating: isUpdating,
+            inFull: inFull
         ) { [weak self] in
             self?.offer = .asking
         } dismiss: { [weak self] in
