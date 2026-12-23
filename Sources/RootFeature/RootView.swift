@@ -7,7 +7,6 @@ import Onboarding
 import OnboardingFeature
 import SettingsFeature
 import SwiftUI
-import SwiftUITracking
 import UsageAnalytics
 
 /// The app's first view: the onboarding until the person has finished or skipped it, then the
@@ -67,7 +66,7 @@ public struct RootView: View {
         case .onboarding:
             withContainer(container) {
                 OnboardingView { state = .home }
-                    .trackScreen(ScreenName.onboarding.rawValue)
+                    .trackScreenOnAppear(.onboarding)
             }
         case .home:
             VStack(spacing: 0) {
@@ -83,22 +82,22 @@ public struct RootView: View {
         case .home:
             withContainer(container) {
                 HomeView()
-                    .trackScreen(ScreenName.home.rawValue)
+                    .trackScreenOnAppear(.home)
             }
         case .history:
             withContainer(container) {
                 HistoryView()
-                    .trackScreen(ScreenName.history.rawValue)
+                    .trackScreenOnAppear(.history)
             }
         case .insights:
             withContainer(container) {
                 InsightsView()
-                    .trackScreen(ScreenName.insights.rawValue)
+                    .trackScreenOnAppear(.insights)
             }
         case .settings:
             withContainer(container) {
                 SettingsView()
-                    .trackScreen(ScreenName.settings.rawValue)
+                    .trackScreenOnAppear(.settings)
             }
         }
     }

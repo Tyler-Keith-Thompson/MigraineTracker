@@ -122,6 +122,70 @@ struct PostHogDestinationTests {
         }
     }
 
+    // trackScreen(_:) stamps the screen's own name on its ScreenViewed as its ScreenKey too, so the
+    // record here carries both, as the tab bar's screens' do.
+    @Test(arguments: ScreenName.allCases)
+    func everyScreenTheAppNamesGoesOutAsPostHogsScreenUnderItsName(screen: ScreenName) async throws {
+        let suiteName = "PostHogDestinationTests.screen.\(screen.rawValue).\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
+        try await withTestContainer {
+            let sent = Mutex<[Data?]>([])
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willProduce { _, body in
+                sent.withLock { $0.append(body) }
+                return RESTServiceResponse(
+                    data: Data("{\"status\":1}".utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: #URL("https://us.i.posthog.com/batch/")
+                )
+            }
+            Container.analyticsDefaults.register { defaults }
+            Container.postHogTransport.register { transport }
+            Container.analyticsClock.register { AnyClock(TestClock<Duration>()) }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            let sut = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            var context = ServiceContext.topLevel
+            context[ScreenKey.self] = screen.rawValue
+            let id = try #require(UUID(uuidString: "66666666-7777-4888-8999-AAAAAAAAAAAA"))
+            let batch = [
+                EventRecord(
+                    id: id,
+                    event: ScreenViewed(screen: screen.rawValue),
+                    timestamp: Date(timeIntervalSince1970: 1_797_465_601),
+                    sourceLocation: nil,
+                    context: context
+                )
+            ]
+            let expectedEvents: NSArray = [
+                [
+                    "distinct_id": "8b1e2d44-5f3a-4c6b-9d7e-0a1b2c3d4e5f",
+                    "event": "$screen",
+                    "properties": [
+                        "$screen_name": screen.rawValue,
+                        "$lib": "headfront-traffluent",
+                        "$process_person_profile": false,
+                        "$geoip_disable": true
+                    ],
+                    "timestamp": "2026-12-17T00:00:01.000Z",
+                    "uuid": "66666666-7777-4888-8999-aaaaaaaaaaaa"
+                ]
+            ]
+
+            try await sut.receive(batch).execute()
+
+            let bodies = sent.withLock { $0 }
+            let body = try #require(bodies.first ?? nil)
+            let object = try #require(try JSONSerialization.jsonObject(with: body) as? NSDictionary)
+            let actual = object["batch"] as? NSArray
+            #expect(bodies.count == 1)
+            #expect(actual == expectedEvents)
+        }
+    }
+
     @Test func aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut() async throws {
         let suiteName = "PostHogDestinationTests.bare.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
