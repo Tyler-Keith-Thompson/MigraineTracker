@@ -381,11 +381,16 @@ TEST_SUPPORT_DEPENDENCIES = []
 
 # Bazel test sizes above the default "small" (60 s timeout), for suites whose solo run takes more
 # than about 15 s on a laptop or 30 s on a four-core CI runner, and so can pass 60 s when other
-# tests load the machine. "medium" is 300 s.
+# tests load the machine. "medium" is 300 s, "large" 900 s.
 TEST_SIZES = {name: "medium" for name in [
     "MigraineRiskServiceTests",
     "TrainingSetModuleTests",
-]}
+]} | {
+    # About 240 s solo in the simulator, its snapshots of every screen state at five sizes, so a
+    # loaded machine pushes it past medium's 300 s. Rejected: splitting the target (its suites
+    # share one hosted screen and fixtures), which would build and boot the simulator twice.
+    "HistoryFeatureTests": "large",
+}
 
 # Test targets whose speed-reliant tests live in Performance/ under the target's directory: tests
 # that pass only if the code is fast enough, because they bound their own wall-clock time
