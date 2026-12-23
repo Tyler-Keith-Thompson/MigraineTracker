@@ -405,8 +405,10 @@ PERFORMANCE_TESTS = [
     "MigrainePredictionTests",
 ]
 
-# Performance tests run up to their one-minute limits each, so their targets get "medium" (300 s).
-PERFORMANCE_TEST_SIZE = "medium"
+# Performance tests run up to their suites' `.timeLimit`s, which in debug, where each bound is a
+# looser one for an unoptimized build, reach 10 minutes (ScreenLoadPerformanceTests), past medium's
+# 300 s, so their targets get "large" (900 s).
+PERFORMANCE_TEST_SIZE = "large"
 
 # The tag .bazelrc's release config filters out of builds and tests (see PERFORMANCE_TESTS).
 RELEASE_EXCLUDED_TAG = "debug-only"

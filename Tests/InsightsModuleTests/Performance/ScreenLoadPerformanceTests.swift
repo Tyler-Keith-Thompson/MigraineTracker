@@ -24,7 +24,15 @@ import Sampling
 import Testing
 import TrainingSetModule
 
-@Suite("Screen loads: performance", .timeLimit(.minutes(5)))
+// Every stage's debug bound is 3 times its release one (debugFactor, below), about 340 s if each
+// stage took up its bound, so the suite's limit is 10 minutes in debug and stays 5 in release.
+#if DEBUG
+private let suiteTimeLimit = TimeLimitTrait.Duration.minutes(10)
+#else
+private let suiteTimeLimit = TimeLimitTrait.Duration.minutes(5)
+#endif
+
+@Suite("Screen loads: performance", .timeLimit(suiteTimeLimit))
 struct ScreenLoadPerformanceTests {
     @Test func eachStageOfTheInsightsAndRiskLoadsOverAYearOfHistoryStaysWithinItsBound() async throws {
         let now = Date(timeIntervalSince1970: 1_798_761_600)
@@ -106,6 +114,14 @@ struct ScreenLoadPerformanceTests {
             start: trainingHours.lowerBound.addingTimeInterval(-featureSpan),
             end: trainedThrough.addingTimeInterval(24 * hour)
         )
+        // A debug build reads, seals and builds features unoptimized: the training sets take about 4 s
+        // there against their 10 s bound, so a busy machine can pass it. `just test` holds each stage
+        // to 3 times its bound, which still fails a blow-up, and `just test-release` to the bound itself.
+        #if DEBUG
+        let debugFactor = 3
+        #else
+        let debugFactor = 1
+        #endif
         let clock = ContinuousClock()
         struct StageTime {
             let stage: String
@@ -116,7 +132,7 @@ struct ScreenLoadPerformanceTests {
         func measure<T>(_ stage: String, limit: Duration, _ body: () async throws -> T) async rethrows -> T {
             let began = clock.now
             let result = try await body()
-            times.append(StageTime(stage: stage, took: clock.now - began, limit: limit))
+            times.append(StageTime(stage: stage, took: clock.now - began, limit: limit * debugFactor))
             return result
         }
 

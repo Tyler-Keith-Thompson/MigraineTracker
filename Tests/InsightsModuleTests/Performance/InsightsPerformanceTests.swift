@@ -130,7 +130,14 @@ struct InsightsPerformanceTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let expectedChecked = Exposure.allCases.count
+        // A debug build runs the exact odds ratios unoptimized, about 1.3 s here alone and past 2 s on
+        // a busy machine, so `just test` checks only that the search doesn't blow up (15 times the
+        // release bound) and `just test-release` holds it to 2 s.
+        #if DEBUG
+        let limit = Duration.seconds(30)
+        #else
         let limit = Duration.seconds(2)
+        #endif
 
         let clock = ContinuousClock()
         let began = clock.now

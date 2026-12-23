@@ -13,7 +13,15 @@ import Sampling
 import Testing
 import TrainingSetModule
 
-@Suite("MigrainePrediction: performance", .timeLimit(.minutes(1)))
+// The debug bound on the fit (90 s, below) needs more than the release build's minute; Swift
+// Testing's minute granularity leaves room for drawing the year of examples too.
+#if DEBUG
+private let suiteTimeLimit = TimeLimitTrait.Duration.minutes(3)
+#else
+private let suiteTimeLimit = TimeLimitTrait.Duration.minutes(1)
+#endif
+
+@Suite("MigrainePrediction: performance", .timeLimit(suiteTimeLimit))
 struct MigrainePredictionPerformanceTests {
     // A year of hours with 40 migraines, so the predictor takes the widest feature set, and every
     // weather, forecast and air quality feature drawn at every hour (the barometer's missing at one
@@ -99,8 +107,9 @@ struct MigrainePredictionPerformanceTests {
                 label: starts.contains { $0 > hour && $0 <= hour + 24 }
             )
         }
-        // The Newton steps are dense linear algebra, which a debug build runs about thirty times slower,
-        // so `just test` checks only that the fit doesn't blow up and `just test-release` holds it to 5 s.
+        // The Newton steps are dense linear algebra, which a debug build runs about thirty times slower
+        // (20 to 30 s), so `just test` checks only that the fit doesn't blow up (about 3 times that) and
+        // `just test-release` holds it to 5 s.
         #if DEBUG
         let limit = Duration.seconds(90)
         #else
