@@ -25,5 +25,6 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Traffluent", .upToNextMinor(from: "0.0.130")),
         .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
+        .package(url: "https://github.com/apple/swift-distributed-tracing", from: "1.8.0"),
     ]
 )

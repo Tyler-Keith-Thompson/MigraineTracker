@@ -151,7 +151,10 @@ extension PermissionPage {
                 It never notes your migraines or other pain, what came before them, the air pressure, \
                 your location, your Health data or your risk.
                 """,
-                "For now the notes stay on this \(deviceName). They're never sold or shared.",
+                """
+                The notes go from this \(deviceName) to PostHog, the analytics service Headfront uses, \
+                with nothing that identifies you. They're never sold.
+                """,
                 "It's off unless you turn it on, and you can turn it off in Settings."
             ],
             allowTitle: "Share how I use Headfront",

@@ -6,6 +6,7 @@ import Foundation
 import os
 import Persistence
 import Sessions
+import StandardContext
 import Synchronization
 import Trackers
 
@@ -18,6 +19,7 @@ final class _AnalyticsClient: AnalyticsClient {
     // the macro's resolver is @unchecked Sendable.
     @ConstructorInjected(Container.analyticsDefaults) private var defaults: UserDefaults
     @ConstructorInjected(Container.analyticsDestination) private var destination: AnalyticsDestination
+    @ConstructorInjected(Container.analyticsServerDestination) private var server: AnalyticsDestination
     @ConstructorInjected(Container.analyticsRecordStore) private var store: (any RecordStore)?
     let tracker: Tracker
     private let consent: Consent
@@ -32,17 +34,25 @@ final class _AnalyticsClient: AnalyticsClient {
         // Through the macros' stored resolvers, since the properties are computed through self,
         // which can't be read until every stored property has a value.
         let consent = Consent(Self.statuses(granted: _defaults.wrappedValue.bool(forKey: Self.key)))
-        // Sessions alone: a session's key lives in memory and nowhere else, and is drawn at random.
-        // Rejected for now: the device, operating system, locale and network enrichers, which say
-        // more about the person's iPhone and where they are than any question asked yet needs.
-        let enrichers: [Enricher] = [.sessions()]
+        // Sessions, whose key lives in memory and nowhere else, drawn at random, and the app's and
+        // the system's versions, which tell a bug of one release from another's; kept with each
+        // record, so one sent after an update keeps the version it was tracked in. Rejected for
+        // now: the device, locale and network enrichers, which say more about the person's iPhone
+        // and where they are than any question asked yet needs.
+        let enrichers: [Enricher] = [.sessions(), .application(), .operatingSystem()]
         let tracker = _store.wrappedValue.map { Tracker(store: $0, consent: consent, enrichers: enrichers) }
             ?? Tracker(consent: consent, enrichers: enrichers)
-        // A record at a time: the destinations are on the device (the debug drawer, or none), so a
-        // batch would only hold records back. A server's destination takes Traffluent's batch().
+        // A record at a time, to the device's destination and the server's alike, each with a
+        // buffer of its own. The app tracks a few events a session, so a request each costs
+        // little, and each record is forgotten on the disk as soon as PostHog takes it. Rejected:
+        // Traffluent's batch(), 20 records or 30 seconds, which would hold each record, the
+        // drawer's too, for a request saved every few events.
         let delivery = tracker.records
             .batch(strategy: .count(1))
-            .deliver(to: AnalyticsDestinationAdapter(destination: _destination.wrappedValue))
+            .deliver(
+                to: AnalyticsDestinationAdapter(destination: _destination.wrappedValue),
+                AnalyticsDestinationAdapter(destination: _server.wrappedValue)
+            )
         self.consent = consent
         self.tracker = tracker
         delivering = Task {
@@ -73,6 +83,9 @@ final class _AnalyticsClient: AnalyticsClient {
                 consent.grant(.analytics)
             } else {
                 consent.deny(.analytics)
+                // What they share after opting in again isn't linked to what they shared before:
+                // PostHog's destination draws another identifier.
+                defaults.removeObject(forKey: AnonymousID.key)
             }
         }
     }

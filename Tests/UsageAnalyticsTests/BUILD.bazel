@@ -19,8 +19,13 @@ swift_library(
         "//Sources/UsageAnalytics",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_restservice//:RESTServiceURLSession",
+        "@swiftpkg_restservice//:URLMacro",
+        "@swiftpkg_swift_clocks//:Clocks",
+        "@swiftpkg_swift_log//:Logging",
         "@swiftpkg_swift_property_based//:PropertyBased",
         "@swiftpkg_swiftprng//:Generators",
         "@swiftpkg_swiftprng//:Sampling",
@@ -30,7 +35,9 @@ swift_library(
         "@swiftpkg_swift_system//:SystemPackage",
         "@swiftpkg_traffluent//:Sessions",
         "@swiftpkg_traffluent//:SwiftUITracking",
+        "@swiftpkg_traffluent//:TrackingPlans",
         "@swiftpkg_traffluent//:Trackers",
+        "@swiftpkg_swift_distributed_tracing//:Instrumentation",
     ],
 )
 

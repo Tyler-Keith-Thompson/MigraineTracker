@@ -38,6 +38,7 @@ struct OnboardingViewAnalyticsTests {
                 given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                 Container.analyticsDefaults.register { defaults }
                 Container.analyticsDestination.register { destination }
+                Container.analyticsServerDestination.useProduction()
                 Container.analyticsRecordStore.register { nil }
                 Container.analyticsClient.useProduction()
                 let analytics = Container.analyticsClient()
@@ -117,6 +118,7 @@ struct OnboardingViewAnalyticsTests {
                     given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                     Container.analyticsDefaults.register { defaults }
                     Container.analyticsDestination.register { destination }
+                    Container.analyticsServerDestination.useProduction()
                     Container.analyticsRecordStore.register { nil }
                     Container.analyticsClient.useProduction()
                     let analytics = Container.analyticsClient()
@@ -186,6 +188,7 @@ struct OnboardingViewAnalyticsTests {
                     given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                     Container.analyticsDefaults.register { defaults }
                     Container.analyticsDestination.register { destination }
+                    Container.analyticsServerDestination.useProduction()
                     Container.analyticsRecordStore.register { nil }
                     Container.analyticsClient.useProduction()
                     let analytics = Container.analyticsClient()
@@ -257,6 +260,7 @@ struct OnboardingViewAnalyticsTests {
                 given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                 Container.analyticsDefaults.register { defaults }
                 Container.analyticsDestination.register { destination }
+                Container.analyticsServerDestination.useProduction()
                 Container.analyticsRecordStore.register { nil }
                 Container.analyticsClient.useProduction()
                 let analytics = Container.analyticsClient()

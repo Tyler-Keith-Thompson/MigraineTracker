@@ -27,6 +27,7 @@ struct AnalyticsClientStoreTests {
             let destination = MockAnalyticsDestination()
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { store }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -69,6 +70,7 @@ struct AnalyticsClientStoreTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { store }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -114,6 +116,7 @@ struct AnalyticsClientStoreTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { store }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -146,6 +149,7 @@ struct AnalyticsClientStoreTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { store }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()

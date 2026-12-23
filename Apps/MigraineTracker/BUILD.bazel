@@ -34,9 +34,11 @@ swift_library(
         # The sync of the history and the log with the person's other devices, run after key sharing
         # and its state file registered (MigraineTrackerApp.swift).
         "//Sources/CloudSync",
-        # Usage analytics: the client whose tracker every view tracks through and its record store on
-        # disk (MigraineTrackerApp.swift).
+        # Usage analytics: the client whose tracker every view tracks through, its record store on
+        # disk and PostHog, the server it sends to (MigraineTrackerApp.swift).
         "//Sources/UsageAnalytics",
+        # `#URL`, PostHog's host (MigraineTrackerApp.swift).
+        "@swiftpkg_restservice//:URLMacro",
         "@swiftpkg_traffluent//:Persistence",
         "@swiftpkg_traffluent//:SwiftUITracking",
         "@swiftpkg_traffluent//:Trackers",

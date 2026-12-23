@@ -24,6 +24,7 @@ struct AnalyticsClientConsentTests {
             let destination = MockAnalyticsDestination()
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -52,6 +53,7 @@ struct AnalyticsClientConsentTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -90,6 +92,7 @@ struct AnalyticsClientConsentTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -131,6 +134,7 @@ struct AnalyticsClientConsentTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -166,6 +170,7 @@ struct AnalyticsClientConsentTests {
             }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
@@ -196,6 +201,7 @@ struct AnalyticsClientConsentTests {
             given(destination).receive(.any).willProduce { _ in DeferredTask {} }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let earlier = Container.analyticsClient()
@@ -207,6 +213,7 @@ struct AnalyticsClientConsentTests {
             given(destination).receive(.any).willProduce { _ in DeferredTask {} }
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.register { destination }
+            Container.analyticsServerDestination.useProduction()
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()

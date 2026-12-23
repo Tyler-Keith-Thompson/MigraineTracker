@@ -48,6 +48,9 @@ struct AnalyticsSection: View {
 
     private static let offWords = "Off. Nothing is noted."
     private static func onWords(deviceName: String) -> String {
-        "On. For now the notes stay on this \(deviceName). They're never sold or shared."
+        """
+        On. The notes go from this \(deviceName) to PostHog, the analytics service Headfront uses, \
+        with nothing that identifies you. They're never sold.
+        """
     }
 }

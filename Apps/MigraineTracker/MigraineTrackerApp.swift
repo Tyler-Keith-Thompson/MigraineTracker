@@ -19,6 +19,7 @@ import RootFeature
 import SwiftUI
 import SwiftUITracking
 import Trackers
+import URLMacro
 import UsageAnalytics
 import UserNotifications
 import WatchTransfer
@@ -39,6 +40,11 @@ struct MigraineTrackerApp: App {
     // In step with BGTaskSchedulerPermittedIdentifiers in Info.plist (info_plist_test pins it): the
     // bundle identifier and ".weatherfill".
     private static let weatherFillTask = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
+    // PostHog's public project key: write-only, it sends events to the project and reads nothing,
+    // and every PostHog client ships it in its app, so it is no secret to keep out of the source.
+    private static let postHogProjectToken = "phc_DgArj5GJ9ZcAjvBxKu9HjGMAgXafuKFZU7QfAq4wjWKA"
+    // PostHog's US Cloud, where the project is.
+    private static let postHogHost = #URL("https://us.i.posthog.com")
     @Environment(\.scenePhase) private var scenePhase
     // Lazy rather than @ConstructorInjected: the schedule resolves the fill, which resolves the
     // stores, so it must not resolve before init() registers the stores on disk. Its first read is
@@ -64,7 +70,7 @@ struct MigraineTrackerApp: App {
         let keySharing = KeySharingTrigger()
         self.keySharing = keySharing
 
-        // Usage analytics, off until the person turns it on: no remote destination. Started here,
+        // Usage analytics, off until the person turns it on, then sent to PostHog. Started here,
         // as the lazily injected schedule read below can't be read until every stored property,
         // this one included, has a value.
         analytics = Self.startAnalytics()
@@ -193,16 +199,16 @@ struct MigraineTrackerApp: App {
         }
     }
 
-    /// Registers usage analytics' record store and, in debug builds, its destination, then makes
-    /// the client over them and bootstraps its tracker.
+    /// Registers usage analytics' record store, PostHog as its server and, in debug builds, the
+    /// drawer as its destination on the device, then makes the client over them and bootstraps its
+    /// tracker.
     ///
     /// - Returns: The client's holder, made after the registrations.
     private static func startAnalytics() -> AppAnalytics {
         // Usage analytics, off until the person turns it on (UsageAnalytics). Each record waits on
         // the disk until delivered, in Traffluent's own directory in Application Support, out of
         // backups and protected until first unlock, so a tracked event isn't lost to the app being
-        // stopped; while the person is opted out nothing is written there. There is no server
-        // yet, so production delivers nowhere: the module's default destination keeps nothing.
+        // stopped; while the person is opted out nothing is written there, and nothing is sent.
         Container.analyticsRecordStore.register {
             do {
                 return try SegmentStore()
@@ -213,7 +219,17 @@ struct MigraineTrackerApp: App {
                 return nil
             }
         }
-        // Debug builds show each record in the drawer's Analytics plugin.
+        // Every build sends each record to PostHog, debug builds too, so what the drawer shows can
+        // be checked against what PostHog received.
+        do {
+            let postHog = try PostHogDestination(projectToken: postHogProjectToken, host: postHogHost)
+            Container.analyticsServerDestination.register { postHog }
+        } catch {
+            // The token and host are constants, so this is a build's bug: the records then go
+            // nowhere but the drawer, and are forgotten as delivered.
+            logger.error("PostHog's destination couldn't be made: \(String(describing: error), privacy: .public)")
+        }
+        // Debug builds also show each record in the drawer's Analytics plugin.
         #if DEBUG
             Container.analyticsDestination.register { DebugDrawerDestination() }
         #endif

@@ -42,6 +42,7 @@ struct SettingsViewAnalyticsTests {
                 given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                 Container.analyticsDefaults.register { defaults }
                 Container.analyticsDestination.register { destination }
+                Container.analyticsServerDestination.useProduction()
                 Container.analyticsRecordStore.register { nil }
                 Container.analyticsClient.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
@@ -149,6 +150,7 @@ struct SettingsViewAnalyticsTests {
                 given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                 Container.analyticsDefaults.register { defaults }
                 Container.analyticsDestination.register { destination }
+                Container.analyticsServerDestination.useProduction()
                 Container.analyticsRecordStore.register { nil }
                 Container.analyticsClient.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
@@ -204,7 +206,8 @@ struct SettingsViewAnalyticsTests {
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
                 given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
-                let expectedWords = "On. For now the notes stay on this iPhone. They're never sold or shared."
+                let expectedWords = "On. The notes go from this iPhone to PostHog, the analytics service Headfront uses,"
+                    + " with nothing that identifies you. They're never sold."
                 var actualWords: String?
                 var actualValue: String?
 
@@ -240,6 +243,7 @@ struct SettingsViewAnalyticsTests {
                 given(destination).receive(.any).willProduce { _ in DeferredTask {} }
                 Container.analyticsDefaults.register { defaults }
                 Container.analyticsDestination.register { destination }
+                Container.analyticsServerDestination.useProduction()
                 Container.analyticsRecordStore.register { nil }
                 Container.analyticsClient.useProduction()
                 let matchNotification = MockMatchNotificationPreference()

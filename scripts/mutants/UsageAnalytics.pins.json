@@ -67,6 +67,11 @@
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
     ]
   },
+  "nooperatingsystem": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
   "nostore": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
       "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()"
@@ -92,6 +97,151 @@
       "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
       "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
+    ]
+  },
+  "noserver": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
+  "idnotkept": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+    ]
+  },
+  "idkeyrenamed": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+    ]
+  },
+  "idnotforgotten": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()"
+    ]
+  },
+  "iduppercase": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()",
+      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+    ]
+  },
+  "personprofile": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()"
+    ]
+  },
+  "geoip": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()"
+    ]
+  },
+  "nolib": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()"
+    ]
+  },
+  "libnamed": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()"
+    ]
+  },
+  "nosessionid": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "noappversion": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "noosname": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "noosversion": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "noscreenkey": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "screenkeptasname": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "screenpropertykept": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "nouuid": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "notimestamp": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "nobatchpath": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
+      "PostHogDestinationTests/aSelfHostedInstanceUnderAPathIsPostedToTheBatchEndpointUnderIt()"
+    ]
+  },
+  "errorstatusok": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogDestinationTests/aBatchThatFailsForNowIsHeldAndSentAgainUntilItArrives(failure:)"
+    ]
+  },
+  "invalidretried": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogDestinationTests/aBatchTheClientCantSendIsSentOnceAndDropped()"
+    ]
+  },
+  "noheaderfields": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
     ]
   }
 }

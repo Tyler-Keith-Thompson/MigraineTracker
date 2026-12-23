@@ -1,4 +1,5 @@
 public import Afluent
+import Clocks
 import DependencyInjection
 public import Events
 import Mockable
@@ -26,8 +27,20 @@ struct NullDestination: AnalyticsDestination {
 }
 
 extension Container {
-    // Unique: neither destination holds anything between batches. Nowhere until a server is
-    // chosen; debug builds register UsageAnalyticsDrawer's DebugDrawerDestination.
-    /// Where the records of the events the person consented to go: nowhere by default.
+    // Unique: neither destination holds anything between batches. Debug builds register
+    // UsageAnalyticsDrawer's DebugDrawerDestination.
+    /// Where on the device the records of the events the person consented to go: nowhere by
+    /// default.
     public static let analyticsDestination = Factory { NullDestination() as AnalyticsDestination }
+
+    // Unique, as the on-device one: the app registers one PostHogDestination it made, which every
+    // resolution returns. A second seam rather than a list in the first, so Traffluent's delivery
+    // fans out to both, each with a buffer of its own: a server that doesn't answer never holds
+    // back the drawer.
+    /// The server the records of the events the person consented to go to: none by default; the
+    /// app registers a ``PostHogDestination``.
+    public static let analyticsServerDestination = Factory { NullDestination() as AnalyticsDestination }
+
+    /// The clock the server destination waits on before it sends a batch again.
+    package static let analyticsClock = Factory { AnyClock(ContinuousClock()) }
 }

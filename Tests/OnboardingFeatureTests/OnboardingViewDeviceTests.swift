@@ -141,7 +141,8 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
-                let expected = "For now the notes stay on this iPad. They're never sold or shared."
+                let expected = "The notes go from this iPad to PostHog, the analytics service Headfront uses,"
+                    + " with nothing that identifies you. They're never sold."
                 var found = false
 
                 let sut = OnboardingView {}
