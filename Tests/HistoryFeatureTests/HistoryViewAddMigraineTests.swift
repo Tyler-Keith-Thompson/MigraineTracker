@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -78,6 +79,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -195,6 +197,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -312,6 +315,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -430,6 +434,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -537,6 +542,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -628,6 +634,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -730,6 +737,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -863,6 +871,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -986,6 +995,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1101,6 +1111,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1239,6 +1250,7 @@ struct HistoryViewAddMigraineTests {
                 // Never advanced, so no Undo's time runs out.
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1362,6 +1374,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1519,6 +1532,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1676,6 +1690,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -1878,6 +1893,7 @@ struct HistoryViewAddMigraineTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -2016,6 +2032,7 @@ struct HistoryViewAddMigraineTests {
                 // Never advanced, so Undo's time never runs out.
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

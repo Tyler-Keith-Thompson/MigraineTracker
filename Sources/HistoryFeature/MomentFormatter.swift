@@ -97,9 +97,12 @@ struct MomentFormatter {
         return "\(change.digits) \(change.symbol) in 3 h"
     }
 
-    /// A weather condition's value in the moment with its unit, "68°F" or "64%", or "No reading".
+    /// A weather condition's value in the moment with its unit, "68°F" or "64%", the forecast's after
+    /// the word, "Forecast: 52°F", "Forecast: 48, Good", or "No reading".
     func value(of reading: PressureMoment.ConditionReading) -> String {
-        reading.value.map { reading.condition.written($0, locale: locale) } ?? "No reading"
+        guard let value = reading.value else { return "No reading" }
+        let written = reading.condition.written(value, locale: locale)
+        return reading.source == .forecast ? "Forecast: \(written)" : written
     }
 
     /// The entries that started in the moment, by kind: "Migraine started at 3:12 PM", "Joint pain
@@ -141,15 +144,15 @@ struct MomentFormatter {
         "\(filter.title(logHoldsOtherKinds: logHoldsOtherKinds)): —"
     }
 
-    // In a moment still to come the forecast's pressure stands in the weather's place, which has
-    // none there, said first as the callout shows it, and elsewhere the forecast, which has none
-    // either, goes unsaid.
+    // In a moment still to come the forecast's pressure and conditions stand in the weather's place,
+    // which has none there, said first as the callout shows them, and elsewhere the forecast, which
+    // has none either, goes unsaid.
     /// The whole callout as VoiceOver says it: "December 15, 2026, 3:00 – 4:00 PM. Weather
     /// sea-level pressure 1013 hectopascals, change over 3 hours +1.2 hectopascals. Phone barometer
     /// pressure, no reading. Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. US Air
     /// Quality Index 42, good. No migraine started.", or in a moment in the forecast, "… Forecast
     /// sea-level pressure 1009 hectopascals, change over 3 hours -2.1 hectopascals. Phone barometer
-    /// pressure, no reading. …"
+    /// pressure, no reading. Forecast temperature 52 degrees Fahrenheit. …"
     func spoken(_ moment: PressureMoment) -> String {
         let forecast = moment.readings.first { $0.source == .forecast }
         let said = moment.readings.compactMap { reading in
@@ -169,11 +172,12 @@ struct MomentFormatter {
             }
             return "\(name) \(pressure.spoken), change over 3 hours \(change.spoken)."
         }
-        let conditions = moment.conditions.map { reading in
+        let conditions = moment.conditions.filter { $0.source == .weather }.compactMap { moment.shownReading(of: $0.condition) }.map { reading in
+            let name = reading.condition.spokenName(of: reading.source)
             guard let value = reading.value else {
-                return "\(reading.condition.spokenName), no reading."
+                return "\(name), no reading."
             }
-            return "\(reading.condition.spokenName) \(reading.condition.spoken(value, locale: locale))."
+            return "\(name) \(reading.condition.spoken(value, locale: locale))."
         }
         let migraines = migraines(of: moment)
         let ending = migraines.hasSuffix(".") ? migraines : "\(migraines)."

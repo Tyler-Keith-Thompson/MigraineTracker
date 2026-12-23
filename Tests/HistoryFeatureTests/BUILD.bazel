@@ -26,6 +26,7 @@ swift_library(
         "//Sources/PressureUnits",
         "//Sources/BarometerService",
         "//Sources/WeatherHistory",
+        "//Sources/AirQualityHistory",
         "@swiftpkg_swift_property_based//:PropertyBased",
         "@swiftpkg_swiftprng//:Generators",
         "@swiftpkg_swiftprng//:Sampling",

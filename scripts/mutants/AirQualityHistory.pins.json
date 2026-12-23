@@ -276,5 +276,89 @@
     "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
       "AirQualityHistoryServiceTests/aRequestAsksForEveryVariableInGMTForEachDayTheHoursTouch()"
     ]
+  },
+  "forecastnotcoarse": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/eachDegreeSentForTheForecastIsRoundedToTheNearestHundredth(degrees:expected:)"
+    ]
+  },
+  "forecastlatitudethreeplaces": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestAsksForEveryVariableInGMTForFiveDays()",
+      "AirQualityForecastServiceTests/eachDegreeSentForTheForecastIsRoundedToTheNearestHundredth(degrees:expected:)"
+    ]
+  },
+  "forecastvariables": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestAsksForEveryVariableInGMTForFiveDays()"
+    ]
+  },
+  "forecastlocaltimezone": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestAsksForEveryVariableInGMTForFiveDays()"
+    ]
+  },
+  "forecastsevendays": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestAsksForEveryVariableInGMTForFiveDays()"
+    ]
+  },
+  "forecastendpoint": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestAsksForEveryVariableInGMTForFiveDays()"
+    ]
+  },
+  "forecastlanguagekept": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/aForecastRequestNamesEnglishAsItsLanguageWhateverThePersonReads()"
+    ]
+  },
+  "forecastfromnow": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/theForecastIsOneReadingAnHourFromTheHourHoldingNowToTheAnswersEnd()"
+    ]
+  },
+  "forecasthourroundedup": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "AirQualityForecastServiceTests/theForecastIsOneReadingAnHourFromTheHourHoldingNowToTheAnswersEnd()"
+    ]
+  },
+  "carryingothersources": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/anyReadingsMatchTheReference()",
+      "ForecastCarryingAirQualityTests/readingsOfOtherSourcesComeBackAsTheyWere()"
+    ]
+  },
+  "carryinglastofhour": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/anyReadingsMatchTheReference()",
+      "ForecastCarryingAirQualityTests/ofTwoAirReadingsForOneHourTheFirstCounts()"
+    ]
+  },
+  "carryinghourrounded": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/aReadingCarriesTheAirOfTheGMTHourItFallsIn()",
+      "ForecastCarryingAirQualityTests/anyReadingsMatchTheReference()"
+    ]
+  },
+  "carryingplacelost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/eachForecastHourCarriesTheAirOfItsHour()"
+    ]
+  },
+  "carryingconditionslost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/eachForecastHourCarriesTheAirOfItsHour()"
+    ]
+  },
+  "carryingelevationlost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/eachForecastHourCarriesTheAirOfItsHour()"
+    ]
+  },
+  "carryingretrievallost": {
+    "//Tests/AirQualityHistoryTests:AirQualityHistoryTests": [
+      "ForecastCarryingAirQualityTests/eachForecastHourCarriesTheAirOfItsHour()"
+    ]
   }
 }

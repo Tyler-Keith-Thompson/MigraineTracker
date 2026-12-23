@@ -26,11 +26,12 @@ public struct PressureMoment: Hashable, Sendable {
         migraines.isEmpty && !isGapEdge ? .selection : .impact
     }
 
-    /// Whether the moment is in the forecast: the forecast's line
-    /// (``/BarometerService/PressureSource/forecast``) has a pressure in it. The forecast's line
-    /// starts where the weather's stops, so such a moment is still to come.
+    /// Whether the moment is in the forecast: a forecast's line
+    /// (``/BarometerService/PressureSource/forecast``), the pressure's or a condition's, has a value
+    /// in it. A forecast's line starts where the weather's stops, so such a moment is still to come.
     public var isForecast: Bool {
         readings.contains { $0.source == .forecast && $0.pressure != nil }
+            || conditions.contains { $0.source == .forecast && $0.value != nil }
     }
 }
 
@@ -54,6 +55,8 @@ extension PressureMoment {
     public struct ConditionReading: Hashable, Sendable {
         /// The condition the timeline follows, and the unit of its values.
         public let condition: ConditionTimeline.Condition
+        /// The source the timeline follows: the weather source, or its forecast.
+        public let source: PressureSource
         /// The mean of the timeline's points in the moment, in the condition's unit, or `nil` when
         /// the timeline has none there.
         public let value: Double?

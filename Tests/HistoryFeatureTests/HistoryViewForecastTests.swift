@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -86,6 +87,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -208,6 +214,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -328,6 +339,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -394,7 +410,8 @@ struct HistoryViewForecastTests {
 
     // 6:00 PM, two hours into the forecast: the weather's row shows the forecast's 1006 hPa, written
     // as the forecast's, and its change from the weather's 1009 at 3:00 PM, the hour in progress; no
-    // migraine can be added there, so the button is gone, and VoiceOver hears the forecast named.
+    // migraine can be added there, so the button is gone, and VoiceOver hears the forecast named,
+    // the conditions' too, which this forecast carries none of.
     @Test func aMomentInTheForecastShowsTheForecastsPressureAndOffersNoMigraine() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -450,6 +467,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -469,8 +491,8 @@ struct HistoryViewForecastTests {
                 ]
                 let expectedSpoken = "December 15, 2026, 6:00\u{2009}–\u{2009}7:00\u{202F}PM. "
                     + "Forecast sea-level pressure 1006 hectopascals, change over 3 hours -3.0 hectopascals. "
-                    + "Phone barometer pressure, no reading. Temperature, no reading. Relative humidity, no reading. "
-                    + "US Air Quality Index, no reading. No migraine started."
+                    + "Phone barometer pressure, no reading. Forecast temperature, no reading. Forecast relative humidity, no reading. "
+                    + "Forecast US Air Quality Index, no reading. No migraine started."
                 var actual: [String]?
                 var actualSpoken: String?
 
@@ -573,6 +595,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -676,6 +703,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -775,6 +807,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(testClock) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -862,6 +899,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
@@ -957,6 +999,11 @@ struct HistoryViewForecastTests {
                 Container.unkeptMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
+                let airQualityService = MockAirQualityForecastService()
+                given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                    DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+                }
+                Container.airQualityForecastService.register { airQualityService }
                 Container.weatherForecastService.register { forecastService }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -74,6 +75,7 @@ struct HistoryViewSyncedBarometerTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(isAvailable)
                 Container.barometerService.register { barometerService }
@@ -181,6 +183,7 @@ struct HistoryViewSyncedBarometerTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 // The iPad's own barometer, which the screen doesn't read.
                 let altimeter = MockAltimeter()
                 let updates = MockAltimeterUpdates()

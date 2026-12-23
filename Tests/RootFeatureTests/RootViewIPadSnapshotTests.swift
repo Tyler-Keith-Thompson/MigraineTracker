@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
@@ -60,6 +61,7 @@ struct RootViewIPadSnapshotTests {
             }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)

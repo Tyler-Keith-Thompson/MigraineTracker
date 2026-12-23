@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import Clocks
 import DependencyInjection
@@ -34,7 +35,8 @@ import WeatherHistory
 /// of each entry logged in the period, which a button under the chart hides or shows again; they
 /// show to start with. Each kind of pain has its own color, and once an entry marked isn't a
 /// migraine, its own symbol over each mark and a line of the key under the chart. Over Day and Week
-/// the pressure goes on dashed as the forecast in a shaded span.
+/// the pressure, the temperature, the humidity and the air quality index go on dashed as the
+/// forecast in a shaded span.
 ///
 /// A header over the chart shows its title and, in large type, its newest value. A finger dragged
 /// along the chart selects the moment under it, a solid upright line, with a light haptic each time
@@ -79,9 +81,10 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
-    // The screen's clock: how long Undo shows, and how long the forecast is waited for.
+    // The screen's clock: how long Undo shows, and how long each forecast is waited for.
     @ConstructorInjected(Container.historyClock) private var undoClock: AnyClock<Duration>
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
+    @ConstructorInjected(Container.airQualityForecastService) private var airQualityForecastService: AirQualityForecastService
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
@@ -317,13 +320,25 @@ public struct HistoryView: View {
     // After the charts rather than with them, so the history shows at once and a slow forecast holds
     // nothing back; a moment selected meanwhile stays. Never kept in the history, which holds what
     // was, not what may be.
-    /// Reads the forecast from `now` and draws it on the charts showing, when their period shows one
-    /// and they still show.
+    // The air quality's read beside the weather's, each within its own timeout. The weather's lines
+    // are drawn as soon as its forecast comes, and the air's added once it comes too, as it rides on
+    // the weather's hours; so a failed or late air quality read leaves the air quality chart alone
+    // without its forecast, and holds back nothing else.
+    /// Reads the forecast and the air quality forecast from `now` and draws them on the charts
+    /// showing, when their period shows one and they still show.
     private func showForecast(from now: Date) async {
         guard case .loaded(let charts, _) = pressure, charts.period.forecastSpan != nil else { return }
-        let forecast = await HistoryForecast.readings(at: charts.place, from: now, service: forecastService, clock: undoClock)
+        let weatherService = forecastService
+        let airService = airQualityForecastService
+        let clock = undoClock
+        async let airQuality = HistoryForecast.airQuality(at: charts.place, from: now, service: airService, clock: clock)
+        let forecast = await HistoryForecast.readings(at: charts.place, from: now, service: weatherService, clock: clock)
         guard !Task.isCancelled, case .loaded(let current, let selection) = pressure, current == charts else { return }
-        pressure = .loaded(charts.showing(forecast: forecast), selection)
+        let withWeather = charts.showing(forecast: forecast, airQuality: [])
+        pressure = .loaded(withWeather, selection)
+        let air = await airQuality
+        guard !air.isEmpty, !Task.isCancelled, case .loaded(let latest, let latestSelection) = pressure, latest == withWeather else { return }
+        pressure = .loaded(charts.showing(forecast: forecast, airQuality: air), latestSelection)
     }
 
     // The one place a selection changes after the charts load, which come with none.

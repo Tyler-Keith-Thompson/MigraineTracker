@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The air quality source's hourly air at a coarse location (PM2.5, PM10, ozone, nitrogen dioxide, the US Air Quality Index, and the pollen of alder, birch, grass, mugwort, olive and ragweed where it is modelled, in Europe alone), from Open-Meteo's air quality API, its units checked, a value the answer leaves out read as missing at every hour.
+# The air quality source's hourly air at a coarse location (PM2.5, PM10, ozone, nitrogen dioxide, the US Air Quality Index, and the pollen of alder, birch, grass, mugwort, olive and ragweed where it is modelled, in Europe alone), from Open-Meteo's air quality API, its units checked, a value the answer leaves out read as missing at every hour; the same source's forecast of the air for each hour still to come over the next five days, which the weather's forecast readings can carry.
 swift_library(
     name = "AirQualityHistory",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

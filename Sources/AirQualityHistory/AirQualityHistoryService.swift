@@ -57,20 +57,14 @@ struct _AirQualityHistoryService: AirQualityHistoryService {
     private var restService: any RESTService
 
     func hourlyAirQuality(at location: Coordinate, in interval: DateInterval) -> any AsynchronousUnitOfWork<[AirQualityReading]> {
-        restService.get(Self.endpoint.appending(queryItems: Self.query(at: location.coarse, in: interval))) { request in
-            // URLSession would otherwise send the languages the person reads, which the source
-            // doesn't need: its answer is numbers.
-            var request = request
-            request.headerFields.setValue(try AcceptLanguage("en"))
-            return request
-        }
+        restService.get(Self.endpoint.appending(queryItems: Self.query(at: location.coarse, in: interval))) { try $0.namingEnglish() }
             .decode(type: HourlyAirQuality.self, decoder: JSONDecoder())
             .tryMap { try $0.readings(in: interval) }
             .mapError(AirQualityHistoryError.translating)
     }
 
-    /// The URL requests go to, before their query.
-    private static let endpoint = #URL("https://air-quality-api.open-meteo.com/v1/air-quality")
+    /// The URL requests go to, before their query; the forecast's go there too.
+    static let endpoint = #URL("https://air-quality-api.open-meteo.com/v1/air-quality")
 
     /// The query asking for the hourly air at `location` for every GMT day `interval` touches.
     private static func query(at location: Coordinate, in interval: DateInterval) -> [URLQueryItem] {
@@ -91,12 +85,25 @@ struct _AirQualityHistoryService: AirQualityHistoryService {
     private static let day = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
 }
 
+extension HTTPRequest {
+    // URLSession would otherwise send the languages the person reads, which the source doesn't
+    // need: its answer is numbers.
+    /// The same request, naming English as the one language it reads.
+    ///
+    /// - Throws: Never in practice: "en" is a well-formed language range.
+    func namingEnglish() throws -> HTTPRequest {
+        var request = self
+        request.headerFields.setValue(try AcceptLanguage("en"))
+        return request
+    }
+}
+
 extension Coordinate {
     // Written again rather than shared with WeatherHistory, which rounds alike: the two services know
     // nothing of each other, and the line is one. The location service rounds already; rounded again
     // here so that nothing finer ever leaves the device, whoever made the coordinate.
     /// The point rounded to two decimal places of a degree, halves away from zero.
-    fileprivate var coarse: Coordinate {
+    var coarse: Coordinate {
         Coordinate(latitude: (latitude * 100).rounded() / 100, longitude: (longitude * 100).rounded() / 100)
     }
 }
@@ -107,7 +114,7 @@ extension AirQualityHistoryError {
     /// The error the service throws for `error`: the air quality history error it means, or `error`
     /// itself when it is one already.
     @Sendable
-    fileprivate static func translating(_ error: any Error) -> any Error {
+    static func translating(_ error: any Error) -> any Error {
         if error is AirQualityHistoryError {
             return error
         }

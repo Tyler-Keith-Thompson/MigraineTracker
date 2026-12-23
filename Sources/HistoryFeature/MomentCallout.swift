@@ -11,7 +11,7 @@ import SwiftUI
 /// The callout of the moment selected on the history screen's chart: when it was, the chart's own
 /// value there (a pressure with its change over the three hours before), and the entries the filter
 /// shows that started in it (once the log holds a kind other than a migraine, a line a kind after
-/// its symbol in its color). In a moment still to come the weather's value is the forecast's.
+/// its symbol in its color). In a moment still to come each weather value is the forecast's.
 ///
 /// While a finger scrubs, that is all it shows. Once the moment is held, it adds × to clear the
 /// selection, "All readings", which opens every other series' value at the moment inside the
@@ -57,13 +57,24 @@ struct MomentCallout: View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             // The chart's header over it says the time and the value, so where the callout is narrow
             // it keeps to what only it says, and stays shorter than the chart.
-            if isCompact || dynamicTypeSize.isAccessibilitySize {
+            if (isCompact || dynamicTypeSize.isAccessibilitySize) && change == nil {
+                // A condition's chart has no change to head the callout, so what started then
+                // takes the line beside × rather than leaving it empty.
+                HStack(alignment: .top, spacing: lineSpacing) {
+                    started
+                    Spacer(minLength: 0)
+                    if isHeld {
+                        clearButton
+                    }
+                }
+            } else if isCompact || dynamicTypeSize.isAccessibilitySize {
                 compactHeading
+                started
             } else {
                 heading
                 shownValue
+                started
             }
-            started
             if isHeld {
                 if showsAll {
                     others
@@ -179,7 +190,7 @@ struct MomentCallout: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .temperature, .humidity, .airQuality:
-            let reading = moment.conditions.first { series.charts($0.condition) }
+            let reading = moment.conditions.first { series.charts($0.condition) }.flatMap { moment.shownReading(of: $0.condition) }
             Text(reading.map(formatter.value(of:)) ?? "No reading")
                 .font(.bodyEmphasized.monospacedDigit())
                 .foregroundStyle(Color.ink)
@@ -251,7 +262,7 @@ struct MomentCallout: View {
                 }
             }
             ForEach(conditions.filter { !series.charts($0) }, id: \.self) { condition in
-                line(name: condition.title, value: moment.conditions.first { $0.condition == condition }.map(formatter.value(of:)) ?? "No reading")
+                line(name: condition.title, value: moment.shownReading(of: condition).map(formatter.value(of:)) ?? "No reading")
             }
         }
         .passingThrough()

@@ -103,8 +103,7 @@
   },
   "notwelvehours": {
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
-      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
-      "PressureTimelinePropertyTests/anyEntriesMatchTheReference()"
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()"
     ]
   },
   "daysdown": {
@@ -944,6 +943,166 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "PressureMomentsForecastTests/aMomentOfTheWeathersIsNotInTheForecast()",
       "PressureMomentsForecastTests/anotherLinesChangeIsNeverReadFromTheWeather()"
+    ]
+  },
+  "conditionpublicasforecast": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()",
+      "ConditionForecastTimelineTests/aWeatherConditionsValueDoesNotPutAMomentInTheForecast()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()",
+      "ConditionForecastTimelineTests/theWeathersLineFollowsTheWeatherSource()",
+      "ConditionTimelinePropertyTests/anyEntriesMatchTheReference()",
+      "ConditionTimelineTests/aBucketsPointIsTheMeanOfItsValuesAtTheBucketsStart()",
+      "ConditionTimelineTests/aConditionsLineSharesItsBucketsWithTheWeathersPressureLine()",
+      "ConditionTimelineTests/aHumidityOutsideZeroToAHundredPercentIsDamaged(humidity:counts:)",
+      "ConditionTimelineTests/aTemperatureOutsideMinusAHundredToAHundredCelsiusIsDamaged(temperature:counts:)",
+      "ConditionTimelineTests/anAirQualityIndexOutsideZeroToAThousandIsDamaged(index:counts:)",
+      "ConditionTimelineTests/anHourWithNoValueBetweenTwoThatHaveOneEndsASegment()",
+      "ConditionTimelineTests/hourlyAirQualityIndicesMakeOnePointAnHourBrokenWhereAnHourHasNone()",
+      "ConditionTimelineTests/hourlyHumiditiesMakeOnePointAnHourInPercent()",
+      "ConditionTimelineTests/hourlyTemperaturesMakeOnePointAnHourInTheUnitAsked()",
+      "ConditionTimelineTests/oneValueIsOnePointWhoseRangeIsItself()",
+      "ConditionTimelineTests/onlyTheWeatherSourcesReadingsWithTheConditionCount()",
+      "ConditionTimelineTests/pastTwelveHoursAPointTheWidthIsWholeDays()",
+      "ConditionTimelineTests/theRangeRunsFromTheLowestPointToTheHighest()",
+      "PressureMomentsConditionsTests/aConditionWithNoPointInTheMomentHasNoValue()",
+      "PressureMomentsConditionsTests/aConditionsLineCountsTowardsTheWidthAndTheSpan()",
+      "PressureMomentsConditionsTests/aConditionsValueInAWiderMomentIsTheMeanOfItsPointsInIt()",
+      "PressureMomentsConditionsTests/aMomentHoldsEachConditionsValueInIt()",
+      "PressureMomentsConditionsTests/aMomentWhereAConditionsLineBreaksIsAGapEdge()",
+      "TimelineSupersededTests/aConditionLineDrawsAnHoursSettledReadingAndNotItsEstimate(settledCelsius:)"
+    ]
+  },
+  "conditionsourceunset": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()",
+      "ConditionForecastTimelineTests/noForecastGivesAnEmptyLine()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionforecastoverlapsweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionforecastskipsbucket": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()",
+      "ConditionForecastTimelineTests/eachConditionsForecastContinuesItsOwnLine()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionforecaststartexclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()",
+      "ConditionForecastTimelineTests/anHourWithoutTheConditionBreaksTheForecastsLine()",
+      "ConditionForecastTimelineTests/eachConditionsForecastContinuesItsOwnLine()",
+      "ConditionForecastTimelineTests/nowJustBeforeTheHourStartsTheForecastAtThatHour()",
+      "ConditionForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ConditionForecastTimelineTests/theForecastsAirQualityIndexFollowsTheAirItsReadingsCarry()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()",
+      "ConditionForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "conditionforecastendinclusive": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionforecastnoweathernothing": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/anHourWithoutTheConditionBreaksTheForecastsLine()",
+      "ConditionForecastTimelineTests/nowJustBeforeTheHourStartsTheForecastAtThatHour()",
+      "ConditionForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ConditionForecastTimelineTests/theForecastsAirQualityIndexFollowsTheAirItsReadingsCarry()"
+    ]
+  },
+  "conditionforecastfromfirstsegment": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()"
+    ]
+  },
+  "conditionforecastignoresnow": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ConditionForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "conditionforecastignoresweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionforecasttakesnowsbucket": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ConditionForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "conditionforecastnowroundedup": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/anHourWithoutTheConditionBreaksTheForecastsLine()",
+      "ConditionForecastTimelineTests/nowJustBeforeTheHourStartsTheForecastAtThatHour()",
+      "ConditionForecastTimelineTests/theForecastsAirQualityIndexFollowsTheAirItsReadingsCarry()",
+      "ConditionForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "conditionforecastasweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelinePropertyTests/anyForecastMatchesTheReference()",
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()",
+      "ConditionForecastTimelineTests/anHourWithoutTheConditionBreaksTheForecastsLine()",
+      "ConditionForecastTimelineTests/eachConditionsForecastContinuesItsOwnLine()",
+      "ConditionForecastTimelineTests/noForecastGivesAnEmptyLine()",
+      "ConditionForecastTimelineTests/nowJustBeforeTheHourStartsTheForecastAtThatHour()",
+      "ConditionForecastTimelineTests/nowOnTheHourLeavesThatHourToThePast()",
+      "ConditionForecastTimelineTests/readingsOfOtherSourcesAreNotOnTheForecastsLine()",
+      "ConditionForecastTimelineTests/theForecastsAirQualityIndexFollowsTheAirItsReadingsCarry()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()",
+      "ConditionForecastTimelineTests/whenTheWeathersLineStopsHoursAgoTheForecastsLineStartsTheHourAfterNow()"
+    ]
+  },
+  "conditionforecastothercondition": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/theForecastsAirQualityIndexFollowsTheAirItsReadingsCarry()",
+      "ConditionForecastTimelineTests/theForecastsTemperatureStartsTheHourAfterTheWeathersLastPointAndStopsBeforeTheEnd()"
+    ]
+  },
+  "conditionmomentsourcelost": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()"
+    ]
+  },
+  "conditionseriessourcelost": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()"
+    ]
+  },
+  "conditionforecastmomentignored": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/aMomentWhereOnlyAConditionsForecastHasAValueIsInTheForecast()"
+    ]
+  },
+  "anyconditionmomentforecast": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/aMomentWhereTheConditionsForecastHasNoValueIsNotInTheForecast()",
+      "ConditionForecastTimelineTests/aWeatherConditionsValueDoesNotPutAMomentInTheForecast()"
+    ]
+  },
+  "conditionforecastmomentwithoutvalue": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "ConditionForecastTimelineTests/aMomentWhereTheConditionsForecastHasNoValueIsNotInTheForecast()"
     ]
   }
 }

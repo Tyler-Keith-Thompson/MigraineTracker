@@ -1,3 +1,4 @@
+import BarometerService
 import Foundation
 import PressureTimelineModule
 
@@ -31,6 +32,18 @@ extension ConditionTimeline.Condition {
         case .temperature(let unit): "\(spokenName) in \(unit.dimension.symbol)"
         case .relativeHumidity: "\(spokenName) in %"
         case .usAirQualityIndex: "\(spokenName), 0 to 500"
+        }
+    }
+
+    /// The condition's name as VoiceOver says it for `source`'s value: ``spokenName``, or for the
+    /// forecast's, "Forecast temperature", "Forecast relative humidity" or "Forecast US Air Quality
+    /// Index".
+    func spokenName(of source: PressureSource) -> String {
+        switch (source, self) {
+        case (.forecast, .temperature): "Forecast temperature"
+        case (.forecast, .relativeHumidity): "Forecast relative humidity"
+        case (.forecast, .usAirQualityIndex): "Forecast US Air Quality Index"
+        case (.weather, _), (.barometer, _): spokenName
         }
     }
 

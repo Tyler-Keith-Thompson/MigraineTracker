@@ -6,8 +6,9 @@ import PressureUnits
 /// One weather condition, or the air quality index, over time, as a line chart draws it: the mean value in each stretch of
 /// time that held one, oldest first, broken where a stretch between two held none.
 ///
-/// Only the weather source's readings that carry the condition, or the air quality, count; an hour the history summed
-/// up holds the barometer's pressure alone, and a reading another supersedes
+/// Only the readings of one source, the weather source's unless it is the forecast's line
+/// (``init(forecast:continuing:after:through:)``), that carry the condition, or the air quality, count; an hour the
+/// history summed up holds the barometer's pressure alone, and a reading another supersedes
 /// (``/BarometerService/PressureReading/supersedes(_:)``) doesn't count. The buckets are a ``PressureTimeline``'s: aligned to
 /// the reference date, as wide as the shortest of its widths that keeps the line to at most
 /// ``PressureTimeline/maximumPointCount`` points and never under an hour, the weather's spacing. So
@@ -26,6 +27,9 @@ import PressureUnits
 public struct ConditionTimeline: Hashable, Sendable {
     /// The condition the line follows, and the unit its values are in.
     public let condition: Condition
+    /// The source whose readings the line follows: ``/BarometerService/PressureSource/weather``, or
+    /// ``/BarometerService/PressureSource/forecast`` for the forecast's line.
+    public let source: PressureSource
     /// How many seconds of the history each point stands for; an hour when no value counted.
     public let bucketWidth: TimeInterval
     /// The runs of points in adjacent buckets, oldest first, each holding at least one point; none
@@ -43,8 +47,21 @@ public struct ConditionTimeline: Hashable, Sendable {
     /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
     ///   ``PressureTimeline/maximumPointCount``.
     public init(entries: some Sequence<PressureHistoryEntry>, condition: Condition) {
-        let samples = entries.removingSuperseded().compactMap { $0.sample(of: condition) }
+        self.init(entries: entries, condition: condition, source: .weather)
+    }
+
+    /// The timeline of `condition` among the readings of `source` in `entries`.
+    ///
+    /// - Parameters:
+    ///   - entries: The entries from any source, in any order.
+    ///   - condition: The condition to follow, and the unit to give its values in.
+    ///   - source: The source whose readings count.
+    /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
+    ///   ``PressureTimeline/maximumPointCount``.
+    init(entries: some Sequence<PressureHistoryEntry>, condition: Condition, source: PressureSource) {
+        let samples = entries.removingSuperseded().compactMap { $0.sample(of: condition, from: source) }
         self.condition = condition
+        self.source = source
         guard let earliest = samples.map(\.time).min(), let latest = samples.map(\.time).max() else {
             bucketWidth = Self.spacing
             segments = []
@@ -110,10 +127,10 @@ private struct ConditionSample {
 extension PressureHistoryEntry {
     // Only readings carry conditions and air quality: the history sums up only the barometer's
     // hours.
-    /// The entry's value of `condition`, in its unit, or `nil` when the entry isn't a weather
-    /// reading, carries no value of it, or carries a damaged one.
-    fileprivate func sample(of condition: ConditionTimeline.Condition) -> ConditionSample? {
-        guard case .reading(let reading) = self, reading.source == .weather else {
+    /// The entry's value of `condition`, in its unit, or `nil` when the entry isn't a reading of
+    /// `source`, carries no value of it, or carries a damaged one.
+    fileprivate func sample(of condition: ConditionTimeline.Condition, from source: PressureSource) -> ConditionSample? {
+        guard case .reading(let reading) = self, reading.source == source else {
             return nil
         }
         let value: Double? = switch condition {

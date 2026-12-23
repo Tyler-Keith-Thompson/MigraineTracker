@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -55,6 +56,7 @@ struct HistoryViewPainKindFilterTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -117,6 +119,7 @@ struct HistoryViewPainKindFilterTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -196,6 +199,7 @@ struct HistoryViewPainKindFilterTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -325,6 +329,7 @@ struct HistoryViewPainKindFilterTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

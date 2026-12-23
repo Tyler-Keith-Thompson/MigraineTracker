@@ -32,8 +32,8 @@ struct PressureMomentsConditionsTests {
             migraines: []
         )
         let expected = [
-            PressureMoment.ConditionReading(condition: .temperature(.celsius), value: 22),
-            PressureMoment.ConditionReading(condition: .relativeHumidity, value: 58)
+            PressureMoment.ConditionReading(condition: .temperature(.celsius), source: .weather, value: 22),
+            PressureMoment.ConditionReading(condition: .relativeHumidity, source: .weather, value: 58)
         ]
 
         let actual = try #require(moments.moment(at: midnight + 3_600 + 600))
@@ -62,7 +62,7 @@ struct PressureMomentsConditionsTests {
             conditions: [ConditionTimeline(entries: entries, condition: .relativeHumidity)],
             migraines: []
         )
-        let expected = [PressureMoment.ConditionReading(condition: .relativeHumidity, value: nil)]
+        let expected = [PressureMoment.ConditionReading(condition: .relativeHumidity, source: .weather, value: nil)]
 
         let actual = try #require(moments.moment(at: midnight + 3_600))
 

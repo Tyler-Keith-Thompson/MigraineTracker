@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
@@ -62,6 +63,7 @@ struct RootViewSnapshotTests {
             }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)
@@ -171,6 +173,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             // The history screen reads the log and the pressure history as it appears and is held
             // at both, so it is drawn the same every time: its own tests draw what it shows once they
             // are read.
@@ -310,6 +313,7 @@ struct RootViewSnapshotTests {
             }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)
@@ -433,6 +437,7 @@ struct RootViewSnapshotTests {
             Container.pressureHistoryStore.register { historyStore }
             Container.locationService.register { locationService }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             // The log never answers, so the screen stays on its first state. A screen shown inside
             // the root view has state ViewInspector can't read, so the root can't wait for a later
             // one; InsightsFeature's own snapshots pin those.
@@ -513,6 +518,7 @@ struct RootViewSnapshotTests {
                 return none
             }
             Container.weatherForecastService.register { MockWeatherForecastService() }
+            Container.airQualityForecastService.register { MockAirQualityForecastService() }
             Container.hunchNotificationPreference.register {
                 let off = MockHunchNotificationPreference()
                 given(off).isOn.willReturn(false)

@@ -7,7 +7,9 @@ import Foundation
 ///
 /// Only timelines with a point count towards the width and the span, a condition's
 /// (``ConditionTimeline``) as a pressure's do. A condition's value in a moment is the mean of its
-/// points that start in it, as a narrower pressure line's is; it has no change. Each moment starts on a whole
+/// points that start in it, as a narrower pressure line's is; it has no change. A condition's forecast
+/// line (``ConditionTimeline/init(forecast:continuing:after:through:)``) is one more condition line,
+/// and a moment it has a value in is in the forecast (``PressureMoment/isForecast``). Each moment starts on a whole
 /// number of widths from the reference date, as the timelines' buckets do, so a moment of the widest
 /// timeline holds exactly its one point there. A narrower timeline's pressure in a moment is the mean
 /// of its points that start in it, each standing for the same stretch of time, so it is the average
@@ -94,7 +96,11 @@ public struct PressureMoments: Sendable {
                 return PressureMoment.Reading(source: series.source, pressure: pressure, threeHourChange: change)
             },
             conditions: conditionSeries.map { series in
-                PressureMoment.ConditionReading(condition: series.condition, value: series.line.mean(in: interval)?.value)
+                PressureMoment.ConditionReading(
+                    condition: series.condition,
+                    source: series.source,
+                    value: series.line.mean(in: interval)?.value
+                )
             },
             migraines: migraines.filter(interval.holds),
             isGapEdge: (series.map(\.line) + conditionSeries.map(\.line)).contains { line in
@@ -155,13 +161,15 @@ extension PressureMoments {
         let place: Coordinate?
     }
 
-    /// One condition's timeline laid out for searching, with the condition it follows.
+    /// One condition's timeline laid out for searching, with the condition and source it follows.
     private struct ConditionSeries: Sendable {
         let condition: ConditionTimeline.Condition
+        let source: PressureSource
         let line: Line
 
         init(_ timeline: ConditionTimeline) {
             condition = timeline.condition
+            source = timeline.source
             line = Line(timeline.segments.map(\.points)) { $0.value }
         }
     }

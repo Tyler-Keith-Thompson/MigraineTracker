@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import CalendarService
 import Clocks
@@ -66,6 +67,7 @@ struct RootViewTests {
                 }
                 Container.locationService.register { MockLocationService() }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.migraineLogStore.register {
                     let log = MockMigraineLogStore()
                     given(log).revision.willReturn(0)
@@ -155,6 +157,7 @@ struct RootViewTests {
                 }
                 Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.migraineLogStore.register {
                     let log = MockMigraineLogStore()
                     given(log).revision.willReturn(0)
@@ -254,6 +257,7 @@ struct RootViewTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.migraineLogStore.register {
                     let log = MockMigraineLogStore()
                     given(log).revision.willReturn(0)
@@ -343,6 +347,7 @@ struct RootViewTests {
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.migraineLogStore.useProduction()
                 // Not asked yet, so loading the screen writes nothing to Health.
                 let healthService = MockHealthService()
@@ -396,6 +401,7 @@ struct RootViewTests {
                     return none
                 }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.hunchNotificationPreference.register {
                     let off = MockHunchNotificationPreference()
                     given(off).isOn.willReturn(false)

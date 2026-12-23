@@ -1,4 +1,5 @@
 import Afluent
+import AirQualityHistory
 import BarometerService
 import Clocks
 import Foundation
@@ -7,11 +8,11 @@ import WeatherHistory
 
 // Written again rather than shared with the home screen's read (HomeForecast) and the risk's: each is a few lines over the
 // same service, and a module for them would couple three that know nothing of each other.
-/// Reads the weather source's forecast for the history screen's charts.
+/// Reads the weather source's forecast and the air quality source's for the history screen's charts.
 enum HistoryForecast {
     private static let logger = Logger(subsystem: "HistoryFeature", category: "HistoryForecast")
 
-    /// How long the forecast is waited for before the charts go without it.
+    /// How long each forecast is waited for before the charts go without it.
     static let timeout = Duration.seconds(10)
 
     /// The forecast's readings from `now` at `place`, through `service`; none without a place, when
@@ -47,6 +48,44 @@ enum HistoryForecast {
         } catch {
             // The service throws nothing else, but an error of unknown shape could carry a value.
             logger.notice("Reading the forecast failed, so the charts go without it: \(String(describing: error), privacy: .private)")
+        }
+        return []
+    }
+
+    // Apart from the weather's, each with its own timeout, so a slow or failed air quality read
+    // leaves the air quality chart alone without its forecast and the weather's lines as they are.
+    /// The air quality forecast's hours from `now` at `place`, through `service`; none without a
+    /// place, when the forecast can't be read, the read is cancelled, or it doesn't answer within
+    /// ``timeout`` on `clock`.
+    static func airQuality(
+        at place: BarometerService::Coordinate?,
+        from now: Date,
+        service: AirQualityForecastService,
+        clock: AnyClock<Duration>
+    ) async -> [AirQualityReading] {
+        guard let place else {
+            logger.debug("No weather reading in the period has a place, so no air quality forecast is read")
+            return []
+        }
+        do {
+            // Built for this call, so the timeout cancels this request alone.
+            return try await service.hourlyAirQualityForecast(at: place, from: now)
+                .timeout(timeout, clock: clock)
+                .execute()
+        } catch _ where Task.isCancelled {
+            logger.debug("Reading the air quality forecast was cancelled")
+        } catch is CancellationError {
+            logger.debug("Reading the air quality forecast was cancelled")
+        } catch is TimeoutError {
+            logger.notice(
+                "The air quality forecast didn't answer within \(String(describing: timeout), privacy: .public), so its chart goes without it"
+            )
+        } catch let error as AirQualityHistoryError {
+            // Payload-free, so it names the failure and carries nothing of the person's.
+            logger.notice("Reading the air quality forecast failed, so its chart goes without it: \(String(describing: error), privacy: .public)")
+        } catch {
+            // The service throws nothing else, but an error of unknown shape could carry a value.
+            logger.notice("Reading the air quality forecast failed, so its chart goes without it: \(String(describing: error), privacy: .private)")
         }
         return []
     }

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// One weather condition over the history screen's period, the temperature, the humidity or the
 /// air quality index, under a header that shows its newest value or the value at the moment
-/// selected, as a line over a soft fill, with a dashed upright line at the start of each entry logged in the period that the filter
+/// selected, as a line over a soft fill, going on dashed over the forecast's hours in a shaded span
+/// labelled "Forecast" when it has a forecast, with a dashed upright line at the start of each entry logged in the period that the filter
 /// shows, in its kind's color, while the marks are shown, or, under the same title, a sentence
 /// saying the period holds no value of it.
 ///
@@ -15,9 +16,12 @@ import SwiftUI
 struct ConditionTimelinePanel: View {
     /// The line to draw.
     let timeline: ConditionTimeline
+    /// The forecast's line where this one stops, drawn dashed, or `nil` for a line with none.
+    let forecast: ConditionTimeline?
     /// The period the line covers, which VoiceOver names.
     let period: HistoryPeriod
-    /// The span of time the period covered when it was read, which the chart spans.
+    /// The span of time the chart spans: the period's when it was read, and the forecast's past it
+    /// while one shows.
     let interval: DateInterval
     /// The entries of the period the chart marks; while they aren't known none is marked and
     /// VoiceOver says they can't be shown.
@@ -82,6 +86,7 @@ struct ConditionTimelinePanel: View {
         let locale = locale
         return TimelineChart(
             segments: timeline.segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.value) } },
+            forecast: forecastPoints,
             valueTitle: condition.spokenName,
             axisLabel: { condition.digits($0, locale: locale) },
             spokenValue: { condition.spoken($0, locale: locale) },
@@ -103,7 +108,7 @@ struct ConditionTimelinePanel: View {
     /// was; nil while the line has no point.
     private var headerReading: ChartHeader.Reading? {
         if let selected {
-            let reading = selected.conditions.first { $0.condition == timeline.condition }
+            let reading = selected.shownReading(of: timeline.condition)
             return ChartHeader.Reading(value: reading.map(formatter.value(of:)) ?? "No reading", time: formatter.time(of: selected))
         }
         guard let latest = timeline.segments.last?.points.last else { return nil }
@@ -119,10 +124,24 @@ struct ConditionTimelinePanel: View {
         TimelineChart.adjust(direction, scrub: scrub)
     }
 
-    /// What the chart draws, in words under its title: the unit, and the marks while there are any.
+    // Joined to the line's last point when the forecast's first hour follows it, as the pressure's
+    // is, so the dashes go on from where the line stops rather than a gap after it.
+    /// The forecast's points as the chart draws them, from this line's last point when the forecast
+    /// follows on from it; none without a forecast.
+    private var forecastPoints: [TimelineChart.Point] {
+        let points = (forecast?.segments ?? []).flatMap(\.points)
+        guard let first = points.first else { return [] }
+        let last = timeline.segments.last?.points.last
+        let joined = last.flatMap { $0.time.addingTimeInterval(timeline.bucketWidth) == first.time ? [$0] : nil } ?? []
+        return (joined + points).map { TimelineChart.Point(time: $0.time, value: $0.value) }
+    }
+
+    /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
+    /// the marks while there are any.
     private var caption: String {
         let unit = timeline.condition.unitCaption
-        return marks.caption.map { "\(unit). \($0)" } ?? unit
+        let forecast = forecastPoints.isEmpty ? unit : "\(unit). Dashed: the forecast"
+        return marks.caption.map { "\(forecast). \($0)" } ?? forecast
     }
 
     /// The times the chart spans, and how it writes them.
@@ -139,7 +158,9 @@ struct ConditionTimelinePanel: View {
     }
 
     /// What VoiceOver says the chart shows: "From 40 to 68 degrees Fahrenheit. 3 migraines
-    /// marked.", "All at 64 percent. No migraines in this period.", and so on.
+    /// marked.", "All at 64 percent. No migraines in this period.", with the forecast's range after
+    /// the line's while one shows ("… Then the forecast, from 38 to 52 degrees Fahrenheit. …"), and
+    /// so on.
     private var summary: String {
         guard let range = timeline.valueRange else {
             return ""
@@ -150,6 +171,19 @@ struct ConditionTimelinePanel: View {
         let values = lowest == highest
             ? "All at \(condition.spoken(range.lowerBound, locale: locale))."
             : "From \(lowest) to \(condition.spoken(range.upperBound, locale: locale))."
-        return "\(values) \(marks.spoken(in: locale))"
+        let forecast = forecastSpoken.map { " Then the forecast, \($0)." } ?? ""
+        return "\(values)\(forecast) \(marks.spoken(in: locale))"
+    }
+
+    /// The forecast's range in words, "from 38 to 52 degrees Fahrenheit", or "at 64 percent" when it
+    /// holds one value; nil without a forecast.
+    private var forecastSpoken: String? {
+        guard !forecastPoints.isEmpty, let range = forecast?.valueRange else { return nil }
+        let condition = timeline.condition
+        let lowest = condition.digits(range.lowerBound, locale: locale)
+        let highest = condition.digits(range.upperBound, locale: locale)
+        return lowest == highest
+            ? "at \(condition.spoken(range.lowerBound, locale: locale))"
+            : "from \(lowest) to \(condition.spoken(range.upperBound, locale: locale))"
     }
 }

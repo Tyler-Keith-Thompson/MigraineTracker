@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -107,6 +108,11 @@ struct HistoryViewForecastSnapshotTests {
             Container.unkeptMigraines.useProduction()
             Container.migraineLogClock.register { clock }
             Container.historyClock.register { AnyClock(TestClock()) }
+            let airQualityService = MockAirQualityForecastService()
+            given(airQualityService).hourlyAirQualityForecast(at: .any, from: .any).willProduce { _, _ in
+                DeferredTask { [AirQualityReading]() }.eraseToAnyUnitOfWork()
+            }
+            Container.airQualityForecastService.register { airQualityService }
             Container.weatherForecastService.register { forecastService }
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)

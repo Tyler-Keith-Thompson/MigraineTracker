@@ -21,6 +21,7 @@ B = "BackdatedStart.swift"
 C = "ConditionTimeline.swift"
 P = "TimedPoint.swift"
 F = "PressureTimeline+Forecast.swift"
+G = "ConditionTimeline+Forecast.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -133,7 +134,7 @@ MUTANTS = [
     Mutant("stepzero", S, "steps != 0", "true"),
     Mutant("stepreversed", S, "start + Double(steps) * width", "start - Double(steps) * width"),
     # A weather condition's line: which readings count.
-    Mutant("conditionanysource", C, "reading.source == .weather", "true"),
+    Mutant("conditionanysource", C, "reading.source == source", "true"),
     Mutant("conditiontemperatureundamaged", C, "ConditionTimeline.countedTemperatures.contains(temperature.converted(to: .celsius).value)", "true"),
     Mutant("conditionboundsinunit", C, "temperature.converted(to: .celsius).value", "temperature.value"),
     Mutant("conditionunconverted", C, "temperature.converted(to: unit.dimension).value", "temperature.value"),
@@ -213,4 +214,27 @@ MUTANTS = [
     Mutant("forecastchangeunconverted", M, "Measurement(value: mean.value, unit: weather.unit).converted(to: unit)", "Measurement(value: mean.value, unit: unit)"),
     Mutant("forecastmomentwithoutpressure", O, "$0.source == .forecast && $0.pressure != nil", "$0.source == .forecast"),
     Mutant("anymomentforecast", O, "$0.source == .forecast && $0.pressure != nil", "$0.pressure != nil"),
+    # A condition's forecast line where the weather's stops, and its moments (MT-100).
+    Mutant("conditionpublicasforecast", C, ".weather", "PressureSource.forecast"),
+    Mutant("conditionsourceunset", C, "        self.source = source", "        self.source = .weather", mode="stmt"),
+    Mutant("conditionforecastoverlapsweather", G, "$0.time.addingTimeInterval(weather.bucketWidth)", "$0.time"),
+    Mutant("conditionforecastskipsbucket", G, "$0.time.addingTimeInterval(weather.bucketWidth)", "$0.time.addingTimeInterval(2 * weather.bucketWidth)"),
+    Mutant("conditionforecaststartexclusive", G, "start <= $0.timestamp", "start < $0.timestamp"),
+    Mutant("conditionforecastendinclusive", G, "$0.timestamp < end", "$0.timestamp <= end"),
+    Mutant("conditionforecastnoweathernothing", G, "Date.distantPast", "end"),
+    Mutant("conditionforecastfromfirstsegment", G, "weather.segments.last", "weather.segments.first"),
+    Mutant("conditionforecastignoresnow", G, "max(afterWeather, afterNow)", "afterWeather"),
+    Mutant("conditionforecastignoresweather", G, "max(afterWeather, afterNow)", "afterNow"),
+    Mutant("conditionforecasttakesnowsbucket", G, "(nowBucket + 1) * width", "nowBucket * width"),
+    Mutant("conditionforecastnowroundedup", G, "(now.timeIntervalSinceReferenceDate / width).rounded(.down)",
+           "(now.timeIntervalSinceReferenceDate / width).rounded(.up)"),
+    Mutant("conditionforecastasweather", G, ".forecast", "PressureSource.weather"),
+    Mutant("conditionforecastothercondition", G, "weather.condition", "ConditionTimeline.Condition.relativeHumidity"),
+    # The pressure's series comes first, then the condition's.
+    Mutant("conditionmomentsourcelost", M, "series.source", "PressureSource.weather", nth=1),
+    Mutant("conditionseriessourcelost", M, "timeline.source", "PressureSource.weather", nth=1),
+    # The whole clause first, then the two inside it, each still there once in the original branch.
+    Mutant("conditionforecastmomentignored", O, "conditions.contains { $0.source == .forecast && $0.value != nil }", "false"),
+    Mutant("anyconditionmomentforecast", O, "$0.source == .forecast && $0.value != nil", "$0.value != nil"),
+    Mutant("conditionforecastmomentwithoutvalue", O, "$0.source == .forecast && $0.value != nil", "$0.source == .forecast"),
 ]

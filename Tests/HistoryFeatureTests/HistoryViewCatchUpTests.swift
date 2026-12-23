@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import AirQualityHistory
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -91,6 +92,7 @@ struct HistoryViewCatchUpTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -235,6 +237,7 @@ struct HistoryViewCatchUpTests {
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
@@ -380,6 +383,7 @@ struct HistoryViewCatchUpTests {
                 // Never advanced, so Undo's time never runs out.
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }

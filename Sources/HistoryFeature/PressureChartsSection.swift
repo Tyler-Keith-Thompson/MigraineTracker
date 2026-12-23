@@ -213,6 +213,7 @@ struct PressureChartsSection<Adding: View>: View {
     private func condition(_ timeline: ConditionTimeline, _ lines: Lines, callout: MomentCallout?) -> some View {
         ConditionTimelinePanel(
             timeline: timeline,
+            forecast: lines.charts.forecast(continuing: timeline),
             period: lines.charts.period,
             interval: lines.charts.shownInterval,
             marks: lines.marks,

@@ -10,6 +10,11 @@
 # Not planted: passing a CancellationError through the error translation. Afluent's mapError hands
 # one on without calling the translation, so the service has no such check to plant a bug in.
 #
+# Not planted: the forecast's errors passed on untranslated (`AirQualityHistoryError.translating` as
+# `{ $0 }`). A closure in the schema's ternary beside the @Sendable function doesn't type-check (the
+# compiler fails to produce a diagnostic). The forecast's tests of every failure, each expecting an
+# AirQualityHistoryError, would catch it.
+#
 # Not planted: the transport's URLSession settings (Container.airQualityHistoryTransport). Only the
 # live test reaches a real URLSession, and `just mutate` never runs it.
 #
@@ -20,6 +25,8 @@ TESTS = ["AirQualityHistoryTests"]
 
 S = "AirQualityHistoryService.swift"
 H = "HourlyAirQuality.swift"
+Q = "AirQualityForecastService.swift"
+R = "PressureReading+AirQuality.swift"
 
 MUTANTS = [
     Mutant("notcoarse", S, "location.coarse", "location"),
@@ -73,4 +80,22 @@ MUTANTS = [
     Mutant("repeatedhouraccepted", H, "seen.insert(timestamp).inserted", "true"),
     Mutant("hourunparsed", H, 'Date("\\(text):00Z", strategy: .iso8601)', 'Date("2026-01-01T00:00:00Z", strategy: .iso8601)'),
     Mutant("airquality", S, '#URL("https://air-quality-api.open-meteo.com/v1/air-quality")', '#URL("https://api.open-meteo.com/v1/forecast")'),
+    # The forecast (MT-100).
+    Mutant("forecastnotcoarse", Q, "location.coarse", "location"),
+    Mutant("forecastlatitudethreeplaces", Q, '"%.2f"', '"%.3f"', nth=0),
+    Mutant("forecastvariables", Q, "AirQualitySeries.requestedVariables", '"us_aqi"'),
+    Mutant("forecastlocaltimezone", Q, '"GMT"', '"auto"'),
+    Mutant("forecastsevendays", Q, '"5"', '"7"'),
+    Mutant("forecastendpoint", Q, "_AirQualityHistoryService.endpoint", "_AirQualityHistoryService.endpoint.deletingLastPathComponent()"),
+    Mutant("forecastlanguagekept", Q, "$0.namingEnglish()", "$0"),
+    Mutant("forecastfromnow", Q, "now.startOfHour", "now"),
+    Mutant("forecasthourroundedup", Q, "(timeIntervalSince1970 / 3_600).rounded(.down)", "(timeIntervalSince1970 / 3_600).rounded(.up)"),
+    # The forecast's readings carrying the air.
+    Mutant("carryingothersources", R, "reading.source == .forecast", "true"),
+    Mutant("carryinglastofhour", R, "byHour[reading.timestamp.gmtHour] == nil", "true"),
+    Mutant("carryinghourrounded", R, "(timeIntervalSince1970 / 3_600).rounded(.down)", "(timeIntervalSince1970 / 3_600).rounded()"),
+    Mutant("carryingplacelost", R, "reading.location", "nil"),
+    Mutant("carryingconditionslost", R, "reading.conditions", "nil"),
+    Mutant("carryingelevationlost", R, "reading.elevation", "nil"),
+    Mutant("carryingretrievallost", R, "reading.retrievedAt", "nil"),
 ]
