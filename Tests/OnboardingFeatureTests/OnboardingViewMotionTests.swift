@@ -423,8 +423,11 @@ struct OnboardingViewMotionTests {
                 given(barometerService).authorizationStatus.willReturn(.notDetermined)
                 given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).requestAuthorization().willProduce {
-                    ask.yield()
-                    return DeferredTask {
+                    DeferredTask {
+                        // Said once the request runs, not as it's made: the unit of work runs in a
+                        // task of its own, and leaving before that task starts cancels it before
+                        // the question is asked at all.
+                        ask.yield()
                         do {
                             return try await answer.execute()
                         } catch {

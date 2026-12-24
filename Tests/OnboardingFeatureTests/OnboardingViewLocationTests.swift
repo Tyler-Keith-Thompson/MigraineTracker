@@ -282,8 +282,11 @@ struct OnboardingViewLocationTests {
                 let locationService = MockLocationService()
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 given(locationService).requestWhenInUseAuthorization().willProduce {
-                    ask.yield()
-                    return DeferredTask {
+                    DeferredTask {
+                        // Said once the request runs, not as it's made: the unit of work runs in a
+                        // task of its own, and leaving before that task starts cancels it before
+                        // the question is asked at all.
+                        ask.yield()
                         do {
                             return try await answer.execute()
                         } catch {
