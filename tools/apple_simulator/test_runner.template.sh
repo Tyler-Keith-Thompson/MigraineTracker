@@ -120,6 +120,13 @@ for variable in TEST_UNDECLARED_OUTPUTS_DIR TEST_SRCDIR TEST_PREMATURE_EXIT_FILE
     environment+=("$variable=${!variable}")
   fi
 done
+# XCTest turns each runtime issue the host logs into an XCTIssue, symbolicating its backtrace and
+# sending it to xcodebuild, and keeps them all. ViewInspector reads views outside SwiftUI's graph, so
+# every scaled metric it passes logs "Accessing Environment<...>'s value outside of being installed on
+# a View": HomeFeatureTests logged about 80,000 (up to 2,400 a second), its host's footprint climbed
+# from 70 MB to over 500 MB and its CPU to 230% on a 20-core Mac, and on CI's 3-core runner the host
+# never ended. No test reads them; Swift Testing's own issues still fail a test.
+environment+=("XCTDisableRuntimeIssues=YES")
 
 # `--test_filter` (TESTBRIDGE_TEST_ONLY) and the test rule's `test_filter`: a comma-separated list of
 # `Suite`, `Suite/test()` or an XCTest `Class/test`, each optionally after `<Module>.`; in a hosted
