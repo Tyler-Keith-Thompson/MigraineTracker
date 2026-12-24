@@ -37,6 +37,11 @@ run:
 app-icon:
     xcrun swift tools/app_icon/draw-app-icon.swift Apps/MigraineTracker/AppIcon.icon/Assets
 
+[doc('Draw the App Store product page header (3840 x 1646, no alpha) into fastlane/header')]
+app-header:
+    mkdir -p fastlane/header
+    xcrun swift tools/app_icon/draw-app-header.swift fastlane/header/AppStoreHeader.png
+
 [doc('The XCUITest smoke test: the built app, driven in the iPhone and iPad simulators (never cached)')]
 smoke:
     {{BAZEL}} test //Apps/MigraineTrackerSmokeTests //Apps/MigraineTrackerSmokeTests:MigraineTrackerSmokeTestsIPad
