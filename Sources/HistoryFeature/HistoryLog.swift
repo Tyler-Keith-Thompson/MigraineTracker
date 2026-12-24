@@ -5,9 +5,9 @@ import SwiftUI
 
 // A screen of its own, pushed from the row at the foot of History, so History holds the charts
 // alone and a long log doesn't make it scroll. It holds no state of its own but VoiceOver's focus:
-// the list, the deletion, the migraine added and the toggles are History's, whose tasks run them and
-// outlive this screen going back, so a deletion confirmed here runs to its end. Bindings rather than
-// values, so this screen, once pushed, follows each change of them.
+// the list, the question, the deletion, the migraine added and the toggles are History's, whose
+// tasks run them and outlive this screen going back, so a deletion confirmed here runs to its end.
+// Bindings rather than values, so this screen, once pushed, follows each change of them.
 /// Every entry the person logged that the filter shows, newest first: "Your log".
 ///
 /// Each entry is a row parted from the next by a hairline (a card while its toggles are open) that
@@ -28,6 +28,14 @@ struct HistoryLog: View {
     @Binding var state: HistoryView.ViewState
     /// The person's pick of kinds, which the list shows by while the log holds its kind and another.
     @Binding var filter: PainKindFilter
+    // Apart from the deletion (MT-138): SwiftUI closes the dialog after Delete's action through the
+    // binding it was presented with, made while it was still asking, and on a device what that
+    // binding's setter reads is the state as it stood then. A dismissal that wrote the deletion from
+    // what it read put it back to idle over the removal Delete had just started, which cancelled the
+    // task that shows the removal's end, so the entry stayed listed until History was read again.
+    // The dismissal writes only this, and reads nothing.
+    /// The entry the person tapped Delete on and is being asked about, or nil while nothing is asked.
+    @Binding var asking: MigraineEntry?
     /// Where deleting an entry stands.
     @Binding var deletion: HistoryView.Deletion
     /// Where adding a migraine at a moment on History's chart stands, whose entry can't be deleted
@@ -65,10 +73,10 @@ struct HistoryLog: View {
         .background(Color.surface)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
-            "Delete this \(deletion.confirming?.kind.name ?? "entry")?",
-            isPresented: isConfirming,
+            "Delete this \(asking?.kind.name ?? "entry")?",
+            isPresented: isAsking,
             titleVisibility: .visible,
-            presenting: deletion.confirming
+            presenting: asking
         ) { entry in
             Button("Delete", role: .destructive) {
                 // Undo's time running out, or the end of a removal Undo started, would keep the
@@ -79,11 +87,12 @@ struct HistoryLog: View {
                     addition = .ready
                 }
                 triggers.close(entry)
+                asking = nil
                 deletion = .deleting(entry)
                 focus = .header
             }
             Button("Cancel", role: .cancel) {
-                deletion = .idle
+                asking = nil
                 focus = .deleteButton(entry.id)
             }
         }
@@ -137,7 +146,11 @@ struct HistoryLog: View {
                     hint: addition.isSaving(entry) ? "It can be deleted once it's saved." : "",
                     isOff: deletion.isDeleting || addition.isSaving(entry)
                 ) {
-                    deletion = .confirming(entry)
+                    // Asking again puts the last failure's words away, as the person is trying again.
+                    if deletion.failed != nil {
+                        deletion = .idle
+                    }
+                    asking = entry
                 }
                 .accessibilityFocused($focus, equals: .deleteButton(entry.id))
             }
@@ -145,15 +158,14 @@ struct HistoryLog: View {
         }
     }
 
-    /// The dialog shows while a deletion is asked about; dismissing it, by Cancel or a tap outside,
-    /// asks no more. Delete has set the deletion running by then, which the dismissal leaves be.
-    private var isConfirming: Binding<Bool> {
+    /// The dialog shows while a deletion is asked about; dismissing it, after Delete, Cancel or a tap
+    /// outside, asks no more and leaves the deletion as the button left it.
+    private var isAsking: Binding<Bool> {
         Binding {
-            deletion.confirming != nil
+            asking != nil
         } set: { isPresented in
-            if !isPresented, let entry = deletion.confirming {
-                deletion = .idle
-                focus = .deleteButton(entry.id)
+            if !isPresented {
+                asking = nil
             }
         }
     }

@@ -12,8 +12,6 @@ extension HistoryView {
 
         /// Nothing being deleted; the Delete buttons are on.
         case idle
-        /// The person tapped Delete on the entry and is being asked whether to delete it.
-        case confirming(MigraineEntry)
         /// The entry is being removed; the Delete buttons are off.
         case deleting(MigraineEntry)
         /// The last entry the person confirmed couldn't be removed; the screen says so, naming its kind.
@@ -22,11 +20,6 @@ extension HistoryView {
         /// The entry that couldn't be removed, or nil while none failed.
         var failed: MigraineEntry? {
             if case .failed(let entry) = self { entry } else { nil }
-        }
-
-        /// The entry the person is being asked about, or nil when nothing is asked.
-        var confirming: MigraineEntry? {
-            if case .confirming(let entry) = self { entry } else { nil }
         }
 
         /// Whether an entry is being removed.

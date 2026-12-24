@@ -94,9 +94,10 @@ public struct HistoryView: View {
     // An input to what the charts, the callout and the list show, like the period; kept across periods
     // while the screen lives. Read through `shownFilter`, since the entries it picks can be deleted.
     @State private var filter = PainKindFilter.all
-    // Apart from `state`: a deletion is asked about, runs and can fail over any list, so one enum of
-    // both would need a case for every pair.
+    // Apart from `state`: a deletion runs and can fail over any list, so one enum of both would need
+    // a case for every pair. The question before it is apart from both, for HistoryLog's reason.
     @State private var deletion = Deletion.idle
+    @State private var asking: MigraineEntry?
     // Apart from `state` and `deletion`: a migraine is added, offered for Undo and kept over any list
     // and any deletion, so one enum of them all would need a case for every combination.
     @State private var addition = MigraineLogState.ready
@@ -200,7 +201,7 @@ public struct HistoryView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showsLog) {
                 HistoryLog(
-                    state: $state, filter: $filter, deletion: $deletion, addition: $addition, triggers: triggers, dates: dates
+                    state: $state, filter: $filter, asking: $asking, deletion: $deletion, addition: $addition, triggers: triggers, dates: dates
                 )
             }
         }
@@ -225,8 +226,7 @@ public struct HistoryView: View {
         }
         // The screen's own, so a request made once the screen is gone reads nothing.
         .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
-        // Started by the log's confirmation through the state, so a second tap while it runs finds
-        // the buttons off. The removal itself runs apart from this task (`remove`).
+        // Started by the log's Delete through the state, which turns the buttons off; the removal runs apart (`Deletion.removing`).
         .task(id: deletion) { await advance(from: deletion) }
         // Started by the callout's add and by Undo through the state, as Home's button starts its
         // own. A new state ends the last one's wait, so Undo's time stops when it is tapped.

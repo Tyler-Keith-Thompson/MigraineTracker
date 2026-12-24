@@ -504,6 +504,86 @@ struct HistoryViewTests {
         }
     }
 
+    // SwiftUI dismisses the dialog after Delete's action through the binding it was presented with
+    // (MT-138), so here the dialog found before the tap is dismissed after it. ViewInspector reads that
+    // binding live, unlike a device; HistoryLogDismissalTests pins the stale read.
+    @Test func aDismissalAfterDeleteLeavesTheDeletionRunningAndTheLogAndItsCountShowItGone() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                Container.migraineLogStore.useProduction()
+                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                try await Container.migraineLogStore().append(entry).execute()
+                let emptyLog = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
+                let expectedRowLabel = "Your log (0)"
+                var actualRowLabel: String?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                try await ViewHosting.host(sut) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(button: "Delete")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Delete").tap()
+                    }
+                    // The dialog shows on the view's next update, not at the tap.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
+                        try dialog.find(button: "Delete").tap()
+                        try dialog.dismiss()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: emptyLog) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualRowLabel = try view.find(viewWithAccessibilityIdentifier: "yourLog").accessibilityLabel().string()
+                    }
+                }
+
+                #expect(actualRowLabel == expectedRowLabel)
+            }
+        }
+    }
+
     @Test func cancellingKeepsTheMigraineAndAsksNoMore() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
