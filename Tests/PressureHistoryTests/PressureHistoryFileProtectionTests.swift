@@ -58,7 +58,8 @@ struct PressureHistoryFileProtectionTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    @Test func storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens() async throws {
+    @Test(.enabled(if: HostFileSystem.keepsProtectionClasses, "The host keeps no protection class"))
+    func storeFilesKeptAtAnotherClassAreProtectedUntilTheFirstUnlockWhenTheStoreOpens() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let reading = PressureReading(
@@ -104,7 +105,8 @@ struct PressureHistoryFileProtectionTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
-    @Test func theStoresFilesAreLeftOutOfBackups() async throws {
+    @Test(.enabled(if: HostFileSystem.keepsBackupExclusion, "The host keeps no backup flag"))
+    func theStoresFilesAreLeftOutOfBackups() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "PressureHistoryTests-\(UUID().uuidString)")
         let url = directory.appending(path: "PressureHistory.store")
         let reading = PressureReading(
@@ -137,5 +139,31 @@ struct PressureHistoryFileProtectionTests {
         #expect(actual == expected)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
+}
+
+// What the host's file system keeps, asked once a process: a CI runner's virtual Mac refuses to
+// change a file's protection class (EINVAL) and keeps no backup flag, so the tests that read either
+// run only where the host keeps it, as on a Mac a person uses and on a device.
+private enum HostFileSystem {
+    static let keepsProtectionClasses: Bool = {
+        let file = FileManager.default.temporaryDirectory.appending(path: "ProtectionProbe-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        guard FileManager.default.createFile(atPath: file.path, contents: Data()) else { return false }
+        return (try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUnlessOpen],
+            ofItemAtPath: file.path
+        )) != nil
+    }()
+
+    static let keepsBackupExclusion: Bool = {
+        var file = FileManager.default.temporaryDirectory.appending(path: "BackupProbe-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        guard FileManager.default.createFile(atPath: file.path, contents: Data()) else { return false }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        guard (try? file.setResourceValues(values)) != nil else { return false }
+        let reread = URL(filePath: file.path)
+        return (try? reread.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup == true
+    }()
 }
 #endif

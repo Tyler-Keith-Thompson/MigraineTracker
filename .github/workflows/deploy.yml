@@ -73,6 +73,20 @@ jobs:
           xcrun simctl list runtimes | grep '^iOS 26\.2 ' >/dev/null || xcodebuild -downloadPlatform iOS -buildVersion 26.2
           xcrun simctl list runtimes
 
+      # A runtime's first boot builds its shared caches, which takes minutes on this runner; left to
+      # the first simulator test, it spends that test's whole Bazel timeout (RootFeatureTests, MT-129).
+      # One boot of the device .bazelrc names pays it here; the tests then make and boot their own.
+      - name: Boot the iOS 26.2 simulator once
+        run: |
+          runtime="$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          print(next(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["version"].startswith("26.2")))
+          ')"
+          udid="$(xcrun simctl create warm-up "iPhone 16 Pro" "$runtime")"
+          time xcrun simctl bootstatus "$udid" -b
+          xcrun simctl shutdown "$udid"
+          xcrun simctl delete "$udid"
+
       # tools/bazel runs only under Bazelisk, so `bazel` is Bazelisk here.
       - name: Install just and Bazelisk
         run: |
@@ -96,6 +110,9 @@ jobs:
           build --build_metadata=ROLE=CI
           build --build_metadata=REPO_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}
           build --build_metadata=COMMIT_SHA=${GITHUB_SHA}
+          # Three cores, against the four TEST_SIZES (scripts/modules.py) is reckoned for: each size's
+          # timeout doubled, so a suite slowed by the compiles beside it isn't cut off.
+          test --test_timeout=120,600,1800,7200
           EOF
           echo "ruby=$(ruby -e 'print RUBY_VERSION')" >>"$GITHUB_OUTPUT"
 
