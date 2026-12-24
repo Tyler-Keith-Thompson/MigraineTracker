@@ -59,14 +59,15 @@ jobs:
           ln -sf "$(command -v bazelisk)" "$RUNNER_TEMP/bin/bazel"
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
 
-      # user.bazelrc is the per-machine file .bazelrc imports. The repository cache sits where the
+      # user.bazelrc is the per-machine file .bazelrc imports. The repo contents cache sits where the
       # cache below keeps it between runs; BuildBuddy holds the build itself (tools/bazel reads
-      # BUILDBUDDY_API_KEY).
+      # BUILDBUDDY_API_KEY), but not the external repositories, which Bazel fetches before it asks
+      # BuildBuddy for anything.
       - name: Configure Bazel for CI
         id: configure
         run: |
           cat >user.bazelrc <<EOF
-          common --repository_cache=$HOME/.cache/bazel-repository
+          common --repo_contents_cache=$HOME/.cache/bazel-repo-contents
           common --color=yes
           common --curses=no
           build --show_progress_rate_limit=30
@@ -79,12 +80,34 @@ jobs:
           EOF
           echo "ruby=$(ruby -e 'print RUBY_VERSION')" >>"$GITHUB_OUTPUT"
 
-      - name: Cache Bazel's downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Bazel's repo contents cache: each external repository a reproducible rule made (every SwiftPM
+      # package rules_swift_package_manager checks out, rules_swift's scan of the Xcode SDKs, the
+      # http_archives), extracted and ready, stored under a hash of the rule's attributes (a
+      # package's revision among them). Fetching them on an empty runner took about 12 of the first
+      # command's 14 minutes (invocation 903a13f3): sentry-cocoa's xcframeworks extracted (6 min),
+      # the SDK scan (5 min) and `swift package dump-package` on a cold toolchain, in a chain as
+      # loading finds each one. The key ends in the run's id, so every run can save what it added;
+      # restore-keys take the newest cache of the same lockfiles, else the newest of any, and Bazel
+      # refetches only the repositories whose own inputs changed. A package's version bump refetches
+      # that package; adding or removing a package refetches every SwiftPM one, as each records the
+      # list of package repositories (package_repos.json) as an input. A cache that is never saved
+      # (actions/cache saves only when the job passes) is why the save below is a step of its own.
+      - name: Restore Bazel's repositories
+        id: repos
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/bazel-repository
-          key: bazel-repository-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'swift/Package.resolved') }}
-          restore-keys: bazel-repository-${{ runner.os }}-${{ runner.arch }}-
+          path: ~/.cache/bazel-repo-contents
+          key: bazel-repos-${{ runner.os }}-${{ runner.arch }}-xcode-27.2-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'swift/Package.resolved') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-repos-${{ runner.os }}-${{ runner.arch }}-xcode-27.2-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'swift/Package.resolved') }}-
+            bazel-repos-${{ runner.os }}-${{ runner.arch }}-xcode-27.2-
+
+      # The entries restored, so the save below can tell whether the run added any.
+      - name: List the restored repositories
+        id: restored
+        run: |
+          mkdir -p ~/.cache/bazel-repo-contents
+          echo "entries=$(find ~/.cache/bazel-repo-contents -mindepth 2 -maxdepth 2 -type d | sort | shasum | cut -c1-40)" >>"$GITHUB_OUTPUT"
 
       - name: Cache fastlane's gems
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -126,6 +149,42 @@ jobs:
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
         run: just test-release
+
+      # Whatever the tests did, the repositories fetched are kept for the next run. Entries no output
+      # base links to (a package's earlier version, restored from an older cache) are dropped first,
+      # so the cache holds one copy of each repository; nothing is saved when the run added none.
+      - name: Prune Bazel's repositories
+        id: pruned
+        if: ${{ !cancelled() }}
+        run: |
+          cache="$HOME/.cache/bazel-repo-contents"
+          root="$HOME/Library/Caches/bazel/_bazel_$USER"
+          # Each output base's external/<repo> is a link to <cache>/<hash>/<uuid>.
+          referenced=$(find "$root"/*/external -mindepth 1 -maxdepth 1 -type l -exec readlink {} + 2>/dev/null \
+            | awk -F/ 'NF >= 2 { print $(NF - 1) "/" $NF }' | sort -u)
+          kept=0
+          dropped=0
+          while read -r entry; do
+            if grep -qxF "${entry#"$cache"/}" <<<"$referenced"; then
+              kept=$((kept + 1))
+            else
+              rm -rf "$entry" "$entry.recorded_inputs"
+              dropped=$((dropped + 1))
+            fi
+          done < <(find "$cache" -mindepth 2 -maxdepth 2 -type d)
+          find "$cache" -mindepth 1 -maxdepth 1 -type d -empty -delete
+          echo "Kept $kept repositories, dropped $dropped; $(du -sh "$cache" | cut -f1) in all."
+          entries=$(find "$cache" -mindepth 2 -maxdepth 2 -type d | sort | shasum | cut -c1-40)
+          if [[ "$kept" -gt 0 && "$entries" != "${{ steps.restored.outputs.entries }}" ]]; then
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Bazel's repositories
+        if: ${{ !cancelled() && steps.pruned.outputs.changed == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-repo-contents
+          key: ${{ steps.repos.outputs.cache-primary-key }}
 
       # Each test's log, result and outputs (a failed snapshot's images), from the debug and the
       # release output bases alike.
