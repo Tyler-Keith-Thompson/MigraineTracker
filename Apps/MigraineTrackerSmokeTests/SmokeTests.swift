@@ -9,7 +9,7 @@ final class SmokeTests: XCTestCase {
     // A fresh install hasn't been through the onboarding, so its first page comes first: Next
     // through the three that explain, then "Not now" for the location (the simulator has no
     // barometer, so there is no motion page; "Not now" on it too where there is), so nothing is asked and the app
-    // goes on without either, then "Not now" on the last page, leaving usage analytics off. The simulator has no barometer, so the home screen then waits for the
+    // goes on without either, then "Not now" on the sharing page, leaving usage analytics off, and on each page after it. The simulator has no barometer, so the home screen then waits for the
     // weather; the pressure element is there in every state the screen can be in. "I have a migraine" logs one,
     // sealed under the data key the Keychain keeps (the simulator build's entitlements let it), and
     // Undo takes it back. The bar along the bottom then goes to History, whose log (a screen of
@@ -34,6 +34,20 @@ final class SmokeTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.buttons["Share how I use Headfront"].waitForExistence(timeout: 10))
         app.buttons["Not now"].tap()
+        // Then the pages a fresh install hasn't decided: notifications, Health, the medications
+        // (passed over where the simulator has no medications to share), the calendar, sync and the
+        // main kind of pain, each answered "Not now" so nothing is asked.
+        let laterPages = [
+            "Notifications when your risk is high",
+            "Your Health data, for predictions",
+            "Your medications, for predictions",
+            "Your calendar, how busy it is",
+            "Sync with your other devices",
+            "Your main kind of pain"
+        ]
+        for title in laterPages where app.staticTexts[title].waitForExistence(timeout: 5) {
+            app.buttons["Not now"].tap()
+        }
         let pressure = app.descendants(matching: .any)["pressure"]
         XCTAssertTrue(pressure.waitForExistence(timeout: 30))
 
