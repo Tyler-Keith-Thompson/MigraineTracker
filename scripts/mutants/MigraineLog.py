@@ -594,7 +594,7 @@ MUTANTS = [
     # the rollback, equivalent as the trigger update's is (updatetriggersnorollback), and the entry
     # passed in place of the one opened, which holds the same fields in every caller.
     Mutant("replacingstartkeepsold", E, "MigraineEntry(id: id, start: newStart, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
-    Mutant("resealedinoldhour", R, "filedIn: Self.hour(of: entry.start)", "filedIn: hour"),
+    Mutant("resealedinoldhour", R, "Self.hour(of: entry.start)", "hour", nth=1),
     Mutant("resealedhournotfiled", R, "        hour = newHour", None, mode="stmt"),
     Mutant("updatestarteager", S, "return " + START_WORK, "let work = " + START_WORK + "\nwork.run()\nreturn work", mode="stmt"),
     Mutant("updatestartskipped", S, "try await modelActor.updateStart(of: entry, to: start)", "_ = modelActor", mode="stmt", nth=1),

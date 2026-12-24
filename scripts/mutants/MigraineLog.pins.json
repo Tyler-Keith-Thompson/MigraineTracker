@@ -2578,5 +2578,113 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogRevisionTests/readingAndMarkingRecordsSyncedLeaveTheRevisionAsItWas()"
     ]
+  },
+  "replacingstartkeepsold": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()",
+      "MigraineLogStartUpdateTests/everythingElseTheEntryHoldsIsKept()"
+    ]
+  },
+  "resealedinoldhour": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()"
+    ]
+  },
+  "resealedhournotfiled": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()",
+      "MigraineLogStartUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogStartUpdateTests/everythingElseTheEntryHoldsIsKept()",
+      "MigraineLogStartUpdateTests/movingAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatestarteager": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/movingAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatestartskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogStartUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/anEntryRemovedThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()",
+      "MigraineLogStartUpdateTests/changingAnEntryInAnEmptyLogThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogStartUpdateTests/everythingElseTheEntryHoldsIsKept()",
+      "MigraineLogStartUpdateTests/movingAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "emptystartquiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
+  "startrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartThatFailsStillChangesTheRevision()",
+      "MigraineLogStartUpdateTests/changingAnEntrysStartChangesTheRevision()"
+    ]
+  },
+  "updatestartotherhour": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()",
+      "MigraineLogStartUpdateTests/changingAnEntrysStartChangesTheRevision()",
+      "MigraineLogStartUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogStartUpdateTests/everythingElseTheEntryHoldsIsKept()",
+      "MigraineLogStartUpdateTests/movingAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatestartanyid": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogStartUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()"
+    ]
+  },
+  "updatestartnotfoundquiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogStartUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/anEntryRemovedThrowsEntryNotFound()",
+      "MigraineLogStartUpdateTests/changingAnEntryInAnEmptyLogThrowsEntryNotFound()"
+    ]
+  },
+  "updatestartnotresealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()",
+      "MigraineLogStartUpdateTests/anEntryMovedTwiceIsFoundByTheStartItWasMovedTo()",
+      "MigraineLogStartUpdateTests/anEntrysStartIsChangedAndReadBackInItsNewHourAlone()",
+      "MigraineLogStartUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogStartUpdateTests/everythingElseTheEntryHoldsIsKept()",
+      "MigraineLogStartUpdateTests/movingAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatestartdatedepoch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartUpdateTests/aChangeOfStartReachesTheOtherDeviceAndTheLaterChangeWins()"
+    ]
+  },
+  "updatestartnotsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartFileStoreTests/aChangedStartIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogStartFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsStartChangedUnderThatKey()"
+    ]
+  },
+  "updatestartresealedundercurrent": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogStartFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsStartChangedUnderThatKey()"
+    ]
   }
 }
