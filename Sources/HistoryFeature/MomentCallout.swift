@@ -59,14 +59,19 @@ struct MomentCallout: View {
             // it keeps to what only it says, and stays shorter than the chart.
             if (isCompact || dynamicTypeSize.isAccessibilitySize) && change == nil {
                 // A condition's chart has no change to head the callout, so what started then
-                // takes the line beside × rather than leaving it empty.
-                HStack(alignment: .top, spacing: lineSpacing) {
+                // takes the line beside × rather than leaving it empty. × stands on the line's
+                // baseline and takes no height of its own: its 44-point target, taller than a
+                // footnote's line, would otherwise leave a band under the words.
+                HStack(alignment: .firstTextBaseline, spacing: lineSpacing) {
                     started
                     Spacer(minLength: 0)
                     if isHeld {
                         clearButton
+                            .frame(height: 0)
                     }
                 }
+                // Over "All readings" under it, whose target the overflowing × reaches into.
+                .zIndex(1)
             } else if isCompact || dynamicTypeSize.isAccessibilitySize {
                 compactHeading
                 started
