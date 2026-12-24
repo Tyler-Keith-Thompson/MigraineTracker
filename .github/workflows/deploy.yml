@@ -56,6 +56,33 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_27.2.app
           xcodebuild -version
 
+      # The simulators boot in the background while the job restores its caches and lints, which
+      # needs none: on a fresh runner a boot takes about 4 minutes (the first boot migrates the
+      # runtime's data), all of it idle time before the first test when it was a step of its own.
+      # Each boot's exit status lands in $RUNNER_TEMP/boot-<platform>.status, which the Test step
+      # waits for before it runs a test.
+      - name: Start booting the test simulators
+        run: |
+          iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
+          ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
+          watch=$(sed -nE 's/^ *device_type = "([^"]+)",$/\1/p' tools/watchos/BUILD.bazel)
+          watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
+          : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
+          : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
+          # Each boot outlives this step (the runner ends a job's leftover processes only when the job
+          # ends), and holds none of its output, which would keep the step from finishing.
+          (tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" >"$RUNNER_TEMP/boot-ios.log" 2>&1
+            echo $? >"$RUNNER_TEMP/boot-ios.status") </dev/null >/dev/null 2>&1 &
+          (tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" >"$RUNNER_TEMP/boot-watchos.log" 2>&1
+            echo $? >"$RUNNER_TEMP/boot-watchos.status") </dev/null >/dev/null 2>&1 &
+
+      # Bazelisk's download of the Bazel release .bazelversion names (about 30 s a run otherwise).
+      - name: Cache Bazelisk's Bazel
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/Library/Caches/bazelisk
+          key: bazelisk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion') }}
+
       # tools/bazel runs only under Bazelisk, so `bazel` is Bazelisk here.
       - name: Install just and Bazelisk
         run: |
@@ -80,6 +107,11 @@ jobs:
           build --build_metadata=ROLE=CI
           build --build_metadata=REPO_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}
           build --build_metadata=COMMIT_SHA=${GITHUB_SHA}
+          # A test whose result comes from the cache needs none of its outputs here (its bundle, its
+          # log): fetching them all took about 2 of the test command's 2.5 minutes when every test
+          # was cached. A test that runs has its outputs on the runner anyway. This changes no
+          # action's key, and the TestFlight build, a bazel build, still downloads what it packages.
+          test --remote_download_minimal
           # No --test_timeout here: the timeout is part of each test's environment (TEST_TIMEOUT), so
           # changing it on CI alone gives every test a key the Mac's results never match.
           EOF
@@ -126,32 +158,35 @@ jobs:
       # the tests run in, by the runner's own names (tools/apple_simulator/boot-test-simulator.sh),
       # boot here, side by side, and stay booted for them: the iPhone .bazelrc names and the watch
       # tools/watchos:runner names, on Xcode's watchOS SDK.
-      - name: Boot the test simulators
-        timeout-minutes: 20
-        run: |
-          iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
-          ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
-          watch=$(sed -nE 's/^ *device_type = "([^"]+)",$/\1/p' tools/watchos/BUILD.bazel)
-          watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
-          : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
-          : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
-          tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" &
-          ios=$!
-          tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" &
-          watchos=$!
-          SECONDS=0
-          wait "$ios"
-          echo "iOS booted after ${SECONDS}s"
-          wait "$watchos"
-          echo "watchOS booted after ${SECONDS}s"
-
       # The optimized tests (`just test-release`) don't run here: the performance tests bound
       # wall-clock time, which means little on a shared runner, and the TestFlight build catches a
       # release compile error.
       - name: Test
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        run: just test
+        run: |
+          just lint
+          SECONDS=0
+          for platform in ios watchos; do
+            until [[ -s "$RUNNER_TEMP/boot-$platform.status" ]]; do
+              if (( SECONDS > 1200 )); then
+                echo "::error::The $platform simulator didn't boot in 20 minutes."
+                cat "$RUNNER_TEMP/boot-$platform.log" || true
+                exit 1
+              fi
+              sleep 5
+            done
+            echo "::group::$platform simulator boot"
+            cat "$RUNNER_TEMP/boot-$platform.log"
+            echo "::endgroup::"
+            status=$(<"$RUNNER_TEMP/boot-$platform.status")
+            if [[ "$status" != 0 ]]; then
+              echo "::error::Booting the $platform simulator failed (exit $status)."
+              exit "$status"
+            fi
+          done
+          echo "Waited ${SECONDS}s for the simulators after lint."
+          just --no-deps test
 
       # Whatever the tests did, the repositories fetched are kept for the next run. Entries no output
       # base links to (a package's earlier version, restored from an older cache) are dropped first,
