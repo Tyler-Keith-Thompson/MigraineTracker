@@ -30,8 +30,11 @@ import WeatherHistory
 // dark, and on the narrowest, an iPhone SE's 375 by 667, in light. Each pins that the screen's job
 // fits without scrolling and that no line wraps at the narrowest width. See HomeViewSnapshotTests.swift
 // for the traits each sets and why these need no serial executor.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewFitSnapshotTests {
     enum Screen: String, CaseIterable, CustomStringConvertible {
         case iPhone61Light
@@ -175,7 +178,7 @@ struct HomeViewFitSnapshotTests {
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                     _ = try view.find(viewWithAccessibilityIdentifier: "notifyMe")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

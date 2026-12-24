@@ -25,8 +25,11 @@ import WeatherHistory
 // heading and the log's row each reach the trailing margin, and the moment held, the hour of the
 // second migraine, shows its callout over the chart with every reading opened, the screen around it
 // laid out as with no moment. See HistoryViewSnapshotTests.swift for the traits each sets and why.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewIPhoneLandscapeSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark])
     func historyViewOnALargeIPhoneHeldSidewaysWithAMomentHeld(colorScheme: ColorScheme) async throws {
@@ -133,7 +136,7 @@ struct HistoryViewIPhoneLandscapeSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // The hour of the second migraine, 3:42 PM on December 14: a weather reading and its
             // change, no barometer reading, and the migraine, held as a finger lifted there leaves it.
@@ -148,7 +151,7 @@ struct HistoryViewIPhoneLandscapeSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Migraine started at") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(viewWithAccessibilityIdentifier: "allReadings").button().tap()
@@ -157,7 +160,7 @@ struct HistoryViewIPhoneLandscapeSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(viewWithAccessibilityIdentifier: "allReadingsList")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -24,8 +24,11 @@ import WeatherHistory
 // moment in the forecast selected, in light and dark, at the smallest text size and the largest
 // accessibility one. See HistoryViewSnapshotTests.swift for the traits each sets and the gates. The
 // weather readings carry their place, where the forecast is read, after the charts.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewForecastSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewWithTheForecastAndAMomentInItSelected(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -154,7 +157,7 @@ struct HistoryViewForecastSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // 6:00 PM, two hours into the forecast: the forecast's pressure and its change, no
             // barometer reading and no button to add a migraine, held as a finger lifted there leaves it.
@@ -169,7 +172,7 @@ struct HistoryViewForecastSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Forecast: ") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

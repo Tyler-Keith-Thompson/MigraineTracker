@@ -27,8 +27,11 @@ import WeatherHistory
 // "Anything that came before it?" after a tap on "I have a migraine" and one on Stress, saved, in
 // light and dark, at the smallest text size and the largest accessibility one; see
 // HomeViewMigraineLogSnapshotTests.swift for how the screen is set up and waited for.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewTriggerSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewAskingWhatCameBefore(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -124,7 +127,7 @@ struct HomeViewTriggerSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 try view.find(button: "Stress").tap()
@@ -134,7 +137,7 @@ struct HomeViewTriggerSnapshotTests {
                     guard try view.find(button: "Stress").accessibilityTraits().contains(.isSelected),
                           try !view.find(button: "Stress").isDisabled() else { throw CancellationError() }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

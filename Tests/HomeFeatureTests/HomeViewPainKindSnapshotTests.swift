@@ -28,8 +28,11 @@ import WeatherHistory
 // words after the large button logs joint pain, the person's main kind, above a reading, in light
 // and dark, at the smallest text size and the largest accessibility one. Set up as
 // HomeViewMigraineLogSnapshotTests.swift.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewPainKindSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewAskingWhichKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -120,7 +123,7 @@ struct HomeViewPainKindSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -230,7 +233,7 @@ struct HomeViewPainKindSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -337,7 +340,7 @@ struct HomeViewPainKindSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -22,9 +22,12 @@ import ViewInspector
 // (the words in its place), and after HealthKit couldn't ask (the words over the button). Set up as
 // SettingsViewSnapshotTests.swift, the window tall enough at both text sizes to hold every row. The
 // section finds out whether the person was asked in its task, so each test waits for it to ask, then
-// inspects until the step shows, for up to five seconds.
+// inspects until the step shows, for up to a minute.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct SettingsViewHealthSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewOfferingHealth(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -126,13 +129,13 @@ struct SettingsViewHealthSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await wait(
                 until: (try? await inspection.inspect { view in
                     guard try view.find(button: "Use your Health data for predictions").isDisabled() == false else { throw CancellationError() }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -250,7 +253,7 @@ struct SettingsViewHealthSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await wait(
                 until: (try? await inspection.inspect { view in
@@ -258,7 +261,7 @@ struct SettingsViewHealthSnapshotTests {
                         text: "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
                     )
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -380,13 +383,13 @@ struct SettingsViewHealthSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await wait(
                 until: (try? await inspection.inspect { view in
                     guard try view.find(button: "Use your Health data for predictions").isDisabled() == false else { throw CancellationError() }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: "Use your Health data for predictions").tap()
@@ -396,7 +399,7 @@ struct SettingsViewHealthSnapshotTests {
                     _ = try view.find(text: "Health couldn't ask just now. Try again.")
                     guard try view.find(button: "Use your Health data for predictions").isDisabled() == false else { throw CancellationError() }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

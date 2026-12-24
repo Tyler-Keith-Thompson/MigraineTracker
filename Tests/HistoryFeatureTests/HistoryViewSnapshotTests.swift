@@ -25,12 +25,15 @@ import WeatherHistory
 // zone and calendar, or the dates take the Mac's. The mocked log opens a gate when the screen reads
 // it, which shows the screen is up and listening for inspections, whose notices it would otherwise
 // miss; the list and the charts are written after their reads return, so the test then inspects
-// until they show, for up to five seconds. The window is as tall as the screen's content at its text
+// until they show, for up to a minute. The window is as tall as the screen's content at its text
 // size, so the image holds all of what scrolls: the chart, the histograms' heading and the log's
 // row, or the log once pushed (with UIKit's animations off, so the push lands at once). The migraines
 // fall in the charts' week, so the line marks all three, or, once the button hides them, none.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewOverAWeek(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -130,7 +133,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -249,14 +252,14 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Tuesday, December 15, 2026") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             let screen = Snapshotting<UIViewController, UIImage>.image(
@@ -395,7 +398,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 let panel = try #require(try view.findAll(PressureTimelinePanel.self).first { try $0.actualView().timeline.source == .weather })
@@ -406,7 +409,7 @@ struct HistoryViewSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(viewWithAccessibilityIdentifier: "allReadings")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -529,14 +532,14 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(viewWithAccessibilityIdentifier: "histograms").button().tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "barometerHistogram") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -653,7 +656,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // The hour of the second migraine, 3:42 PM on December 14: a weather reading and its
             // change, no barometer reading, and the migraine, held as a finger lifted there leaves it.
@@ -668,7 +671,7 @@ struct HistoryViewSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Migraine started at") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -788,7 +791,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // The hour of the second migraine, 3:42 PM on December 14: a weather reading and its
             // change, no barometer reading, and the migraine, held as a finger lifted there leaves it.
@@ -803,7 +806,7 @@ struct HistoryViewSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Migraine started at") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
@@ -812,7 +815,7 @@ struct HistoryViewSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -931,7 +934,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (3)")
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: "Hide migraines").tap()
@@ -940,7 +943,7 @@ struct HistoryViewSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(button: "Show migraines")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -1015,7 +1018,7 @@ struct HistoryViewSnapshotTests {
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (0)")
                     _ = try view.find(text: "No weather data for this period yet.")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -27,8 +27,11 @@ import WeatherHistory
 // light and dark: the kind chips, the cards and the sections span the width between the margins,
 // the patterns' cards two to a row across it, and only sentences keep to the readable width. Set up
 // as InsightsViewIPadSnapshotTests.swift, inset as the system insets the screen held sideways.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct InsightsViewIPhoneLandscapeSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark])
     func insightsViewOnALargeIPhoneHeldSidewaysWithPatterns(colorScheme: ColorScheme) async throws {
@@ -162,7 +165,7 @@ struct InsightsViewIPhoneLandscapeSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

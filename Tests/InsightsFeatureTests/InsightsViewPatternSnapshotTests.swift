@@ -32,8 +32,11 @@ import WeatherHistory
 // each one's control a week on it fell 8: the fall came before 8 of 16 migraines and 1 in 8
 // controls, the rise before 8 and none, both some evidence, the rise first by its interval.
 // Poor sleep was noted before six, stress before four and "Hunger" before two.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct InsightsViewPatternSnapshotTests {
     // The migraines alone: two cards, strongest first, and what was noted before them.
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
@@ -165,7 +168,7 @@ struct InsightsViewPatternSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -323,7 +326,7 @@ struct InsightsViewPatternSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -464,7 +467,7 @@ struct InsightsViewPatternSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -25,8 +25,11 @@ import WeatherHistory
 // holds no readings, so the charts say so and the list is near the top; the window is as tall as the
 // screen's content at its text size, so the image holds all of it. See HistoryViewSnapshotTests.swift
 // for the traits each sets and how the screen is waited for.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewTriggerSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewEditingWhatCameBefore(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -102,14 +105,14 @@ struct HistoryViewTriggerSnapshotTests {
                     try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                     _ = try view.find(viewWithAccessibilityLabel: addLabel)
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 try view.find(viewWithAccessibilityLabel: addLabel).button().tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Anything that came before it?") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

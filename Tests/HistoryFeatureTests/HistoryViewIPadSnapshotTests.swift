@@ -26,8 +26,11 @@ import WeatherHistory
 // iPhone's, synced. See HistoryViewSnapshotTests.swift for the traits each sets and the gates; this
 // sets the horizontal size class too, the device name the app's root sets on an iPad, and the window
 // is an iPad's width and as tall as what scrolls.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewIPadSnapshotTests {
     // Each line marks the moment, and the callout beside them shows it, the barometer's line named
     // as from the iPhone.
@@ -130,7 +133,7 @@ struct HistoryViewIPadSnapshotTests {
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // The hour of the second migraine, 3:42 PM on December 14: a weather reading and its
             // change, no barometer reading, and the migraine, held as a finger lifted there leaves it.
@@ -145,7 +148,7 @@ struct HistoryViewIPadSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Migraine started at") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -298,7 +301,7 @@ struct HistoryViewIPadSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // 6:00 PM, two hours into the forecast: the forecast's pressure and its change, no
             // barometer reading and no button to add a migraine, held as a finger lifted there leaves it.
@@ -313,7 +316,7 @@ struct HistoryViewIPadSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(ViewType.Text.self, where: { try $0.string().hasPrefix("Forecast: ") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

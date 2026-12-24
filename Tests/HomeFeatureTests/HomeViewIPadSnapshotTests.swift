@@ -34,8 +34,11 @@ import WeatherHistory
 // smallest text size and the largest accessibility one. See
 // HomeViewSnapshotTests.swift for the traits each sets and why these need no serial executor; this
 // sets the horizontal size class too, and the device name the app's root sets on an iPad.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewOnAnIPadShowingTheWeatherBesideTheRisk(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -142,7 +145,7 @@ struct HomeViewIPadSnapshotTests {
                     _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -284,7 +287,7 @@ struct HomeViewIPadSnapshotTests {
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -401,7 +404,7 @@ struct HomeViewIPadSnapshotTests {
                     _ = try view.find(text: "Waiting for the weather")
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

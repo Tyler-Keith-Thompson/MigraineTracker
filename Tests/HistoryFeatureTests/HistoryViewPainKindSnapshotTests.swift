@@ -22,8 +22,11 @@ import WeatherHistory
 
 // Entries of four kinds, marked on the chart in each kind's color with its symbol over each mark,
 // under the chips that pick a kind and over the key to the marks; and the same with one kind picked. Set up as HistoryViewSnapshotTests.swift.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryViewPainKindSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewListingEveryKind(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -128,7 +131,7 @@ struct HistoryViewPainKindSnapshotTests {
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -250,7 +253,7 @@ struct HistoryViewPainKindSnapshotTests {
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
                     _ = try view.find(viewWithAccessibilityIdentifier: "weatherTimeline")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: "Headache").tap()
@@ -259,7 +262,7 @@ struct HistoryViewPainKindSnapshotTests {
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -363,7 +366,7 @@ struct HistoryViewPainKindSnapshotTests {
                         _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
                         _ = try view.find(viewWithAccessibilityIdentifier: "painKindFilter")
                     }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
                 try await inspection.inspect { view in
                     try view.find(button: "Barometer").tap()
@@ -378,7 +381,7 @@ struct HistoryViewPainKindSnapshotTests {
                     until: (try? await inspection.inspect { view in
                         _ = try view.find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "momentStarted")
                     }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
                 try await inspection.inspect { view in
                     callout = try view.find(MomentCallout.self).actualView()

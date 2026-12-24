@@ -23,8 +23,11 @@ import ViewInspector
 // light and dark: the list's rows, with each value and chevron at the trailing margin, and the "Data
 // and permissions" page, whose sentences keep to the readable width from the leading edge while its
 // headings and buttons start there too. Set up as SettingsViewIPadSnapshotTests.swift.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct SettingsViewIPhoneLandscapeSnapshotTests {
     // The list, its rows spanning the width between the margins.
     @Test(arguments: [ColorScheme.light, .dark])
@@ -137,7 +140,7 @@ struct SettingsViewIPhoneLandscapeSnapshotTests {
             try await listening.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "settingsUnits") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -271,7 +274,7 @@ struct SettingsViewIPhoneLandscapeSnapshotTests {
             try await listening.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "settingsUnits") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             UIView.setAnimationsEnabled(false)
             defer { UIView.setAnimationsEnabled(true) }
@@ -281,7 +284,7 @@ struct SettingsViewIPhoneLandscapeSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

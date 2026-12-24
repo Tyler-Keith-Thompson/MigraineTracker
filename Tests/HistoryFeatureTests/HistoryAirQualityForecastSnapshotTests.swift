@@ -28,8 +28,11 @@ import WeatherHistory
 // the weather's forecast failed, the air's dashes still after the history; with the air's failed,
 // the chart ending at now, with no shade and no stretch past it. See HistoryViewSnapshotTests.swift
 // for the traits each sets and the gates.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryAirQualityForecastSnapshotTests {
     // The air quality chart in each of the three, with a moment held: in the forecast where there is
     // one, in the history where there isn't.
@@ -179,7 +182,7 @@ struct HistoryAirQualityForecastSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // A moment held, as a finger lifted there leaves it: 6:00 PM, two hours into the forecast,
             // where there is one; 1:00 PM, in the history, where there isn't.
@@ -200,7 +203,7 @@ struct HistoryAirQualityForecastSnapshotTests {
                             : value.hasPrefix("Forecast: ")
                     })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -367,7 +370,7 @@ struct HistoryAirQualityForecastSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             // A moment held, as a finger lifted there leaves it: 6:00 PM, two hours into the forecast,
             // where there is one; 1:00 PM, in the history, where there isn't.
@@ -388,7 +391,7 @@ struct HistoryAirQualityForecastSnapshotTests {
                             : value.hasPrefix("Forecast: ")
                     })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -37,8 +37,11 @@ import WeatherHistory
 // to 21:00 and climbs back over 12. The writer returns the template's words. Each renders in a
 // window of the test host's scene, tall enough for the whole screen, and waits until the summary
 // shows.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct InsightsViewWeatherAroundSnapshotTests {
     // The whole screen at the smallest text size, on an iPhone and, in a regular width, an iPad.
     @Test(arguments: [ColorScheme.light, .dark], [false, true])
@@ -185,7 +188,7 @@ struct InsightsViewWeatherAroundSnapshotTests {
             try await asked.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "weatherSummary") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             let device = onIPad ? ViewImageConfig.iPadPro11(.landscape) : ViewImageConfig.iPhone13

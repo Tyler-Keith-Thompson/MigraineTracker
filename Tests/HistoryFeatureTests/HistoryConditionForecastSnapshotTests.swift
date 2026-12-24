@@ -27,8 +27,11 @@ import WeatherHistory
 // an iPad. See HistoryViewSnapshotTests.swift for the traits each sets and the gates. The weather
 // readings carry their place, where both forecasts are read, after the charts; the air quality
 // index's is drawn once it rides on the weather forecast's hours.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryConditionForecastSnapshotTests {
     @Test(arguments: [HistorySeries.temperature, .humidity, .airQuality], SnapshotLook.allCases)
     func conditionChartWithTheForecastAndAMomentInItSelected(series: HistorySeries, look: SnapshotLook) async throws {
@@ -168,7 +171,7 @@ struct HistoryConditionForecastSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: series.title).tap()
@@ -186,7 +189,7 @@ struct HistoryConditionForecastSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(MomentCallout.self).find(ViewType.Text.self, where: { try $0.string().hasPrefix("Forecast: ") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -344,7 +347,7 @@ struct HistoryConditionForecastSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: series.title).tap()
@@ -362,7 +365,7 @@ struct HistoryConditionForecastSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(MomentCallout.self).find(ViewType.Text.self, where: { try $0.string().hasPrefix("Forecast: ") })
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

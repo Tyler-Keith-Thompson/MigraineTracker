@@ -21,8 +21,11 @@ import ViewInspector
 // The calendar section once the person answered: the words for an allowed calendar, a refused
 // one and one a restriction on the iPhone turned off, in place of the button. Set up as SettingsViewSnapshotTests.swift, the window tall
 // enough at both text sizes to hold every row.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct SettingsViewCalendarSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewWithTheCalendarAllowed(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -132,7 +135,7 @@ struct SettingsViewCalendarSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -258,7 +261,7 @@ struct SettingsViewCalendarSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -384,7 +387,7 @@ struct SettingsViewCalendarSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Your calendar") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

@@ -29,8 +29,11 @@ import WeatherHistory
 // locale and time zone, or the time takes the Mac's. See HomeViewTests.swift for the gates, which
 // order the work here on their own: the screen sets its state on the main actor before the gate the
 // test awaits opens, so these need no serial executor.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewBeforeTheFirstReading(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -336,7 +339,7 @@ struct HomeViewSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Waiting for the weather") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 _ = try view.find(text: "Waiting for the weather")
@@ -419,7 +422,7 @@ struct HomeViewSnapshotTests {
             let inspection = sut.inspection
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "Motion access is off") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 _ = try view.find(text: "Motion access is off")

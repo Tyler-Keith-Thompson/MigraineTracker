@@ -24,8 +24,11 @@ import ViewInspector
 // value and chevron at the trailing one. Set up as SettingsViewSnapshotTests.swift; this sets the horizontal
 // size class too, and the device name the app's root sets on an iPad, so the words say "this iPad",
 // and at the accessibility size the window is as tall as the screen's content.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct SettingsViewIPadSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func settingsViewOnAnIPad(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -133,7 +136,7 @@ struct SettingsViewIPadSnapshotTests {
             try await listening.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "settingsUnits") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

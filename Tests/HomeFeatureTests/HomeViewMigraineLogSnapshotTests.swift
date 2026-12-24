@@ -29,9 +29,12 @@ import WeatherHistory
 // accessibility one. Undo's clock is a TestClock nobody advances, so Undo stays. Each sets the color scheme and the text size, or the
 // image takes the simulator's own settings, and the locale and time zone, or the time takes the
 // Mac's. The save's gate opens before the screen writes the words, so the test inspects until they
-// show, for up to five seconds; see HomeViewMigraineLogTests.swift.
+// show, for up to a minute; see HomeViewMigraineLogTests.swift.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewMigraineLogSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewConfirmingAMigraine(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -122,7 +125,7 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -231,14 +234,14 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(button: "Undo") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 try view.find(button: "Undo").tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -348,7 +351,7 @@ struct HomeViewMigraineLogSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

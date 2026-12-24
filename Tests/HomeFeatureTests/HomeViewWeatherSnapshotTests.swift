@@ -28,8 +28,11 @@ import WeatherHistory
 // dark, at the smallest text size and the largest accessibility one; the barometer's alone is
 // HomeViewSnapshotTests' homeViewShowingAReading. See HomeViewSnapshotTests.swift for the traits each sets. The screen
 // answers the feed with no gate of its own, so these poll the inspection until it shows.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewWeatherSnapshotTests {
     // Denver at 15:00 GMT: sea level 1018 hPa (30.06 inHg), the phone 843.6 hPa (24.91 inHg).
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
@@ -104,7 +107,7 @@ struct HomeViewWeatherSnapshotTests {
             try await saved.execute()
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -182,7 +185,7 @@ struct HomeViewWeatherSnapshotTests {
             Container.storedWeatherReadings().send([weather])
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -266,7 +269,7 @@ struct HomeViewWeatherSnapshotTests {
             continuation.finish(throwing: .notAuthorized)
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "localPressure") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

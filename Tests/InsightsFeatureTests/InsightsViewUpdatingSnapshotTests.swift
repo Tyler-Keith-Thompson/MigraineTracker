@@ -29,8 +29,11 @@ import WeatherHistory
 // kind joint pain; the second read of the log waits for the test, which advances the insights clock
 // two seconds, under withMainSerialExecutor (see InsightsViewTests.swift). Light and dark, at the
 // smallest text size and the largest, on an iPhone and an iPad.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct InsightsViewUpdatingSnapshotTests {
     // An iPhone's width.
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
@@ -129,7 +132,7 @@ struct InsightsViewUpdatingSnapshotTests {
                 try await firstAsked.execute()
                 try await wait(
                     until: (try? await firstInspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
                 firstWindow.isHidden = true
                 logRevision.withLock { $0 += 1 }
@@ -147,11 +150,11 @@ struct InsightsViewUpdatingSnapshotTests {
                 window.isHidden = false
                 defer { window.isHidden = true }
                 try await refreshAsked.execute()
-                try await wait(until: (try? await testClock.checkSuspension()) == nil, timeout: .seconds(5))
+                try await wait(until: (try? await testClock.checkSuspension()) == nil, timeout: .seconds(60))
                 await testClock.advance(by: .seconds(2))
                 try await wait(
                     until: (try? await inspection.inspect { view in _ = try view.find(text: "Updating…") }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
 
                 assertBazelSnapshot(
@@ -268,7 +271,7 @@ struct InsightsViewUpdatingSnapshotTests {
                 try await firstAsked.execute()
                 try await wait(
                     until: (try? await firstInspection.inspect { view in _ = try view.find(text: words) }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
                 firstWindow.isHidden = true
                 logRevision.withLock { $0 += 1 }
@@ -286,11 +289,11 @@ struct InsightsViewUpdatingSnapshotTests {
                 window.isHidden = false
                 defer { window.isHidden = true }
                 try await refreshAsked.execute()
-                try await wait(until: (try? await testClock.checkSuspension()) == nil, timeout: .seconds(5))
+                try await wait(until: (try? await testClock.checkSuspension()) == nil, timeout: .seconds(60))
                 await testClock.advance(by: .seconds(2))
                 try await wait(
                     until: (try? await inspection.inspect { view in _ = try view.find(text: "Updating…") }) != nil,
-                    timeout: .seconds(5)
+                    timeout: .seconds(60)
                 )
 
                 assertBazelSnapshot(

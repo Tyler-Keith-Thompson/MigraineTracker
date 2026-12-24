@@ -30,9 +30,12 @@ import WeatherHistory
 // account, and the history says it holds records under a missing key; see HomeViewStartOverTests.swift.
 // Each sets the color scheme and the text size, or the image takes the simulator's own settings, and
 // the locale and time zone, or the time takes the Mac's. The screen writes what follows each answer on
-// the main actor, so the test inspects until it shows, for up to five seconds.
+// the main actor, so the test inspects until it shows, for up to a minute.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewStartOverSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewOfferingANewHistory(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -121,7 +124,7 @@ struct HomeViewStartOverSnapshotTests {
             continuation.yield(reading)
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(button: "Start a new history") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -226,14 +229,14 @@ struct HomeViewStartOverSnapshotTests {
             continuation.yield(reading)
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(button: "Start a new history") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await sut.inspection.inspect { view in
                 try view.find(button: "Start a new history").tap()
             }
             try await wait(
                 until: (try? await inspection.inspect { view in _ = try view.find(button: "Not now") }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

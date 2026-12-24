@@ -32,8 +32,11 @@ import WeatherHistory
 // capsule at the readable width with "Log another kind of pain" beside it on one line, everything
 // inside the safe area on both sides, in light and dark at the default text size. See HomeViewSnapshotTests.swift for the
 // traits each sets and why these need no serial executor; this sets the horizontal size class too.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewIPhoneLandscapeSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark])
     func homeViewOnALargeIPhoneHeldSidewaysInTwoColumns(colorScheme: ColorScheme) async throws {
@@ -164,7 +167,7 @@ struct HomeViewIPhoneLandscapeSnapshotTests {
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                     _ = try view.find(text: "Moderate headache risk")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(

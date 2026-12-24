@@ -27,8 +27,11 @@ import WeatherHistory
 // The forecast's day ahead under the trend, in light and dark, at the smallest text size and the
 // largest accessibility one. See HomeViewSnapshotTests.swift for the traits each sets and why these
 // need no serial executor. The newest weather reading carries its place, where the forecast is read.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HomeViewForecastSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func homeViewShowingTheForecastFallingUnderTheTrend(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
@@ -134,7 +137,7 @@ struct HomeViewForecastSnapshotTests {
                     _ = try view.find(where: { (try? $0.accessibilityLabel().string())?.hasPrefix("Pressure falling") == true })
                     _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
