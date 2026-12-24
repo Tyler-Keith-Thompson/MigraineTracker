@@ -1,4 +1,6 @@
 import Charts
+import Foundation
+import MigraineLog
 import DesignSystem
 import PressureTimelineModule
 import SwiftUI
@@ -110,7 +112,11 @@ struct TimelineChart: View {
                 .foregroundStyle(Color.front)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
             }
-            ForEach(Array(marks.marked.enumerated()), id: \.offset) { _, entry in
+            // Keyed by each entry's identifier rather than its place in the list: the segments'
+            // ForEach above is keyed by offset too, and keys two ForEach share give Swift Charts no
+            // way to tell their marks apart as the content changes around them (the moment's rule
+            // going, MT-124). An entry appended twice is one mark, as it is one start.
+            ForEach(uniqueMarked, id: \.id) { entry in
                 let style = PainMarkStyle(entry.kind.category)
                 // The symbol only once the kinds need telling apart, so a log of migraines alone
                 // keeps its plain dashed lines.
@@ -134,12 +140,12 @@ struct TimelineChart: View {
             // At the moment's start, where its point stands. Solid, wider and in the text's shade,
             // so it reads apart from the blue line and the dashed red migraines. Not past the chart's
             // end: VoiceOver can step into the forecast's moments on a chart that ends at now, whose
-            // axis holds no time for them.
-            if let selected, selected.interval.start <= span.domain.upperBound {
-                RuleMark(x: .value("Selected", selected.interval.start))
-                    .foregroundStyle(Color.ink)
-                    .lineStyle(StrokeStyle(lineWidth: 3))
-            }
+            // axis holds no time for them. Always in the chart, clear at its start while no moment
+            // is, so clearing the moment changes a mark's color rather than the chart's content,
+            // a change that took every pain mark with it on the person's iPhone (MT-124).
+            RuleMark(x: .value("Selected", selectedRuleTime ?? span.domain.lowerBound))
+                .foregroundStyle(selectedRuleTime == nil ? Color.clear : Color.ink)
+                .lineStyle(StrokeStyle(lineWidth: 3))
         }
         .chartXScale(domain: span.domain)
         .chartXSelection(value: selection)
@@ -211,6 +217,18 @@ struct TimelineChart: View {
         }
         // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
         .padding(.top, marks.distinguishesKinds ? symbolSize + symbolSpacing : 0)
+    }
+
+    /// Where the moment's rule stands: the selected moment's start, or nil while none is selected
+    /// or it starts past the chart's end.
+    private var selectedRuleTime: Date? {
+        selected.map(\.interval.start).flatMap { $0 <= span.domain.upperBound ? $0 : nil }
+    }
+
+    /// The entries marked, the first of each identifier alone.
+    private var uniqueMarked: [MigraineEntry] {
+        var seen = Set<UUID>()
+        return marks.marked.filter { seen.insert($0.id).inserted }
     }
 
     // The line's own range with a tenth of it either side, so the line never touches the plot's top

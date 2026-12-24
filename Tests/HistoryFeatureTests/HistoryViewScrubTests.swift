@@ -652,6 +652,100 @@ struct HistoryViewScrubTests {
         }
     }
 
+    @Test func clearingAHeldMomentKeepsEveryPainMarkDrawn() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                // Six hours of the weather, one reading an hour from 9:52 to 14:52, rising 1 hPa an
+                // hour back in time, so 2:00 PM reads 1010 hPa, 3 hPa under 11:00 AM's; and the
+                // barometer's last half hour, 15:22 to 15:51, at 1001 hPa. A migraine at 3:30 PM.
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let migraine = Date(timeIntervalSince1970: 1_797_348_600)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.useProduction()
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expectedMarks = [migraine]
+                var actualHeldMarks: [Date]?
+                var actualClearedMarks: [Date]?
+                var actualCleared: Date?
+
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityLabel: "Your log (1)")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(try panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(600)))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualHeldMarks = try view.find(TimelineChart.self).actualView().marks.marked.map(\.start)
+                        try view.find(TimelineChart.self).find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "clearMoment").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        let chart = try view.find(TimelineChart.self).actualView()
+                        actualCleared = chart.selected?.interval.start
+                        actualClearedMarks = chart.marks.marked.map(\.start)
+                    }
+                }
+
+                #expect(actualHeldMarks == expectedMarks)
+                #expect(actualCleared == nil)
+                #expect(actualClearedMarks == expectedMarks)
+            }
+        }
+    }
+
     @Test func changingThePeriodClearsTheSelectedMoment() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
