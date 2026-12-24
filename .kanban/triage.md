@@ -69,6 +69,35 @@ and use: big buttons, large text, dark mode.
 - An item is Ready when it says what to build, why, and has acceptance criteria a test or command
   can show.
 
+## Evidence
+The app reports under the name Headfront, not MigraineTracker. Sentry, Axiom and PostHog receive
+data only while the person shares how they use the app (Settings, Help improve Headfront; off until
+they turn it on), so finding nothing there proves nothing. The watch app has no consent switch and
+reports to none of them itself.
+- Sentry (Sentry MCP): organization `mergeward`, project `headfront` (`SENTRY_PROJECT` in the
+  justfile). Crashes, and the debug drawer's test errors, with the stack and threads, the release
+  as `<bundle id>@<version>+<build>`, the environment (debug or release), the system's version and
+  the device family. No breadcrumbs, user, message, tags or extra (CrashReporting's EventScrubber).
+  Symbols come from `just sentry-upload-dsyms` after a release install.
+- Axiom (Axiom MCP): dataset `headfront-logs` by default (`Apps/MigraineTracker/AppRemoteLogging.swift`;
+  a build can name another with `--define=axiom_dataset`). The app's own log entries at notice
+  level and above: `_time`, level, subsystem (the module), category, message, the app's version,
+  the system's version and the device family. A value not logged as public shows as `<private>`.
+  A build made without the Axiom token sends nothing.
+- PostHog (PostHog MCP): the US host (`us.i.posthog.com`) and the project whose public token is
+  `postHogProjectToken` in `Apps/MigraineTracker/MigraineTrackerApp.swift`. Sessions, screens
+  viewed (`$screen`: Home, History, Insights, Settings, Onboarding) and the events in
+  `Sources/UsageAnalytics`: `onboarding_ended` (finished or skipped), `pressure_unit_picked`,
+  `temperature_unit_picked`, `quiet_hours_picked` (no times), `sync_switched` and
+  `data_use_switched` (calendar, health or medications, on or off). Each event carries `$lib`
+  `headfront-traffluent` and an anonymous ID that opting out forgets, with GeoIP off.
+- None of the three is sent the pain log, triggers, hunches, pressure readings, location, Health
+  data, medications or risk. That covers these services only: the rough location goes to Open-Meteo
+  for the weather (D3), and sealed records sync through the person's own iCloud (D8).
+- BuildBuddy (BuildBuddy MCP): build and test results of CI (every push to main, tagged
+  `ROLE=CI` with the commit) and of local builds on a Mac holding the key (`tools/bazel`,
+  `tools/buildbuddy.bazelrc`). Use it for a failing build or test, not for the app's behaviour.
+
 ## Decisions
 - D1. Where data comes from (revised by the owner, 2026-12-16) → two series, both kept, each marked
   by its source, each with its own chart and each feeding the model. (1) The weather source's
