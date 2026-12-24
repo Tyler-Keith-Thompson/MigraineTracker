@@ -42,6 +42,9 @@ import WeatherHistory
 @Observable
 public final class InsightsModel {
     nonisolated static let logger = Logger(subsystem: "InsightsFeature", category: "InsightsModel")
+    // RemoteLogging never sends the category "OnDevice", at any level: a hunch kept or removed is
+    // the person's.
+    nonisolated static let onDeviceLogger = Logger(subsystem: "InsightsFeature", category: "OnDevice")
 
     /// A refresh under way: which one, what it works the insights out from, and its task.
     private struct Refresh {

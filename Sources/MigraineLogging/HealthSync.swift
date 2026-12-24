@@ -31,6 +31,9 @@ import os
 /// pain stay out of it.
 public enum HealthSync {
     private static let logger = Logger(subsystem: "MigraineLogging", category: "HealthSync")
+    // RemoteLogging never sends the category "OnDevice", at any level: this names what the person
+    // logged and whether they let Health have it.
+    private static let onDeviceLogger = Logger(subsystem: "MigraineLogging", category: "OnDevice")
 
     // Asked once Undo's time has run out rather than as the migraine is saved: HealthKit's sheet
     // covers the screen, Undo included, for as long as the person reads it.
@@ -190,7 +193,7 @@ public enum HealthSync {
         case is CancellationError:
             return
         case HealthServiceError.notAuthorized, HealthServiceError.unavailable:
-            logger.debug("Health didn't get \(what, privacy: .public): \(String(describing: error), privacy: .public)")
+            onDeviceLogger.debug("HealthSync: Health didn't get \(what, privacy: .public): \(String(describing: error), privacy: .public)")
         case let error as HealthServiceError:
             // Payload-free, so it names the failure and carries nothing the person recorded.
             logger.notice("Health didn't get \(what, privacy: .public): \(String(describing: error), privacy: .public)")

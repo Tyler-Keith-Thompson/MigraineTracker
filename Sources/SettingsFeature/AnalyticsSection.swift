@@ -29,9 +29,9 @@ struct AnalyticsSection: View {
             Text("""
                 Notes how you use Headfront: which screens you open, whether you finished the \
                 introduction, the units you pick, and whether you turn on sync or let Headfront use your \
-                calendar, Health data or medications. When something breaks, it also notes what went \
-                wrong. Never your migraines or other pain, what came before them, the air pressure, your \
-                location, your Health data or your risk.
+                calendar, Health data or medications. It also notes what went wrong and, at times, more of \
+                what Headfront does, such as how long its work takes. Never your migraines or other pain, \
+                what came before them, the air pressure, your location, your Health data or your risk.
                 """)
                 .font(.bodyRegular)
                 .foregroundStyle(Color.ink)

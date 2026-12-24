@@ -33,6 +33,10 @@
 # Not planted: `driver.stopSharing()` as the run ends, and `queue.finish()` there. Once the run is
 # cancelled nothing reads the queue, and the cancelled batches end by themselves.
 #
+# Not planted: RemoteLogLevel's raw values. A case's declaration takes neither switch (an
+# expression's or a statement's), and FeatureFlags reads a string through them alone; the flag's
+# name and its default are planted, and the level tests read each case from a vendor's string.
+#
 # Not planted: RemoteLogEntry's CodingKeys (`_time` and the rest): raw values must be literals, which
 # a schema can't switch. The request test pins every key.
 
@@ -62,6 +66,7 @@ RECORDING_INLINE = r"""        do {
         } catch {
             Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
         }"""
+L = "RemoteLogLevel.swift"
 
 MUTANTS = [
     # What the driver queues.
@@ -71,6 +76,20 @@ MUTANTS = [
     Mutant("noticenotsent", D, "self == .notice || self == .error || self == .fault", "self == .error || self == .fault"),
     Mutant("faultnotsent", D, "self == .notice || self == .error || self == .fault", "self == .notice || self == .error"),
     Mutant("infosent", D, "self == .notice || self == .error || self == .fault", "self == .info || self == .notice || self == .error || self == .fault"),
+    Mutant("ondevicesent", D, "category != Self.onDeviceCategory", "true"),
+    # The remote flag's level, in an order where no mutant's new text holds a later one's old text.
+    Mutant("noticedroppedatinfo", D, "return true", "return minimum() == .notice || self != .notice", mode="stmt"),
+    Mutant("undefinedsentatdebug", D, "return false", "return minimum() == RemoteLogLevel.debug", mode="stmt"),
+    Mutant("infoletsdebugthrough", D, "return minimum() == .debug", "return minimum() == .info || minimum() == .debug", mode="stmt"),
+    Mutant("debugneversent", D, "return minimum() == .debug", "return false", mode="stmt"),
+    Mutant("infosentatnotice", D, "return minimum() != .notice", "return true", mode="stmt"),
+    Mutant("infodroppedatinfo", D, "return minimum() != .notice", "return minimum() == RemoteLogLevel.debug", mode="stmt"),
+    # Whole statements, as an argument's label takes no switch; each an if expression, nested.
+    Mutant("unknownreadsinfo", L, "FeatureFlag(\"remote-log-level\", default: .notice)",
+           "FeatureFlag(\"remote-log-level\", default: .info)", mode="stmt"),
+    Mutant("flagrenamed", L, "FeatureFlag(\"remote-log-level\", default: .notice)",
+           "FeatureFlag(\"remote-log-levels\", default: .notice)", mode="stmt"),
+    Mutant("shipperignoresflag", R, "flags.value(of: .remoteLogLevel)", ".notice"),
     Mutant("startmomentdropped", D, "date >= since", "date > since"),
     Mutant("beforestartsent", D, "date >= since", "true"),
     Mutant("driverignoresconsent", D, "isGranted()", "true"),

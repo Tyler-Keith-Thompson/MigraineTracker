@@ -67,6 +67,9 @@ public protocol MigraineSender: Sendable {
 
 struct _MigraineSender: MigraineSender {
     private static let logger = Logger(subsystem: "WatchTransfer", category: "MigraineSender")
+    // RemoteLogging never sends the category "OnDevice", at any level: this says the person logged
+    // a migraine. The watch sends no log today; the category keeps it so if it ever does.
+    private static let onDeviceLogger = Logger(subsystem: "WatchTransfer", category: "OnDevice")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.watchSession) private var session: WatchSession
     @ConstructorInjected(Container.migraineLogClock) private var wallClock: WallClock
@@ -266,7 +269,7 @@ struct _MigraineSender: MigraineSender {
             let waiting = try await migraineLog.entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
             guard let entry = waiting.first(where: { $0.id == receipt.id }) else {
                 // A receipt for a copy sent twice, or for one the last launch removed.
-                Self.logger.debug("A migraine the iPhone kept was no longer in the watch's log")
+                Self.onDeviceLogger.debug("MigraineSender: a migraine the iPhone kept was no longer in the watch's log")
                 return
             }
             try await migraineLog.remove(entry).execute()

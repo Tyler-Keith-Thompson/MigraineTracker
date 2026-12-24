@@ -7,12 +7,20 @@ import Synchronization
 // its own actor, and a hop each entry would cost more than the lock.
 /// The driver OSLogClient hands the app's log entries to: it queues for sending those at the
 /// remote flag's level and above (notice unless the flag says info or debug) from the app's own
-/// subsystems, each with its composed message, only while the person shares how they use the app,
-/// and none logged before they last turned sharing on.
+/// subsystems (never their on-device category), each with its composed message, only while the
+/// person shares how they use the app, and none logged before they last turned sharing on.
 final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     /// The subsystem of this module's own loggers, whose entries are never queued, so a failed send
     /// it logs never makes another to send.
     static let ownSubsystem = "RemoteLogging"
+
+    // A category rather than a subsystem, so a type keeps its module's subsystem and needs nothing
+    // from this module: an `os.Logger(subsystem: "<Module>", category: "OnDevice")` beside its
+    // `logger`. Rejected: a subsystem left out of the app's list, which a later edit to that list
+    // could send without anyone noticing.
+    /// The category of the app's loggers whose entries are never queued, at any level: messages that
+    /// say something of the person's health and help only someone holding the device.
+    static let onDeviceCategory = "OnDevice"
 
     private let subsystems: Set<String>
     private let context: RemoteLogContext
@@ -74,7 +82,8 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     }
 
     /// Queues the entry for sending when it is at the flag's level or above, from one of the app's
-    /// own subsystems, logged since the person turned sharing on, and the person still shares.
+    /// own subsystems in any category but ``onDeviceCategory``, logged since the person turned
+    /// sharing on, and the person still shares.
     ///
     /// - Parameters:
     ///   - level: How severe the entry is.
@@ -84,6 +93,7 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     ///   - message: Its message as the system's log composed it.
     func process(level: LogLevel, subsystem: String, category: String, date: Date, message: String) {
         guard subsystems.contains(subsystem),
+              category != Self.onDeviceCategory,
               level.isSent(atLeast: minimumLevel),
               let since = sharingSince.withLock({ $0 }),
               date >= since,

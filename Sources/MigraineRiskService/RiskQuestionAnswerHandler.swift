@@ -16,6 +16,9 @@ import RiskQuestionModule
 // own for the read and the append, which the record already orders for the one case it would.
 struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
     private static let logger = Logger(subsystem: "MigraineRiskService", category: "RiskQuestionAnswerHandler")
+    // RemoteLogging never sends the category "OnDevice", at any level: these say how the person
+    // answered.
+    private static let onDeviceLogger = Logger(subsystem: "MigraineRiskService", category: "OnDevice")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.healthService) private var health: HealthService
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
@@ -32,7 +35,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
             let healthQueue = healthQueue
             return DeferredTask {
                 guard unkept.insert(entry) else {
-                    Self.logger.info("A Yes already being logged was passed over")
+                    Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes already being logged was passed over")
                     return
                 }
                 do {
@@ -43,7 +46,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
                     let logged = try await migraineLog.entries(in: nearby).execute()
                     guard !logged.contains(where: { $0.kind.category == entry.kind.category }) else {
                         unkept.remove(entry)
-                        Self.logger.info("A Yes the log already held an entry for was passed over")
+                        Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes the log already held an entry for was passed over")
                         return
                     }
                     try await migraineLog.append(entry).execute()
@@ -51,7 +54,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
                     unkept.remove(entry)
                     throw error
                 }
-                Self.logger.info("A Yes logged an entry")
+                Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes logged an entry")
                 HealthSync.save(entry, to: health, unkept: unkept, on: healthQueue)
             }
         case .no:

@@ -59,7 +59,7 @@ extension InsightsModel {
                 try await write()
                 return true
             } catch is CancellationError {
-                logger.debug("\(stage, privacy: .public) was cancelled")
+                onDeviceLogger.debug("InsightsModel: \(stage, privacy: .public) was cancelled")
                 return false
             } catch {
                 // A HunchStoreError, payload-free.

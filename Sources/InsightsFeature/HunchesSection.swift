@@ -14,7 +14,9 @@ import SwiftUI
 /// kinds shown, the builder or the button that opens it, and, once one is kept, the switch that
 /// tells the person when one holds.
 struct HunchesSection: View {
-    private static let logger = Logger(subsystem: "InsightsFeature", category: "HunchesSection")
+    // RemoteLogging never sends the category "OnDevice", at any level: the switch this logs about
+    // shows only once the person keeps a hunch.
+    private static let logger = Logger(subsystem: "InsightsFeature", category: "OnDevice")
     /// The hunches, checked, or that they couldn't be read.
     let shown: HunchesShown
     /// The kinds a new hunch is about, which the kind picker shows.
@@ -122,7 +124,7 @@ struct HunchesSection: View {
             alertStep = permission == .allowed ? .on : .refused
         } catch {
             // Only cancellation is thrown: the screen went away meanwhile, and the pick is kept.
-            Self.logger.debug("Asking for notifications was cancelled")
+            Self.logger.debug("HunchesSection: asking for notifications was cancelled")
         }
     }
 

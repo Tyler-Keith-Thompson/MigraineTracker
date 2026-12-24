@@ -64,6 +64,53 @@ struct RemoteLogDriverTests {
         #expect(actual == expected)
     }
 
+    // "OnDevice" spelled out rather than read from the driver, as the modules that log spell it so.
+    @Test func noEntryOfTheOnDeviceCategoryIsQueuedAtAnyLevelWhileTheSubsystemsOtherCategoriesAre() async {
+        let start = Date(timeIntervalSince1970: 1_797_465_600)
+        let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
+        let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
+        let sut = RemoteLogDriver(
+            subsystems: ["MigraineRiskService"],
+            context: context,
+            isGranted: { true },
+            minimumLevel: { .debug },
+            queue: queue
+        )
+        sut.startSharing(at: start)
+        let expected = ["Debug elsewhere", "Fault elsewhere"]
+
+        for (offset, level) in [LogDriver.LogLevel.debug, .info, .notice, .error, .fault].enumerated() {
+            sut.process(
+                level: level,
+                subsystem: "MigraineRiskService",
+                category: "OnDevice",
+                date: start.addingTimeInterval(Double(offset)),
+                message: "On the device"
+            )
+        }
+        sut.process(
+            level: .debug,
+            subsystem: "MigraineRiskService",
+            category: "RiskQuestionAnswerHandler",
+            date: start.addingTimeInterval(5),
+            message: "Debug elsewhere"
+        )
+        sut.process(
+            level: .fault,
+            subsystem: "MigraineRiskService",
+            category: "RiskQuestionAnswerHandler",
+            date: start.addingTimeInterval(6),
+            message: "Fault elsewhere"
+        )
+        queue.finish()
+
+        var actual: [String] = []
+        for await entry in queued {
+            actual.append(entry.message)
+        }
+        #expect(actual == expected)
+    }
+
     @Test func entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre() async {
         let start = Date(timeIntervalSince1970: 1_797_465_600)
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")

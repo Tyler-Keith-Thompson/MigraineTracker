@@ -154,7 +154,8 @@ extension PermissionPage {
                 If you turn this on, Headfront notes how you use it: which screens you open, whether \
                 you finish this introduction, the units you pick, and whether you turn on sync or let \
                 Headfront use your calendar, Health data or medications. When something breaks, it \
-                also sends a crash report or an error log of what went wrong.
+                also sends a crash report or an error log of what went wrong, and at times it notes more \
+                of what Headfront does, such as how long its work takes.
                 """,
                 """
                 It never notes your migraines or other pain, what came before them, the air pressure, \

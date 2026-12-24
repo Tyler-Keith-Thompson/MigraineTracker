@@ -8,11 +8,12 @@ import Mockable
 /// Sends what went wrong in the app to Axiom while the person shares how they use the app.
 ///
 /// OSLogClient reads the app's own log entries back from the system's log on the device and hands
-/// them over; those at notice level or above go, each as its composed message: a value the code
-/// logged as public is in it, any other shows as `<private>`, as the system's log keeps it. Each
-/// entry goes with its subsystem, category, level and time, the app's version, the system's version
-/// and the kind of device, and nothing else: no name, identifier or location. This module's own
-/// entries never go.
+/// them over; those at notice level or above (or info or debug, as the remote ``RemoteLogLevel``
+/// says) go, each as its composed message: a value the code logged as public is in it, any other
+/// shows as `<private>`, as the system's log keeps it. Each entry goes with its subsystem,
+/// category, level and time, the app's version, the system's version and the kind of device, and
+/// nothing else: no name, identifier or location. This module's own entries never go, nor any of
+/// the category "OnDevice".
 ///
 /// Nothing is queued while the person doesn't share how they use the app, nor anything logged
 /// before they turned sharing on; turning it off drops what waits to be sent. A send that fails

@@ -29,6 +29,9 @@ public protocol MigraineReceiver: Sendable {
 // migraine in the log to Health each time it loads, once the person has let it.
 struct _MigraineReceiver: MigraineReceiver {
     private static let logger = Logger(subsystem: "WatchTransfer", category: "MigraineReceiver")
+    // RemoteLogging never sends the category "OnDevice", at any level: this says the person logged
+    // a migraine on the watch.
+    private static let onDeviceLogger = Logger(subsystem: "WatchTransfer", category: "OnDevice")
     @ConstructorInjected(Container.watchSession) private var session: WatchSession
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.receivedMigraineIDs) private var receivedIDs: ReceivedMigraineIDs
@@ -55,7 +58,7 @@ struct _MigraineReceiver: MigraineReceiver {
         }
         do {
             if try await receivedIDs.contains(entry.id).execute() {
-                Self.logger.debug("A migraine from the watch arrived again")
+                Self.onDeviceLogger.debug("MigraineReceiver: a migraine from the watch arrived again")
             } else {
                 let kept = try await migraineLog.entries(in: DateInterval(start: entry.start, duration: 0)).execute()
                 if !kept.contains(where: { $0.id == entry.id }) {
