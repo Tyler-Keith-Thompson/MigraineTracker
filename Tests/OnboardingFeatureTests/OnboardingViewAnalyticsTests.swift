@@ -61,6 +61,7 @@ struct OnboardingViewAnalyticsTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let noted = """
                     If you turn this on, Headfront notes how you use it: which screens you open, whether \
                     you finish this introduction, the units you pick, and whether you turn on sync or let \
@@ -151,6 +152,7 @@ struct OnboardingViewAnalyticsTests {
                     Container.calendarService.register { MockCalendarService() }
                     Container.deviceSync.register { MockDeviceSync() }
                     Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                    Container.migraineLogStore.register { MockMigraineLogStore() }
                     let expectedFinishes = 1
                     var finishes = 0
 
@@ -213,6 +215,7 @@ struct OnboardingViewAnalyticsTests {
                     Container.calendarService.register { MockCalendarService() }
                     Container.deviceSync.register { MockDeviceSync() }
                     Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                    Container.migraineLogStore.register { MockMigraineLogStore() }
                     let expectedFinishes = 0
                     var finishes = 0
 
@@ -297,6 +300,7 @@ struct OnboardingViewAnalyticsTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let expectedFinishes = 0
                 var finishes = 0
                 var shareShown: Bool?

@@ -592,6 +592,8 @@ struct SettingsViewTests {
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
+                // The onboarding shown from here passes over nothing, so the log is never read.
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let record = MockOnboardingRecord()
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }

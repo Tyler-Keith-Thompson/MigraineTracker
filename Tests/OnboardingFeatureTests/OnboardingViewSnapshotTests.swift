@@ -108,6 +108,7 @@ struct OnboardingViewSnapshotTests {
             Container.calendarService.register { MockCalendarService() }
             Container.deviceSync.register { MockDeviceSync() }
             Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
             let canvas = ViewImageConfig(
                 safeArea: ViewImageConfig.iPhone13.safeArea,
                 size: CGSize(width: 390, height: appearance.height),

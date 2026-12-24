@@ -70,6 +70,7 @@ struct RootViewIPadSnapshotTests {
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)
+                given(log).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 return log
             }
             // Not asked yet, so loading the screen writes nothing to Health.
@@ -119,6 +120,7 @@ struct RootViewIPadSnapshotTests {
             Container.pressureUnitPreference.register { unitPreference }
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
+            given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)

@@ -389,6 +389,8 @@ MUTANTS = [
     Mutant("mainkindnottold", M, "picks.send(kind)", "", mode="stmt"),
     Mutant("mainkinddefaultheadache", M, ".migraine", ".headache"),
     Mutant("mainkindsubscribedlate", M, "subscription.next()", "picks.makeSubscription().next()"),
+    Mutant("mainkindalwayspicked", M, "picked != nil", "true"),
+    Mutant("mainkindneverpicked", M, "picked != nil", "false"),
     # The category each risk model is for.
     Mutant("jointkeepslocation", G, "self.kind = .jointPain(nil)", "self.kind = kind", mode="stmt"),
     Mutant("headacheasmigraine", G, "key = .headache", "key = .migraine", mode="stmt"),

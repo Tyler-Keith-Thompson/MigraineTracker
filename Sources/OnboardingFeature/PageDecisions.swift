@@ -1,4 +1,5 @@
 import Afluent
+import Foundation
 import BarometerService
 import CalendarService
 import CloudSync
@@ -23,6 +24,7 @@ struct PageDecisions {
     @ConstructorInjected(Container.calendarService) private var calendarService: CalendarService
     @ConstructorInjected(Container.deviceSync) private var deviceSync: DeviceSync
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.migraineLogStore) private var log: MigraineLogStore
 
     /// The pages of `pages` whose decision the person hasn't made, here or elsewhere, in order.
     func undecided(_ pages: [OnboardingPage]) async -> [OnboardingPage] {
@@ -49,11 +51,30 @@ struct PageDecisions {
         case .sharing:
             analytics.isGranted
         case .mainKind:
-            // Migraine is the kind until a pick, so another kind is one the person picked.
-            kindPreference.kind != .migraine
-        case .motion, .location, .notifications, .health, .medications, .calendar, .sync:
+            // A person who picked a kind, migraine included, or has logged anything already uses
+            // the one-tap button, so the question would only ask what they've shown.
+            if kindPreference.isPicked {
+                true
+            } else {
+                await holdsAnEntry()
+            }
+        case .sync:
+            // A person already syncing, or who turned it off, has decided; one whose passes never
+            // found an account has never used it, so the page tells of it.
+            if !deviceSync.isUntouched {
+                true
+            } else {
+                await step(of: page)?.isDecided ?? false
+            }
+        case .motion, .location, .notifications, .health, .medications, .calendar:
             await step(of: page)?.isDecided ?? false
         }
+    }
+
+    /// Whether the log holds an entry of any kind; false when it can't be read.
+    private func holdsAnEntry() async -> Bool {
+        let entries = await read("the log", log.entries(in: DateInterval(start: .distantPast, end: .distantFuture)))
+        return entries?.isEmpty == false
     }
 
     /// Where a permission page stands, or nil for a page that asks for no permission or once the

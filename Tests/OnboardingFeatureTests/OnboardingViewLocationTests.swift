@@ -46,6 +46,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let why = """
                     Headfront notes roughly where you are when it reads the air pressure, and gets the \
                     weather for that area. It keeps only a rough area, never your exact spot.
@@ -109,6 +110,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
@@ -163,6 +165,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
@@ -227,6 +230,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var finishes = 0
                 var allowShown: Bool?
 
@@ -298,6 +302,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
 
                 let sut = OnboardingView(showing: .everyPage) { try? finished.send() }
                 try await ViewHosting.host(sut) {
@@ -362,6 +367,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var allowDisabled: Bool?
                 var notNowDisabled: Bool?
                 var skipDisabled: Bool?
@@ -441,6 +447,7 @@ struct OnboardingViewLocationTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let expected = 1
                 var finishes = 0
 

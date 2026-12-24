@@ -43,6 +43,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let why = """
                     Your iPhone has a barometer that measures the air pressure. iOS counts it as motion \
                     data, so Headfront has to ask before reading it.
@@ -96,6 +97,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
@@ -148,6 +150,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
 
                 let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
@@ -191,6 +194,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
 
                 let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
@@ -244,6 +248,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var allowShown: Bool?
                 var notNowShown: Bool?
 
@@ -299,6 +304,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 var allowDisabled: Bool?
                 var notNowDisabled: Bool?
                 var skipDisabled: Bool?
@@ -372,6 +378,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
 
                 let sut = OnboardingView(showing: .everyPage) { try? finished.send() }
                 try await ViewHosting.host(sut) {
@@ -437,6 +444,7 @@ struct OnboardingViewMotionTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
 
                 let sut = OnboardingView(showing: .everyPage) { try? finished.send() }
                 try await ViewHosting.host(sut) {

@@ -53,6 +53,61 @@ struct MainPainKindPreferenceTests {
         }
     }
 
+    @Test func nothingPickedIsNotAPick() throws {
+        let suiteName = "MainPainKindPreferenceTests.noPick.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        withTestContainer {
+            Container.mainPainKindDefaults.register { defaults }
+            Container.mainPainKindPreference.useProduction()
+            let sut = Container.mainPainKindPreference()
+            let expected = false
+
+            let actual = sut.isPicked
+
+            #expect(actual == expected)
+        }
+    }
+
+    // Migraine is the kind read with no pick too, so only the pick itself says it was made.
+    @Test(arguments: [PainKind.migraine, .headache])
+    func aKindSetIsAPick(kind: PainKind) throws {
+        let suiteName = "MainPainKindPreferenceTests.pick.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        withTestContainer {
+            Container.mainPainKindDefaults.register { defaults }
+            Container.mainPainKindPreference.useProduction()
+            let sut = Container.mainPainKindPreference()
+            let expected = true
+
+            sut.setKind(kind)
+
+            let actual = sut.isPicked
+            #expect(actual == expected)
+        }
+    }
+
+    @Test func aPickThisVersionCannotReadIsNotAPick() throws {
+        let suiteName = "MainPainKindPreferenceTests.unreadablePick.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(Data("not a kind".utf8), forKey: "mainPainKind")
+        withTestContainer {
+            Container.mainPainKindDefaults.register { defaults }
+            Container.mainPainKindPreference.useProduction()
+            let sut = Container.mainPainKindPreference()
+            let expected = false
+
+            let actual = sut.isPicked
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test func theLatestPickWins() throws {
         let suiteName = "MainPainKindPreferenceTests.latestPick.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

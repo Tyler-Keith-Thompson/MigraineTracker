@@ -123,6 +123,7 @@ struct RootViewScreenTrackingTests {
                 Container.pressureUnitPreference.register { unitPreference }
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
+                given(mainKind).isPicked.willReturn(false)
                 Container.mainPainKindPreference.register { mainKind }
                 let calendarService = MockCalendarService()
                 given(calendarService).access.willReturn(.allowed)
@@ -151,6 +152,7 @@ struct RootViewScreenTrackingTests {
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
                     .status.willReturn(.syncing)
+                    .isUntouched.willReturn(true)
                     .statusUpdates().willProduce { AsyncStream { _ in } }
                 Container.deviceSync.register { deviceSync }
                 let summaryWriter = MockSummaryWriter()

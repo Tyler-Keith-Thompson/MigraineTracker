@@ -42,6 +42,7 @@ struct OnboardingViewTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let title = "Weather is a common migraine trigger"
                 let figures = """
                     About half of people with migraine name weather as a trigger. In a study of 1,207 people \
@@ -88,6 +89,7 @@ struct OnboardingViewTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let titles = [
                     "Weather is a common migraine trigger",
                     "Falling pressure, and it differs for each person",
@@ -133,6 +135,7 @@ struct OnboardingViewTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let small = """
                     Small studies found attacks came more often when the air pressure fell by about 5 to \
                     10 hPa (Kimoto 2011, Okuma 2015).
@@ -174,6 +177,7 @@ struct OnboardingViewTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let advice = "Headfront isn't medical advice and doesn't replace a doctor."
                 var sourcesShown: Bool?
 
@@ -226,6 +230,7 @@ struct OnboardingViewTests {
                     Container.calendarService.register { MockCalendarService() }
                     Container.deviceSync.register { MockDeviceSync() }
                     Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                    Container.migraineLogStore.register { MockMigraineLogStore() }
                     let expectedMarksAtFinish = [1]
                     var marksAtFinish = [Int]()
 
@@ -292,6 +297,7 @@ struct OnboardingViewTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let titles = ["Weather is a common migraine trigger", "Falling pressure, and it differs for each person"]
                 let expectedTitle = titles[page]
                 let expectedReferences = Citation.all.map(\.reference)

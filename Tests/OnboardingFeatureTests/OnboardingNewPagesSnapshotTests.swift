@@ -108,10 +108,15 @@ struct OnboardingNewPagesSnapshotTests {
             Container.calendarService.register { calendarService }
             let deviceSync = MockDeviceSync()
             given(deviceSync).status.willReturn(.syncing)
+            given(deviceSync).isUntouched.willReturn(true)
             Container.deviceSync.register { deviceSync }
             let kindPreference = MockMainPainKindPreference()
             given(kindPreference).kind.willReturn(.migraine)
+            given(kindPreference).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { kindPreference }
+            let emptyLog = MockMigraineLogStore()
+            given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { emptyLog }
             let record = MockOnboardingRecord()
             given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([page.page]))
             Container.onboardingRecord.register { record }
@@ -195,10 +200,15 @@ struct OnboardingNewPagesSnapshotTests {
             Container.calendarService.register { calendarService }
             let deviceSync = MockDeviceSync()
             given(deviceSync).status.willReturn(.syncing)
+            given(deviceSync).isUntouched.willReturn(true)
             Container.deviceSync.register { deviceSync }
             let kindPreference = MockMainPainKindPreference()
             given(kindPreference).kind.willReturn(.migraine)
+            given(kindPreference).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { kindPreference }
+            let emptyLog = MockMigraineLogStore()
+            given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { emptyLog }
             let record = MockOnboardingRecord()
             given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([page.page]))
             Container.onboardingRecord.register { record }

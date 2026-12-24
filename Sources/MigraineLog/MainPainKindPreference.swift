@@ -13,6 +13,10 @@ public protocol MainPainKindPreference: Sendable {
     /// The kind the person picked, or ``PainKind/migraine`` when they haven't picked one.
     var kind: PainKind { get }
 
+    /// Whether the person has picked a kind, on this launch or an earlier one, migraine included;
+    /// false while ``kind`` is migraine only because nothing was picked.
+    var isPicked: Bool { get }
+
     /// Keeps `kind` as the person's pick, for this launch and the ones after it, and tells every
     /// reader of ``kindUpdates()`` of it.
     ///
@@ -40,8 +44,17 @@ struct _MainPainKindPreference: MainPainKindPreference {
     private let picks = PassthroughSubject<PainKind>()
 
     var kind: PainKind {
-        // A value this version can't read, from a later one or written by hand, counts as no pick.
-        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(PainKind.self, from: $0) } ?? .migraine
+        picked ?? .migraine
+    }
+
+    var isPicked: Bool {
+        picked != nil
+    }
+
+    /// The kind kept, or nil before a pick. A value this version can't read, from a later one or
+    /// written by hand, counts as no pick.
+    private var picked: PainKind? {
+        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(PainKind.self, from: $0) }
     }
 
     func setKind(_ kind: PainKind) {

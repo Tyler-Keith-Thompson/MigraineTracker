@@ -189,6 +189,9 @@ MUTANTS = [
     Mutant("othersnotstopped", Q, "cancelAll(but: id)", "", mode="stmt"),
     Mutant("changestopsitself", Q, "$0.key != kept", "true"),
     Mutant("offdoesntstop", D, "!enabled", "enabled"),
+    Mutant("untouchedignoresaccount", D, "state.enabled && state.account == nil", "state.enabled"),
+    Mutant("untouchedignoresoff", D, "state.enabled && state.account == nil", "state.account == nil"),
+    Mutant("unreadabletouched", D, "            return true", "            return false", mode="stmt"),
 
     # What is read.
     Mutant("laterlayoutread", K, "opened.layout <= kind.layout", "true"),

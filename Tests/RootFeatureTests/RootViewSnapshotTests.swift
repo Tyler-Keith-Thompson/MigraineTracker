@@ -73,6 +73,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)
+                given(log).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 return log
             }
             // Not asked yet, so loading the screen writes nothing to Health.
@@ -122,6 +123,7 @@ struct RootViewSnapshotTests {
             Container.pressureUnitPreference.register { unitPreference }
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
+            given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
@@ -263,6 +265,7 @@ struct RootViewSnapshotTests {
             Container.pressureUnitPreference.register { unitPreference }
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
+            given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
@@ -331,6 +334,7 @@ struct RootViewSnapshotTests {
             Container.migraineLogStore.register {
                 let log = MockMigraineLogStore()
                 given(log).revision.willReturn(0)
+                given(log).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
                 return log
             }
             // Not asked yet, so loading the screen writes nothing to Health.
@@ -381,6 +385,7 @@ struct RootViewSnapshotTests {
             Container.pressureUnitPreference.register { unitPreference }
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
+            given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.notDetermined)
@@ -406,6 +411,7 @@ struct RootViewSnapshotTests {
             let deviceSync = MockDeviceSync()
             given(deviceSync)
                 .status.willReturn(.syncing)
+                .isUntouched.willReturn(true)
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -530,6 +536,7 @@ struct RootViewSnapshotTests {
             Container.pressureUnitPreference.register { unitPreference }
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
+            given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             let calendarService = MockCalendarService()
             given(calendarService).access.willReturn(.allowed)
@@ -558,6 +565,7 @@ struct RootViewSnapshotTests {
             let deviceSync = MockDeviceSync()
             given(deviceSync)
                 .status.willReturn(.syncing)
+                .isUntouched.willReturn(true)
                 .statusUpdates().willProduce { AsyncStream { _ in } }
             Container.deviceSync.register { deviceSync }
             // Fixed, so the image doesn't turn on the simulator's region or time zone.

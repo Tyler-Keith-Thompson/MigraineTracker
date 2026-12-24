@@ -46,6 +46,7 @@ struct OnboardingViewDeviceTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let expectedWhy = """
                     This iPad has no barometer, so Headfront gets the air pressure from the \
                     weather for roughly where you are. It keeps only a rough area, never your exact spot.
@@ -100,6 +101,7 @@ struct OnboardingViewDeviceTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let expectedMotion = """
                     Your iPad has a barometer that measures the air pressure. iOS counts it as \
                     motion data, so Headfront has to ask before reading it.
@@ -161,6 +163,7 @@ struct OnboardingViewDeviceTests {
                 Container.calendarService.register { MockCalendarService() }
                 Container.deviceSync.register { MockDeviceSync() }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
                 let expected = "The notes go from this iPad to PostHog, Sentry and Axiom, the services Headfront uses"
                     + " to see how it's used and what went wrong, with nothing that identifies you. They're never sold."
                 var found = false

@@ -43,6 +43,7 @@ struct OnboardingIPhoneLandscapeSnapshotTests {
             Container.calendarService.register { MockCalendarService() }
             Container.deviceSync.register { MockDeviceSync() }
             Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+            Container.migraineLogStore.register { MockMigraineLogStore() }
             let shown = "Weather is a common migraine trigger"
 
             let sut = OnboardingView(showing: .everyPage) {}

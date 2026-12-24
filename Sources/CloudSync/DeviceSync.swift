@@ -1,6 +1,7 @@
 import Afluent
 import DependencyInjection
 import EnvelopeEncryption
+import Foundation
 import Hunches
 import Mockable
 import MigraineLog
@@ -19,6 +20,11 @@ import PressureHistory
 public protocol DeviceSync: Sendable {
     /// Where syncing stood after the last pass this launch, or nil before one ended.
     var status: SyncStatus? { get }
+
+    /// Whether syncing stands as on a device that has never synced: on, with no iCloud account
+    /// taken. False once a pass has taken an account, on this launch or an earlier one, and once
+    /// the person turned syncing off; true when the state kept can't be read.
+    var isUntouched: Bool { get }
 
     /// Where syncing stands after each pass that ends from this call on, as it ends, until the
     /// task reading it is cancelled.
@@ -73,6 +79,16 @@ struct _DeviceSync: DeviceSync {
 
     func statusUpdates() -> AsyncStream<SyncStatus> {
         passes.statusUpdates()
+    }
+
+    // Read from the state the passes keep rather than through the queue: a read waiting its turn
+    // behind a first sync would hold the onboarding, and the answer only says whether the person
+    // has used syncing at all, which a pass running now can't take back.
+    var isUntouched: Bool {
+        guard let data = try? stateStore.read(), let state = try? PropertyListDecoder().decode(SyncState.self, from: data) else {
+            return true
+        }
+        return state.enabled && state.account == nil
     }
 
     func run() -> any AsynchronousUnitOfWork<SyncStatus> {

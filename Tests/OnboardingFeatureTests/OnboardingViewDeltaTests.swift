@@ -57,10 +57,15 @@ struct OnboardingViewDeltaTests {
                     Container.calendarService.register { calendarService }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync).status.willReturn(.syncing)
+                    given(deviceSync).isUntouched.willReturn(true)
                     Container.deviceSync.register { deviceSync }
                     let kindPreference = MockMainPainKindPreference()
                     given(kindPreference).kind.willReturn(.migraine)
+                    given(kindPreference).isPicked.willReturn(false)
                     Container.mainPainKindPreference.register { kindPreference }
+                    let emptyLog = MockMigraineLogStore()
+                    given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                    Container.migraineLogStore.register { emptyLog }
                     let record = MockOnboardingRecord()
                     given(record).seenPages.willReturn([])
                     given(record).markSeen(.any).willReturn()
@@ -124,10 +129,15 @@ struct OnboardingViewDeltaTests {
                     Container.calendarService.register { calendarService }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync).status.willReturn(.syncing)
+                    given(deviceSync).isUntouched.willReturn(true)
                     Container.deviceSync.register { deviceSync }
                     let kindPreference = MockMainPainKindPreference()
                     given(kindPreference).kind.willReturn(.migraine)
+                    given(kindPreference).isPicked.willReturn(false)
                     Container.mainPainKindPreference.register { kindPreference }
+                    let emptyLog = MockMigraineLogStore()
+                    given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                    Container.migraineLogStore.register { emptyLog }
                     Container.onboardingDefaults.register { defaults }
                     Container.onboardingRecord.useProduction()
                     let record = Container.onboardingRecord()
@@ -178,7 +188,11 @@ struct OnboardingViewDeltaTests {
                     Container.deviceSync.register { MockDeviceSync() }
                     let kindPreference = MockMainPainKindPreference()
                     given(kindPreference).kind.willReturn(.migraine)
+                    given(kindPreference).isPicked.willReturn(false)
                     Container.mainPainKindPreference.register { kindPreference }
+                    let emptyLog = MockMigraineLogStore()
+                    given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                    Container.migraineLogStore.register { emptyLog }
                     let record = MockOnboardingRecord()
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.calendar, .mainKind]))
                     given(record).markSeen(.any).willReturn()
@@ -230,6 +244,7 @@ struct OnboardingViewDeltaTests {
                     Container.calendarService.register { MockCalendarService() }
                     Container.deviceSync.register { MockDeviceSync() }
                     Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                    Container.migraineLogStore.register { MockMigraineLogStore() }
                     let record = MockOnboardingRecord()
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases))
                     given(record).markSeen(.any).willReturn()
@@ -271,7 +286,10 @@ struct OnboardingViewDeltaTests {
         case calendarAllowed
         case calendarRefused
         case syncOff
+        case syncAccountTaken
         case mainKindPicked
+        case mainKindMigrainePicked
+        case mainKindEntryLogged
 
         var testDescription: String { rawValue }
 
@@ -285,14 +303,15 @@ struct OnboardingViewDeltaTests {
             case .healthAsked, .healthUnavailable: .health
             case .medicationsShared: .medications
             case .calendarAllowed, .calendarRefused: .calendar
-            case .syncOff: .sync
-            case .mainKindPicked: .mainKind
+            case .syncOff, .syncAccountTaken: .sync
+            case .mainKindPicked, .mainKindMigrainePicked, .mainKindEntryLogged: .mainKind
             }
         }
     }
 
-    // Each page the only one unseen: one decided elsewhere (granted, refused, or set in Settings) is
-    // passed over, kept seen, and nothing is asked.
+    // Each page the only one unseen: one decided elsewhere (granted, refused, or set in Settings) or
+    // for a feature already in use (an iCloud account taken, a main kind picked, migraine included,
+    // or an entry logged) is passed over, kept seen, and nothing is asked.
     @Test(arguments: Decided.allCases)
     func aPageAlreadyDecidedElsewhereIsNotShownAndIsKeptSeen(decided: Decided) async throws {
         try await withMainSerialExecutor {
@@ -331,11 +350,18 @@ struct OnboardingViewDeltaTests {
                 )
                 Container.calendarService.register { calendarService }
                 let deviceSync = MockDeviceSync()
-                given(deviceSync).status.willReturn(decided == .syncOff ? .off : .syncing)
+                // A pass not yet ended this launch, so only the state kept says the account was taken.
+                given(deviceSync).status.willReturn(decided == .syncOff ? .off : nil)
+                given(deviceSync).isUntouched.willReturn(decided != .syncAccountTaken)
                 Container.deviceSync.register { deviceSync }
                 let kindPreference = MockMainPainKindPreference()
                 given(kindPreference).kind.willReturn(decided == .mainKindPicked ? .headache : .migraine)
+                given(kindPreference).isPicked.willReturn(decided == .mainKindPicked || decided == .mainKindMigrainePicked)
                 Container.mainPainKindPreference.register { kindPreference }
+                let entries = decided == .mainKindEntryLogged ? [MigraineEntry(start: Date(timeIntervalSince1970: 1_800_000_000))] : []
+                let log = MockMigraineLogStore()
+                given(log).entries(in: .any).willProduce { _ in DeferredTask { entries }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { log }
                 let record = MockOnboardingRecord()
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([decided.page]))
                 given(record).markSeen(.any).willReturn()
@@ -433,10 +459,15 @@ struct OnboardingViewDeltaTests {
                 Container.calendarService.register { calendarService }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync).status.willReturn(.syncing)
+                given(deviceSync).isUntouched.willReturn(true)
                 Container.deviceSync.register { deviceSync }
                 let kindPreference = MockMainPainKindPreference()
                 given(kindPreference).kind.willReturn(.migraine)
+                given(kindPreference).isPicked.willReturn(false)
                 Container.mainPainKindPreference.register { kindPreference }
+                let emptyLog = MockMigraineLogStore()
+                given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { emptyLog }
                 let record = MockOnboardingRecord()
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([undecided.page]))
                 Container.onboardingRecord.register { record }
@@ -478,10 +509,15 @@ struct OnboardingViewDeltaTests {
                 Container.calendarService.register { calendarService }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync).status.willReturn(.off)
+                given(deviceSync).isUntouched.willReturn(true)
                 Container.deviceSync.register { deviceSync }
                 let kindPreference = MockMainPainKindPreference()
                 given(kindPreference).kind.willReturn(.migraine)
+                given(kindPreference).isPicked.willReturn(false)
                 Container.mainPainKindPreference.register { kindPreference }
+                let emptyLog = MockMigraineLogStore()
+                given(emptyLog).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { emptyLog }
                 let record = MockOnboardingRecord()
                 given(record).seenPages.willReturn(OnboardingPage.firstOnboarding)
                 given(record).markSeen(.any).willReturn()
