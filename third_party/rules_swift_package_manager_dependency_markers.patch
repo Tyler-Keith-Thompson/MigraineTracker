@@ -1,0 +1,85 @@
+diff --git a/swiftpkg/bzlmod/swift_deps.bzl b/swiftpkg/bzlmod/swift_deps.bzl
+index 708fb45..12a8882 100644
+--- a/swiftpkg/bzlmod/swift_deps.bzl
++++ b/swiftpkg/bzlmod/swift_deps.bzl
+@@ -588,6 +588,9 @@ _PACKAGE_REPOS_REPO_NAME = "swift_deps_package_repos"
+ 
+ _PACKAGE_REPOS_FILE = "package_repos.json"
+ 
++# Must match `_PACKAGE_REPOS_MARKER_DIR` in swiftpkg/internal/pkg_ctxs.bzl.
++_PACKAGE_REPOS_MARKER_DIR = "declared"
++
+ def _swift_deps_package_repos_impl(repository_ctx):
+     repository_ctx.file(
+         _PACKAGE_REPOS_FILE,
+@@ -597,6 +600,17 @@ def _swift_deps_package_repos_impl(repository_ctx):
+         ),
+         executable = False,
+     )
++
++    # One empty file per declared repository, so that a package repository
++    # can watch whether each of its own dependencies is declared without
++    # depending on the whole list: a change to the list then refetches only
++    # the packages whose dependencies appeared or went.
++    for repo_name in repository_ctx.attr.repo_names:
++        repository_ctx.file(
++            "{}/{}".format(_PACKAGE_REPOS_MARKER_DIR, repo_name),
++            content = "",
++            executable = False,
++        )
+     repository_ctx.file(
+         "BUILD.bazel",
+         content = 'exports_files(["{}"])\n'.format(_PACKAGE_REPOS_FILE),
+diff --git a/swiftpkg/internal/pkg_ctxs.bzl b/swiftpkg/internal/pkg_ctxs.bzl
+index a3f5361..ebaf70c 100644
+--- a/swiftpkg/internal/pkg_ctxs.bzl
++++ b/swiftpkg/internal/pkg_ctxs.bzl
+@@ -14,6 +14,11 @@ load(":repository_utils.bzl", "repository_utils")
+ # that dependent package repositories can raise their own floors in turn.
+ _MINIMUM_OS_VERSIONS_FILE = "minimum_os_versions.json"
+ 
++# The directory of the `package_repos` repository holding one empty file per
++# declared package repository. Must match `_PACKAGE_REPOS_MARKER_DIR` in
++# swiftpkg/bzlmod/swift_deps.bzl.
++_PACKAGE_REPOS_MARKER_DIR = "declared"
++
+ def _read(
+         repository_ctx,
+         repo_dir,
+@@ -145,7 +150,7 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
+ 
+     Dependency repositories are declared by the same module extension as this
+     repository, so they share its canonical name prefix. Only repositories
+-    listed in the `package_repos` file are read: referencing an undeclared
++    with a marker beside the `package_repos` file are read: referencing an undeclared
+     repository fails the fetch, and a dependency can legitimately be absent
+     (e.g. pruned from `Package.resolved` by SwiftPM's target-based
+     resolution). Repositories without the versions file (unresolved
+@@ -162,9 +167,6 @@ def _read_dep_minimum_os_versions(repository_ctx, pkg_info):
+     package_repos_label = getattr(repository_ctx.attr, "package_repos", None)
+     if package_repos_label == None:
+         return {}
+-    declared_repo_names = json.decode(
+-        repository_ctx.read(package_repos_label),
+-    ).get("repo_names", [])
+ 
+     package_name = repository_utils.package_name(repository_ctx)
+     canonical_name = repository_ctx.name
+@@ -178,7 +180,16 @@ repository name '{name}'.\
+     dep_versions = {}
+     for identity in _referenced_dependency_identities(pkg_info):
+         dep_repo_name = bazel_repo_names.from_identity(identity)
+-        if dep_repo_name not in declared_repo_names:
++
++        # Watch only this dependency's marker, whether or not it exists,
++        # rather than reading the whole list: a repository added or removed
++        # elsewhere then leaves this one's cached contents valid, while this
++        # dependency appearing or going still refetches it.
++        marker = repository_ctx.path(package_repos_label.same_package_label(
++            "{}/{}".format(_PACKAGE_REPOS_MARKER_DIR, dep_repo_name),
++        ))
++        repository_ctx.watch(marker)
++        if not marker.exists:
+             continue
+         label = Label("@@{prefix}{repo}//:{file}".format(
+             prefix = canonical_prefix,

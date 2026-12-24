@@ -109,8 +109,12 @@ jobs:
       # loading finds each one. The key ends in the run's id, so every run can save what it added;
       # restore-keys take the newest cache of the same lockfiles, else the newest of any, and Bazel
       # refetches only the repositories whose own inputs changed. A package's version bump refetches
-      # that package; adding or removing a package refetches every SwiftPM one, as each records the
-      # list of package repositories (package_repos.json) as an input. A cache that is never saved
+      # that package and those that depend on it, when its minimum OS versions change. Adding or
+      # removing a package fetches that package and refetches only the packages that name it as a
+      # dependency: third_party/rules_swift_package_manager_dependency_markers.patch has each package
+      # watch a marker file for each of its own dependencies, not the whole list of package
+      # repositories. Any change to rules_swift_package_manager or the patch refetches every SwiftPM
+      # package once, as the rule's code is part of each one's key. A cache that is never saved
       # (actions/cache saves only when the job passes) is why the save below is a step of its own.
       - name: Restore Bazel's repositories
         id: repos

@@ -40,6 +40,18 @@ bazel_dep(name = "rules_xcodeproj", version = "4.1.0")
 # scripts/modules.py writes from PACKAGES. Run `just resolve` after changing them.
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 
+# Each package repository reads the whole list of declared package repositories, only to check
+# whether its own dependencies are on it, so adding or removing any package refetched every one.
+# The patch gives each dependency a marker file of its own and watches only the markers of the
+# package's own dependencies (they still raise its minimum OS versions as before). No release yet
+# changes this; drop the patch once one does.
+single_version_override(
+    module_name = "rules_swift_package_manager",
+    patch_strip = 1,
+    patches = ["//third_party:rules_swift_package_manager_dependency_markers.patch"],
+    version = "1.26.0",
+)
+
 swift_deps = use_extension(
     "@rules_swift_package_manager//:extensions.bzl",
     "swift_deps",
