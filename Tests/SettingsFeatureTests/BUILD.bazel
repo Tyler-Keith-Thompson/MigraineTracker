@@ -61,7 +61,7 @@ apple_resource_bundle(
 ios_unit_test(
     name = "SettingsFeatureTests",
     env = {"SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"},
-    size = "medium",
+    size = "large",
     minimum_os_version = "26.0",
     runner = "//tools/test_host:runner",
     tags = [

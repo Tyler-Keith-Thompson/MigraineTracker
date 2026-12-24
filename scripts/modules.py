@@ -407,15 +407,32 @@ TEST_SUPPORT_DEPENDENCIES = []
 
 # Bazel test sizes above the default "small" (60 s timeout), for suites whose solo run takes more
 # than about 15 s on a laptop or 30 s on a four-core CI runner, and so can pass 60 s when other
-# tests load the machine. "medium" is 300 s, "large" 900 s.
+# tests load the machine. "medium" is 300 s, "large" 900 s, "enormous" 3600 s. The size is the
+# only way to give CI more time: Bazel puts the timeout in each test's environment (TEST_TIMEOUT),
+# so a --test_timeout on CI alone gives its tests keys the Mac's results never match.
 TEST_SIZES = {name: "medium" for name in [
     "MigraineRiskServiceTests",
     "TrainingSetModuleTests",
 ]} | {
-    # About 240 s solo in the simulator, its snapshots of every screen state at five sizes, so a
-    # loaded machine pushes it past medium's 300 s. Rejected: splitting the target (its suites
-    # share one hosted screen and fixtures), which would build and boot the simulator twice.
-    "HistoryFeatureTests": "large",
+    # The screens' snapshot targets, on CI's three-core runner (run 51535860308): before the tests
+    # start, 60 to 120 s installing and launching the host; then the tests, about 2.5 times as long
+    # as on a Mac (Home's 248 in 160 s, Settings' 126 in 171 s, Insights' 130 in 135 s, Onboarding's
+    # run 255 s in all); then 60 s for xcodebuild, which doesn't exit after Swift Testing's last line
+    # until the runner stops it. Home took 341 s and Settings 315 s, over medium's 300 s.
+    name: "large" for name in [
+        "HomeFeatureTests",
+        "InsightsFeatureTests",
+        "OnboardingFeatureTests",
+        "PressureWidgetFeatureSnapshotTests",
+        "RootFeatureTests",
+        "SettingsFeatureTests",
+    ]
+} | {
+    # 157 tests in 811 s on CI (217 s on a Mac), one iPad case of them stalled for 350 s, past
+    # large's 900 s with the host's launch and xcodebuild's minute. Rejected: splitting the target
+    # (its suites share one hosted screen and fixtures), which would build and boot the simulator
+    # twice.
+    "HistoryFeatureTests": "enormous",
 }
 
 # Test targets whose speed-reliant tests live in Performance/ under the target's directory: tests
