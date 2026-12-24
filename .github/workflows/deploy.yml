@@ -44,7 +44,12 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The whole history, as the changelog reads the tags and the build number counts commits,
+          # but blobless: every commit and tree, and file contents only for the commit checked out
+          # (git fetches an older blob when a command needs it), so the clone skips the snapshot
+          # references' history.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Select Xcode 27.2
         run: |
