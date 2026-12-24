@@ -270,7 +270,6 @@ struct HomeViewKeptTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
-                Container.storedWeatherReadings.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -280,6 +279,11 @@ struct HomeViewKeptTests {
                 var actualShown: [Bool] = []
 
                 for latest in [weather, weather, newer] {
+                    // A feed for each screen: ViewHosting takes a screen away before SwiftUI cancels
+                    // its tasks, so on one feed the last screen now and then still heard the next
+                    // one's reading and read its forecast too.
+                    let feed = StoredWeatherReadings()
+                    Container.storedWeatherReadings.register { feed }
                     let sut = HomeView()
                     let inspection = sut.inspection
                     try await ViewHosting.host(
@@ -288,7 +292,7 @@ struct HomeViewKeptTests {
                             .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
                     ) {
                         for await _ in starts { break }
-                        Container.storedWeatherReadings().send([latest])
+                        feed.send([latest])
                         let shown = await (try? wait(
                             until: (try? await inspection.inspect { view in
                                 _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
