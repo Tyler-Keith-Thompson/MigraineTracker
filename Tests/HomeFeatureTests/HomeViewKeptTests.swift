@@ -276,8 +276,12 @@ struct HomeViewKeptTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let model = Container.homeModel()
                 var actualShown: [Bool] = []
 
+                // Each screen is left only once the forecast for the reading it was sent is kept, so
+                // the next starts after its read ended, whether or not the last screen's tasks still
+                // run.
                 for latest in [weather, weather, newer] {
                     // A feed for each screen: ViewHosting takes a screen away before SwiftUI cancels
                     // its tasks, so on one feed the last screen now and then still heard the next
@@ -293,19 +297,138 @@ struct HomeViewKeptTests {
                     ) {
                         for await _ in starts { break }
                         feed.send([latest])
+                        let read = await (try? wait(until: await model.holdsForecast(for: latest), timeout: .seconds(5))) != nil
                         let shown = await (try? wait(
                             until: (try? await inspection.inspect { view in
                                 _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
                             }) != nil,
                             timeout: .seconds(5)
                         )) != nil
-                        actualShown.append(shown)
+                        actualShown.append(read && shown)
                     }
                 }
 
                 #expect(actualShown == [true, true, true])
                 verify(forecastService).hourlyForecast(at: .value(place), from: .value(hour)).called(.once)
                 verify(forecastService).hourlyForecast(at: .value(place), from: .value(hour + 3_600)).called(.once)
+            }
+        }
+    }
+
+    // Two screens up at once, as when the tab bar makes the screen again while the last one's tasks
+    // still run, both get the fill's reading: the second shares the read the first started rather
+    // than asking for the forecast again.
+    @Test func twoScreensShowingTheSameWeatherReadingShareOneForecastRead() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let place = BarometerService::Coordinate(latitude: 39.74, longitude: -104.99)
+                let weather = PressureReading(
+                    pressure: Measurement(value: 1_018, unit: .hectopascals),
+                    timestamp: hour,
+                    source: .weather,
+                    location: place
+                )
+                let forecast = WeatherForecast(readings: [(1, 1_016.0), (20, 1_011.2), (24, 1_013.0)].map { offset, pressure in
+                    PressureReading(
+                        pressure: Measurement(value: pressure, unit: .hectopascals),
+                        timestamp: hour + Double(offset) * 3_600,
+                        source: .forecast,
+                        location: place
+                    )
+                })
+                // The forecast answers only once the test lets it, after both screens show the reading.
+                let (asks, asked) = AsyncStream.makeStream(of: Void.self)
+                let answer = SingleValueSubject<Void>()
+                let forecastService = MockWeatherForecastService()
+                given(forecastService).hourlyForecast(at: .any, from: .any).willProduce { _, _ in
+                    asked.yield()
+                    return DeferredTask {
+                        try await answer.execute()
+                        return forecast
+                    }
+                    .eraseToAnyUnitOfWork()
+                }
+                // Each screen's barometer says it started, once the screen follows the fill's feed.
+                let (starts, started) = AsyncStream.makeStream(of: Void.self)
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willProduce { PressureReadings { _ in started.yield() } }
+                let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
+                given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
+                Container.barometerService.register { barometerService }
+                Container.pressureHistoryStore.register { historyStore }
+                Container.locationService.register { MockLocationService() }
+                Container.weatherForecastService.register { forecastService }
+                Container.migraineLogStore.register { MockMigraineLogStore() }
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                let wallClock = MockWallClock()
+                given(wallClock).now.willReturn(hour + 3_900)
+                Container.migraineLogClock.register { wallClock }
+                Container.homeClock.register { AnyClock(TestClock()) }
+                Container.homeModel.useProduction()
+                let defaults = try #require(UserDefaults(suiteName: "HomeViewKeptTests.\(UUID().uuidString)"))
+                Container.homeDefaults.register { defaults }
+                // The risk is worked out apart from what this test pins, so it never arrives.
+                let riskService = MockMigraineRiskService()
+                given(riskService).risks().willProduce { AsyncStream { $0.finish() } }
+                Container.migraineRiskService.register { riskService }
+                Container.dataKeySharing.register { MockDataKeySharing() }
+                Container.hunchStore.useProduction()
+                Container.storedWeatherReadings.useProduction()
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureUnitPreference.register { unitPreference }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let timeZone = try #require(TimeZone(identifier: "UTC"))
+                let first = HomeView()
+                let firstInspection = first.inspection
+                let second = HomeView()
+                let secondInspection = second.inspection
+                var actualShown: [Bool] = []
+
+                try await ViewHosting.host(
+                    first.environment(\.locale, Locale(identifier: "en_US")).environment(\.timeZone, timeZone),
+                    function: "first"
+                ) {
+                    try await ViewHosting.host(
+                        second.environment(\.locale, Locale(identifier: "en_US")).environment(\.timeZone, timeZone),
+                        function: "second"
+                    ) {
+                        var screensStarted = 0
+                        for await _ in starts {
+                            screensStarted += 1
+                            if screensStarted == 2 { break }
+                        }
+                        Container.storedWeatherReadings().send([weather])
+                        for await _ in asks { break }
+                        for inspection in [firstInspection, secondInspection] {
+                            try await wait(
+                                until: (try? await inspection.inspect { view in _ = try view.find(text: "30.06") }) != nil,
+                                timeout: .seconds(5)
+                            )
+                        }
+                        try answer.send()
+                        for inspection in [firstInspection, secondInspection] {
+                            let shown = await (try? wait(
+                                until: (try? await inspection.inspect { view in
+                                    _ = try view.find(viewWithAccessibilityIdentifier: "pressureOutlook")
+                                }) != nil,
+                                timeout: .seconds(5)
+                            )) != nil
+                            actualShown.append(shown)
+                        }
+                    }
+                }
+
+                #expect(actualShown == [true, true])
+                verify(forecastService).hourlyForecast(at: .value(place), from: .value(hour)).called(.once)
             }
         }
     }

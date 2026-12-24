@@ -242,10 +242,8 @@ public struct HomeView: View {
         // Read again for each newer weather reading the fill stores (every 15 minutes at most),
         // rather than on a timer of its own; never kept in the history, which holds what was.
         .task(id: state.weather) {
-            guard let latest = state.weather, !model.holdsForecast(for: latest) else { return }
-            let read = await HomeForecast.reading(for: latest, from: forecastService, clock: homeClock)
-            guard !Task.isCancelled else { return }
-            model.keep(read, readFor: latest)
+            guard let latest = state.weather else { return }
+            await model.readForecast(for: latest, from: forecastService, clock: homeClock)
         }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it.

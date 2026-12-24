@@ -1,6 +1,8 @@
 import BarometerService
+import Clocks
 import DependencyInjection
 import Observation
+import WeatherHistory
 
 // A class on Container rather than state of the screen's: the tab bar makes the screen again each
 // time it is picked, and the risk and the forecast took seconds and a request to have, so they are
@@ -21,8 +23,11 @@ public final class HomeModel {
     // them when the tab bar makes the screen again, and a view test reads the open details live.
     /// Whether the screen's details show.
     var showsDetails = false
-    // Not observed: the screen reads it only to decide whether to read the forecast again.
+    // Not observed: read only to decide whether to read the forecast again.
     @ObservationIgnored private var forecastReading: PressureReading?
+    // Not observed: read only to decide whether a read is already under way for a reading.
+    /// The forecast's read under way, with the weather reading it is for, or `nil` while none is.
+    @ObservationIgnored private var forecastRead: (latest: PressureReading, task: Task<Void, Never>)?
     // Not observed: a screen reads it once, as it is made, for the state it starts in.
     /// The pressure the screen last showed, or what it was waiting for.
     @ObservationIgnored private(set) var pressure = HomeView.ViewState.waiting
@@ -56,10 +61,37 @@ public final class HomeModel {
         self.readings = readings
     }
 
-    /// Keeps `forecast`, read for `latest`.
-    func keep(_ forecast: HomeForecast, readFor latest: PressureReading) {
-        self.forecast = forecast
-        forecastReading = latest
+    // The read is held here rather than run in the screen's task, so every screen reading the
+    // forecast for the same weather reading shares one request: the tab bar makes the screen again
+    // while the last one's tasks still run, and both get the fill's newest reading. It runs to its
+    // end even once the screen that started it goes, bounded by the forecast's timeout, so the next
+    // screen shows what it read. A read for an older reading is cancelled, and what it read never
+    // kept. Rejected: Afluent's shareFromCache, where the screen going away would cancel the read for
+    // the one that stays, which would then keep no forecast.
+    /// Reads the forecast for `latest` through `service` and keeps it, unless the forecast kept was
+    /// read for it; a read for it already under way is awaited rather than started again.
+    ///
+    /// - Parameters:
+    ///   - latest: The newest weather reading the screen shows.
+    ///   - service: The forecast service the read goes through.
+    ///   - clock: The clock the read's timeout runs on.
+    func readForecast(for latest: PressureReading, from service: WeatherForecastService, clock: AnyClock<Duration>) async {
+        guard !holdsForecast(for: latest) else { return }
+        if let forecastRead, forecastRead.latest == latest {
+            await forecastRead.task.value
+            return
+        }
+        forecastRead?.task.cancel()
+        // On the main actor, as the model is, so it starts only after it is held below.
+        let task = Task {
+            let read = await HomeForecast.reading(for: latest, from: service, clock: clock)
+            guard !Task.isCancelled else { return }
+            forecast = read
+            forecastReading = latest
+            forecastRead = nil
+        }
+        forecastRead = (latest, task)
+        await task.value
     }
 }
 

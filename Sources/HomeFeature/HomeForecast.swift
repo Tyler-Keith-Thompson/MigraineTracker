@@ -77,7 +77,7 @@ enum HomeForecast: Equatable {
                 .execute()
             return .read(forecast, at: place)
         } catch _ where Task.isCancelled {
-            // The screen went away or read for a newer reading; the service reports a cancelled
+            // A newer reading is being read for; the service reports a cancelled
             // request as a transport failure, which isn't one.
             logger.debug("Reading the forecast was cancelled")
         } catch is CancellationError {
