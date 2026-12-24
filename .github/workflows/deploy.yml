@@ -75,27 +75,6 @@ jobs:
           ln -sf "$(command -v bazelisk)" "$RUNNER_TEMP/bin/bazel"
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
 
-      # The simulators boot in the background while the job restores its caches and lints, which
-      # needs none: on a fresh runner a boot takes about 4 minutes (the first boot migrates the
-      # runtime's data), all of it idle time before the first test when it was a step of its own.
-      # It starts only after just is installed: started before, Homebrew's download of just stalled
-      # for minutes in two runs in a row (51645572237, 51646466946). Each boot's exit status lands in $RUNNER_TEMP/boot-<platform>.status, which the Test step
-      # waits for before it runs a test.
-      - name: Start booting the test simulators
-        run: |
-          iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
-          ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
-          watch=$(sed -nE 's/^ *device_type = "([^"]+)",$/\1/p' tools/watchos/BUILD.bazel)
-          watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
-          : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
-          : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
-          # Each boot outlives this step (the runner ends a job's leftover processes only when the job
-          # ends), and holds none of its output, which would keep the step from finishing.
-          (tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" >"$RUNNER_TEMP/boot-ios.log" 2>&1
-            echo $? >"$RUNNER_TEMP/boot-ios.status") </dev/null >/dev/null 2>&1 &
-          (tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" >"$RUNNER_TEMP/boot-watchos.log" 2>&1
-            echo $? >"$RUNNER_TEMP/boot-watchos.status") </dev/null >/dev/null 2>&1 &
-
       # user.bazelrc is the per-machine file .bazelrc imports. The repo contents cache sits where the
       # cache below keeps it between runs; BuildBuddy holds the build itself (tools/bazel reads
       # BUILDBUDDY_API_KEY), but not the external repositories, which Bazel fetches before it asks
@@ -162,6 +141,28 @@ jobs:
       # the tests run in, by the runner's own names (tools/apple_simulator/boot-test-simulator.sh),
       # boot here, side by side, and stay booted for them: the iPhone .bazelrc names and the watch
       # tools/watchos:runner names, on Xcode's watchOS SDK.
+      # The simulators boot in the background while lint runs, which needs none of them; the Test
+      # step waits for them before it runs a test. A first boot migrates the runtime's data and
+      # saturates the disk for about 4 minutes: started earlier, it slowed every step that reads
+      # the disk (the repository cache's restore went from 50 s to 3.5 minutes, hashFiles of
+      # Gemfile.lock timed out, Homebrew stalled; runs 51645572237, 51646466946, 51647214905), so
+      # it starts once every cache is restored. Each boot's exit status lands in
+      # $RUNNER_TEMP/boot-<platform>.status.
+      - name: Start booting the test simulators
+        run: |
+          iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
+          ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
+          watch=$(sed -nE 's/^ *device_type = "([^"]+)",$/\1/p' tools/watchos/BUILD.bazel)
+          watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
+          : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
+          : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
+          # Each boot outlives this step (the runner ends a job's leftover processes only when the job
+          # ends), and holds none of its output, which would keep the step from finishing.
+          (tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" >"$RUNNER_TEMP/boot-ios.log" 2>&1
+            echo $? >"$RUNNER_TEMP/boot-ios.status") </dev/null >/dev/null 2>&1 &
+          (tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" >"$RUNNER_TEMP/boot-watchos.log" 2>&1
+            echo $? >"$RUNNER_TEMP/boot-watchos.status") </dev/null >/dev/null 2>&1 &
+
       # The optimized tests (`just test-release`) don't run here: the performance tests bound
       # wall-clock time, which means little on a shared runner, and the TestFlight build catches a
       # release compile error.
@@ -209,6 +210,12 @@ jobs:
           done
           cache="$HOME/.cache/bazel-repo-contents"
           root="$HOME/Library/Caches/bazel/_bazel_$USER"
+          # Nothing to prune when no Bazel command ran (an earlier step failed): no output base, and no
+          # cache to save.
+          if ! compgen -G "$root/*/external" >/dev/null || [[ ! -d "$cache" ]]; then
+            echo "No Bazel output base or repository cache; nothing to prune."
+            exit 0
+          fi
           # Each output base's external/<repo> is a link to <cache>/<hash>/<uuid>.
           referenced=$(find "$root"/*/external -mindepth 1 -maxdepth 1 -type l -exec readlink {} + 2>/dev/null \
             | awk -F/ 'NF >= 2 { print $(NF - 1) "/" $NF }' | sort -u)
