@@ -35,6 +35,15 @@ The app runs on the iPad too, which offers Split View and Slide Over only to an 
 orientation there and has a launch screen; App Store validation refuses an iPad app that lists fewer
 without asking for the full screen.
 
+App Store Connect asks each build whether it uses encryption that export rules don't exempt; the app
+answers in its Info.plist (ITSAppUsesNonExemptEncryption, false: CryptoKit's standard algorithms,
+used only to protect the person's own data), so no upload waits on the question. The version and
+build number come from Apps/MigraineTracker's apple_bundle_version alone, for the app, the watch app
+and the widget, so no Info.plist names them. The App Store build (`just testflight`) takes
+Distribution.entitlements: the device's, with production pushes, CloudKit's production environment
+and beta-reports-active, which TestFlight's App Store profiles grant. The privacy manifest says why
+the app reads the APIs App Store Connect asks a reason for.
+
 The simulator's build takes Simulator.entitlements instead: the same entitlements, and the
 application identifier and Keychain group the simulator's Keychain refuses an app without, named
 with `SIMULATOR.` and the bundle identifier, as no provisioning profile gives the simulator a team.
@@ -70,6 +79,9 @@ INFO_PLIST = "Apps/MigraineTracker/Info.plist"
 ENTITLEMENTS = "Apps/MigraineTracker/MigraineTracker.entitlements"
 SIMULATOR_ENTITLEMENTS = "Apps/MigraineTracker/Simulator.entitlements"
 APP_SOURCE = "Apps/MigraineTracker/MigraineTrackerApp.swift"
+DISTRIBUTION_ENTITLEMENTS = "Apps/MigraineTracker/Distribution.entitlements"
+PRIVACY_MANIFEST = "Apps/MigraineTracker/Resources/PrivacyInfo.xcprivacy"
+WATCH_BUNDLES = ["Apps/MigraineTrackerWatch", "Apps/MigraineTrackerWatchWidget"]
 SURFACE_COLOR_SET = "Apps/MigraineTracker/Resources/Assets.xcassets/Surface.colorset/Contents.json"
 
 # DesignSystem's surface (Sources/DesignSystem/Colors.swift), light and dark, as "#RRGGBB".
@@ -168,6 +180,78 @@ class InfoPlistTest(unittest.TestCase):
         actual = simulator
 
         self.assertEqual(actual, expected)
+
+    def test_the_app_says_it_uses_no_encryption_export_rules_do_not_exempt(self):
+        with open(INFO_PLIST, "rb") as file:
+            info = plistlib.load(file)
+
+        actual = info.get("ITSAppUsesNonExemptEncryption")
+
+        self.assertIs(actual, False)
+
+    def test_no_bundle_sets_its_own_version_or_build_number(self):
+        plists = [INFO_PLIST] + [f"{bundle}/Info.plist" for bundle in WATCH_BUNDLES]
+
+        def versions(path):
+            with open(path, "rb") as file:
+                info = plistlib.load(file)
+            return sorted(key for key in info if key in ("CFBundleVersion", "CFBundleShortVersionString"))
+
+        actual = {path: versions(path) for path in plists}
+
+        self.assertEqual(actual, {path: [] for path in plists})
+
+    def test_the_app_store_build_is_entitled_as_a_device_is_with_production_pushes_and_cloudkit_and_beta_reports(self):
+        with open(ENTITLEMENTS, "rb") as file:
+            device = plistlib.load(file)
+        with open(DISTRIBUTION_ENTITLEMENTS, "rb") as file:
+            distribution = plistlib.load(file)
+        expected = {
+            **device,
+            "aps-environment": "production",
+            "beta-reports-active": True,
+            "com.apple.developer.icloud-container-environment": "Production",
+        }
+
+        actual = distribution
+
+        self.assertEqual(actual, expected)
+
+    def test_the_watch_app_and_widget_app_store_builds_are_entitled_as_their_device_builds_with_beta_reports(self):
+        def entitlements(path):
+            with open(path, "rb") as file:
+                return plistlib.load(file)
+
+        expected = {bundle: {**entitlements(f"{bundle}/Device.entitlements"), "beta-reports-active": True} for bundle in WATCH_BUNDLES}
+
+        actual = {bundle: entitlements(f"{bundle}/Distribution.entitlements") for bundle in WATCH_BUNDLES}
+
+        self.assertEqual(actual, expected)
+
+    def test_the_privacy_manifest_gives_reasons_for_user_defaults_and_the_time_since_boot_and_tracks_nothing(self):
+        with open(PRIVACY_MANIFEST, "rb") as file:
+            manifest = plistlib.load(file)
+
+        actual = (
+            manifest.get("NSPrivacyTracking"),
+            manifest.get("NSPrivacyTrackingDomains"),
+            {entry["NSPrivacyAccessedAPIType"]: entry["NSPrivacyAccessedAPITypeReasons"] for entry in manifest.get("NSPrivacyAccessedAPITypes", [])},
+            sorted((entry["NSPrivacyCollectedDataType"], entry["NSPrivacyCollectedDataTypeLinked"], entry["NSPrivacyCollectedDataTypeTracking"]) for entry in manifest.get("NSPrivacyCollectedDataTypes", [])),
+        )
+
+        self.assertEqual(actual, (
+            False,
+            [],
+            {
+                "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1"],
+                "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
+            },
+            [
+                ("NSPrivacyCollectedDataTypeCrashData", False, False),
+                ("NSPrivacyCollectedDataTypeOtherDiagnosticData", False, False),
+                ("NSPrivacyCollectedDataTypeProductInteraction", False, False),
+            ],
+        ))
 
     def test_the_app_never_asks_for_the_location_in_the_background(self):
         with open(INFO_PLIST, "rb") as file:

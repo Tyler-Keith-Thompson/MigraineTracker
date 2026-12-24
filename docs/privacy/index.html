@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headfront privacy policy</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16202e; --muted: #4a5668; --surface: #f6f7f9; --front: #1f5fbf; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8edf4; --muted: #a9b4c4; --surface: #0f1622; --front: #7fb0ff; } }
+  body { margin: 0; background: var(--surface); color: var(--ink); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.25rem; }
+  h2 { font-size: 1.25rem; margin: 2.25rem 0 0.5rem; }
+  p, li { margin: 0.5rem 0; }
+  .updated { color: var(--muted); margin-bottom: 2rem; }
+  a { color: var(--front); }
+</style>
+</head>
+<body>
+<main>
+<h1>Headfront privacy policy</h1>
+<p class="updated">Last updated December 23, 2026</p>
+
+<p>Headfront is an app for iPhone, iPad and Apple Watch for people whose migraines follow changes in the weather. This page says what it does with your information. Your health information stays on your devices and in your own iCloud, encrypted with keys only your devices hold. The developer can't read it. Nothing is sold.</p>
+
+<h2>What stays with you</h2>
+<p>Everything you log and everything Headfront records about you is kept on your devices:</p>
+<ul>
+  <li>the migraines and other pain you log, and what you say came before them;</li>
+  <li>the air pressure history, from your device's barometer and from the weather, with roughly where you were;</li>
+  <li>the hunches you write, and the model Headfront trains on your device to estimate your risk.</li>
+</ul>
+<p>Each record is encrypted (AES-256-GCM) before it is stored. The keys are in your device's Keychain and never leave your devices unencrypted.</p>
+<p>If you leave sync on, your log, pressure history and hunches go to your own private iCloud database, encrypted the same way, so your other devices can show them. A device passes its keys to your other devices through iCloud, encrypted to each of them (X-Wing). Apple stores the records but can't read them: it sees each record's random name, its padded size, which key sealed it and iCloud's own timestamps, and the public keys your devices encrypt to each other with. The risk model never leaves the device it was trained on. You can turn sync off in Settings &gt; Sync.</p>
+<p>The Apple Watch app sends the migraines you log on the watch, and its barometer readings, to your iPhone over the paired devices' own encrypted connection. The iPhone sends the watch the latest pressure, its trend and your risk.</p>
+
+<h2>Apple Health and your calendar</h2>
+<p>Both are optional, and you choose in Settings.</p>
+<ul>
+  <li>With your permission, Headfront saves each migraine or headache you log to the Health app as a headache, and reads headaches other apps saved there.</li>
+  <li>If you allow it, Headfront reads Health data such as sleep, heart rate, activity, your cycle and medications to learn what comes before your pain. It reads them on your device when it works out a prediction, and doesn't keep or send them.</li>
+  <li>If you allow it, Headfront reads how busy each day of your calendar is: the hours booked and how many events there are. It never reads titles, people, places or notes, and doesn't keep or send any of it.</li>
+</ul>
+
+<h2>Your location and the weather</h2>
+<p>If you allow location access, Headfront uses your rough location, only while you use the app. To get the weather and air quality for where you are, it sends <a href="https://open-meteo.com">Open-Meteo</a> that location rounded to two decimal places (about a kilometer) and the dates and hours it needs, over an encrypted connection. Nothing else about you goes with it. Like any web service, Open-Meteo sees the network address the request comes from.</p>
+
+<h2>Usage, crash reports and error logs, only if you opt in</h2>
+<p>This is off unless you turn on "Share how you use Headfront", during setup or in Settings &gt; Help improve Headfront. While it is on:</p>
+<ul>
+  <li>Usage goes to <a href="https://posthog.com/privacy">PostHog</a>: when you open the app, which screens you open, whether you finished the introduction, the units you pick, whether you change the quiet hours (not the times), and whether you turn on sync or let Headfront use your calendar, Health data or medications. It also carries the app's version and the system's name and version.</li>
+  <li>Crash reports go to <a href="https://sentry.io/privacy/">Sentry</a>: where in the app's code it crashed, the app's version, the system's version and the kind of device.</li>
+  <li>Error logs go to <a href="https://axiom.co/privacy">Axiom</a>: the app's own notes about what went wrong, with the app's version, the system's version and the kind of device. Values the app marks private are left out.</li>
+</ul>
+<p>None of these ever includes your migraines or other pain, what came before them, the air pressure, your location, your Health data or your risk. There is no account, and Headfront sends no name, email, device name or advertising identifier. Usage is grouped under a random number that isn't linked to you. Each service sees the network address its requests come from, and Headfront tells PostHog not to look up where that address is.</p>
+<p>Turning it off stops all three at once. Headfront then drops what was waiting to be sent, deletes any crash reports it was keeping, and forgets the random number, so what you share if you turn it on again isn't linked to before.</p>
+
+<h2>What Headfront never does</h2>
+<ul>
+  <li>It never sells your information or shares it for advertising.</li>
+  <li>It shows no ads and doesn't track you across other apps or websites.</li>
+  <li>It has no accounts and no server of its own.</li>
+</ul>
+
+<h2>Notifications</h2>
+<p>Headfront's notifications, such as asking whether you have a migraine when your risk is high, are worked out and scheduled on your device. Nothing is sent to a server to deliver them.</p>
+
+<h2>Deleting your information</h2>
+<p>Deleting an entry in the app deletes it on all your devices, and a migraine or headache from Health too. In iCloud it is replaced by an encrypted note that it was deleted. Deleting the app deletes its records on that device. What sync put in your iCloud stays there, encrypted, until you remove it through your Apple Account's iCloud storage settings.</p>
+
+<h2>Changes and questions</h2>
+<p>If Headfront starts doing something new with your information, this page will say so first, with a new date at the top. Headfront is open source, so you can read exactly what it does in <a href="https://github.com/Tyler-Keith-Thompson/MigraineTracker">its code</a>. For any question about your privacy, open an issue at <a href="https://github.com/Tyler-Keith-Thompson/MigraineTracker/issues">github.com/Tyler-Keith-Thompson/MigraineTracker/issues</a>.</p>
+</main>
+</body>
+</html>

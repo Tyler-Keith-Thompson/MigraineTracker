@@ -1,3 +1,4 @@
+load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:watchos.bzl", "watchos_extension")
 load("//tools:swift_rules.bzl", "swift_library")
 
@@ -30,20 +31,39 @@ watchos_extension(
     # build's with the team's prefix, which rules_apple substitutes for `$(AppIdentifierPrefix)` from
     # the wildcard profile, whose `<prefix>.*` groups cover the shared one.
     entitlements = select({
+        "//Apps/MigraineTracker:appstore_profile": "Distribution.entitlements",
         "@build_bazel_apple_support//constraints:device": "Device.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
     infoplists = ["Info.plist"],
     minimum_os_version = "26.0",
     # The simulator runs it unsigned; a device build signs with the team's wildcard profile, as the
-    # watch app does (PT-182).
+    # watch app does (PT-182), and the App Store build with its own App Store profile, below, taking
+    # Distribution.entitlements.
     provisioning_profile = select({
+        "//Apps/MigraineTracker:appstore_profile": ":appstore_provisioning_profile",
         "@build_bazel_apple_support//constraints:device": "//Apps/MigraineTracker:wildcard_provisioning_profile",
         "//conditions:default": None,
     }),
+    version = "//Apps/MigraineTracker:version",
     visibility = [
         "//Apps/MigraineTrackerWatch:__pkg__",
         "@rules_xcodeproj//xcodeproj:generated",
     ],
     deps = [":MigraineTrackerWatchWidgetLibrary"],
 )
+
+# Signed for the App Store, for TestFlight (`just testflight`), with the profile fastlane's sigh makes
+# or downloads under this name (fastlane/Fastfile). An App Store profile names one bundle identifier,
+# so this bundle has its own where development builds share the team's wildcard one.
+local_provisioning_profile(
+    name = "appstore_provisioning_profile",
+    profile_name = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp.widget AppStore",
+    tags = ["manual"],
+)
+
+exports_files([
+    "Device.entitlements",
+    "Distribution.entitlements",
+    "Info.plist",
+])

@@ -40,19 +40,27 @@ watchos_application(
     # `$(AppIdentifierPrefix)` from the provisioning profile. Each process's own group stays first:
     # it is the default the data key is kept in.
     entitlements = select({
+        "//Apps/MigraineTracker:appstore_profile": "Distribution.entitlements",
         "@build_bazel_apple_support//constraints:device": "Device.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
     infoplists = ["Info.plist"],
+    # Why it reads UserDefaults and the time since boot (the barometer's readings' age), which App
+    # Store Connect asks every bundle that does to say.
+    resources = ["PrivacyInfo.xcprivacy"],
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned. A device build signs with the profile its own
     # --define=watch_signing_profile names, which can differ from the iPhone app's: Xcode gives an
-    # iPhone app with a capability its own profile, and a watch app without one the wildcard.
+    # iPhone app with a capability its own profile, and a watch app without one the wildcard. The
+    # App Store build (`just testflight`) signs with its own App Store profile, below, and takes
+    # Distribution.entitlements, the device's and beta-reports-active.
     provisioning_profile = select({
+        "//Apps/MigraineTracker:appstore_profile": ":appstore_provisioning_profile",
         ":device_wildcard_profile": "//Apps/MigraineTracker:wildcard_provisioning_profile",
         "@build_bazel_apple_support//constraints:device": ":provisioning_profile",
         "//conditions:default": None,
     }),
+    version = "//Apps/MigraineTracker:version",
     visibility = [
         "//Apps/MigraineTracker:__pkg__",
         "//Apps/MigraineTrackerWatchLaunchTests:__pkg__",
@@ -78,3 +86,18 @@ config_setting(
     constraint_values = ["@build_bazel_apple_support//constraints:device"],
     define_values = {"watch_signing_profile": "wildcard"},
 )
+
+# Signed for the App Store, for TestFlight (`just testflight`), with the profile fastlane's sigh makes
+# or downloads under this name (fastlane/Fastfile). An App Store profile names one bundle identifier,
+# so this bundle has its own where development builds share the team's wildcard one.
+local_provisioning_profile(
+    name = "appstore_provisioning_profile",
+    profile_name = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp AppStore",
+    tags = ["manual"],
+)
+
+exports_files([
+    "Device.entitlements",
+    "Distribution.entitlements",
+    "Info.plist",
+])

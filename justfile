@@ -165,6 +165,95 @@ sentry-upload-dsyms:
         "${cli[@]}" debug-file upload "{{SENTRY_PROJECT}}" "{{RELEASE_DSYMS}}" --type dsym
     fi
 
+# Where `just testflight` leaves each upload's .ipa, named by its build number.
+TESTFLIGHT_IPAS := PROJECT_ROOT / ".build/testflight"
+
+# One command after the one-time setup (`just asc-key`, `just beta-contact`, and the app's record in
+# App Store Connect). fastlane (fastlane/Fastfile, through Bundler) makes or fetches the Apple
+# Distribution certificate and the App Store profiles; Bazel builds the app optimized and signs the
+# app, the watch app and the widget with them (--define=signing_profile=appstore), its version from
+# Apps/MigraineTracker's apple_bundle_version and its build number from
+# tools/testflight/build-number.sh, given as --embed_label; fastlane uploads it, puts it in the
+# external group Testers with its public link, and submits it for Beta App Review. Then the dSYMs go
+# to Sentry when a token or login allows, and a local tag, testflight/<build>, marks what went, which
+# the next upload's changelog starts from (push it yourself). The release configuration is analysed
+# again afterwards, as phone-install-release does.
+[doc('Build, sign and upload the app to TestFlight, distribute it to the external group Testers and submit it for Beta App Review; needs just asc-key and just beta-contact once')]
+testflight:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{PROJECT_ROOT}}
+    bash tools/testflight/check-credentials.sh
+    # The gems' native extensions build with Xcode's clang (/usr/bin), not a toolchain's that may come
+    # first on PATH (swiftly's fails to find its snapshot), and with this Ruby's own bundle.
+    bundle check >/dev/null 2>&1 || PATH="$(ruby -e 'print RbConfig::CONFIG["bindir"]'):/usr/bin:$PATH" bundle install
+    bundle exec fastlane certificates
+    build=$(bash tools/testflight/build-number.sh .)
+    release=(--config=release --config=device --define=signing_profile=appstore --define=apple.add_debugger_entitlement=no --apple_generate_dsym --embed_label="headfront_build_$build")
+    # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
+    while IFS= read -r flag; do release+=("$flag"); done < <(bash tools/iphone/axiom-flags.sh)
+    restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
+    trap restore EXIT
+    {{BAZEL_RELEASE}} build "${release[@]}" //Apps/MigraineTracker
+    root="$({{BAZEL_RELEASE}} info "${release[@]}" execution_root 2>/dev/null)"
+    outputs="$({{BAZEL_RELEASE}} cquery "${release[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"
+    mkdir -p "{{TESTFLIGHT_IPAS}}"
+    ipa="{{TESTFLIGHT_IPAS}}/Headfront-$build.ipa"
+    cp "$root/$(grep '\.ipa$' <<<"$outputs")" "$ipa"
+    chmod u+w "$ipa"
+    rm -rf "{{RELEASE_DSYMS}}"
+    mkdir -p "{{RELEASE_DSYMS}}"
+    grep '\.dSYM$' <<<"$outputs" | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
+    restore
+    trap - EXIT
+    changelog=$(mktemp)
+    trap 'rm -f "$changelog"' EXIT
+    bash tools/testflight/changelog.sh . >"$changelog"
+    bundle exec fastlane beta ipa:"$ipa" build:"$build" changelog:"$changelog"
+    {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms
+    git tag "testflight/$build"
+    echo "Build $build is in TestFlight, submitted for Beta App Review. Tagged testflight/$build here: git push origin testflight/$build"
+
+# Each value is read with the input hidden and handed to security's own command reader, so none
+# appears in a process's arguments. The .p8 is kept base64-encoded, on one line, which fastlane
+# decodes (fastlane/Fastfile); the file itself can go once it's stored.
+[doc('Store the App Store Connect API key just testflight signs and uploads with in the login Keychain (asks for its key ID, issuer ID and .p8 file)')]
+asc-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    read -r -s -p "App Store Connect API key ID (hidden): " key_id
+    echo
+    read -r -s -p "Issuer ID (hidden): " issuer_id
+    echo
+    read -r -p "Path to the key's .p8 file (AuthKey_<key ID>.p8): " p8
+    p8="${p8/#\~/$HOME}"
+    if [[ -z "$key_id" || -z "$issuer_id" || ! -f "$p8" ]]; then
+        echo "Needs the key ID, the issuer ID and a .p8 file that exists; nothing stored" >&2
+        exit 1
+    fi
+    key=$(base64 -i "$p8" | tr -d '\n')
+    printf 'add-generic-password -U -a %s -s %s -w %s\n' \
+        "$USER" headfront-asc-key-id "$key_id" \
+        "$USER" headfront-asc-issuer-id "$issuer_id" \
+        "$USER" headfront-asc-key-p8 "$key" | security -i >/dev/null
+    echo "Stored. just testflight reads it from the Keychain; the .p8 file isn't needed here any more."
+
+# Not secrets, so asked for in the open; HEADFRONT_BETA_CONTACT_FIRST_NAME, _LAST_NAME, _EMAIL and
+# _PHONE in the environment stand in for any of them.
+[doc("Store the contact Beta App Review calls about a TestFlight build in the login Keychain (asks for a first and last name, an email and a phone number); the email is also the testers' feedback address")]
+beta-contact:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for field in first-name last-name email phone; do
+        read -r -p "Beta App Review contact, ${field/-/ }: " value
+        if [[ -z "$value" ]]; then
+            echo "No ${field/-/ } entered; stopped" >&2
+            exit 1
+        fi
+        security add-generic-password -U -a "$USER" -s "headfront-beta-contact-$field" -w "$value"
+    done
+    echo "Stored. just testflight gives it to Beta App Review with each build."
+
 [doc('Run one test target, e.g. just test-one //Tests/<Module>Tests')]
 test-one target:
     {{BAZEL}} test {{target}}

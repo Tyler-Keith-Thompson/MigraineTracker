@@ -1,0 +1,15 @@
+# `just testflight`'s scripts: the credentials it checks for first, the build number each upload
+# takes and the changelog TestFlight shows, tested against stand-in tools and scratch repositories.
+
+load("//tools:python_test.bzl", "python_test")
+
+python_test(
+    name = "testflight_test",
+    size = "small",
+    src = "testflight_test.py",
+    data = [
+        "build-number.sh",
+        "changelog.sh",
+        "check-credentials.sh",
+    ],
+)

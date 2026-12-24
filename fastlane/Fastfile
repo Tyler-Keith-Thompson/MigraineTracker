@@ -1,0 +1,149 @@
+# The App Store Connect half of `just testflight` (justfile): the distribution certificate and the App
+# Store profiles Bazel signs with, then the upload to TestFlight, the external group "Testers" with
+# its public link, and the submission for Beta App Review. Bazel builds and signs the app between the
+# two lanes. Every credential comes from the login Keychain (`just asc-key`, `just beta-contact`),
+# never the repository; tools/testflight/check-credentials.sh checks they are there first.
+
+# fastlane sends no usage metrics of its own from this project.
+opt_out_usage
+
+default_platform(:ios)
+
+# The bundles `just testflight` ships: the app, its watch app and the watch app's widget
+# (bundle_id in Apps/*/BUILD.bazel). Each signs with the App Store profile named here, which its
+# BUILD.bazel's local_provisioning_profile finds by this name.
+APP_IDENTIFIER = "io.github.tyler-keith-thompson.migrainetracker"
+BUNDLES = {
+  APP_IDENTIFIER => "Headfront",
+  "#{APP_IDENTIFIER}.watchkitapp" => "Headfront Watch",
+  "#{APP_IDENTIFIER}.watchkitapp.widget" => "Headfront Watch Widget"
+}.freeze
+
+def profile_name(identifier)
+  "#{identifier} AppStore"
+end
+
+# The external group every build goes to, and its public link, which anyone with it can join by.
+GROUP = "Testers"
+
+PRIVACY_POLICY_URL = "https://tyler-keith-thompson.github.io/MigraineTracker/privacy/"
+
+BETA_APP_DESCRIPTION = <<~TEXT.strip
+  Headfront is for people whose migraines follow changes in the weather. It keeps a history of the air pressure where you are, from your iPhone's barometer and the local weather, and you log a migraine with one tap. A model trained on your iPhone, from your own history, tells you when one looks likely.
+
+  Your history stays on your devices and in your own iCloud, encrypted with keys only your devices hold.
+TEXT
+
+# Where cert keeps the certificate and its private key it makes: outside the repository, readable by
+# this user alone. The private key is in the login Keychain too, which is what signing uses.
+SIGNING_DIRECTORY = File.expand_path("~/Library/Application Support/Headfront/signing")
+
+# A generic password from the login Keychain, for this user; nil when there is none.
+def keychain(service)
+  value = `security find-generic-password -w -s #{service.shellescape} -a #{ENV.fetch("USER").shellescape} 2>/dev/null`.strip
+  $?.success? && !value.empty? ? value : nil
+end
+
+def api_key
+  app_store_connect_api_key(
+    key_id: keychain("headfront-asc-key-id") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
+    issuer_id: keychain("headfront-asc-issuer-id") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
+    key_content: keychain("headfront-asc-key-p8") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
+    is_key_content_base64: true
+  )
+end
+
+# The person Beta App Review calls, from the environment or the Keychain (`just beta-contact`).
+def contact(field)
+  ENV["HEADFRONT_BETA_CONTACT_#{field.upcase.tr("-", "_")}"].to_s.strip.then { |value| value.empty? ? nil : value } ||
+    keychain("headfront-beta-contact-#{field}") ||
+    UI.user_error!("No Beta App Review contact (#{field}) in the Keychain: run just beta-contact first.")
+end
+
+platform :ios do
+  desc "The Apple Distribution certificate and an App Store profile for each bundle, made through the API when missing"
+  lane :certificates do
+    key = api_key
+
+    # The watch app and the widget sign with the team's wildcard profile in development, so their
+    # App IDs may not exist yet; an App Store profile needs one each. The app's own has the
+    # capabilities (HealthKit, iCloud, push) `just phone-provision` turned on, which the API can't
+    # set up in full (an iCloud container), so it must exist already.
+    BUNDLES.each do |identifier, name|
+      next if Spaceship::ConnectAPI::BundleId.find(identifier)
+      UI.user_error!("No App ID #{identifier} in the developer account: run just phone-provision once, which makes it with its capabilities.") if identifier == APP_IDENTIFIER
+      UI.message("Making the App ID #{identifier}")
+      Spaceship::ConnectAPI::BundleId.create(name: name, platform: Spaceship::ConnectAPI::Platform::IOS, identifier: identifier)
+    end
+
+    get_certificates(api_key: key, development: false, generate_apple_certs: true, output_path: SIGNING_DIRECTORY)
+    BUNDLES.each_key do |identifier|
+      get_provisioning_profile(
+        api_key: key,
+        app_identifier: identifier,
+        platform: "ios",
+        provisioning_name: profile_name(identifier),
+        ignore_profiles_with_different_name: true,
+        output_path: SIGNING_DIRECTORY,
+        filename: "#{identifier}.AppStore.mobileprovision"
+      )
+    end
+  end
+
+  desc "Uploads the .ipa (ipa:), distributes it to the external group Testers and submits it for Beta App Review"
+  lane :beta do |options|
+    ipa = options[:ipa] || UI.user_error!("Give the .ipa: fastlane beta ipa:<path> build:<number> changelog:<file>")
+    build = options[:build] || UI.user_error!("Give the build number: build:<number>")
+    changelog = File.read(options[:changelog] || UI.user_error!("Give the changelog file: changelog:<file>")).strip
+    key = api_key
+
+    # pilot adds a build to groups that exist but makes none, and a public link is a group's own
+    # setting, so the group is made, or its link turned on, through the API first.
+    app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER) ||
+      UI.user_error!("No app #{APP_IDENTIFIER} in App Store Connect: make its record (My Apps, +, New App) once.")
+    group = app.get_beta_groups(filter: { name: GROUP }).find { |candidate| candidate.name == GROUP }
+    if group.nil?
+      UI.message("Making the external group #{GROUP} with a public link")
+      group = app.create_beta_group(group_name: GROUP, is_internal_group: false, public_link_enabled: true)
+    elsif !group.public_link_enabled
+      UI.message("Turning on #{GROUP}'s public link")
+      group.update(attributes: { public_link_enabled: true })
+    end
+
+    email = contact("email")
+    test_information = {
+      description: BETA_APP_DESCRIPTION,
+      feedback_email: email,
+      privacy_policy_url: PRIVACY_POLICY_URL
+    }
+    upload_to_testflight(
+      api_key: key,
+      ipa: ipa,
+      app_identifier: APP_IDENTIFIER,
+      build_number: build.to_s,
+      changelog: changelog,
+      # pilot sets the description and feedback email from beta_app_description and
+      # beta_app_feedback_email only without localized_app_info, which alone carries the privacy
+      # policy URL, so all three go here: for en-US, which a new app has none of until this makes
+      # it, and for every other language the app has.
+      localized_app_info: { "en-US" => test_information, "default" => test_information },
+      beta_app_review_info: {
+        contact_first_name: contact("first-name"),
+        contact_last_name: contact("last-name"),
+        contact_email: email,
+        contact_phone: contact("phone"),
+        demo_account_required: false,
+        notes: "Headfront needs no account. Its predictions need a few days of logged migraines. Tap \"I have a migraine\" on the home screen to log one, with Undo and the question about what came before it. It works without Health, calendar, location or motion access."
+      },
+      demo_account_required: false,
+      uses_non_exempt_encryption: false,
+      distribute_external: true,
+      groups: [GROUP],
+      notify_external_testers: true,
+      submit_beta_review: true
+    )
+
+    group = app.get_beta_groups(filter: { name: GROUP }).find { |candidate| candidate.name == GROUP }
+    UI.success("#{GROUP}'s public link: #{group&.public_link || "(App Store Connect shows it once the build passes Beta App Review)"}")
+  end
+end

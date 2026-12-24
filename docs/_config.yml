@@ -1,0 +1,4 @@
+# GitHub Pages publishes this folder; the privacy policy (privacy/index.html) is its one page. The
+# coding agents' how-tos stay in the repository alone.
+exclude:
+  - agents

@@ -4,10 +4,8 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>Headfront</string>
-	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
-	<key>CFBundleVersion</key>
-	<string>1</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSMotionUsageDescription</key>
 	<string>Headfront reads the air pressure from the device's barometer to track the changes that can trigger migraines.</string>
 	<key>NSHealthUpdateUsageDescription</key>

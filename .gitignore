@@ -28,3 +28,9 @@ xcuserdata/
 __pycache__/
 
 *.swp
+
+# fastlane (`just testflight`): the gems Bundler installs (.bundle/config), and what a run writes.
+/vendor/bundle/
+/fastlane/report.xml
+/fastlane/README.md
+/fastlane/test_output/

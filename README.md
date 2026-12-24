@@ -32,6 +32,15 @@ just phone-install     # a debug build, installed and opened once the iPhone is 
 just phone-install-release   # the same, optimized and without the debug drawer
 ```
 
+To send a build to testers through TestFlight, store the App Store Connect API key and the contact
+Beta App Review calls in the Keychain once, then ship each build with one command:
+
+```sh
+just asc-key        # once: the API key's ID, issuer ID and .p8 file
+just beta-contact   # once: the name, email and phone Beta App Review calls
+just testflight     # build, sign, upload, give it to the group Testers, submit it for review
+```
+
 The app uses HealthKit, so it signs only with its own profile, which has the HealthKit capability,
 never the team's wildcard one. A profile made before the app used HealthKit lacks it: run
 `just phone-provision` again to get a new one.
@@ -99,8 +108,9 @@ Barometer readings older than 90 days are kept as one summary an hour (average, 
 ## Privacy
 
 The pressure history and the migraine log stay on the iPhone, and on the Apple Watch a migraine
-logged there stays only until the iPhone has saved it. Nothing is sent to us, there are no accounts, no
-analytics and no ads.
+logged there stays only until the iPhone has saved it. There are no accounts and no ads, and usage
+notes, crash reports and error logs go out only if the person turns that on. The
+[privacy policy](https://tyler-keith-thompson.github.io/MigraineTracker/privacy/) has the details.
 
 - Every reading and every migraine, with what came before it, is encrypted before it is stored
   (AES-256-GCM). The key lives in the iPhone's Keychain, wrapped with a post-quantum hybrid key

@@ -1,5 +1,6 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:ios.bzl", "ios_application")
+load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("//tools:python_test.bzl", "python_test")
 load("//tools:swift_rules.bzl", "swift_library")
 load(":remote_logging_infoplist.bzl", "remote_logging_infoplist")
@@ -97,6 +98,24 @@ config_setting(
     values = {"compilation_mode": "opt"},
 )
 
+# The version of the app, its watch app and the widget: the one place it is set. The build number is
+# the one `just testflight` gives each upload (tools/testflight/build-number.sh, a UTC
+# YYYYMMDDHHMM that only ever grows), passed as --embed_label=headfront_build_<number>; every other
+# build is build 1. A bundle's Info.plist names neither, and App Store Connect refuses an embedded
+# bundle whose version differs from the app's.
+apple_bundle_version(
+    name = "version",
+    build_label_pattern = "headfront_build_{build}",
+    build_version = "{build}",
+    capture_groups = {"build": "[0-9]+"},
+    fallback_build_label = "headfront_build_1",
+    short_version_string = "0.1.0",
+    visibility = [
+        "//Apps/MigraineTrackerWatch:__pkg__",
+        "//Apps/MigraineTrackerWatchWidget:__pkg__",
+    ],
+)
+
 # `just run` launches it in the simulator (.bazelrc picks the device); `just phone-install` on an
 # iPhone. Keep bundle_id in step with PHONE_BUNDLE_ID in the justfile and the app
 # profile's name below.
@@ -115,8 +134,11 @@ ios_application(
     # same, and the application identifier and Keychain group the simulator's Keychain refuses an
     # app without (errSecMissingEntitlement), which leaves no data key and so no reading or migraine
     # saved. A device build takes those from its provisioning profile; the simulator's are named
-    # with `SIMULATOR.`, as no profile substitutes `$(AppIdentifierPrefix)` there.
+    # with `SIMULATOR.`, as no profile substitutes `$(AppIdentifierPrefix)` there. The App Store build
+    # (`just testflight`) takes Distribution.entitlements: production pushes and CloudKit's production
+    # environment, and beta-reports-active, which TestFlight's App Store profile grants.
     entitlements = select({
+        ":appstore_profile": "Distribution.entitlements",
         "@build_bazel_apple_support//constraints:device": "MigraineTracker.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
@@ -134,10 +156,13 @@ ios_application(
     ],
     # The launch screen's color (Info.plist's UILaunchScreen names it), DesignSystem's surface in light
     # and dark mode, so the app opens on the color its screens are drawn on.
+    # PrivacyInfo.xcprivacy says why the app reads UserDefaults and the time since boot, and what it
+    # sends only when the person shares how they use it, for App Store Connect.
     resources = glob(["Resources/**"]),
     minimum_os_version = "26.0",
     # The simulator runs apps unsigned.
     provisioning_profile = select({
+        ":appstore_profile": ":appstore_provisioning_profile",
         ":device_wildcard_profile": ":wildcard_provisioning_profile",
         "@build_bazel_apple_support//constraints:device": ":provisioning_profile",
         "//conditions:default": None,
@@ -146,6 +171,7 @@ ios_application(
         "//Apps/MigraineTrackerSmokeTests:__pkg__",
         "@rules_xcodeproj//xcodeproj:generated",
     ],
+    version = ":version",
     watch_application = "//Apps/MigraineTrackerWatch",
     deps = [":MigraineTrackerAppLibrary"],
 )
@@ -182,6 +208,28 @@ config_setting(
     define_values = {"signing_profile": "wildcard"},
 )
 
+# Signed for the App Store, for TestFlight (`just testflight`): the profile fastlane's sigh makes or
+# downloads under this name (fastlane/Fastfile), with the team's Apple Distribution certificate.
+# The watch app and its widget have one each, beside them.
+local_provisioning_profile(
+    name = "appstore_provisioning_profile",
+    profile_name = "io.github.tyler-keith-thompson.migrainetracker AppStore",
+    tags = ["manual"],
+)
+
+# A device build given --define=signing_profile=appstore, which `just testflight` passes: each bundle
+# then signs with its App Store profile and takes its Distribution.entitlements. It specializes the
+# device constraint, so the selects take it over that one.
+config_setting(
+    name = "appstore_profile",
+    constraint_values = ["@build_bazel_apple_support//constraints:device"],
+    define_values = {"signing_profile": "appstore"},
+    visibility = [
+        "//Apps/MigraineTrackerWatch:__pkg__",
+        "//Apps/MigraineTrackerWatchWidget:__pkg__",
+    ],
+)
+
 # The app's own debug tools stay out of a release binary: an optimized build of the app holds no
 # symbol or name of SampleData, SampleDataDrawer, UsageAnalyticsDrawer, MedicationEventsDrawer or
 # CrashReportingDrawer,
@@ -204,8 +252,16 @@ python_test(
     size = "small",
     src = "info_plist_test.py",
     data = [
+        "Distribution.entitlements",
         "Info.plist",
         "MigraineTracker.entitlements",
+        "Resources/PrivacyInfo.xcprivacy",
+        "//Apps/MigraineTrackerWatch:Distribution.entitlements",
+        "//Apps/MigraineTrackerWatch:Device.entitlements",
+        "//Apps/MigraineTrackerWatch:Info.plist",
+        "//Apps/MigraineTrackerWatchWidget:Distribution.entitlements",
+        "//Apps/MigraineTrackerWatchWidget:Device.entitlements",
+        "//Apps/MigraineTrackerWatchWidget:Info.plist",
         "Resources/Assets.xcassets/Surface.colorset/Contents.json",
         "MigraineTrackerApp.swift",
         "Simulator.entitlements",

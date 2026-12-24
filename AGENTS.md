@@ -73,6 +73,9 @@ tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes,
 tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
+tools/testflight/                The scripts `just testflight` runs (the Keychain check, the build number, the changelog), and their test
+fastlane/                        The Fastfile `just testflight` runs through Bundler (Gemfile): the certificate and App Store profiles, the upload, the group Testers and Beta App Review
+docs/privacy/                    The privacy policy, published on GitHub Pages; TestFlight's test information links it
 tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon: isobars closing in around a low, crowded on the side of a cold front sweeping out of it, in the front blue on the night slate (light), on transparency (dark) and in grays (tinted); the watch app has no icon of its own
 tools/lint.bzl                   `just lint`: SwiftLint (.swiftlint.yml) and a11y-check over first-party targets
 Tests/MigraineTrackerTestSupport/    Shared test fixtures (data only)
@@ -130,6 +133,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just run-watch`, `just watch-smoke` | The Apple Watch app in the watch simulator, without the iPhone app; its launch check, a test hosted in it |
 | `just phone-provision [udid]` | Once per new iPhone: Xcode's automatic signing registers it and makes the app's provisioning profile |
 | `just phone-install [udid]`, `just phone-install-release [udid]` | Install and launch a debug (or optimized) build on the connected iPhone, waiting up to `PHONE_UNLOCK_WAIT` seconds for it to be unlocked |
+| `just testflight` | Build, sign and upload to TestFlight, give the build to the external group Testers and submit it for Beta App Review (after `just asc-key` and `just beta-contact` once) |
 | `just sentry-upload-dsyms` | After `just phone-install-release`, which leaves the release build's dSYMs in `.build/dsyms`: uploads them to Sentry (org mergeward, project headfront) with `sentry` or `sentry-cli`, the token from the Keychain's `headfront-sentry-auth-token` or the CLI's login, skipping with a line when there's neither |
 | `just record-snapshots` | Re-record every snapshot reference after a change to how a screen looks |
 | `bazel query 'rdeps(//Tests/..., //Sources/X)'` | Test targets affected by a change to X |
@@ -238,6 +242,18 @@ modules, which build on services, which hold no UI (Seams and composition, below
   the Keychain once you sign in (Settings > Accounts). No team ID, certificate or profile is
   committed. A locked iPhone is waited for (`PHONE_UNLOCK_WAIT`, 1800 seconds), and a newer install
   ends an earlier one's wait; `tools/iphone/iphone_test.py` pins this against stand-in tools.
+- **TestFlight**: `just testflight` ships a build. fastlane (`fastlane/Fastfile`, pinned in the
+  Gemfile, its gems in `vendor/bundle`) makes or downloads the Apple Distribution certificate and
+  an App Store profile for each bundle, named `<bundle id> AppStore`. Bazel builds with
+  `--config=release --config=device --define=signing_profile=appstore`, which picks those profiles
+  and each bundle's `Distribution.entitlements`. fastlane then uploads the build, gives it to the
+  external group Testers (made with a public link when missing) and submits it for Beta App Review.
+  The version is set once, in `Apps/MigraineTracker`'s `apple_bundle_version`; each upload's build
+  number comes from `tools/testflight/build-number.sh` through `--embed_label`, and every other
+  build is build 1. The App Store Connect API key and the review contact live in the login
+  Keychain (`just asc-key`, `just beta-contact`), never in the repo. A local tag,
+  `testflight/<build>`, marks each upload, and the next changelog starts from it. The privacy
+  policy is `docs/privacy/index.html`; change it with any change to what the app sends.
 - **Accessibility**: every control has an `accessibilityLabel`; an image that only decorates is
   `accessibilityHidden(true)`; rows that read as one item combine (`.accessibilityElement(children:
   .combine)`); animations respect `accessibilityReduceMotion`; sizes that should grow with text use
