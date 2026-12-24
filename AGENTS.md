@@ -362,7 +362,9 @@ Push finished work to `main` yourself; don't wait to be asked, and never end a t
 finished commits unpushed. Push once per batch: when the work the owner gave you is done (the
 whole request, or Ready is empty when working the backlog), push everything it produced together.
 Verify the committed state in a clean worktree first, `bazel test //...` in debug, then
-`--config=release`.
+`--config=release`. A new worktree has an empty action cache, so every result there comes from
+BuildBuddy or is run and uploaded; one reused from an older worktree's cache never reaches CI, which
+then runs that test itself.
 
 Every push to main is tested and deployed to TestFlight by `.github/workflows/deploy.yml`: `just
 test`, `just test-release`, then `just testflight`. An item is done only once the deploy run for

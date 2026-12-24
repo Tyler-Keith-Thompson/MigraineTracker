@@ -5,7 +5,7 @@
 # Keychain (`just buildbuddy-key`), every command reads tools/buildbuddy.bazelrc: BuildBuddy's
 # remote cache and build results, authorized by a credential helper that reads the key from the
 # same place, so it is never written to a file or a command line. Without a key Bazel runs
-# unchanged.
+# unchanged, and on a Mac it says so on stderr.
 #
 # On macOS, at most once a day, it also starts tools/sweep-output-bases in the background: Bazel
 # never deletes an output base, so every deleted checkout and idle one would keep its gigabytes
@@ -39,5 +39,9 @@ if [ -n "${BUILDBUDDY_API_KEY:-}" ] || { command -v security >/dev/null 2>&1 \
         startup+=("--bazelrc=$HOME/.bazelrc")
     fi
     startup+=("--bazelrc=$workspace/tools/buildbuddy.bazelrc")
+elif [[ "${OSTYPE:-}" == darwin* ]]; then
+    # Said every time, as a result made here without BuildBuddy is never uploaded later: Bazel
+    # reuses it from this output base's action cache, so CI runs that test again itself.
+    echo "tools/bazel: no BuildBuddy key in BUILDBUDDY_API_KEY or the login Keychain (just buildbuddy-key); results stay on this Mac and CI won't reuse them" >&2
 fi
 exec "$BAZEL_REAL" ${startup[@]+"${startup[@]}"} "$@"
