@@ -268,7 +268,10 @@ modules, which build on services, which hold no UI (Seams and composition, below
   Keychain (`just asc-key`, `just beta-contact`), never in the repo; each script reads the
   environment variable named by the Keychain service first (`headfront-asc-key-id` is
   `HEADFRONT_ASC_KEY_ID`), which is how CI hands them over. A tag, `testflight/<build>`, marks
-  each upload, and the next changelog starts from it. CI (`.github/workflows/deploy.yml`) runs
+  each upload, and the next changelog starts from it. That changelog is TestFlight's What to
+  Test (`tools/testflight/changelog.py`): one line per item, grouped under New, Improved and
+  Fixed, taken from a `Tester:` trailer in the item's commits (Git, below), with the work testers
+  don't see gathered in one "Behind the scenes" line. CI shows the same text in the job summary. CI (`.github/workflows/deploy.yml`) runs
   this on every push to main with the repository's secrets (`just ci-secrets`). It imports the
   team's one Apple Distribution certificate into a keychain made for the run, makes no new one,
   and pushes the tag. The privacy
@@ -498,6 +501,13 @@ library with none of that can skip this section.
 ### Git (*default*)
 
 - Commit message style: `[main] - <summary>`.
+- The agent that commits a change a tester can see writes its line for TestFlight's What to Test
+  in that commit, as a trailer beside `Co-Authored-By:`, in plain words a tester understands:
+  `Tester: New: Adding a past migraine takes one tap, with Undo.` (or `Improved:`, `Fixed:`).
+  Work testers never see (CI, signing, tests, logging plumbing) gets `Tester: none`. An item with
+  several commits needs the line only in its last; the newest one wins. Without a trailer the
+  item falls back to its subject's first sentence, and to "Behind the scenes" when it touches
+  only the build, tests, CI or docs for agents.
 - One commit per finished feature or fix, after its suites pass.
 - Never file bugs with third-party projects; record them locally.
 

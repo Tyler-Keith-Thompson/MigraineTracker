@@ -219,8 +219,8 @@ testflight:
     { grep -o '^.*\.dSYM' <<<"$outputs" || true; } | sort -u | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
     restore
     trap - EXIT
-    changelog=$(mktemp)
-    trap 'rm -f "$changelog"' EXIT
+    # What to Test, kept beside the .ipa, where CI's job summary reads it after the tag is made.
+    changelog="{{TESTFLIGHT_IPAS}}/Headfront-$build.txt"
     bash tools/testflight/changelog.sh . >"$changelog"
     bundle exec fastlane beta ipa:"$ipa" build:"$build" changelog:"$changelog"
     {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms

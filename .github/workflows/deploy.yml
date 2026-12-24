@@ -298,6 +298,15 @@ jobs:
             else
               echo "Public link: App Store Connect shows it once the first build passes Beta App Review."
             fi
+            notes=".build/testflight/Headfront-$BUILD.txt"
+            if [[ -f "$notes" ]]; then
+              echo
+              echo "#### What to Test"
+              echo
+              echo '```text'
+              cat "$notes"
+              echo '```'
+            fi
           } >>"$GITHUB_STEP_SUMMARY"
 
       - name: Delete the signing keychain

@@ -10,6 +10,7 @@ python_test(
     src = "testflight_test.py",
     data = [
         "build-number.sh",
+        "changelog.py",
         "changelog.sh",
         "check-cloudkit-schema.py",
         "check-credentials.sh",

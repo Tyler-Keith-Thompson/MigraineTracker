@@ -160,8 +160,13 @@ class StandIns:
     def git(self, *arguments):
         subprocess.run(["git", "-C", str(self.repository), *arguments], env=self.environment(), check=True, capture_output=True)
 
-    def commit(self, subject):
-        self.git("commit", "--allow-empty", "-q", "-m", subject)
+    def commit(self, subject, *paragraphs, files=()):
+        for name in files:
+            path = self.repository / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"{subject}\n")
+            self.git("add", name)
+        self.git("commit", "--allow-empty", "-q", "-m", subject, *(argument for paragraph in paragraphs for argument in ("-m", paragraph)))
 
 
 def run(arguments, environment):
@@ -385,20 +390,82 @@ class BuildNumberTests(unittest.TestCase):
 
 
 class ChangelogTests(unittest.TestCase):
-    def test_it_lists_the_commits_since_the_last_upload_newest_first_each_cut_after_its_first_sentence(self):
+    def test_each_item_since_the_last_upload_is_one_line_from_its_newest_tester_trailer_with_its_key(self):
         stand_ins = StandIns(self)
         stand_ins.git("init", "-q")
-        stand_ins.commit("[main] - MT-1: shipped before. More.")
+        stand_ins.commit("[main] - MT-1: shipped before.", "Tester: New: Something old.")
         stand_ins.git("tag", "testflight/202612220900")
-        stand_ins.commit("[main] - MT-2: the history scrolls. It also does more, at length.")
-        stand_ins.commit("[main] - MT-3: version 0.1.2 reads the barometer")
-        expected = "- MT-3: version 0.1.2 reads the barometer\n- MT-2: the history scrolls.\n"
+        stand_ins.commit("[main] - MT-2: BackdatedStart rounds down. More.", "Tester: New: Adding a past migraine takes two taps.\nCo-Authored-By: Someone <someone@example.com>", files=["Sources/A.swift"])
+        stand_ins.commit("[main] - MT-2: the confirmation steps by five minutes.", files=["Sources/B.swift"])
+        stand_ins.commit("[main] - MT-2: one tap, with Undo.", "Tester: New: Adding a past migraine takes one tap, with Undo", files=["Sources/C.swift"])
+        expected = "New\n- Adding a past migraine takes one tap, with Undo. (MT-2)\n"
 
         actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
 
         self.assertEqual((actual.returncode, actual.stdout), (0, expected), actual.stderr)
 
-    def test_before_the_first_upload_it_lists_the_last_twenty_commits(self):
+    def test_the_lines_are_grouped_under_new_improved_and_fixed_newest_first(self):
+        stand_ins = StandIns(self)
+        stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - MT-1: a.", "Tester: Fixed: The chart no longer flickers.")
+        stand_ins.commit("[main] - MT-2: b.", "Tester: New: Hunches.")
+        stand_ins.commit("[main] - MT-3: c.", "Tester: improved: Insights reads faster.")
+        stand_ins.commit("[main] - MT-4: d.", "Tester: New: Medications in predictions. (MT-4)")
+        expected = "New\n- Medications in predictions. (MT-4)\n- Hunches. (MT-2)\n\nImproved\n- Insights reads faster. (MT-3)\n\nFixed\n- The chart no longer flickers. (MT-1)\n"
+
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, expected, actual.stderr)
+
+    def test_work_testers_never_see_is_gathered_in_one_behind_the_scenes_line(self):
+        stand_ins = StandIns(self)
+        stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - MT-31: the history scrolls.", files=["Sources/History.swift"])
+        stand_ins.commit("[main] - MT-131: CI boots the simulators.", files=[".github/workflows/deploy.yml", "tools/boot.sh"])
+        stand_ins.commit("[main] - MT-119: snapshots re-recorded.", files=["Tests/XTests/__Snapshots__/a.png", "justfile"])
+        stand_ins.commit("[main] - MT-120: logging plumbing.", "Tester: none", files=["Sources/Logging.swift"])
+        stand_ins.commit("[main] - bump the template.", files=["scripts/modules.py"])
+        expected = "Improved\n- The history scrolls. (MT-31)\n\nBehind the scenes: 4 changes to how Headfront is built and tested (MT-119, MT-120, MT-131).\n"
+
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, expected, actual.stderr)
+
+    def test_an_item_touching_the_app_as_well_as_the_tooling_is_shown(self):
+        stand_ins = StandIns(self)
+        stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - MT-5: settings lists the pages.", files=["Sources/Settings.swift", "Tests/SettingsTests/A.swift"])
+        stand_ins.commit("[main] - MT-5: its snapshots.", files=["Tests/SettingsTests/B.swift"])
+        expected = "Improved\n- Settings lists the pages. (MT-5)\n"
+
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, expected, actual.stderr)
+
+    def test_a_commit_without_a_tester_line_falls_back_to_its_cleaned_subject(self):
+        stand_ins = StandIns(self)
+        stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - Keyless change, at length. More.")
+        stand_ins.commit("[main] - MT-95, step 1: a drawer entry lists doses. Then more.")
+        stand_ins.commit("[main] - MT-3: fix the sync after a relaunch")
+        stand_ins.commit("[main] - MT-4: version 0.1.2 reads the barometer")
+        expected = "Improved\n- Version 0.1.2 reads the barometer. (MT-4)\n- A drawer entry lists doses. (MT-95)\n- Keyless change, at length.\n\nFixed\n- Fix the sync after a relaunch. (MT-3)\n"
+
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, expected, actual.stderr)
+
+    def test_a_tester_line_without_a_group_goes_under_improved(self):
+        stand_ins = StandIns(self)
+        stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - MT-6: x.", "Tester: Home reads more clearly.")
+        expected = "Improved\n- Home reads more clearly. (MT-6)\n"
+
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
+
+        self.assertEqual(actual.stdout, expected, actual.stderr)
+
+    def test_with_no_upload_tagged_it_has_notes_for_the_last_twenty_commits(self):
         stand_ins = StandIns(self)
         stand_ins.git("init", "-q")
         for number in range(1, 26):
@@ -406,28 +473,39 @@ class ChangelogTests(unittest.TestCase):
 
         actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment()).stdout.splitlines()
 
-        self.assertEqual((len(actual), actual[0], actual[-1]), (20, "- MT-25: change 25.", "- MT-6: change 6."))
+        self.assertEqual((len(actual), actual[0], actual[1], actual[-1]), (21, "Improved", "- Change 25. (MT-25)", "- Change 6. (MT-6)"))
 
-    def test_it_is_held_to_four_thousand_characters_by_leaving_out_the_oldest_lines(self):
+    def test_notes_over_four_thousand_characters_are_cut_from_the_bottom_ending_in_the_count_left_out(self):
         stand_ins = StandIns(self)
         stand_ins.git("init", "-q")
+        stand_ins.commit("[main] - MT-99: shipped.")
+        stand_ins.git("tag", "testflight/202612220900")
+        stand_ins.commit("[main] - MT-100: CI.", files=["tools/a.sh"])
         for number in range(1, 21):
-            stand_ins.commit(f"[main] - MT-{number}: " + "x" * 290 + ".")
+            stand_ins.commit(f"[main] - MT-{number}: x.", "Tester: Fixed: " + "x" * 280)
+        for number in range(21, 26):
+            stand_ins.commit(f"[main] - MT-{number}: y.", "Tester: New: " + "y" * 280)
 
         actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment()).stdout.rstrip("\n")
 
+        lines = actual.splitlines()
+        shown = [line for line in lines if line.startswith("- ")]
         self.assertLessEqual(len(actual), 4000)
-        self.assertEqual(len(actual.splitlines()), 13)
-        self.assertTrue(actual.startswith("- MT-20: "))
+        self.assertEqual(lines[0], "New")
+        self.assertEqual(lines[-1], f"\u2026and {26 - len(shown)} smaller changes.")
+        self.assertTrue(shown[-1].endswith(f"(MT-{21 - (len(shown) - 5)})"))
+        self.assertTrue(all("y" * 50 in line for line in shown[:5]))
+        self.assertNotIn("Behind the scenes", actual)
 
-    def test_a_first_line_longer_than_the_limit_is_cut_short(self):
+    def test_a_line_longer_than_three_hundred_characters_is_cut_short(self):
         stand_ins = StandIns(self)
         stand_ins.git("init", "-q")
-        stand_ins.commit("[main] - MT-1: " + "y" * 5000)
+        stand_ins.commit("[main] - MT-7: x.", "Tester: New: " + "z" * 5000)
+        expected = "New\n- Z" + "z" * 298 + "\u2026 (MT-7)\n"
 
-        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment()).stdout.rstrip("\n")
+        actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
 
-        self.assertEqual((len(actual), actual[-1]), (4000, "\u2026"))
+        self.assertEqual(actual.stdout, expected, actual.stderr)
 
     def test_with_nothing_since_the_last_upload_it_says_fixes_and_improvements(self):
         stand_ins = StandIns(self)
@@ -437,7 +515,7 @@ class ChangelogTests(unittest.TestCase):
 
         actual = run([CHANGELOG, stand_ins.repository], stand_ins.environment())
 
-        self.assertEqual(actual.stdout, "- Fixes and improvements.\n")
+        self.assertEqual(actual.stdout, "Fixes and improvements.\n")
 
 
 class CheckCloudKitSchemaTests(unittest.TestCase):
