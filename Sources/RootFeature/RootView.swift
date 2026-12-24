@@ -23,7 +23,7 @@ import UsageAnalytics
 /// after a change in Settings.
 ///
 /// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
-/// environment's `deviceName`.
+/// environment's `deviceName`, which the app sets around it from the device's idiom.
 ///
 /// Each screen, and the onboarding, is tracked as viewed through the environment's tracker each time
 /// it appears, by its ``UsageAnalytics/ScreenName``, which the tracker records only once the person
@@ -57,8 +57,6 @@ public struct RootView: View {
         // The surface behind every screen, and the front blue for every system control under it.
         .background(Color.surface)
         .tint(Color.front)
-        // Set once here, for every screen's words under it: "this iPad" on an iPad.
-        .environment(\.deviceName, UIDevice.current.userInterfaceIdiom.deviceName)
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 

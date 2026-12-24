@@ -6,6 +6,7 @@ import DebugDrawerPerformancePlugin
 import DebugDrawerUserDefaultsPlugin
 import CrashReporting
 import DependencyInjection
+import DesignSystem
 import Afluent
 import EnvelopeEncryption
 import Foundation
@@ -325,6 +326,8 @@ struct MigraineTrackerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // The device's kind, for every screen's words under it: "this iPad" on an iPad.
+                .environment(\.deviceName, UIDevice.current.userInterfaceIdiom.deviceName)
                 .debugDrawer()
                 .debugDrawerTrigger()
                 // Outermost of the views' modifiers, so every view under it tracks through the

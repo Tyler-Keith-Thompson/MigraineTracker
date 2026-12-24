@@ -14,6 +14,8 @@ swift_library(
     deps = [
         # The first view, which shows the location permission screen and the home screen.
         "//Sources/RootFeature",
+        # The environment's deviceName, set at the root from the device's idiom in MigraineTrackerApp.swift.
+        "//Sources/DesignSystem",
         # The pressure history's file store, registered in MigraineTrackerApp.swift.
         "//Sources/PressureHistory",
         # The migraine log's file store, registered in MigraineTrackerApp.swift.

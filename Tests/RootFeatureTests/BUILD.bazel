@@ -15,7 +15,9 @@ swift_library(
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
-        "//Sources/SampleData",
+        "//Sources/TrainingSetModule",
+        "//Sources/DesignSystem",
+        "@swiftpkg_swiftprng//:SeedTrees",
         "//Sources/Hunches",
         "//Sources/CalendarService",
         "//Sources/SettingsFeature",
