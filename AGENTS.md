@@ -80,7 +80,7 @@ tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMU
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices; boot-test-simulator.sh, which CI runs to boot the runner's iPhone and watch simulators before the tests
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
 tools/testflight/                The scripts `just testflight` runs (the credentials check, the CloudKit Production schema check, the build number, the changelog) and `just app-store-metadata` runs (the same check, then check-listing.py, which checks the listing's required fields, length limits, categories and screenshot sizes and uploads nothing), and their test
-.github/workflows/deploy.yml     CI: every push to main runs `just test` and `just test-release`, then `just testflight`, on GitHub's Xcode 27 macOS runner, and pushes the build's tag
+.github/workflows/deploy.yml     CI: every push to main runs `just test`, then `just testflight`, on GitHub's Xcode 27 macOS runner, and pushes the build's tag
 fastlane/                        The Fastfile `just testflight` runs through Bundler (Gemfile): the certificate and App Store profiles, the upload, the group Testers and Beta App Review; and the App Store listing: metadata/ (deliver's text files: name, subtitle, description, keywords, URLs, categories, copyright), screenshots/en-US (`just app-store-screenshots`: Tests/RootFeatureTests/AppStoreScreenshots.swift draws Home, History, Insights and the onboarding from four SampleWeeks at the 6.9-inch iPhone's and 13-inch iPad's sizes, a suite skipped unless APP_STORE_SCREENSHOTS_DIR is set), age_rating.json and app_privacy_details.json (matching docs/privacy and PrivacyInfo.xcprivacy), which `just app-store-metadata` (the app_store_metadata lane, deliver with the API key, no build, no submission) and `just app-store-privacy` (the app_privacy lane, which needs an Apple ID sign-in) upload; the icon comes from the build
 docs/privacy/                    The privacy policy, published on GitHub Pages; TestFlight's test information links it
 tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon: isobars closing in around a low, crowded on the side of a cold front sweeping out of it, in the front blue on the night slate (light), on transparency (dark) and in grays (tinted); the watch app takes the same icon (the app_icon filegroup)
@@ -125,7 +125,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just filter <pattern>` | Tests whose name matches |
 | `<VARIABLE>=… just live-test [bazel flags]` | The live tests (`LIVE_TESTS`), which reach real services with a credential from the environment; `just test` never runs them |
 | `just mutate <Module> [--all]` | Mutation testing through Bazel: every planted bug in `scripts/mutants/<Module>.py` must be caught; caught ones stay cached, pinned to their tests in `<Module>.pins.json` |
-| `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets |
+| `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets; the Mac runs it before each push, CI doesn't |
 | `just modules` | Regenerate build files from `scripts/modules.py` |
 | `just sources` | Rewrite the checked-in copies of generated sources (`GENERATED_SOURCES`), which each `<Name>_test` checks |
 | `just resolve` | Re-resolve the external packages (`swift/Package.resolved`) after editing `PACKAGES` |
@@ -278,7 +278,7 @@ modules, which build on services, which hold no UI (Seams and composition, below
   Test (`tools/testflight/changelog.py`): one line per item, grouped under New, Improved and
   Fixed, taken from a `Tester:` trailer in the item's commits (Git, below), with the work testers
   don't see gathered in one "Behind the scenes" line. CI shows the same text in the job summary. CI (`.github/workflows/deploy.yml`) runs
-  this on every push to main with the repository's secrets (`just ci-secrets`). It imports the
+  this after `just test` on every push to main with the repository's secrets (`just ci-secrets`). It imports the
   team's one Apple Distribution certificate into a keychain made for the run, makes no new one,
   and pushes the tag. The privacy
   policy is `docs/privacy/index.html`; change it with any change to what the app sends.
@@ -361,13 +361,13 @@ Watch for these:
 Push finished work to `main` yourself; don't wait to be asked, and never end a task with
 finished commits unpushed. Push once per batch: when the work the owner gave you is done (the
 whole request, or Ready is empty when working the backlog), push everything it produced together.
-Verify the committed state in a clean worktree first, `bazel test //...` in debug, then
-`--config=release`. A new worktree has an empty action cache, so every result there comes from
+Verify the committed state in a new worktree first: `just test`, then `just test-release`. CI
+doesn't run the optimized tests, so this is where they run. A new worktree has an empty action cache, so every result there comes from
 BuildBuddy or is run and uploaded; one reused from an older worktree's cache never reaches CI, which
 then runs that test itself.
 
 Every push to main is tested and deployed to TestFlight by `.github/workflows/deploy.yml`: `just
-test`, `just test-release`, then `just testflight`. An item is done only once the deploy run for
+test`, then `just testflight`. An item is done only once the deploy run for
 its pushed commit passed. Find it with `gh run list --workflow deploy.yml --commit <sha>` and
 follow it with `gh run watch <run id> --exit-status`. When it fails, read the log (`gh run view
 <run id> --log-failed`, and the `testlogs` artifact for a test), fix the cause, push again and
