@@ -74,9 +74,8 @@ jobs:
           build --build_metadata=ROLE=CI
           build --build_metadata=REPO_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}
           build --build_metadata=COMMIT_SHA=${GITHUB_SHA}
-          # Three cores, against the four TEST_SIZES (scripts/modules.py) is reckoned for: each size's
-          # timeout doubled, so a suite slowed by the compiles beside it isn't cut off.
-          test --test_timeout=120,600,1800,7200
+          # No --test_timeout here: the timeout is part of each test's environment (TEST_TIMEOUT), so
+          # changing it on CI alone gives every test a key the Mac's results never match.
           EOF
           echo "ruby=$(ruby -e 'print RUBY_VERSION')" >>"$GITHUB_OUTPUT"
 
