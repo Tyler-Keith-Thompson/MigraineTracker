@@ -31,6 +31,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/PressureUnits``
 - ``/PressureTrend``
 - ``/PressureHistogramModule``
+- ``/CalloutPlacementModule``
 - ``/PressureTimelineModule``
 - ``/EnvelopeEncryption``
 - ``/KeySharing``
@@ -59,3 +60,4 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/PressureWidgetFeature``
 - ``/SampleData``
 - ``/UsageAnalyticsDrawer``
+- ``/CrashReportingDrawer``

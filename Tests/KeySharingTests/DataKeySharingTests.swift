@@ -49,7 +49,8 @@ struct DataKeySharingTests {
         let gate = DataKeyCreationGate(held: true)
         let expectedOutcome = KeySharingOutcome.shared
 
-        // The tests run on the Mac and in an iPhone simulator.
+        // The tests run on the Mac; the iPhone simulator's kind is KeySharingCloudKitTests', the one
+        // file it runs (SIMULATOR_TEST_SOURCES).
         #if os(macOS)
             let expectedKind = "Mac"
         #else

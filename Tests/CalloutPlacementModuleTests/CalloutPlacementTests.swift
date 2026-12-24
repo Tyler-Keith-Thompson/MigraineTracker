@@ -1,9 +1,10 @@
-import CoreGraphics
+import CalloutPlacementModule
+import Foundation
 import Generators
+import MigraineTrackerTestSupport
 import PropertyBased
 import Sampling
 import Testing
-@testable import HistoryFeature
 
 // Where the moment's callout stands over a chart's plot: hand-worked cases, the edges of each
 // range, then properties against a naive reference: flush with the far edge, the less of the widest

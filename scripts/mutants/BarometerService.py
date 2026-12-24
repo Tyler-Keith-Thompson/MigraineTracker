@@ -38,7 +38,8 @@
 # Not planted: the Core Motion translations in _Altimeter.swift's iOS branch (a sample's pressure
 # and its timestamp moved from seconds since boot to a date, and which CMError means notAuthorized).
 # Only a device with a barometer reaches them, and no test runs on one. The one iOS mutant below,
-# `devicebarometer`, is caught in the simulator, which has no barometer.
+# `devicebarometer`, is caught in the watch simulator (BarometerServiceTestsWatchSimulator), which
+# has no barometer and builds the same `os(iOS) || os(watchOS)` branch.
 #
 # Not planted: _DeviceModel's model identifier read against a device's ("iPad" for "iPhone" in the
 # prefix, `||` for `&&`, uname's failure answered otherwise). Every machine the tests run on names

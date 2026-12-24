@@ -1,4 +1,6 @@
-import CoreGraphics
+// Foundation rather than CoreGraphics: it gives CGFloat on every platform the Mac's tests and Linux
+// build for.
+import Foundation
 
 // At the far edge of the plot rather than beside the rule: the finger scrubbing stands on the rule,
 // and a callout beside it would sit under the hand on one side or the other; the side away from the
@@ -24,9 +26,9 @@ import CoreGraphics
 /// placement.width         // 210
 /// placement.leadingEdge   // 0
 /// ```
-struct CalloutPlacement: Equatable {
+public struct CalloutPlacement: Equatable, Sendable {
     /// The edge of the plot a callout stands at.
-    enum Side: Equatable {
+    public enum Side: Equatable, Sendable {
         /// The plot's leading edge, for a moment in its trailing half.
         case leading
         /// The plot's trailing edge, for a moment in its leading half.
@@ -34,14 +36,14 @@ struct CalloutPlacement: Equatable {
     }
 
     /// The most of the plot's width a callout beside the rule takes.
-    static let plotShare: CGFloat = 0.6
+    public static let plotShare: CGFloat = 0.6
 
     /// The edge of the plot the callout stands at.
-    let side: Side
+    public let side: Side
     /// The callout's width: `maxWidth` or ``plotShare`` of the plot's width, whichever is less, the
     /// same on either side and wherever the moment is; or the plot's width when it spans the plot.
     /// Never negative.
-    let width: CGFloat
+    public let width: CGFloat
     /// The plot's horizontal extent.
     private let plot: ClosedRange<CGFloat>
 
@@ -53,7 +55,7 @@ struct CalloutPlacement: Equatable {
     ///   - plot: The plot's horizontal extent, in the same coordinates as `selection`.
     ///   - maxWidth: The widest the callout is, however wide the plot.
     /// - Complexity: O(1).
-    init(selection: CGFloat?, plot: ClosedRange<CGFloat>, maxWidth: CGFloat) {
+    public init(selection: CGFloat?, plot: ClosedRange<CGFloat>, maxWidth: CGFloat) {
         self.plot = plot
         width = Self.width(plotWidth: plot.upperBound - plot.lowerBound, maxWidth: maxWidth)
         // The trailing half's own middle counts as trailing, so a moment exactly in the middle sends
@@ -73,7 +75,7 @@ struct CalloutPlacement: Equatable {
     ///
     /// - Parameter plot: The plot's horizontal extent.
     /// - Returns: The leading side, the plot's width as the width.
-    static func spanning(_ plot: ClosedRange<CGFloat>) -> CalloutPlacement {
+    public static func spanning(_ plot: ClosedRange<CGFloat>) -> CalloutPlacement {
         CalloutPlacement(side: .leading, width: plot.upperBound - plot.lowerBound, plot: plot)
     }
 
@@ -86,13 +88,13 @@ struct CalloutPlacement: Equatable {
     ///   - plotWidth: The plot's width.
     ///   - maxWidth: The widest the callout is, the width its full content is laid out for.
     /// - Returns: True when ``plotShare`` of the plot is narrower than `maxWidth`.
-    static func isCompact(plotWidth: CGFloat, maxWidth: CGFloat) -> Bool {
+    public static func isCompact(plotWidth: CGFloat, maxWidth: CGFloat) -> Bool {
         width(plotWidth: plotWidth, maxWidth: maxWidth) < maxWidth
     }
 
     /// The x of the callout's leading edge: the plot's leading edge, or for the trailing side,
     /// ``width`` short of the plot's trailing edge.
-    var leadingEdge: CGFloat {
+    public var leadingEdge: CGFloat {
         switch side {
         case .leading: plot.lowerBound
         case .trailing: plot.upperBound - width

@@ -2,8 +2,9 @@ import BarometerService
 import DependencyInjection
 import Testing
 
-// The tests run on a Mac, on Linux and in the iOS and watchOS simulators, none of which has a
-// barometer, so the production altimeter reports none there. A device would have one.
+// The tests run on a Mac, on Linux and in the watchOS simulator, none of which has a barometer, so
+// the production altimeter reports none there. A device would have one. The iOS simulator would
+// take the same Core Motion branch as the watch's, so it doesn't run them (SIMULATOR_TESTS).
 #if !(os(iOS) || os(watchOS)) || targetEnvironment(simulator)
 @Suite(.timeLimit(.minutes(1)))
 struct AltimeterTests {

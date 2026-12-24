@@ -14,6 +14,7 @@
 TESTS = ["PressureHistogramModuleTests"]
 
 H = "PressureHistogram.swift"
+R = "PressureHistogram+Ranges.swift"
 
 EARLIER = "(kept.timestamp, kept.pressure) <= (reading.timestamp, reading.pressure)"
 INHG = "Binning(stepsPerUnit: 100, bucketSteps: 3)"
@@ -56,4 +57,14 @@ MUTANTS = [
     Mutant("leastcommon", H, MOST, "buckets.min { $0.count < $1.count }"),
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", H, "readings\n            .removingSuperseded()", "Array(readings)"),
+    # The buckets joined into a chart's few ranges (moved here from HistoryFeature, MT-134).
+    Mutant("rangesofnone", R, "guard let first = buckets.first else { return [] }", "guard let first = buckets.last else { return [] }", mode="stmt"),
+    Mutant("widthskipstwo", R, "[1, 2, 5, 10, 20, 50", "[1, 5, 10, 20, 50"),
+    Mutant("limitexceeded", R, "lastIndex / $0 - firstIndex / $0 + 1 <= max(limit, 1)", "lastIndex / $0 - firstIndex / $0 <= max(limit, 1)"),
+    Mutant("limitofzero", R, "max(limit, 1)", "limit"),
+    Mutant("lastindexoffbyone", R, "firstIndex + buckets.count - 1", "firstIndex + buckets.count"),
+    Mutant("countslastwins", R, "uniquingKeysWith: +", "uniquingKeysWith: { _, last in last }"),
+    Mutant("gapcountsone", R, "counts[range, default: 0]", "counts[range, default: 1]"),
+    Mutant("upperisnotnext", R, "Double((range + 1) * joined) * width", "Double(range * joined + 1) * width"),
+    Mutant("firstindexunrounded", R, "Int((first.lowerBound.value / width).rounded())", "Int(first.lowerBound.value / width)"),
 ]

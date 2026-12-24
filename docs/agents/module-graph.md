@@ -33,6 +33,12 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   too takes only its debug tests into the simulator; its `Performance/` tests stay on the Mac and
   Linux. A target that runs in the simulator alone can't be in `PERFORMANCE_TESTS`.
   `just mutate` runs a spec's simulator targets too (`scripts/mutate.py`).
+- Narrow a `SIMULATOR_TESTS` target's simulator run to the tests that need it (those of its UIKit
+  or `#if os(iOS)` code, or of the Keychain): the files, each in `Tests/<Target>/`, under its name
+  in `SIMULATOR_TEST_SOURCES`, then `just modules`. The simulator library takes those files alone,
+  so each must compile without the target's others; the Mac still runs every file. Leave a target
+  out of `SIMULATOR_TESTS` altogether when no test of it reaches code only the iOS simulator
+  builds, or a watchOS simulator run (`WATCH_SIMULATOR_TESTS`) already reaches the same branch.
 - Give a test target an environment variable under `bazel test` (an integration test that runs
   only when `TEST_DATABASE_URL` is set, say): its name and the variables in `TEST_ENVIRONMENT`
   (`{"<Target>Tests": ["TEST_DATABASE_URL"]}`), then `just modules`. Bazel strips the test

@@ -238,7 +238,7 @@
     ]
   },
   "devicebarometer": {
-    "//Tests/BarometerServiceTests:BarometerServiceTestsSimulator": [
+    "//Tests/BarometerServiceTests:BarometerServiceTestsWatchSimulator": [
       "AltimeterTests/theProductionAltimeterReportsNoBarometerWhereTheTestsRun()",
       "AltimeterTests/theProductionServiceEndsWithUnavailableWhereTheTestsRun()"
     ]

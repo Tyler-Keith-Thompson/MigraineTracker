@@ -1,16 +1,16 @@
 import BarometerService
 import Foundation
 import Generators
-import PressureHistogramModule
+import MigraineTrackerTestSupport
 import PressureUnits
 import PropertyBased
 import Sampling
 import Testing
-@testable import HistoryFeature
+@testable import PressureHistogramModule
 
 // The ranges the history's histogram draws a bar for: hand-worked cases, then a property against a
 // naive reference that sums each range's buckets by their middles.
-@Suite("HistoryFeature: the histogram's ranges", .timeLimit(.minutes(1)))
+@Suite("PressureHistogramModule: the histogram's ranges", .timeLimit(.minutes(1)))
 struct PressureHistogramRangesTests {
     @Test func twentyHectopascalsJoinInFourRangesOfFive() {
         let start = Date(timeIntervalSince1970: 1_797_379_200)
@@ -136,8 +136,4 @@ struct PressureHistogramRangesTests {
             #expect(histogram.buckets.isEmpty == sut.isEmpty, "seed \(seed)")
         }
     }
-}
-
-extension Tag {
-    @Tag static var randomized: Self
 }

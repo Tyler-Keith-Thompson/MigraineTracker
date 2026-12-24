@@ -59,11 +59,12 @@ macos_unit_test(
 # The same tests in the iOS simulator (SIMULATOR_TESTS in scripts/modules.py), where the code
 # under `#if canImport(UIKit)` compiles. iOS only, so `bazel build //...` builds it through the
 # bundle below alone.
+# Only the files SIMULATOR_TEST_SOURCES names: the rest run on the Mac alone.
 swift_library(
     name = "KeySharingTestsSimulatorLibrary",
     testonly = True,
     alwayslink = True,
-    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
+    srcs = ["KeySharingCloudKitTests.swift"],
     module_name = "KeySharingTests",
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:ios"],
