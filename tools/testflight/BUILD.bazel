@@ -1,5 +1,6 @@
-# `just testflight`'s scripts: the credentials it checks for first, the build number each upload
-# takes and the changelog TestFlight shows, tested against stand-in tools and scratch repositories.
+# `just testflight`'s scripts: the credentials it checks for first, the CloudKit Production schema it
+# checks before building, the build number each upload takes and the changelog TestFlight shows,
+# tested against stand-in tools and scratch repositories.
 
 load("//tools:python_test.bzl", "python_test")
 
@@ -10,6 +11,7 @@ python_test(
     data = [
         "build-number.sh",
         "changelog.sh",
+        "check-cloudkit-schema.py",
         "check-credentials.sh",
     ],
 )

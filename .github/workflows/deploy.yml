@@ -10,7 +10,8 @@
 # HEADFRONT_ASC_ISSUER_ID, HEADFRONT_ASC_KEY_P8 (the .p8, base64), HEADFRONT_BETA_CONTACT_FIRST_NAME,
 # _LAST_NAME, _EMAIL and _PHONE, DIST_CERT_P12 (the Apple Distribution certificate and its key,
 # base64) and DIST_CERT_PASSWORD; optionally BUILDBUDDY_API_KEY (the remote cache),
-# HEADFRONT_AXIOM_INGEST_TOKEN (the app's remote logging) and HEADFRONT_SENTRY_AUTH_TOKEN (the dSYMs).
+# HEADFRONT_AXIOM_INGEST_TOKEN (the app's remote logging), HEADFRONT_SENTRY_AUTH_TOKEN (the dSYMs)
+# and HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN (the check that CloudKit's Production schema is deployed).
 # Each is handed only to the steps that read it.
 name: Deploy
 
@@ -268,6 +269,7 @@ jobs:
           HEADFRONT_BETA_CONTACT_PHONE: ${{ secrets.HEADFRONT_BETA_CONTACT_PHONE }}
           HEADFRONT_AXIOM_INGEST_TOKEN: ${{ secrets.HEADFRONT_AXIOM_INGEST_TOKEN }}
           HEADFRONT_SENTRY_AUTH_TOKEN: ${{ secrets.HEADFRONT_SENTRY_AUTH_TOKEN }}
+          HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN }}
         run: just testflight 2>&1 | tee "$RUNNER_TEMP/testflight.log"
 
       - name: Push the build's tag

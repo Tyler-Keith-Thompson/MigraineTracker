@@ -75,7 +75,7 @@ tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes,
 tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices; boot-test-simulator.sh, which CI runs to boot the runner's iPhone and watch simulators before the tests
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
-tools/testflight/                The scripts `just testflight` runs (the credentials check, the build number, the changelog), and their test
+tools/testflight/                The scripts `just testflight` runs (the credentials check, the CloudKit Production schema check, the build number, the changelog), and their test
 .github/workflows/deploy.yml     CI: every push to main runs `just test` and `just test-release`, then `just testflight`, on GitHub's Xcode 27 macOS runner, and pushes the build's tag
 fastlane/                        The Fastfile `just testflight` runs through Bundler (Gemfile): the certificate and App Store profiles, the upload, the group Testers and Beta App Review
 docs/privacy/                    The privacy policy, published on GitHub Pages; TestFlight's test information links it
@@ -129,6 +129,7 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just generate` | Xcode project from the Bazel graph, in `xcode/` |
 | `just buildbuddy-key` | Store the BuildBuddy key in the Keychain (once per Mac; builds then use the remote cache) |
 | `just axiom-token` | Store the Axiom API token in the Keychain (once per Mac); the phone install recipes build it into the app, which sends nothing without it |
+| `just cloudkit-token` | Store the CloudKit management token in the Keychain (once per Mac); `just testflight` checks the Production schema with it, and skips the check without it |
 | `just template-update` | Merge the project template's changes since `.template.json`'s commit; resolve conflicts, then `just modules`, `just test` |
 | `just run` | The app in the simulator (`bazel run //Apps/MigraineTracker`; .bazelrc names the device) |
 | `just lint` | SwiftLint and a11y-check over every first-party target; `just test` runs it first |
@@ -256,6 +257,11 @@ modules, which build on services, which hold no UI (Seams and composition, below
   `--config=release --config=device --define=signing_profile=appstore`, which picks those profiles
   and each bundle's `Distribution.entitlements`. fastlane then uploads the build, gives it to the
   external group Testers (made with a public link when missing) and submits it for Beta App Review.
+  Before the build, `tools/testflight/check-cloudkit-schema.py` exports the container's Development
+  and Production schemas with `xcrun cktool` and stops when Production lacks a record type, field
+  or index Development has, saying to deploy the schema in the CloudKit Console. It reads the
+  management token from `HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN` or the Keychain (`just
+  cloudkit-token`) and skips with one line when there is none.
   The version is set once, in `Apps/MigraineTracker`'s `apple_bundle_version`; each upload's build
   number comes from `tools/testflight/build-number.sh` through `--embed_label`, and every other
   build is build 1. The App Store Connect API key and the review contact live in the login

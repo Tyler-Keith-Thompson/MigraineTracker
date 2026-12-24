@@ -182,7 +182,10 @@ TESTFLIGHT_IPAS := PROJECT_ROOT / ".build/testflight"
 # tools/testflight/build-number.sh, given as --embed_label; fastlane uploads it, puts it in the
 # external group Testers with its public link, and submits it for Beta App Review. Then the dSYMs go
 # to Sentry when a token or login allows, and a local tag, testflight/<build>, marks what went, which
-# the next upload's changelog starts from (push it yourself). The release configuration is analysed
+# the next upload's changelog starts from (push it yourself). Before building it checks that the
+# CloudKit Production schema holds every record type, field and index Development holds
+# (tools/testflight/check-cloudkit-schema.py, with the token just cloudkit-token stores), and stops
+# when it doesn't. The release configuration is analysed
 # again afterwards, as phone-install-release does.
 [doc('Build, sign and upload the app to TestFlight, distribute it to the external group Testers and submit it for Beta App Review; needs just asc-key and just beta-contact once')]
 testflight:
@@ -194,6 +197,9 @@ testflight:
     # first on PATH (swiftly's fails to find its snapshot), and with this Ruby's own bundle.
     bundle check >/dev/null 2>&1 || PATH="$(ruby -e 'print RbConfig::CONFIG["bindir"]'):/usr/bin:$PATH" bundle install
     bundle exec fastlane certificates
+    # Production's CloudKit schema must hold what Development's does, or every tester's sync fails;
+    # skipped with a line when there's no management token (just cloudkit-token).
+    python3 tools/testflight/check-cloudkit-schema.py
     build=$(bash tools/testflight/build-number.sh .)
     release=(--config=release --config=device --define=signing_profile=appstore --define=apple.add_debugger_entitlement=no --apple_generate_dsym --embed_label="headfront_build_$build")
     # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
@@ -303,8 +309,9 @@ ci-secrets:
         headfront-beta-contact-email headfront-beta-contact-phone; do
         from_keychain "$(tr 'a-z-' 'A-Z_' <<<"$service")" "$service" "$account" required
     done
-    # Without these the app sends no logs, the dSYMs aren't uploaded and Bazel builds from scratch.
-    for service in headfront-axiom-ingest-token headfront-sentry-auth-token; do
+    # Without these the app sends no logs, the dSYMs aren't uploaded, the CloudKit Production schema
+    # isn't checked and Bazel builds from scratch.
+    for service in headfront-axiom-ingest-token headfront-sentry-auth-token headfront-cloudkit-management-token; do
         from_keychain "$(tr 'a-z-' 'A-Z_' <<<"$service")" "$service" "$account" optional
     done
     from_keychain BUILDBUDDY_API_KEY buildbuddy api-key optional
@@ -452,6 +459,13 @@ release:
 axiom-token:
     security add-generic-password -U -a "$USER" -s headfront-axiom-ingest-token -w
     @echo "Stored. The next just phone-install or phone-install-release builds it in."
+
+# The same way: `-w` last has security ask for the token. just testflight's schema check reads it back
+# (tools/testflight/check-cloudkit-schema.py) and just ci-secrets uploads it.
+[doc('Store the CloudKit management token (CloudKit Console, the container, Tokens & Keys) in the login Keychain (asks for it): just testflight then checks the Production schema before uploading')]
+cloudkit-token:
+    security add-generic-password -U -a "$USER" -s headfront-cloudkit-management-token -w
+    @echo "Stored. just testflight checks the CloudKit Production schema with it; just ci-secrets gives it to the deploy workflow."
 
 [doc('Store the BuildBuddy API key in the login Keychain (asks for it), once per Mac: every project from the template then builds with the remote cache (tools/bazel)')]
 buildbuddy-key:
