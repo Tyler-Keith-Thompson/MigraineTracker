@@ -103,6 +103,7 @@ public struct SettingsView: View {
     @State private var medicationStep = MedicationStep.checking
     @State private var syncStep: SyncStep
     @State private var analyticsGranted: Bool
+    @State var sharingRecord = SharingRecordModel() // Internal, so tests read where the record stands.
     @State private var matchStep: MatchNotificationStep
     @State private var precisionStep = DayAheadPrecisionStep.checking
     @State private var quietHours: QuietHours
@@ -307,9 +308,8 @@ public struct SettingsView: View {
                 SyncSection(step: $syncStep, deviceSync: deviceSync, deviceName: deviceName)
             }
         case .analytics:
-            SettingsPageLayout(title: page.title) {
-                AnalyticsSection(granted: $analyticsGranted, analytics: analytics, deviceName: deviceName)
-            }
+            AnalyticsPage(title: page.title, granted: $analyticsGranted, analytics: analytics, record: sharingRecord,
+                          deviceName: deviceName, locale: locale)
         case .about:
             AboutPage(showOnboarding: { state = .onboarding }, showSources: { state = .sources })
         }

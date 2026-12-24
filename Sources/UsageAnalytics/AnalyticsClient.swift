@@ -1,5 +1,5 @@
 import DependencyInjection
-import Foundation
+public import Foundation
 import Mockable
 public import Persistence
 public import Trackers
@@ -29,6 +29,14 @@ public protocol AnalyticsClient: Sendable {
     ///
     /// - Parameter granted: Whether the person opted in.
     func setGranted(_ granted: Bool)
+
+    /// The anonymous ID the events sent to PostHog go under now: nil before the first event is
+    /// sent, and once the person opts out or starts a new one, until the next event is sent.
+    var anonymousID: UUID? { get }
+
+    /// Forgets the anonymous ID, so every event sent after goes under a new one, drawn at random,
+    /// which nothing links to the one before.
+    func startNewAnonymousID()
 
     /// Whether the person has turned usage analytics on: ``isGranted`` now, then each change
     /// ``setGranted(_:)`` makes, in order. A call that changes nothing yields nothing.

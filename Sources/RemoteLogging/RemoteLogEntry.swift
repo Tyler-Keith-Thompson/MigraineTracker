@@ -50,7 +50,8 @@ package struct RemoteLogEntry: Sendable, Equatable, Encodable {
         deviceFamily = context.deviceFamily
     }
 
-    private enum CodingKeys: String, CodingKey {
+    // Package, so the tests read every member sent against the words Settings shows for each.
+    package enum CodingKeys: String, CodingKey, CaseIterable {
         case time = "_time"
         case level
         case subsystem

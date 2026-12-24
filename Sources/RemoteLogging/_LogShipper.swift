@@ -2,6 +2,7 @@ import Afluent
 import Clocks
 import DependencyInjection
 import Foundation
+import SharingRecord
 import UsageAnalytics
 
 // OSLogClient reads the log on its own schedule and hands each entry to the driver, which queues
@@ -22,6 +23,7 @@ struct _LogShipper: LogShipper {
     @ConstructorInjected(Container.analyticsClient) private var analytics: any AnalyticsClient
     @ConstructorInjected(Container.axiomIngestService) private var ingestService: any AxiomIngestService
     @ConstructorInjected(Container.remoteLoggingClock) private var clock: AnyClock<Duration>
+    @ConstructorInjected(Container.sharingRecordStore) private var sharingRecord: SharingRecordStore
 
     func run(_ configuration: LogShippingConfiguration) async {
         guard let ingest = try? AxiomIngest(token: configuration.token, dataset: configuration.dataset) else {
@@ -36,7 +38,7 @@ struct _LogShipper: LogShipper {
             isGranted: { analytics.isGranted },
             queue: queue
         )
-        let sender = LogSender(analytics: analytics, ingestService: ingestService, ingest: ingest)
+        let sender = LogSender(analytics: analytics, ingestService: ingestService, ingest: ingest, sharingRecord: sharingRecord)
         let sharing = Sharing(analytics: analytics, driver: driver, polling: polling, sender: sender)
         let clock = clock
         await withDiscardingTaskGroup { group in

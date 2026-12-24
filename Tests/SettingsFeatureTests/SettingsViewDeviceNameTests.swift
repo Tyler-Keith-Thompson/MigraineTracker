@@ -10,6 +10,7 @@ import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
 import Mockable
+import SharingRecord
 import SwiftUI
 import Testing
 import UsageAnalytics
@@ -47,6 +48,7 @@ struct SettingsViewDeviceNameTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -119,8 +121,11 @@ struct SettingsViewDeviceNameTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(true)
+                given(analytics)
+                    .isGranted.willReturn(true)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }

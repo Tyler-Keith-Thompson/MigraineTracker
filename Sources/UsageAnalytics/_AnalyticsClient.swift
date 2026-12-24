@@ -18,6 +18,8 @@ final class _AnalyticsClient: AnalyticsClient {
     // as thread-safe, though Foundation doesn't mark it Sendable. The compiler accepts it because
     // the macro's resolver is @unchecked Sendable.
     @ConstructorInjected(Container.analyticsDefaults) private var defaults: UserDefaults
+    // Made with the client, in its container, as a screen reads it from a task outside any.
+    private let anonymousIdentifier = AnonymousID()
     @ConstructorInjected(Container.analyticsDestination) private var destination: AnalyticsDestination
     @ConstructorInjected(Container.analyticsServerDestination) private var server: AnalyticsDestination
     @ConstructorInjected(Container.analyticsRecordStore) private var store: (any RecordStore)?
@@ -85,9 +87,18 @@ final class _AnalyticsClient: AnalyticsClient {
                 consent.deny(.analytics)
                 // What they share after opting in again isn't linked to what they shared before:
                 // PostHog's destination draws another identifier.
-                defaults.removeObject(forKey: AnonymousID.key)
+                anonymousIdentifier.forget()
             }
         }
+    }
+
+    var anonymousID: UUID? {
+        anonymousIdentifier.kept
+    }
+
+    // Under the decision's lock, as an opt-out forgets it too.
+    func startNewAnonymousID() {
+        decision.withLock { _ in anonymousIdentifier.forget() }
     }
 
     func grantUpdates() -> AsyncStream<Bool> {

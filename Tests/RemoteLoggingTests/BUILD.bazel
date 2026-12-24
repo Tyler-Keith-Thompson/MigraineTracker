@@ -18,6 +18,7 @@ swift_library(
     deps = [
         "//Sources/RemoteLogging",
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",

@@ -2,7 +2,7 @@ public import EventMacros
 
 /// The person picked the unit every pressure shows in.
 @Event(name: "pressure_unit_picked")
-public struct PressureUnitPicked: Equatable {
+public struct PressureUnitPicked: Equatable, ExplainedEvent {
     /// The unit picked.
     public var unit: Unit
 
@@ -22,4 +22,12 @@ public struct PressureUnitPicked: Equatable {
     public init(unit: Unit) {
         self.unit = unit
     }
+
+    /// What the event means, as Settings' record of what was shared says it.
+    public static let explanation = EventExplanation(
+        plainName: "Picked the pressure unit",
+        properties: [
+            "unit": "The unit you picked: inches of mercury or hectopascals."
+        ]
+    )
 }

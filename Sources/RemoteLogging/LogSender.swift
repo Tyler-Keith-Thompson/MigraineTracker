@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SharingRecord
 import UsageAnalytics
 
 // An actor: the batches and the consent's changes reach the same outbox from different tasks, and
@@ -12,15 +13,18 @@ actor LogSender {
     private let analytics: any AnalyticsClient
     private let ingestService: any AxiomIngestService
     private let ingest: AxiomIngest
+    private let sharingRecord: any SharingRecordStore
     private var outbox = LogOutbox()
     /// The moment sharing was last seen turned off: an entry logged before it never goes.
     private var droppedBefore = Date.distantPast
 
-    /// A sender to `ingest` while `analytics` says the person shares.
-    init(analytics: any AnalyticsClient, ingestService: any AxiomIngestService, ingest: AxiomIngest) {
+    /// A sender to `ingest` while `analytics` says the person shares, recording each entry Axiom
+    /// takes in `sharingRecord`.
+    init(analytics: any AnalyticsClient, ingestService: any AxiomIngestService, ingest: AxiomIngest, sharingRecord: any SharingRecordStore) {
         self.analytics = analytics
         self.ingestService = ingestService
         self.ingest = ingest
+        self.sharingRecord = sharingRecord
     }
 
     // The cut-off holds back what was queued before sharing went off and reaches a batch only once
@@ -50,10 +54,30 @@ actor LogSender {
         do {
             try await ingestService.ingest(sending, into: ingest).execute()
             outbox = outbox.removing(sent: sending)
+            await record(sending)
         } catch is CancellationError {
             return
         } catch {
             Self.logger.notice("Sending \(sending.count) entries failed; they're kept for the next send")
+        }
+    }
+
+    // Each entry as the ingest service encodes it, with JSONEncoder's own settings, so the record
+    // holds what Axiom took. Awaited, so the next batch's record comes after this one's; a failure
+    // is logged and sends nothing again, as the entries already went.
+    /// Records each of `entries`, which Axiom took, as it was sent.
+    private func record(_ entries: [RemoteLogEntry]) async {
+        let sentAt = Date()
+        let encoder = JSONEncoder()
+        let items = entries.compactMap { entry in
+            (try? encoder.encode(entry)).map { SharedItem(destination: .axiom, kind: .logLine, sentAt: sentAt, json: $0) }
+        }
+        do {
+            try await sharingRecord.record(items).execute()
+        } catch is CancellationError {
+            return
+        } catch {
+            Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
         }
     }
 }

@@ -10,6 +10,7 @@ import Mockable
 import RESTServiceURLSession
 import Synchronization
 import SwiftUITracking
+import SharingRecord
 import Testing
 import URLMacro
 @testable import UsageAnalytics
@@ -27,6 +28,7 @@ struct PostHogDestinationTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let sent = Mutex<[(HTTPRequest, Data?)]>([])
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { request, body in
@@ -132,6 +134,7 @@ struct PostHogDestinationTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data?]>([])
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, body in
@@ -192,6 +195,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data]>([])
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, body in
@@ -230,6 +234,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data]>([])
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, body in
@@ -267,6 +272,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willReturn(
                 RESTServiceResponse(data: Data(), response: HTTPResponse(status: status), url: #URL("https://us.i.posthog.com/batch/"))
@@ -296,6 +302,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let attempts = Mutex(0)
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, _ in
@@ -335,6 +342,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willThrow(RESTServiceError.invalidRequest)
             Container.analyticsDefaults.register { defaults }
@@ -357,6 +365,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
             Container.analyticsDefaults.register { defaults }
             Container.postHogTransport.register { transport }
@@ -378,6 +387,7 @@ struct PostHogDestinationTests {
     ])
     func aTokenThatIsNoProjectTokenIsRefused(token: String, expected: PostHogSetupError) {
         withTestContainer {
+            Container.sharingRecordStore.useProduction()
             Container.postHogTransport.register { MockRESTServiceTransport() }
             Container.analyticsClock.register { AnyClock(TestClock<Duration>()) }
             Container.RESTService.useProduction()
@@ -399,6 +409,7 @@ struct PostHogDestinationTests {
     ])
     func aHostThatIsNoPlainHTTPSInstanceIsRefused(host: URL) {
         withTestContainer {
+            Container.sharingRecordStore.useProduction()
             Container.postHogTransport.register { MockRESTServiceTransport() }
             Container.analyticsClock.register { AnyClock(TestClock<Duration>()) }
             Container.RESTService.useProduction()
@@ -416,6 +427,7 @@ struct PostHogDestinationTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willReturn(
                 RESTServiceResponse(data: Data(), response: HTTPResponse(status: .ok), url: #URL("https://example.com/posthog/batch/"))

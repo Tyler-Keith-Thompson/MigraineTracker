@@ -20,13 +20,23 @@ struct AnonymousID: Sendable {
     // UserDefaults as thread-safe.
     @ConstructorInjected(Container.analyticsDefaults) private var defaults: UserDefaults
 
+    /// The identifier kept, without drawing one: nil before the first is drawn, or once forgotten.
+    var kept: UUID? {
+        defaults.string(forKey: Self.key).flatMap(UUID.init(uuidString:))
+    }
+
     /// The install's identifier, drawn and kept now when none is kept, or what is kept isn't one.
     func current() -> UUID {
-        if let kept = defaults.string(forKey: Self.key).flatMap(UUID.init(uuidString:)) {
+        if let kept {
             return kept
         }
         let drawn = UUID()
         defaults.set(drawn.uuidString, forKey: Self.key)
         return drawn
+    }
+
+    /// Forgets the identifier, so the next batch draws another.
+    func forget() {
+        defaults.removeObject(forKey: Self.key)
     }
 }

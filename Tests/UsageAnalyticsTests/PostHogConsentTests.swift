@@ -7,6 +7,7 @@ import Logging
 import Mockable
 import RESTServiceURLSession
 import Synchronization
+import SharingRecord
 import Testing
 import URLMacro
 @testable import UsageAnalytics
@@ -22,6 +23,7 @@ struct PostHogConsentTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
             Container.analyticsDefaults.register { defaults }
             Container.analyticsDestination.useProduction()
@@ -50,6 +52,7 @@ struct PostHogConsentTests {
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let events = Mutex<[String]>([])
             let versions = Mutex<[[String?]]>([])
             let transport = MockRESTServiceTransport()
@@ -107,6 +110,7 @@ struct PostHogConsentTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set(true, forKey: "usageAnalyticsGranted")
         try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
             let distinctIDs = Mutex<[String: String]>([:])
             let pickSent = SingleValueSubject<Void>()
             let transport = MockRESTServiceTransport()

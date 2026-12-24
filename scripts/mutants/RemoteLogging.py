@@ -47,6 +47,7 @@ I = "AxiomIngest.swift"
 S = "AxiomIngestService.swift"
 E = "RemoteLogEntry.swift"
 C = "RemoteLogContext.swift"
+L = "SentLogLine.swift"
 
 MUTANTS = [
     # What the driver queues.
@@ -138,4 +139,8 @@ MUTANTS = [
     Mutant("armother", C, "machine == \"arm64\"", "false"),
     Mutant("intelother", C, "machine == \"x86_64\"", "false"),
     Mutant("othermac", C, "return \"Other\"", "return \"Mac\"", mode="stmt"),
+    # The record of what was shared: each line Axiom took, as it was sent.
+    Mutant("norecord", X, "await record(sending)", "", mode="stmt"),
+    Mutant("levelwordslost", L, "case .string(\"error\")?: \"An error Headfront logged\"", "case .string(\"error\")?: \"A line Headfront logged\""),
+    Mutant("unknownfirst", L, "(known + others)", "(others + known)"),
 ]

@@ -9,6 +9,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import PressureUnits
+import SharingRecord
 import SwiftUI
 import Testing
 import UsageAnalytics
@@ -26,8 +27,11 @@ struct SettingsViewListTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(false)
+                given(analytics)
+                    .isGranted.willReturn(false)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -110,8 +114,11 @@ struct SettingsViewListTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(true)
+                given(analytics)
+                    .isGranted.willReturn(true)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(true)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -210,8 +217,11 @@ struct SettingsViewListTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(false)
+                given(analytics)
+                    .isGranted.willReturn(false)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -311,8 +321,11 @@ struct SettingsViewListTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(false)
+                given(analytics)
+                    .isGranted.willReturn(false)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -393,8 +406,11 @@ struct SettingsViewListTests {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
-                given(analytics).isGranted.willReturn(false)
+                given(analytics)
+                    .isGranted.willReturn(false)
+                    .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }

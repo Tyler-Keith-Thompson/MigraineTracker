@@ -2,7 +2,7 @@ public import EventMacros
 
 /// The person picked the unit every temperature shows in.
 @Event(name: "temperature_unit_picked")
-public struct TemperatureUnitPicked: Equatable {
+public struct TemperatureUnitPicked: Equatable, ExplainedEvent {
     /// The unit picked.
     public var unit: Unit
 
@@ -21,4 +21,12 @@ public struct TemperatureUnitPicked: Equatable {
     public init(unit: Unit) {
         self.unit = unit
     }
+
+    /// What the event means, as Settings' record of what was shared says it.
+    public static let explanation = EventExplanation(
+        plainName: "Picked the temperature unit",
+        properties: [
+            "unit": "The unit you picked: Fahrenheit or Celsius."
+        ]
+    )
 }

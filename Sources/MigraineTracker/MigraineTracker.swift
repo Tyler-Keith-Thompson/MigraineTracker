@@ -28,6 +28,7 @@
 @_exported import AirQualityHistory
 @_exported import HistoryBackfill
 @_exported import WatchTransfer
+@_exported import SharingRecord
 @_exported import UsageAnalytics
 @_exported import RemoteLogging
 @_exported import SummaryWriting

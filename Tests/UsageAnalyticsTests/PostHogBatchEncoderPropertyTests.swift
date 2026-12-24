@@ -10,6 +10,7 @@ import MigraineTrackerTestSupport
 import PropertyBased
 import Sampling
 import SwiftUITracking
+import SharingRecord
 import Testing
 import TrackingPlans
 @testable import UsageAnalytics
@@ -31,7 +32,13 @@ struct PostHogBatchEncoderPropertyTests {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await withTestContainer {
             Container.analyticsDefaults.register { defaults }
-            let sut = PostHogBatchEncoder(projectToken: "phc_property", plan: plan, anonymousID: AnonymousID())
+            Container.sharingRecordStore.useProduction()
+            let sut = PostHogBatchEncoder(
+                projectToken: "phc_property",
+                plan: plan,
+                anonymousID: AnonymousID(),
+                sharingRecord: Container.sharingRecordStore()
+            )
             await propertyCheck(count: 200, input: seeds) { seed in
                 var generator = Xoshiro256StarStar(seed: seed)
                 let records = (0 ..< generator.integer(in: 0 ... 12)).map { _ in

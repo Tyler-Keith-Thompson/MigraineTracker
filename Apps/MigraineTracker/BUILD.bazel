@@ -47,6 +47,7 @@ swift_library(
         # What went wrong, sent to Axiom while the person shares how they use the app, run in
         # MigraineTrackerApp.swift with the token and dataset remote_logging read into Info.plist.
         "//Sources/RemoteLogging",
+        "//Sources/SharingRecord",
         # The reading of the system's log the shipper takes entries from, set up in
         # AppRemoteLogging.swift.
         "@swiftpkg_oslogclient//:OSLogClient",

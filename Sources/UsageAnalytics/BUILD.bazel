@@ -11,6 +11,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "//Sources/SharingRecord",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -37,6 +38,9 @@ docc_archive(
     name = "UsageAnalyticsDocumentation",
     module = ":UsageAnalytics",
     catalog = glob(["*.docc/**"], allow_empty = True),
+    deps = [
+        "//Sources/SharingRecord:SharingRecordDocumentation",
+    ],
     tags = ["manual"],
     visibility = ["//visibility:public"],
 )

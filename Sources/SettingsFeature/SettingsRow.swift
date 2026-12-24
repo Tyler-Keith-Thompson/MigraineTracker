@@ -7,8 +7,12 @@ import SwiftUI
 /// and a chevron; the value goes under the name at the accessibility sizes, where beside it would
 /// squeeze both into narrow columns.
 struct SettingsRow: View {
-    /// The page the row pushes.
-    let page: SettingsPage
+    /// The name of the page the row pushes.
+    let title: String
+    /// What VoiceOver says the row does.
+    let hint: String
+    /// The identifier tests and the smoke test find the row by.
+    let identifier: String
     /// What the row shows of the setting, "inHg · °F", or nil for a page that holds no setting.
     let value: String?
     /// What VoiceOver says of the setting, where the shown value abbreviates; the value otherwise.
@@ -21,7 +25,15 @@ struct SettingsRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(_ page: SettingsPage, value: String?, spokenValue: String? = nil, action: @escaping () -> Void) {
-        self.page = page
+        self.init(title: page.title, hint: page.hint, identifier: page.identifier, value: value, spokenValue: spokenValue, action: action)
+    }
+
+    /// A row that pushes the page named `title`, which no ``SettingsPage`` lists, such as one a page
+    /// pushes in turn.
+    init(title: String, hint: String, identifier: String, value: String?, spokenValue: String? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.hint = hint
+        self.identifier = identifier
         self.value = value
         self.spokenValue = spokenValue ?? value
         self.action = action
@@ -42,22 +54,22 @@ struct SettingsRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(page.title)
+        .accessibilityLabel(title)
         .accessibilityValue(spokenValue ?? "")
-        .accessibilityHint(page.hint)
-        .accessibilityIdentifier(page.identifier)
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier)
     }
 
     @ViewBuilder private var words: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: stackedSpacing) {
-                title
+                titleText
                 valueText
             }
         } else {
             // The name keeps its line; a long value wraps under itself, at the trailing edge.
             HStack(alignment: .firstTextBaseline, spacing: spacing) {
-                title
+                titleText
                     .layoutPriority(1)
                 Spacer(minLength: 0)
                 valueText
@@ -66,8 +78,8 @@ struct SettingsRow: View {
         }
     }
 
-    private var title: some View {
-        Text(page.title)
+    private var titleText: some View {
+        Text(title)
             .font(.bodyRegular)
             .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
@@ -79,7 +91,7 @@ struct SettingsRow: View {
                 .font(.bodyRegular)
                 .foregroundStyle(Color.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("\(page.identifier)Value")
+                .accessibilityIdentifier("\(identifier)Value")
         }
     }
 }

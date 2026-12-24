@@ -19,6 +19,7 @@ import Persistence
 import PressureHistory
 import RiskQuestionModule
 import RootFeature
+import SharingRecord
 import SwiftUI
 import SwiftUITracking
 import Trackers
@@ -271,6 +272,12 @@ struct MigraineTrackerApp: App {
                 Self.logger.error("The analytics store didn't open: \(String(describing: error), privacy: .public)")
                 return nil
             }
+        }
+        // What PostHog and Axiom took, recorded on the device for Settings to show, sealed in a file
+        // out of backups and protected until first unlock. Registered before PostHog's destination,
+        // which resolves it as it is made.
+        Container.sharingRecordStore.register {
+            Container.sharingRecordFileStore(.applicationSupportDirectory.appending(path: "SharingRecord.store"))
         }
         // Every build sends each record to PostHog, debug builds too, so what the drawer shows can
         // be checked against what PostHog received.

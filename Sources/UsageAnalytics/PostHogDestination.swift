@@ -5,6 +5,7 @@ public import Events
 public import Foundation
 import HTTPDestinations
 import Instrumentation
+import SharingRecord
 import TrackingPlans
 
 /// The destination that sends the records of the events the person consented to to a PostHog
@@ -23,7 +24,8 @@ import TrackingPlans
 /// A batch PostHog doesn't answer, or answers with a 5xx, 408 or 429, is sent again, waiting 1
 /// second, then twice as long each time up to a minute, until it arrives, so the client's record
 /// store keeps it meanwhile. One PostHog refuses with any other status, and a record it can't
-/// encode, is dropped and logged.
+/// encode, is dropped and logged. Each event PostHog takes is recorded as it was sent in the record
+/// of what was shared (`Container.sharingRecordStore`, resolved as the destination is made).
 public struct PostHogDestination: AnalyticsDestination {
     private let destination: HTTPDestination<RESTServiceHTTPTransport, PostHogBatchEncoder>
 
@@ -59,7 +61,12 @@ public struct PostHogDestination: AnalyticsDestination {
             // PostHog reads no trace context, so none is sent to it.
             instrument: NoOpInstrument(),
             transport: RESTServiceHTTPTransport(),
-            encoder: PostHogBatchEncoder(projectToken: projectToken, plan: plan, anonymousID: AnonymousID()),
+            encoder: PostHogBatchEncoder(
+                projectToken: projectToken,
+                plan: plan,
+                anonymousID: AnonymousID(),
+                sharingRecord: _sharingRecord.wrappedValue
+            ),
             clock: _clock.wrappedValue
         )
         // Read, so the reports don't wait in memory for ever: HTTPDestination has logged each drop
@@ -71,6 +78,8 @@ public struct PostHogDestination: AnalyticsDestination {
     }
 
     @ConstructorInjected(Container.analyticsClock) private var clock: AnyClock<Duration>
+    // Resolved as the destination is made, so the app registers the record's file store first.
+    @ConstructorInjected(Container.sharingRecordStore) private var sharingRecord: SharingRecordStore
 
     public func receive(_ batch: [EventRecord]) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [destination] in

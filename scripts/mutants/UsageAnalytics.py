@@ -34,6 +34,8 @@ I = "AnonymousID.swift"
 E = "PostHogBatchEncoder.swift"
 D = "PostHogDestination.swift"
 T = "RESTServiceHTTPTransport.swift"
+X = "SentUsageEvent.swift"
+P = "EventExplanation.swift"
 
 MUTANTS = [
     # The person's choice, read and kept.
@@ -64,7 +66,7 @@ MUTANTS = [
     # The anonymous identifier: kept once drawn, and drawn again once the person opts out.
     Mutant("idnotkept", I, "defaults.set(drawn.uuidString, forKey: Self.key)", "", mode="stmt"),
     Mutant("idkeyrenamed", I, "\"usageAnalyticsAnonymousID\"", "\"anonymousID\""),
-    Mutant("idnotforgotten", C, "defaults.removeObject(forKey: AnonymousID.key)", "", mode="stmt"),
+    Mutant("idnotforgotten", C, "anonymousIdentifier.forget()", "", nth=0, mode="stmt"),
     Mutant("iduppercase", E, "anonymousID.current().uuidString.lowercased()", "anonymousID.current().uuidString"),
     # Every event anonymous, and what it carries.
     Mutant("personprofile", E, "properties[\"$process_person_profile\"] = .boolean(false)", "properties[\"$process_person_profile\"] = .boolean(true)", mode="stmt"),
@@ -91,4 +93,17 @@ MUTANTS = [
     Mutant("errorstatusok", T, "refusal.response ?? HTTPResponse(status: refusal.status)", "HTTPResponse(status: .ok)"),
     Mutant("invalidretried", T, "self = .invalidRequest(reason: \"RESTServiceError.invalidRequest\")", "self = .failed(reason: \"\")"),
     Mutant("noheaderfields", T, "sent.headerFields.append(contentsOf: headerFields)", "", mode="stmt"),
+    # The record of what was shared: each event PostHog took, as it was sent, keys sorted.
+    Mutant("norecording", E, "try await sharingRecord.record(items).execute()", "", mode="stmt"),
+    Mutant("batchmissed", E, "object[\"batch\"] as? [Any]", "object[\"events\"] as? [Any]"),
+    Mutant("keysunsorted", E, "options: [.sortedKeys, .withoutEscapingSlashes]", "options: [.withoutEscapingSlashes]"),
+    # The anonymous ID read without drawing one, and forgotten for a new one.
+    Mutant("idneverkept", I, "defaults.string(forKey: Self.key).flatMap(UUID.init(uuidString:))", "UUID?.none"),
+    Mutant("newidkept", C, "decision.withLock { _ in anonymousIdentifier.forget() }", "", mode="stmt"),
+    # Each event's words: the app's own and the library's, a screen view by its own name.
+    Mutant("nolibrarywords", P, "appEvents[name] ?? libraryEvents[name]", "appEvents[name]"),
+    Mutant("noappwords", P, "appEvents[name] ?? libraryEvents[name]", "libraryEvents[name]"),
+    Mutant("screennotmapped", X, "name == \"$screen\" ? PostHogBatchEncoder.screenViewed : name", "name"),
+    Mutant("envelopecut", X, "[\"event\", \"distinct_id\", \"timestamp\", \"uuid\"]", "[\"event\"]"),
+    Mutant("addedfirst", X, "fields = envelope\n            + own.map", "fields = envelope\n            + added.map { SharedField(name: $0, value: \"\", meaning: \"\") }\n            + own.map"),
 ]

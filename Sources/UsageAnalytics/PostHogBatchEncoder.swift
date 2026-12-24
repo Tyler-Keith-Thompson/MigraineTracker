@@ -4,6 +4,7 @@ import HTTPDestinations
 import JSONValues
 import os
 import PropertyJSON
+import SharingRecord
 import TrackingPlans
 
 // Copied from Traffluent's Examples/Sources/PostHogEncoding (0.0.130), which the library ships as
@@ -32,6 +33,9 @@ import TrackingPlans
 /// A record it can't write is left out and the rest are sent: one the plan doesn't describe, one
 /// whose event name starts with `$`, one holding a value JSON can't, one whose timestamp has no ISO
 /// 8601 form, and one too large for PostHog to store.
+///
+/// Each request PostHog answers with a 2xx is recorded, event by event, as it was sent, in the
+/// record of what was shared the encoder is given.
 struct PostHogBatchEncoder: BatchEncoder {
     typealias Failure = PostHogEncodingError
 
@@ -57,10 +61,34 @@ struct PostHogBatchEncoder: BatchEncoder {
         .delivered
     }
 
+    // What every event carries beside its own properties, in the words Settings shows; the tests
+    // read every member the encoder writes against this.
+    /// What each member PostHog reads, or Headfront adds to every event, means.
+    static let memberMeanings: [String: String] = [
+        "event": "The event's name, as PostHog keeps it.",
+        "distinct_id": """
+            Your anonymous ID: drawn at random on this device, never your name or the device's. Starting a new one, or \
+            turning sharing off, replaces it.
+            """,
+        "timestamp": "When it happened, in UTC.",
+        "uuid": "Identifies this event, so PostHog keeps it once if it's sent again.",
+        "$session_id": "Identifies one stretch of using Headfront, drawn at random and kept only in memory.",
+        "$app_version": "Headfront's version and build.",
+        "$os_name": "The system's name.",
+        "$os_version": "The system's version.",
+        "$screen_name": "The screen it happened on.",
+        "$lib": "The code that sent it.",
+        "$process_person_profile": "false: PostHog makes no profile of you.",
+        "$geoip_disable": "true: PostHog doesn't work out where you are from the connection."
+    ]
+
+    private static let recordingLogger = Logger(subsystem: "UsageAnalytics", category: "PostHogBatchEncoder.Recording")
+
     private let envelope: JSONEnvelope
     private let reader: PropertyReader
     private let anonymousID: AnonymousID
     private let limit: BatchLimit
+    private let sharingRecord: any SharingRecordStore
 
     /// An encoder of the events `plan` describes, for the PostHog project of `projectToken`.
     ///
@@ -68,12 +96,62 @@ struct PostHogBatchEncoder: BatchEncoder {
     ///   - projectToken: The project's public token (`phc_...`).
     ///   - plan: The tracking plan every record's event is read through.
     ///   - anonymousID: The install's identifier, read once a batch.
+    ///   - sharingRecord: Where each event PostHog takes is recorded as it was sent.
     ///   - limit: The most each request holds; ``batchLimit``, PostHog's, by default.
-    init(projectToken: String, plan: TrackingPlan, anonymousID: AnonymousID, limit: BatchLimit = PostHogBatchEncoder.batchLimit) {
+    init(
+        projectToken: String,
+        plan: TrackingPlan,
+        anonymousID: AnonymousID,
+        sharingRecord: any SharingRecordStore,
+        limit: BatchLimit = PostHogBatchEncoder.batchLimit
+    ) {
         envelope = JSONEnvelope(["api_key": .string(projectToken)], arrayMember: "batch")
         reader = PropertyReader(plan: plan)
         self.anonymousID = anonymousID
+        self.sharingRecord = sharingRecord
         self.limit = limit
+    }
+
+    // Here rather than once receive(_:) returns, which follows a dropped batch too: HTTPDestination
+    // calls this for a 2xx alone, which outcome(of:for:) always reads as delivered, so each event
+    // recorded is one PostHog took. The body's own events, as sent, not the records they came from.
+    // The write runs on its own, as this must return promptly; the record keeps what it can't write
+    // yet in memory for its next call.
+    /// Records each event of `request`, which PostHog took, as it was sent.
+    func didReceive(_ response: HTTPTransportResponse, for request: EncodedRequest) {
+        let items = Self.sharedItems(sentIn: request.body.body, at: Date())
+        guard !items.isEmpty else { return }
+        let sharingRecord = sharingRecord
+        Task {
+            do {
+                try await sharingRecord.record(items).execute()
+            } catch {
+                Self.recordingLogger.notice("Recording what PostHog took failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// Each event of the batch `body`, as it was sent at `sentAt`.
+    ///
+    /// - Parameters:
+    ///   - body: A body this encoder wrote: the token and a `batch` of event objects.
+    ///   - sentAt: When PostHog took it.
+    /// - Returns: An item for each event object, its JSON as it was sent less nothing; none for a
+    ///   body that isn't such a batch.
+    static func sharedItems(sentIn body: Data, at sentAt: Date) -> [SharedItem] {
+        guard let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let batch = object["batch"] as? [Any]
+        else {
+            return []
+        }
+        return batch.compactMap { event in
+            guard JSONSerialization.isValidJSONObject(event),
+                  let json = try? JSONSerialization.data(withJSONObject: event, options: [.sortedKeys, .withoutEscapingSlashes])
+            else {
+                return nil
+            }
+            return SharedItem(destination: .postHog, kind: .usageEvent, sentAt: sentAt, json: json)
+        }
     }
 
     /// `batch` as the requests PostHog takes, each within the encoder's limit, with the records left

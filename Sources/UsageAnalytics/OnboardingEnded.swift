@@ -2,7 +2,7 @@ public import EventMacros
 
 /// The person finished the introduction, or skipped it.
 @Event(name: "onboarding_ended")
-public struct OnboardingEnded: Equatable {
+public struct OnboardingEnded: Equatable, ExplainedEvent {
     /// How the introduction ended.
     public var outcome: Outcome
 
@@ -30,4 +30,12 @@ public struct OnboardingEnded: Equatable {
         self.outcome = outcome
         self.pageCount = pageCount
     }
+
+    /// What the event means, as Settings' record of what was shared says it.
+    public static let explanation = EventExplanation(
+        plainName: "Finished or skipped the introduction",
+        properties: [
+            "outcome": "Whether you went through the introduction to its end (finished) or left it with Skip (skipped)."
+        ]
+    )
 }

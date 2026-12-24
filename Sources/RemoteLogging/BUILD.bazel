@@ -12,6 +12,7 @@ swift_library(
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -31,6 +32,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/UsageAnalytics:UsageAnalyticsDocumentation",
+        "//Sources/SharingRecord:SharingRecordDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

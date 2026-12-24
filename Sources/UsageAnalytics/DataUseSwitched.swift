@@ -3,7 +3,7 @@ public import EventMacros
 /// The person turned the app's use of their calendar, their Health data or their medications on or
 /// off.
 @Event(name: "data_use_switched")
-public struct DataUseSwitched: Equatable {
+public struct DataUseSwitched: Equatable, ExplainedEvent {
     /// What the person let the app use, or stopped it using.
     public var source: Source
     /// Whether they turned it on.
@@ -29,4 +29,13 @@ public struct DataUseSwitched: Equatable {
         self.source = source
         self.enabled = enabled
     }
+
+    /// What the event means, as Settings' record of what was shared says it.
+    public static let explanation = EventExplanation(
+        plainName: "Let Headfront use some of your data, or stopped it",
+        properties: [
+            "enabled": "Whether you turned it on (true) or off (false).",
+            "source": "What the switch is for: your calendar, your Health data or your medications."
+        ]
+    )
 }
