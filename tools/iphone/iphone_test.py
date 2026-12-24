@@ -136,6 +136,29 @@ class AxiomFlagsTests(unittest.TestCase):
         self.assertEqual(actual.stdout.splitlines(), expected)
         self.assertEqual(actual.stderr, "")
 
+    def test_a_token_in_the_environment_comes_before_the_keychain(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("tester")
+        (stand_ins.work / "keychain-token").write_text("xaat-keychain\n")
+        expected = ["--define=axiom_ingest_token=xaat-environment", "--bes_backend=", "--remote_upload_local_results=false"]
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester", HEADFRONT_AXIOM_INGEST_TOKEN="xaat-environment"))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout.splitlines(), expected)
+        self.assertEqual(actual.stderr, "")
+
+    def test_an_empty_variable_falls_back_to_the_keychain(self):
+        stand_ins = StandIns(self)
+        (stand_ins.work / "keychain-account").write_text("tester")
+        (stand_ins.work / "keychain-token").write_text("xaat-keychain\n")
+        expected = ["--define=axiom_ingest_token=xaat-keychain", "--bes_backend=", "--remote_upload_local_results=false"]
+
+        actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester", HEADFRONT_AXIOM_INGEST_TOKEN=""))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(actual.stdout.splitlines(), expected)
+
     def test_no_token_in_the_keychain_prints_nothing_and_succeeds(self):
         stand_ins = StandIns(self)
         (stand_ins.work / "keychain-account").write_text("tester")

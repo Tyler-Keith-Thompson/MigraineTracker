@@ -132,8 +132,9 @@ RELEASE_DSYMS := PROJECT_ROOT / ".build/dsyms"
 # The Sentry project crash reports go to (Apps/MigraineTracker's DSN names it).
 SENTRY_PROJECT := "mergeward/headfront"
 
-# The CLI is `sentry` (the newer one, in ~/.local/bin) or else `sentry-cli`. The token is the
-# Keychain's headfront-sentry-auth-token, else the CLI's own login; with neither, or no dSYMs, it
+# The CLI is `sentry` (the newer one, in ~/.local/bin) or else `sentry-cli`. The token is
+# HEADFRONT_SENTRY_AUTH_TOKEN in the environment (the deploy workflow's secret), else the Keychain's
+# headfront-sentry-auth-token, else the CLI's own login; with neither, or no dSYMs, it
 # says so and skips, so it never fails a release for want of a credential.
 [doc("Upload the dSYMs `just phone-install-release` left in .build/dsyms to Sentry, so its crash reports are symbolicated; skips with a line when there's no token or login")]
 sentry-upload-dsyms:
@@ -153,10 +154,12 @@ sentry-upload-dsyms:
         echo "Neither sentry nor sentry-cli is installed. Skipping the dSYM upload."
         exit 0
     fi
-    if token=$(security find-generic-password -w -s headfront-sentry-auth-token 2>/dev/null) && [[ -n "$token" ]]; then
+    if [[ -n "${HEADFRONT_SENTRY_AUTH_TOKEN:-}" ]]; then
+        export SENTRY_AUTH_TOKEN="$HEADFRONT_SENTRY_AUTH_TOKEN" SENTRY_FORCE_ENV_TOKEN=1
+    elif token=$(security find-generic-password -w -s headfront-sentry-auth-token 2>/dev/null) && [[ -n "$token" ]]; then
         export SENTRY_AUTH_TOKEN="$token" SENTRY_FORCE_ENV_TOKEN=1
     elif ! "${cli[@]}" auth status >/dev/null 2>&1 && ! "${cli[@]}" info >/dev/null 2>&1; then
-        echo "No Sentry token in the Keychain (headfront-sentry-auth-token) and no CLI login. Skipping the dSYM upload."
+        echo "No Sentry token in the environment (HEADFRONT_SENTRY_AUTH_TOKEN) or the Keychain (headfront-sentry-auth-token) and no CLI login. Skipping the dSYM upload."
         exit 0
     fi
     if [[ "${cli[0]}" == *sentry-cli ]]; then
@@ -170,7 +173,9 @@ sentry-upload-dsyms:
 TESTFLIGHT_IPAS := PROJECT_ROOT / ".build/testflight"
 
 # One command after the one-time setup (`just asc-key`, `just beta-contact`, and the app's record in
-# App Store Connect). fastlane (fastlane/Fastfile, through Bundler) makes or fetches the Apple
+# App Store Connect). Every push to main runs it on GitHub Actions too (.github/workflows/deploy.yml),
+# with each credential from the environment variable named by its Keychain service
+# (tools/testflight/check-credentials.sh) and the certificate imported from a secret. fastlane (fastlane/Fastfile, through Bundler) makes or fetches the Apple
 # Distribution certificate and the App Store profiles; Bazel builds the app optimized and signs the
 # app, the watch app and the widget with them (--define=signing_profile=appstore), its version from
 # Apps/MigraineTracker's apple_bundle_version and its build number from
@@ -255,6 +260,103 @@ beta-contact:
         security add-generic-password -U -a "$USER" -s "headfront-beta-contact-$field" -w "$value"
     done
     echo "Stored. just testflight gives it to Beta App Review with each build."
+
+# The repository the deploy workflow (.github/workflows/deploy.yml) runs in.
+GITHUB_REPOSITORY := "Tyler-Keith-Thompson/MigraineTracker"
+
+# Each secret is the environment variable the scripts read in place of a Keychain item, named by its
+# service in capitals with underscores, so the workflow passes it under the same name. Every value
+# goes from the Keychain into a shell variable and through a pipe into gh's standard input, never a
+# process's arguments or the terminal. The Apple Distribution certificate is exported from the login
+# Keychain, where fastlane's cert put its private key: every identity goes to a scratch p12 (macOS
+# can't export one alone), LibreSSL's openssl (/usr/bin, which reads and writes the algorithms
+# security does) picks the newest Apple Distribution certificate and the key whose public key
+# matches it, and writes them to a p12 of their own under a new random password, kept in the
+# Keychain as headfront-dist-cert-password. The scratch files are in a directory only this user can
+# read, deleted on exit. macOS may ask once to allow the export of each private key.
+[doc('Set every secret the deploy workflow needs on GitHub from the Keychain (gh secret set), the Apple Distribution certificate exported as a p12; prints the names set and any missing')]
+ci-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repository="{{GITHUB_REPOSITORY}}"
+    account=${USER:-$(id -un)}
+    set_names=()
+    missing=()
+    required_missing=0
+    # put reads the value on standard input and runs in this shell (a process substitution feeds it,
+    # not a pipe), so the names it records stay.
+    put() { # name
+        gh secret set "$1" --repo "$repository" >/dev/null
+        set_names+=("$1")
+    }
+    from_keychain() { # secret name, service, account, required or optional
+        local value
+        if value=$(security find-generic-password -w -s "$2" -a "$3" 2>/dev/null) && [[ -n "$value" ]]; then
+            put "$1" < <(printf '%s' "$value")
+        else
+            missing+=("$1 (Keychain: $2; $4)")
+            [[ "$4" == optional ]] || required_missing=1
+        fi
+    }
+    for service in headfront-asc-key-id headfront-asc-issuer-id headfront-asc-key-p8 \
+        headfront-beta-contact-first-name headfront-beta-contact-last-name \
+        headfront-beta-contact-email headfront-beta-contact-phone; do
+        from_keychain "$(tr 'a-z-' 'A-Z_' <<<"$service")" "$service" "$account" required
+    done
+    # Without these the app sends no logs, the dSYMs aren't uploaded and Bazel builds from scratch.
+    for service in headfront-axiom-ingest-token headfront-sentry-auth-token; do
+        from_keychain "$(tr 'a-z-' 'A-Z_' <<<"$service")" "$service" "$account" optional
+    done
+    from_keychain BUILDBUDDY_API_KEY buildbuddy api-key optional
+
+    scratch=$(mktemp -d)
+    chmod 700 "$scratch"
+    trap 'rm -rf "$scratch"' EXIT
+    export_password=$(/usr/bin/openssl rand -hex 24)
+    if security export -k login.keychain-db -t identities -f pkcs12 -P "$export_password" -o "$scratch/all.p12" >/dev/null 2>&1 \
+        && EXPORT_PASSWORD="$export_password" /usr/bin/openssl pkcs12 -in "$scratch/all.p12" -passin env:EXPORT_PASSWORD -nodes -out "$scratch/all.pem" 2>/dev/null; then
+        # One file a PEM block: cert-N.pem and key-N.pem.
+        awk -v dir="$scratch" '
+            /-----BEGIN CERTIFICATE-----/ { n++; out = dir "/cert-" n ".pem" }
+            /-----BEGIN (RSA |EC )?PRIVATE KEY-----/ { n++; out = dir "/key-" n ".pem" }
+            out { print > out }
+            /-----END / { close(out); out = "" }
+        ' "$scratch/all.pem"
+        certificate=""
+        newest=0
+        for candidate in "$scratch"/cert-*.pem; do
+            [[ -f "$candidate" ]] || continue
+            /usr/bin/openssl x509 -in "$candidate" -noout -subject 2>/dev/null | grep -q "Apple Distribution" || continue
+            expiry=$(date -j -f "%b %e %T %Y %Z" "$(/usr/bin/openssl x509 -in "$candidate" -noout -enddate | cut -d= -f2)" +%s 2>/dev/null || echo 1)
+            if (( expiry > newest )); then newest=$expiry; certificate=$candidate; fi
+        done
+        key=""
+        if [[ -n "$certificate" ]]; then
+            public=$(/usr/bin/openssl x509 -in "$certificate" -noout -pubkey)
+            for candidate in "$scratch"/key-*.pem; do
+                [[ -f "$candidate" ]] || continue
+                if [[ "$(/usr/bin/openssl pkey -in "$candidate" -pubout 2>/dev/null)" == "$public" ]]; then key=$candidate; break; fi
+            done
+        fi
+        if [[ -n "$certificate" && -n "$key" ]]; then
+            password=$(/usr/bin/openssl rand -hex 24)
+            DIST_CERT_PASSWORD="$password" /usr/bin/openssl pkcs12 -export -in "$certificate" -inkey "$key" \
+                -name "Apple Distribution" -passout env:DIST_CERT_PASSWORD -out "$scratch/distribution.p12"
+            printf 'add-generic-password -U -a %s -s %s -w %s\n' "$account" headfront-dist-cert-password "$password" | security -i >/dev/null
+            put DIST_CERT_P12 < <(base64 -i "$scratch/distribution.p12" | tr -d '\n')
+            put DIST_CERT_PASSWORD < <(printf '%s' "$password")
+        else
+            missing+=("DIST_CERT_P12 and DIST_CERT_PASSWORD (no Apple Distribution certificate with its private key in the login Keychain: run just testflight once; required)")
+            required_missing=1
+        fi
+    else
+        missing+=("DIST_CERT_P12 and DIST_CERT_PASSWORD (the login Keychain's identities couldn't be exported; required)")
+        required_missing=1
+    fi
+
+    for name in ${set_names[@]+"${set_names[@]}"}; do echo "Set $name"; done
+    for name in ${missing[@]+"${missing[@]}"}; do echo "Missing $name"; done
+    (( required_missing == 0 ))
 
 [doc('Run one test target, e.g. just test-one //Tests/<Module>Tests')]
 test-one target:

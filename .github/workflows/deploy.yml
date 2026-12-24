@@ -1,0 +1,244 @@
+# Every push to main is tested and, once the tests pass, uploaded to TestFlight, given to the external
+# group Testers and submitted for Beta App Review (`just testflight`), with nothing done on a Mac.
+#
+# It never runs for a pull request: a fork's code would otherwise run with the signing certificate
+# and the App Store Connect key. A push to main needs write access to the repository already.
+# One deploy runs at a time, and a newer push waits for the one running rather than cancelling it,
+# so an upload that started finishes and its tag is pushed before the next build number is chosen.
+#
+# Secrets (`just ci-secrets` sets them from the Keychain): HEADFRONT_ASC_KEY_ID,
+# HEADFRONT_ASC_ISSUER_ID, HEADFRONT_ASC_KEY_P8 (the .p8, base64), HEADFRONT_BETA_CONTACT_FIRST_NAME,
+# _LAST_NAME, _EMAIL and _PHONE, DIST_CERT_P12 (the Apple Distribution certificate and its key,
+# base64) and DIST_CERT_PASSWORD; optionally BUILDBUDDY_API_KEY (the remote cache),
+# HEADFRONT_AXIOM_INGEST_TOKEN (the app's remote logging) and HEADFRONT_SENTRY_AUTH_TOKEN (the dSYMs).
+# Each is handed only to the steps that read it.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+# Pushing the testflight/<build> tag the upload makes, which the next build number and changelog
+# start from.
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    name: Test and deploy to TestFlight
+    # The image with Xcode 27.2, which the project builds with (xcode-27-arm64 in
+    # actions/runner-images).
+    runs-on: xcode-27
+    timeout-minutes: 345
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Every tag, for tools/testflight/build-number.sh and changelog.sh.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      # The iOS 26.2 runtime below is 8 GB, so the Xcodes and simulator runtimes nothing here uses go
+      # first: the tests run on iOS 26.2 (.bazelrc) and watchOS 27.2 (Xcode's SDK).
+      - name: Make room
+        run: |
+          for xcode in /Applications/Xcode*.app; do
+            [[ -L "$xcode" || "$xcode" == /Applications/Xcode_27.2.app ]] || sudo rm -rf "$xcode"
+          done
+          xcrun simctl runtime list -j | python3 -c '
+          import json, sys
+          for runtime in json.load(sys.stdin).values():
+              platform = runtime.get("platformIdentifier", "")
+              keep = runtime.get("version") == "27.2" and platform.endswith(("iphonesimulator", "watchsimulator"))
+              if not keep and runtime.get("deletable"):
+                  print(runtime["identifier"])
+          ' | while read -r runtime; do xcrun simctl runtime delete "$runtime" || true; done
+          df -h /
+
+      - name: Install the iOS 26.2 simulator runtime
+        run: |
+          # grep reads to the end (no -q), so simctl never dies of a closed pipe under pipefail.
+          xcrun simctl list runtimes | grep '^iOS 26\.2 ' >/dev/null || xcodebuild -downloadPlatform iOS -buildVersion 26.2
+          xcrun simctl list runtimes
+
+      # tools/bazel runs only under Bazelisk, so `bazel` is Bazelisk here.
+      - name: Install just and Bazelisk
+        run: |
+          command -v just >/dev/null || brew install just
+          command -v bazelisk >/dev/null || brew install bazelisk
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -sf "$(command -v bazelisk)" "$RUNNER_TEMP/bin/bazel"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+
+      # user.bazelrc is the per-machine file .bazelrc imports. The repository cache sits where the
+      # cache below keeps it between runs; BuildBuddy holds the build itself (tools/bazel reads
+      # BUILDBUDDY_API_KEY).
+      - name: Configure Bazel for CI
+        id: configure
+        run: |
+          cat >user.bazelrc <<EOF
+          common --repository_cache=$HOME/.cache/bazel-repository
+          common --color=yes
+          common --curses=no
+          build --show_progress_rate_limit=30
+          build --build_metadata=ROLE=CI
+          build --build_metadata=REPO_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}
+          build --build_metadata=COMMIT_SHA=${GITHUB_SHA}
+          EOF
+          echo "ruby=$(ruby -e 'print RUBY_VERSION')" >>"$GITHUB_OUTPUT"
+
+      - name: Cache Bazel's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-repository
+          key: bazel-repository-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'swift/Package.resolved') }}
+          restore-keys: bazel-repository-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Cache fastlane's gems
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ runner.arch }}-ruby-${{ steps.configure.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
+
+      - name: Test
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: just test
+
+      - name: Test optimized
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: just test-release
+
+      # Each test's log, result and outputs (a failed snapshot's images), from the debug and the
+      # release output bases alike.
+      - name: Collect the test logs
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/testlogs"
+          # Bazel's output user root on macOS, which holds both output bases (the justfile's
+          # BAZEL_RELEASE_OUTPUT_BASE), read without a Bazel command that could restart the server.
+          root="$HOME/Library/Caches/bazel/_bazel_$USER"
+          find "$root" -maxdepth 6 -type d -name testlogs -path '*/bazel-out/*' 2>/dev/null | while read -r logs; do
+            base=$(cut -d/ -f1 <<<"${logs#"$root"/}")
+            configuration=$(basename "$(dirname "$logs")")
+            configuration="$base/$configuration"
+            rsync -a --prune-empty-dirs --include='*/' --include='test.log' --include='test.xml' \
+              --include='outputs.zip' --include='test.outputs/**' --exclude='*' \
+              "$logs/" "$RUNNER_TEMP/testlogs/$configuration/"
+          done
+
+      - name: Upload the test logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testlogs
+          path: ${{ runner.temp }}/testlogs
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # A keychain of this run's own, with a random password, on the search list for codesign; the
+      # last step deletes it. WWDR's intermediates go in too, so the identity's chain is valid.
+      - name: Import the signing certificate
+        env:
+          DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+          DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+        run: |
+          if [[ -z "$DIST_CERT_P12" || -z "$DIST_CERT_PASSWORD" ]]; then
+            echo "::error::No DIST_CERT_P12 or DIST_CERT_PASSWORD secret: run just ci-secrets on the Mac that made the certificate."
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 32)
+          echo "::add-mask::$password"
+          echo "SIGNING_KEYCHAIN=$keychain" >>"$GITHUB_ENV"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          umask 077
+          printf '%s' "$DIST_CERT_P12" | base64 --decode >"$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$keychain" -f pkcs12 -P "$DIST_CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          rm -f "$RUNNER_TEMP/distribution.p12"
+          for authority in AppleWWDRCAG3 AppleWWDRCAG6; do
+            curl -fsSL "https://www.apple.com/certificateauthority/$authority.cer" -o "$RUNNER_TEMP/$authority.cer" \
+              && security import "$RUNNER_TEMP/$authority.cer" -k "$keychain" >/dev/null \
+              || echo "::warning::Couldn't add $authority to the signing keychain"
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          read -r -a existing < <(security list-keychains -d user | tr -d '"' | xargs)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          security find-identity -v -p codesigning "$keychain" | grep "Apple Distribution" >/dev/null \
+            || { echo "::error::DIST_CERT_P12 holds no valid Apple Distribution identity"; exit 1; }
+
+      - name: Install sentry-cli
+        env:
+          HEADFRONT_SENTRY_AUTH_TOKEN: ${{ secrets.HEADFRONT_SENTRY_AUTH_TOKEN }}
+        run: |
+          if [[ -n "$HEADFRONT_SENTRY_AUTH_TOKEN" ]]; then
+            command -v sentry-cli >/dev/null || brew install getsentry/tools/sentry-cli
+          else
+            echo "No HEADFRONT_SENTRY_AUTH_TOKEN secret: the dSYMs won't go to Sentry."
+          fi
+
+      - name: Upload to TestFlight
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+          HEADFRONT_ASC_KEY_ID: ${{ secrets.HEADFRONT_ASC_KEY_ID }}
+          HEADFRONT_ASC_ISSUER_ID: ${{ secrets.HEADFRONT_ASC_ISSUER_ID }}
+          HEADFRONT_ASC_KEY_P8: ${{ secrets.HEADFRONT_ASC_KEY_P8 }}
+          HEADFRONT_BETA_CONTACT_FIRST_NAME: ${{ secrets.HEADFRONT_BETA_CONTACT_FIRST_NAME }}
+          HEADFRONT_BETA_CONTACT_LAST_NAME: ${{ secrets.HEADFRONT_BETA_CONTACT_LAST_NAME }}
+          HEADFRONT_BETA_CONTACT_EMAIL: ${{ secrets.HEADFRONT_BETA_CONTACT_EMAIL }}
+          HEADFRONT_BETA_CONTACT_PHONE: ${{ secrets.HEADFRONT_BETA_CONTACT_PHONE }}
+          HEADFRONT_AXIOM_INGEST_TOKEN: ${{ secrets.HEADFRONT_AXIOM_INGEST_TOKEN }}
+          HEADFRONT_SENTRY_AUTH_TOKEN: ${{ secrets.HEADFRONT_SENTRY_AUTH_TOKEN }}
+        run: just testflight 2>&1 | tee "$RUNNER_TEMP/testflight.log"
+
+      - name: Push the build's tag
+        id: tag
+        run: |
+          tag=$(git tag --points-at HEAD --list 'testflight/*' | sort -t/ -k2 -n | tail -1)
+          if [[ -z "$tag" ]]; then
+            echo "::error::just testflight left no testflight/<build> tag on this commit"
+            exit 1
+          fi
+          git push origin "refs/tags/$tag"
+          echo "build=${tag#testflight/}" >>"$GITHUB_OUTPUT"
+
+      - name: Summarize
+        env:
+          BUILD: ${{ steps.tag.outputs.build }}
+        run: |
+          link=$(grep -Eo 'https://testflight\.apple\.com/join/[A-Za-z0-9]+' "$RUNNER_TEMP/testflight.log" | tail -1 || true)
+          {
+            echo "### TestFlight build $BUILD"
+            echo
+            echo "Uploaded, given to the external group Testers and submitted for Beta App Review."
+            echo
+            if [[ -n "$link" ]]; then
+              echo "Public link: $link"
+            else
+              echo "Public link: App Store Connect shows it once the first build passes Beta App Review."
+            fi
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the signing keychain
+        if: always()
+        run: |
+          if [[ -n "${SIGNING_KEYCHAIN:-}" && -f "$SIGNING_KEYCHAIN" ]]; then
+            security delete-keychain "$SIGNING_KEYCHAIN"
+          fi
+          rm -rf "$HOME/Library/Application Support/Headfront/signing"

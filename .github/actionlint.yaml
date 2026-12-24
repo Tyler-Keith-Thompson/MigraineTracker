@@ -1,0 +1,6 @@
+# actionlint's list of GitHub-hosted runner labels predates the Xcode 27 image, whose label is
+# xcode-27 (actions/runner-images' README); naming it here keeps the deploy workflow's runs-on
+# from reading as a mistake.
+self-hosted-runner:
+  labels:
+    - xcode-27

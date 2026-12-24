@@ -73,7 +73,8 @@ tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes,
 tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
-tools/testflight/                The scripts `just testflight` runs (the Keychain check, the build number, the changelog), and their test
+tools/testflight/                The scripts `just testflight` runs (the credentials check, the build number, the changelog), and their test
+.github/workflows/deploy.yml     CI: every push to main runs `just test` and `just test-release`, then `just testflight`, on GitHub's Xcode 27 macOS runner, and pushes the build's tag
 fastlane/                        The Fastfile `just testflight` runs through Bundler (Gemfile): the certificate and App Store profiles, the upload, the group Testers and Beta App Review
 docs/privacy/                    The privacy policy, published on GitHub Pages; TestFlight's test information links it
 tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon: isobars closing in around a low, crowded on the side of a cold front sweeping out of it, in the front blue on the night slate (light), on transparency (dark) and in grays (tinted); the watch app takes the same icon (the app_icon filegroup)
@@ -134,7 +135,9 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just phone-provision [udid]` | Once per new iPhone: Xcode's automatic signing registers it and makes the app's provisioning profile |
 | `just phone-install [udid]`, `just phone-install-release [udid]` | Install and launch a debug (or optimized) build on the connected iPhone, waiting up to `PHONE_UNLOCK_WAIT` seconds for it to be unlocked |
 | `just testflight` | Build, sign and upload to TestFlight, give the build to the external group Testers and submit it for Beta App Review (after `just asc-key` and `just beta-contact` once) |
-| `just sentry-upload-dsyms` | After `just phone-install-release`, which leaves the release build's dSYMs in `.build/dsyms`: uploads them to Sentry (org mergeward, project headfront) with `sentry` or `sentry-cli`, the token from the Keychain's `headfront-sentry-auth-token` or the CLI's login, skipping with a line when there's neither |
+| `just sentry-upload-dsyms` | After `just phone-install-release`, which leaves the release build's dSYMs in `.build/dsyms`: uploads them to Sentry (org mergeward, project headfront) with `sentry` or `sentry-cli`, the token from `HEADFRONT_SENTRY_AUTH_TOKEN`, the Keychain's `headfront-sentry-auth-token` or the CLI's login, skipping with a line when there's none |
+| `just ci-secrets` | Set every secret `.github/workflows/deploy.yml` needs with `gh secret set`, each from the Keychain through a pipe, the Apple Distribution certificate exported as a p12 under a new password; prints the names set and any missing |
+| `gh run watch <run id>` | Follow the deploy run of a pushed commit (`gh run list --workflow deploy.yml --commit <sha>` finds it) |
 | `just record-snapshots` | Re-record every snapshot reference after a change to how a screen looks |
 | `bazel query 'rdeps(//Tests/..., //Sources/X)'` | Test targets affected by a change to X |
 
@@ -251,8 +254,13 @@ modules, which build on services, which hold no UI (Seams and composition, below
   The version is set once, in `Apps/MigraineTracker`'s `apple_bundle_version`; each upload's build
   number comes from `tools/testflight/build-number.sh` through `--embed_label`, and every other
   build is build 1. The App Store Connect API key and the review contact live in the login
-  Keychain (`just asc-key`, `just beta-contact`), never in the repo. A local tag,
-  `testflight/<build>`, marks each upload, and the next changelog starts from it. The privacy
+  Keychain (`just asc-key`, `just beta-contact`), never in the repo; each script reads the
+  environment variable named by the Keychain service first (`headfront-asc-key-id` is
+  `HEADFRONT_ASC_KEY_ID`), which is how CI hands them over. A tag, `testflight/<build>`, marks
+  each upload, and the next changelog starts from it. CI (`.github/workflows/deploy.yml`) runs
+  this on every push to main with the repository's secrets (`just ci-secrets`). It imports the
+  team's one Apple Distribution certificate into a keychain made for the run, makes no new one,
+  and pushes the tag. The privacy
   policy is `docs/privacy/index.html`; change it with any change to what the app sends.
 - **Accessibility**: every control has an `accessibilityLabel`; an image that only decorates is
   `accessibilityHidden(true)`; rows that read as one item combine (`.accessibilityElement(children:
@@ -333,8 +341,15 @@ Watch for these:
 Push finished work to `main` yourself; don't wait to be asked, and never end a task with
 finished commits unpushed. Push once per batch: when the work the owner gave you is done (the
 whole request, or Ready is empty when working the backlog), push everything it produced together.
-There is no CI, so nothing checks a push but you: verify the committed state in a clean worktree
-first, `bazel test //...` in debug, then `--config=release`.
+Verify the committed state in a clean worktree first, `bazel test //...` in debug, then
+`--config=release`.
+
+Every push to main is tested and deployed to TestFlight by `.github/workflows/deploy.yml`: `just
+test`, `just test-release`, then `just testflight`. An item is done only once the deploy run for
+its pushed commit passed. Find it with `gh run list --workflow deploy.yml --commit <sha>` and
+follow it with `gh run watch <run id> --exit-status`. When it fails, read the log (`gh run view
+<run id> --log-failed`, and the `testlogs` artifact for a test), fix the cause, push again and
+watch the new run; the item stays open until one passes.
 
 ## House rules
 

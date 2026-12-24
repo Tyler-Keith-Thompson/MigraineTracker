@@ -36,6 +36,15 @@ exec /bin/date "$@"
 
 ASC_KEY = ["headfront-asc-key-id", "headfront-asc-key-p8", "headfront-asc-issuer-id"]
 CONTACT = ["first-name", "last-name", "email", "phone"]
+ENVIRONMENT = {
+    "HEADFRONT_ASC_KEY_ID": "SECRET-ENV-KEY-ID",
+    "HEADFRONT_ASC_ISSUER_ID": "SECRET-ENV-ISSUER",
+    "HEADFRONT_ASC_KEY_P8": "SECRET-ENV-P8",
+    "HEADFRONT_BETA_CONTACT_FIRST_NAME": "Ada",
+    "HEADFRONT_BETA_CONTACT_LAST_NAME": "Lovelace",
+    "HEADFRONT_BETA_CONTACT_EMAIL": "ada@example.com",
+    "HEADFRONT_BETA_CONTACT_PHONE": "+1 555 0100",
+}
 
 
 class StandIns:
@@ -100,7 +109,7 @@ class CheckCredentialsTests(unittest.TestCase):
         stand_ins = StandIns(self)
         for field in CONTACT:
             stand_ins.store(f"headfront-beta-contact-{field}")
-        expected = "No App Store Connect API key in the Keychain (headfront-asc-key-id is missing): run just asc-key first.\n"
+        expected = "No App Store Connect API key in the Keychain (headfront-asc-key-id is missing, and HEADFRONT_ASC_KEY_ID isn't set): run just asc-key first.\n"
 
         actual = run([CHECK_CREDENTIALS], stand_ins.environment())
 
@@ -145,7 +154,7 @@ class CheckCredentialsTests(unittest.TestCase):
         stand_ins = StandIns(self)
         for service in ASC_KEY:
             stand_ins.store(service)
-        expected = "No Beta App Review contact in the Keychain (headfront-beta-contact-first-name is missing): run just beta-contact first.\n"
+        expected = "No Beta App Review contact in the Keychain (headfront-beta-contact-first-name is missing, and HEADFRONT_BETA_CONTACT_FIRST_NAME isn't set): run just beta-contact first.\n"
 
         actual = run([CHECK_CREDENTIALS], stand_ins.environment())
 
@@ -165,6 +174,55 @@ class CheckCredentialsTests(unittest.TestCase):
         actual = run([CHECK_CREDENTIALS], stand_ins.environment(**contact))
 
         self.assertEqual((actual.returncode, actual.stderr), (0, ""))
+
+    def test_the_environment_alone_stands_in_for_the_whole_keychain(self):
+        stand_ins = StandIns(self)
+
+        actual = run([CHECK_CREDENTIALS], stand_ins.environment(**ENVIRONMENT))
+
+        self.assertEqual((actual.returncode, actual.stdout, actual.stderr), (0, "", ""))
+
+    def test_each_variable_of_the_key_missing_from_the_environment_and_the_keychain_names_it(self):
+        for missing in ["HEADFRONT_ASC_KEY_ID", "HEADFRONT_ASC_ISSUER_ID", "HEADFRONT_ASC_KEY_P8"]:
+            with self.subTest(missing=missing):
+                stand_ins = StandIns(self)
+                environment = {name: value for name, value in ENVIRONMENT.items() if name != missing}
+
+                actual = run([CHECK_CREDENTIALS], stand_ins.environment(**environment))
+
+                self.assertEqual(actual.returncode, 1)
+                self.assertEqual(len(actual.stderr.splitlines()), 1)
+                self.assertIn(f"{missing} isn't set", actual.stderr)
+                self.assertIn("run just asc-key first", actual.stderr)
+
+    def test_an_empty_variable_falls_back_to_the_keychain(self):
+        stand_ins = StandIns(self)
+        stand_ins.store("headfront-asc-key-p8")
+        environment = {**ENVIRONMENT, "HEADFRONT_ASC_KEY_P8": ""}
+
+        actual = run([CHECK_CREDENTIALS], stand_ins.environment(**environment))
+
+        self.assertEqual((actual.returncode, actual.stderr), (0, ""))
+
+    def test_an_empty_variable_with_nothing_in_the_keychain_counts_as_missing(self):
+        stand_ins = StandIns(self)
+        environment = {**ENVIRONMENT, "HEADFRONT_BETA_CONTACT_PHONE": ""}
+
+        actual = run([CHECK_CREDENTIALS], stand_ins.environment(**environment))
+
+        self.assertEqual(actual.returncode, 1)
+        self.assertIn("HEADFRONT_BETA_CONTACT_PHONE isn't set", actual.stderr)
+        self.assertIn("run just beta-contact first", actual.stderr)
+
+    def test_it_never_prints_a_value_from_the_environment(self):
+        stand_ins = StandIns(self)
+        environment = {name: value for name, value in ENVIRONMENT.items() if name != "HEADFRONT_BETA_CONTACT_PHONE"}
+
+        actual = run([CHECK_CREDENTIALS], stand_ins.environment(**environment))
+
+        self.assertEqual(actual.returncode, 1)
+        for value in environment.values():
+            self.assertNotIn(value, actual.stdout + actual.stderr)
 
     def test_it_never_prints_a_stored_value(self):
         stand_ins = StandIns(self)

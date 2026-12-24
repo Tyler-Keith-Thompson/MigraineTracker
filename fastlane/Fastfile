@@ -1,8 +1,10 @@
 # The App Store Connect half of `just testflight` (justfile): the distribution certificate and the App
 # Store profiles Bazel signs with, then the upload to TestFlight, the external group "Testers" with
 # its public link, and the submission for Beta App Review. Bazel builds and signs the app between the
-# two lanes. Every credential comes from the login Keychain (`just asc-key`, `just beta-contact`),
-# never the repository; tools/testflight/check-credentials.sh checks they are there first.
+# two lanes. Every credential comes from the environment (the deploy workflow's secrets, each named
+# by its Keychain service in capitals with underscores) or else the login Keychain (`just asc-key`,
+# `just beta-contact`), never the repository; tools/testflight/check-credentials.sh checks they are
+# there first.
 
 # fastlane sends no usage metrics of its own from this project.
 opt_out_usage
@@ -38,26 +40,30 @@ TEXT
 # this user alone. The private key is in the login Keychain too, which is what signing uses.
 SIGNING_DIRECTORY = File.expand_path("~/Library/Application Support/Headfront/signing")
 
-# A generic password from the login Keychain, for this user; nil when there is none.
-def keychain(service)
+# A credential: the environment variable named by its service in capitals with underscores
+# (headfront-asc-key-id is HEADFRONT_ASC_KEY_ID), else the login Keychain's generic password of that
+# service for this user; nil when neither holds one.
+def credential(service)
+  variable = ENV[service.upcase.tr("-", "_")].to_s.strip
+  return variable unless variable.empty?
   value = `security find-generic-password -w -s #{service.shellescape} -a #{ENV.fetch("USER").shellescape} 2>/dev/null`.strip
   $?.success? && !value.empty? ? value : nil
 end
 
 def api_key
+  missing = "No App Store Connect API key in the environment or the Keychain: run just asc-key first."
   app_store_connect_api_key(
-    key_id: keychain("headfront-asc-key-id") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
-    issuer_id: keychain("headfront-asc-issuer-id") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
-    key_content: keychain("headfront-asc-key-p8") || UI.user_error!("No App Store Connect API key in the Keychain: run just asc-key first."),
+    key_id: credential("headfront-asc-key-id") || UI.user_error!(missing),
+    issuer_id: credential("headfront-asc-issuer-id") || UI.user_error!(missing),
+    key_content: credential("headfront-asc-key-p8") || UI.user_error!(missing),
     is_key_content_base64: true
   )
 end
 
-# The person Beta App Review calls, from the environment or the Keychain (`just beta-contact`).
+# The person Beta App Review calls (`just beta-contact`).
 def contact(field)
-  ENV["HEADFRONT_BETA_CONTACT_#{field.upcase.tr("-", "_")}"].to_s.strip.then { |value| value.empty? ? nil : value } ||
-    keychain("headfront-beta-contact-#{field}") ||
-    UI.user_error!("No Beta App Review contact (#{field}) in the Keychain: run just beta-contact first.")
+  credential("headfront-beta-contact-#{field}") ||
+    UI.user_error!("No Beta App Review contact (#{field}) in the environment or the Keychain: run just beta-contact first.")
 end
 
 platform :ios do
@@ -76,7 +82,15 @@ platform :ios do
       Spaceship::ConnectAPI::BundleId.create(name: name, platform: Spaceship::ConnectAPI::Platform::IOS, identifier: identifier)
     end
 
-    get_certificates(api_key: key, development: false, generate_apple_certs: true, output_path: SIGNING_DIRECTORY)
+    # On CI (the deploy workflow sets CI) the certificate is the one made here once, imported from a
+    # secret into a temporary keychain, as Apple allows a team only a few distribution
+    # certificates: cert would make a new one on every run, as it finds no private key.
+    if ENV["CI"]
+      identities = `security find-identity -v -p codesigning`
+      UI.user_error!("No Apple Distribution identity in the keychains: the deploy workflow imports it from DIST_CERT_P12 (just ci-secrets).") unless identities.include?("Apple Distribution")
+    else
+      get_certificates(api_key: key, development: false, generate_apple_certs: true, output_path: SIGNING_DIRECTORY)
+    end
     BUNDLES.each_key do |identifier|
       get_provisioning_profile(
         api_key: key,
