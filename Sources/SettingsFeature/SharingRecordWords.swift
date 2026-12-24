@@ -6,12 +6,10 @@ enum SharingRecordWords {
     /// What the page lists, and what is never sent.
     static func summary(deviceName: String) -> String {
         """
-        What went from this \(deviceName) in the last 30 days: every usage event and feature flag check, \
-        to PostHog, and every note of what went wrong, to Axiom, each exactly as it was sent, and the \
-        latest 200 sends of performance data, how long Headfront's own work took, to Axiom, with the \
-        values they were sent with. Never your migraines or other pain, what came before them, the air \
-        pressure, your location, your Health data or your risk. This record stays on this \(deviceName), \
-        sealed, and is never synced. Crash reports to Sentry aren't listed.
+        What this \(deviceName) sent in the last 30 days: usage events and feature flag checks to \
+        PostHog, and errors and the latest 200 timing reports to Axiom. Never your migraines, what came \
+        before them, the weather, your location, your Health data or your risk. This record stays on \
+        this \(deviceName). Crash reports to Sentry aren't listed.
         """
     }
 
