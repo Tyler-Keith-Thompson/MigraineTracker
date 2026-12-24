@@ -223,7 +223,12 @@ fi
 EOF
 ' "$work/tests.xctestrun" "$bundle_name" "$module" "$host_name" "$simulator_directory" "$developer" \
   "$(IFS=','; echo "${filters[*]+"${filters[*]}"}")" "${environment[@]+"${environment[@]}"}"
-arguments=(-xctestrun "$work/tests.xctestrun" -destination "id=$udid" -derivedDataPath "$work/derived_data")
+# No simulator diagnostics: when xcodebuild decides something went wrong, even in a run whose tests
+# all passed, it runs `simctl diagnose` after the tests (the device's log archive, launchd and
+# CoreSimulator state, about 26 MB), which took two minutes on the CI runner and nearly doubled the
+# first simulator test's time. The test log and the result bundle still hold what a failure needs.
+arguments=(-xctestrun "$work/tests.xctestrun" -destination "id=$udid" -derivedDataPath "$work/derived_data"
+  -collect-test-diagnostics never)
 # The result bundle goes with the test's outputs, zipped after the run, for Xcode to open after a
 # failure.
 if [[ -n "${TEST_UNDECLARED_OUTPUTS_DIR:-}" ]]; then
