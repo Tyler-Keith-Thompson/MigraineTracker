@@ -43,6 +43,22 @@ struct TriggerEditor {
         naming = nil
     }
 
+    /// The copy of the entry with identifier `id` the toggles under the migraine added hold, with the
+    /// triggers saved on it since, or nil when they hold no such entry.
+    func offered(_ id: MigraineEntry.ID) -> MigraineEntry? {
+        guard case .added(let selection) = editing, selection.entry.id == id else { return nil }
+        return selection.entry
+    }
+
+    // A save of triggers looks for the entry in the hour of the start it holds, so the toggles take
+    // the new start as the log does. No change of start runs while triggers are saved.
+    /// Offers the toggles under the migraine added for `entry`, whose start moved, when they were
+    /// offered for it.
+    func moved(_ entry: MigraineEntry) {
+        guard case .added(let selection) = editing, !selection.isSaving, selection.entry.id == entry.id else { return }
+        editing = .added(.saved(entry))
+    }
+
     /// Stops offering the triggers of `entry`, which is going from the log.
     func close(_ entry: MigraineEntry) {
         guard editing.selection?.entry.id == entry.id || editing.lists(entry.id) else { return }

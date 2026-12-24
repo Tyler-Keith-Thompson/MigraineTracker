@@ -100,6 +100,10 @@ struct HistoryViewConditionForecastTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedTimes = (1 ... 72).map { threePM.addingTimeInterval(Double($0) * 3_600) }
@@ -244,6 +248,10 @@ struct HistoryViewConditionForecastTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedCounts = [72, 72, 72, 0]
@@ -381,6 +389,10 @@ struct HistoryViewConditionForecastTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedCountsBefore = [72, 0]
@@ -518,6 +530,10 @@ struct HistoryViewConditionForecastTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let sixPM = Date(timeIntervalSince1970: 1_797_357_600)
@@ -670,6 +686,10 @@ struct HistoryViewConditionForecastTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedCounts = Array(repeating: 0, count: 6)

@@ -55,6 +55,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -121,6 +125,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -185,6 +193,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -240,6 +252,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -296,6 +312,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -347,6 +367,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -435,6 +459,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -499,6 +527,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -577,6 +609,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -653,6 +689,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -760,6 +800,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -836,6 +880,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()
@@ -904,6 +952,10 @@ struct HistoryViewTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureHistoryStore.useProduction()

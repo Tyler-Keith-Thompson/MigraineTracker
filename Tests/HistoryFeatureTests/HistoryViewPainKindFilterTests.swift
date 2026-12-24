@@ -60,6 +60,10 @@ struct HistoryViewPainKindFilterTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 for start in [now - 3_600, now - 7_200] {
                     try await Container.migraineLogStore().append(MigraineEntry(start: start, kind: kind)).execute()
@@ -123,6 +127,10 @@ struct HistoryViewPainKindFilterTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
                 let expectedValue = "From 1010 to 1015 hectopascals. 1 migraine marked."
@@ -203,6 +211,10 @@ struct HistoryViewPainKindFilterTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 // A migraine at 3:10 PM and a headache at 3:30 PM, in the hour the drag selects, and
                 // joint pain the day before.
@@ -333,6 +345,10 @@ struct HistoryViewPainKindFilterTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 // Back pain ten days ago, in the month but not the week.
                 let entries = [

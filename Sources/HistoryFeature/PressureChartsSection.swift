@@ -13,8 +13,9 @@ import SwiftUI
 ///
 /// A callout over the chart's plot, on the half away from the moment, shows the moment selected
 /// while a finger scrubs and holds it once the finger lifts or VoiceOver steps to it, with its button
-/// that adds a migraine at the moment; what the screen shows for adding it follows the chart, once
-/// that button is tapped, and the callout is then put away while the rule stays at the moment.
+/// that adds a migraine at the moment. Once that button is tapped, the callout that says the
+/// migraine was added stands in its place while the rule stays at the moment, and the toggles for
+/// what came before it follow the chart.
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -49,9 +50,12 @@ struct PressureChartsSection<Adding: View>: View {
     /// Whether the callout of the moment selected shows over the chart: false once its "Add a
     /// migraine here" was tapped, until the person scrubs or picks another moment.
     let showsCallout: Bool
+    /// What the screen says about the migraine just added, over the chart while the moment's
+    /// callout doesn't show, or nil while it says nothing.
+    let added: AddedMigraineCallout?
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
-    /// Asks when a migraine added at a moment started, or nil while none can be added.
+    /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
     // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
     // outside SwiftUI and leaves an @Environment property at the simulator's value, so a view test
@@ -69,8 +73,8 @@ struct PressureChartsSection<Adding: View>: View {
     let barometerIsOnThisDevice: Bool
     /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
     let deviceName: String
-    /// What the screen shows for adding a migraine: the question of when it started, and what it
-    /// says about the one added, with Undo.
+    /// What the screen shows under the chart for the migraine added: the toggles for what came
+    /// before it.
     @ViewBuilder let adding: Adding
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -134,10 +138,13 @@ struct PressureChartsSection<Adding: View>: View {
                         // Over what follows it, so a callout that grows past the chart's foot covers
                         // the buttons under it rather than showing through.
                         .zIndex(1)
-                    // Under the chart whose callout opened it, where the person's eyes are, and apart
-                    // from the callout, so it stays when the moment is cleared or another is picked.
-                    // Only once the person asked for it, the one change to the screen's layout a
-                    // moment makes.
+                    // Under the chart whose callout added the migraine: a grid of toggles too tall to
+                    // stand over the chart, the one change to the screen's layout a moment makes.
+                    // At the accessibility sizes the callout of the migraine added would span the chart
+                    // and run down over the toggles under it, so it stands in the column instead.
+                    if dynamicTypeSize.isAccessibilitySize, !showsCallout, let added {
+                        added
+                    }
                     adding
                     if migraineStarts != nil, charts.hasLines {
                         VStack(alignment: .leading, spacing: headingSpacing) {
@@ -182,7 +189,7 @@ struct PressureChartsSection<Adding: View>: View {
 
     // A line spans the forecast's time too only while it draws a forecast, so no chart runs on past
     // now into a stretch it has nothing for (PressureCharts.interval(drawing:)).
-    private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines, callout: MomentCallout?) -> some View {
+    private func timeline(_ timeline: PressureTimeline, forecast: PressureTimeline?, _ lines: Lines, callout: ChartCallout?) -> some View {
         PressureTimelinePanel(
             timeline: timeline,
             forecast: forecast,
@@ -201,7 +208,9 @@ struct PressureChartsSection<Adding: View>: View {
 
     /// The chart of `series`, with the callout of the moment selected over it.
     @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines, isHeld: Bool) -> some View {
-        let callout = showsCallout ? lines.moment.map { self.callout($0, series: series, lines: lines, isHeld: isHeld) } : nil
+        let callout = showsCallout
+            ? lines.moment.map { ChartCallout.moment(self.callout($0, series: series, lines: lines, isHeld: isHeld)) }
+            : dynamicTypeSize.isAccessibilitySize ? nil : added.map(ChartCallout.added)
         switch series {
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
         case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines, callout: callout)
@@ -211,7 +220,7 @@ struct PressureChartsSection<Adding: View>: View {
         }
     }
 
-    private func condition(_ timeline: ConditionTimeline, _ lines: Lines, callout: MomentCallout?) -> some View {
+    private func condition(_ timeline: ConditionTimeline, _ lines: Lines, callout: ChartCallout?) -> some View {
         let forecast = lines.charts.forecast(continuing: timeline)
         return ConditionTimelinePanel(
             timeline: timeline,

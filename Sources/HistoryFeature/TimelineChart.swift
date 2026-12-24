@@ -46,10 +46,11 @@ struct TimelineChart: View {
     let identifier: String
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
-    /// Asks when a migraine added at a moment started, or nil while none can be added.
+    /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: ((PressureMoment) -> Void)?
-    /// The callout of the moment selected, drawn over the top of the plot, or nil while none is.
-    let callout: MomentCallout?
+    /// The callout of the moment selected, or of the migraine just added there, drawn over the top of
+    /// the plot, or nil while there is neither.
+    let callout: ChartCallout?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // One chart at a time, so it leaves room on a phone's screen for the header above it: at 200 a
     // week's daily swing and each migraine's mark still read apart on a phone's width. Scaled, rather

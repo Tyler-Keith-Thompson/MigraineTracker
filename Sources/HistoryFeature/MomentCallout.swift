@@ -15,7 +15,7 @@ import SwiftUI
 ///
 /// While a finger scrubs, that is all it shows. Once the moment is held, it adds × to clear the
 /// selection, "All readings", which opens every other series' value at the moment inside the
-/// callout, and "Add a migraine here" (never at a moment still to come). Compact, over a plot too
+/// callout, and "Add a migraine here", which adds one at once (never at a moment still to come). Compact, over a plot too
 /// narrow for it at full width or at the accessibility text sizes, it leaves out the time and the
 /// value, which the chart's header shows over it, keeping a pressure's change beside ×. Only its
 /// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
@@ -38,7 +38,7 @@ struct MomentCallout: View {
     /// Whether the finger has lifted, or VoiceOver stepped, leaving the moment held; false while a
     /// finger scrubs.
     let isHeld: Bool
-    /// Asks when a migraine added at the moment started, or nil while none can be added: a migraine
+    /// Adds a migraine at the moment, or nil while none can be added: a migraine
     /// is being saved or removed.
     let addMigraine: (() -> Void)?
     /// Whether "All readings" is open, showing every other series' value at the moment.
@@ -290,8 +290,8 @@ struct MomentCallout: View {
         }
     }
 
-    // Words alone rather than a capsule, in the callout's own size, so the callout stays small; the
-    // panel it opens holds the filled "Add the migraine", the one action the screen fills. Off rather
+    // Words alone rather than a capsule, in the callout's own size, so the callout stays small; a tap
+    // adds the migraine at once, and the callout that says so takes this one's place. Off rather
     // than gone while it can't add, so the callout doesn't change shape while a migraine is saved.
     // Gone at a moment still to come, where a migraine can't have started.
     @ViewBuilder private var addButton: some View {
@@ -305,7 +305,7 @@ struct MomentCallout: View {
             .buttonStyle(.leadingText)
             .disabled(addMigraine == nil)
             .accessibilityLabel("Add a migraine here")
-            .accessibilityHint("Asks when the migraine started, starting at the time selected")
+            .accessibilityHint("Adds a migraine starting at the time selected")
             .accessibilityIdentifier("addMigraine")
         }
     }

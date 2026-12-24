@@ -101,6 +101,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -218,6 +222,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -366,6 +374,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -493,6 +505,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -624,6 +640,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -689,9 +709,9 @@ struct HistoryViewSnapshotTests {
         }
     }
 
-    // Light alone: the panel is a Card and buttons the other snapshots draw in dark mode too. The
-    // callout is put away while the panel shows, so it covers neither the panel nor the words after
-    // it, and the moment's line stays on the chart.
+    // Light alone: the callout of the migraine added and the toggles under the chart, whose dark
+    // mode AddedMigraineCalloutSnapshotTests and the other snapshots draw. The moment's callout gives
+    // way to the one that says the migraine was added, and the moment's line stays on the chart.
     @Test(arguments: [DynamicTypeSize.xSmall, .accessibility5])
     func historyViewAddingAMigraineAtAMoment(dynamicTypeSize: DynamicTypeSize) async throws {
         let colorScheme = ColorScheme.light
@@ -701,12 +721,14 @@ struct HistoryViewSnapshotTests {
             let entries = [1_797_158_520, 1_797_262_920, 1_797_349_320].map { MigraineEntry(start: Date(timeIntervalSince1970: Double($0))) }
             let asked = SingleValueSubject<Void>()
             let migraineLog = MockMigraineLogStore()
-            given(migraineLog).entries(in: .any).willProduce { _ in
-                DeferredTask {
-                    try? asked.send()
-                    return entries
-                }.eraseToAnyUnitOfWork()
-            }
+            given(migraineLog)
+                .entries(in: .any).willProduce { _ in
+                    DeferredTask {
+                        try? asked.send()
+                        return entries
+                    }.eraseToAnyUnitOfWork()
+                }
+                .append(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
             // A week of the weather's hourly sea-level pressure, swinging over about 20 hPa with a
             // day's ripple on it, its temperature and humidity swinging each day against each other,
             // its air quality index between good and moderate, and two hours of the barometer's, a
@@ -759,6 +781,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -813,7 +839,8 @@ struct HistoryViewSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in
-                    _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
+                    _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
+                    _ = try view.find(viewWithAccessibilityIdentifier: "triggerPicker")
                 }) != nil,
                 timeout: .seconds(60)
             )
@@ -902,6 +929,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -990,6 +1021,10 @@ struct HistoryViewSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.useProduction()
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()

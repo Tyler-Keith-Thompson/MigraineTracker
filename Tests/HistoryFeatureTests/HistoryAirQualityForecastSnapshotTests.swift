@@ -140,6 +140,10 @@ struct HistoryAirQualityForecastSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(true)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()
@@ -327,6 +331,10 @@ struct HistoryAirQualityForecastSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).isAvailable.willReturn(false)
             Container.barometerService.register { barometerService }
+            // Migraine, the kind "Add a migraine here" adds.
+            let mainKind = MockMainPainKindPreference()
+            given(mainKind).kind.willReturn(.migraine)
+            Container.mainPainKindPreference.register { mainKind }
             Container.pressureHistoryStore.register { historyStore }
             Container.pressureUnitPreference.register { unitPreference }
             let temperaturePreference = MockTemperatureUnitPreference()

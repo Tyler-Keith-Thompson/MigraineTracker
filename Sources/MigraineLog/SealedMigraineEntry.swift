@@ -99,18 +99,18 @@ final class SealedMigraineEntry {
     }
 
     // In place rather than as a new record in this one's stead, so the record keeps its name on
-    // every device. Filed in the same hour, as only fields other than the start change.
+    // every device, which take the hour with the record when this version wins there.
     /// Seals `entry`, changed at `modified`, in place of what this record holds, under `dataKey`,
-    /// filed in the same hour; the record is then not synced.
+    /// filed in the hour `entry` started in; the record is then not synced.
     ///
     /// - Parameters:
-    ///   - entry: The entry to keep in this record, with the start of the one it holds.
+    ///   - entry: The entry to keep in this record.
     ///   - modified: When the person changed it.
     ///   - dataKey: The key the record was opened with.
     /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed; the record is then as it
     ///   was.
     func reseal(_ entry: MigraineEntry, modified: Date, with dataKey: DataKey) throws(MigraineLogError) {
-        try reseal(Plaintext(entry, modified: modified), with: dataKey)
+        try reseal(Plaintext(entry, modified: modified), filedIn: Self.hour(of: entry.start), with: dataKey)
     }
 
     // Padded to an entry's length, so a tombstone's ciphertext can't be told from an entry's. The
@@ -121,16 +121,17 @@ final class SealedMigraineEntry {
     /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed; the record is then as it
     ///   was.
     func resealAsDeleted(_ entry: MigraineEntry, modified: Date, with dataKey: DataKey) throws(MigraineLogError) {
-        try reseal(Plaintext(deleting: entry, modified: modified), with: dataKey)
+        try reseal(Plaintext(deleting: entry, modified: modified), filedIn: hour, with: dataKey)
     }
 
-    /// Seals `plaintext` in place of what this record holds, not synced.
-    private func reseal(_ plaintext: Plaintext, with dataKey: DataKey) throws(MigraineLogError) {
+    /// Seals `plaintext` in place of what this record holds, filed in `newHour`, not synced.
+    private func reseal(_ plaintext: Plaintext, filedIn newHour: Int, with dataKey: DataKey) throws(MigraineLogError) {
         do {
-            sealed = try dataKey.seal(plaintext.bytes, authenticating: Self.authenticatedData(hour: hour))
+            sealed = try dataKey.seal(plaintext.bytes, authenticating: Self.authenticatedData(hour: newHour))
         } catch {
             throw .cannotSave
         }
+        hour = newHour
         synced = false
     }
 

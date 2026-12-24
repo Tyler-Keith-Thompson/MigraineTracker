@@ -28,8 +28,8 @@ import WeatherHistory
 // at 3:30 PM, and Health a mock whose writes open a gate, since nothing waits for them. The wall
 // clock is a mock at 3:52 PM; Undo's time is a TestClock the test advances once the screen sleeps
 // on it. A finger on a chart is what Swift Charts' selection would report, sent through the line's
-// own scrub. The panel that asks when the migraine started shows under the callout; its words are
-// written in the screen's locale and time zone, en_US and UTC.
+// own scrub. "Add a migraine here" adds it at once; the callout that says so, and the sheet that
+// moves its start, write in the screen's locale and time zone, en_US and UTC.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewAddMigraineTests {
@@ -83,14 +83,17 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let expectedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let expectedWords = "Migraine added at 2:00\u{202F}PM"
                 let expectedDeleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let expectedMarks = [twoPM, Date(timeIntervalSince1970: 1_797_348_600)]
-                var actualPanelWords: [String]?
                 var actualMarks: [[Date]?]?
-                var actualPanelAfter: Bool?
+                var actualCalloutWords: String?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -116,17 +119,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        actualPanelWords = try view.find(viewWithAccessibilityIdentifier: "migraineStartWords")
-                            .findAll(ViewType.Text.self).map { try $0.string() }
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -138,20 +130,19 @@ struct HistoryViewAddMigraineTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualMarks = try view.findAll(PressureTimelinePanel.self).map { try $0.actualView().marks.entries?.map(\.start).sorted() }
-                        actualPanelAfter = (try? view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")) != nil
+                        actualCalloutWords = try view.find(TimelineChart.self).find(AddedMigraineCallout.self)
+                            .find(viewWithAccessibilityIdentifier: "addedMigraine").text().string()
                     }
                 }
 
-                #expect(actualPanelWords == ["It started", "Tuesday, December 15, 2026", "2:00\u{202F}PM"])
                 #expect(actualMarks == [expectedMarks])
-                #expect(actualPanelAfter == false)
+                #expect(actualCalloutWords == expectedWords)
                 verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
             }
         }
     }
 
-    // 3:00 PM's hour runs past now, 3:52 PM: an hour later stops at now, and the later buttons go off.
-    @Test func theStartCantBeMovedPastNow() async throws {
+    @Test func theTimeSheetReachesFromThePeriodsStartToNowAlone() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -176,123 +167,13 @@ struct HistoryViewAddMigraineTests {
                     .append(.any).willProduce { entry in
                         DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
                     }
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(.hectopascals)
-                let clock = MockWallClock()
-                given(clock).now.willReturn(now)
-                Container.pressureHistoryStore.useProduction()
-                Container.pressureUnitPreference.register { unitPreference }
-                let temperaturePreference = MockTemperatureUnitPreference()
-                given(temperaturePreference).unit.willReturn(.fahrenheit)
-                Container.temperatureUnitPreference.register { temperaturePreference }
-                Container.migraineLogStore.register { migraineLog }
-                // Not asked yet, so the screen showing writes nothing to Health.
-                let healthService = MockHealthService()
-                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
-                Container.healthService.register { healthService }
-                Container.healthWriteQueue.useProduction()
-                Container.unkeptMigraines.useProduction()
-                Container.migraineLogClock.register { clock }
-                Container.historyClock.register { AnyClock(TestClock()) }
-                Container.weatherForecastService.register { MockWeatherForecastService() }
-                Container.airQualityForecastService.register { MockAirQualityForecastService() }
-                let barometerService = MockBarometerService()
-                given(barometerService).isAvailable.willReturn(true)
-                Container.barometerService.register { barometerService }
-                try await Container.pressureHistoryStore().append(weather + barometer).execute()
-                let threePM = Date(timeIntervalSince1970: 1_797_346_800)
-                let expectedBefore = "3:00\u{202F}PM"
-                let expectedAfter = "3:52\u{202F}PM"
-                let expectedRange = (now - 7 * 86_400) ... now
-                var actualBefore: String?
-                var actualAfter: String?
-                var actualRange: ClosedRange<Date>?
-                var actualLaterBefore: Bool?
-                var actualLaterAfter: [Bool]?
-
-                let sut = HistoryView()
-                // The poll below runs off the main actor, so it holds the inspection rather than the view.
-                let inspection = sut.inspection
-                let hosted = sut
-                    .environment(\.locale, Locale(identifier: "en_US"))
-                    .environment(\.timeZone, calendar.timeZone)
-                    .environment(\.calendar, calendar)
-                try await ViewHosting.host(hosted) {
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
-                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        let panels = view.findAll(PressureTimelinePanel.self)
-                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
-                        try panel.actualView().scrub(.drag(threePM.addingTimeInterval(600)))
-                        try panel.actualView().scrub(.lift)
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        let panel = try view.find(MigraineStartConfirmation.self)
-                        actualBefore = try panel.find(viewWithAccessibilityIdentifier: "migraineStartWords")
-                            .findAll(ViewType.Text.self).last?.string()
-                        actualRange = try panel.actualView().backdate.range
-                        actualLaterBefore = try view.find(viewWithAccessibilityIdentifier: "hourLater").button().isDisabled()
-                        try view.find(viewWithAccessibilityIdentifier: "hourLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        actualAfter = try view.find(viewWithAccessibilityIdentifier: "migraineStartWords")
-                            .findAll(ViewType.Text.self).last?.string()
-                        actualLaterAfter = try ["dayLater", "hourLater", "fiveMinutesLater"].map {
-                            try view.find(viewWithAccessibilityIdentifier: $0).button().isDisabled()
+                    .updateStart(of: .any, to: .any).willProduce { entry, start in
+                        DeferredTask {
+                            logged.withLock { entries in
+                                entries = entries.map { $0.id == entry.id ? $0.replacingStart(with: start) : $0 }.sorted { $0.start < $1.start }
+                            }
                         }
-                    }
-                }
-
-                #expect(actualBefore == expectedBefore)
-                #expect(actualAfter == expectedAfter)
-                #expect(actualRange == expectedRange)
-                #expect(actualLaterBefore == false)
-                #expect(actualLaterAfter == [true, true, true])
-            }
-        }
-    }
-
-    @Test func fineTuningTheStartAddsTheMigraineAtTheTimePicked() async throws {
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
-                    PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                        source: .weather
-                    )
-                }
-                let barometer = (1 ... 30).map { minute in
-                    PressureReading(
-                        pressure: Measurement(value: 1_001, unit: .hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
-                        source: .barometer
-                    )
-                }
-                let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
-                let migraineLog = MockMigraineLogStore()
-                given(migraineLog)
-                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
-                    .append(.any).willProduce { entry in
-                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                        .eraseToAnyUnitOfWork()
                     }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
@@ -319,133 +200,15 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
-                try await Container.pressureHistoryStore().append(weather + barometer).execute()
-                let elevenAM = Date(timeIntervalSince1970: 1_797_332_400)
-                let picked = elevenAM.addingTimeInterval(25 * 60)
-                let expectedWords = "Migraine added for Dec 15, 2026 at 11:25\u{202F}AM"
-
-                let sut = HistoryView()
-                // The poll below runs off the main actor, so it holds the inspection rather than the view.
-                let inspection = sut.inspection
-                let hosted = sut
-                    .environment(\.locale, Locale(identifier: "en_US"))
-                    .environment(\.timeZone, calendar.timeZone)
-                    .environment(\.calendar, calendar)
-                try await ViewHosting.host(hosted) {
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
-                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        let panels = view.findAll(PressureTimelinePanel.self)
-                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
-                        try panel.actualView().scrub(.drag(elevenAM.addingTimeInterval(1_800)))
-                        try panel.actualView().scrub(.lift)
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesLater").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
-                        timeout: .seconds(5)
-                    )
-                }
-
-                verify(migraineLog)
-                    .append(.matching { $0.start == picked }).called(.once)
-                    .append(.any).called(.once)
-            }
-        }
-    }
-
-    // 2:00 PM is an hour and a half from the migraine at 3:30 PM; moved an hour later and fifteen
-    // minutes earlier, to 2:45 PM, it is within one.
-    @Test func aMigraineLoggedWithinAnHourOfTheStartIsNamedAndAnotherCanStillBeAdded() async throws {
-        try await withMainSerialExecutor {
-            try await withTestContainer {
-                let now = Date(timeIntervalSince1970: 1_797_349_920)
-                let weather = (1 ... 6).map { hour in
-                    PressureReading(
-                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
-                        source: .weather
-                    )
-                }
-                let barometer = (1 ... 30).map { minute in
-                    PressureReading(
-                        pressure: Measurement(value: 1_001, unit: .hectopascals),
-                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
-                        source: .barometer
-                    )
-                }
-                let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
-                let migraineLog = MockMigraineLogStore()
-                given(migraineLog)
-                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
-                    .append(.any).willProduce { entry in
-                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
-                    }
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-                let unitPreference = MockPressureUnitPreference()
-                given(unitPreference).unit.willReturn(.hectopascals)
-                let clock = MockWallClock()
-                given(clock).now.willReturn(now)
-                Container.pressureHistoryStore.useProduction()
-                Container.pressureUnitPreference.register { unitPreference }
-                let temperaturePreference = MockTemperatureUnitPreference()
-                given(temperaturePreference).unit.willReturn(.fahrenheit)
-                Container.temperatureUnitPreference.register { temperaturePreference }
-                Container.migraineLogStore.register { migraineLog }
-                // Not asked yet, so the screen showing writes nothing to Health.
-                let healthService = MockHealthService()
-                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
-                Container.healthService.register { healthService }
-                Container.healthWriteQueue.useProduction()
-                Container.unkeptMigraines.useProduction()
-                Container.migraineLogClock.register { clock }
-                Container.historyClock.register { AnyClock(TestClock()) }
-                Container.weatherForecastService.register { MockWeatherForecastService() }
-                Container.airQualityForecastService.register { MockAirQualityForecastService() }
-                let barometerService = MockBarometerService()
-                given(barometerService).isAvailable.willReturn(true)
-                Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let picked = twoPM.addingTimeInterval(45 * 60)
-                let expectedWarning = "You logged one at 3:30\u{202F}PM. Add another?"
-                let expectedWords = "Migraine added for Dec 15, 2026 at 2:45\u{202F}PM"
-                var actualWarningBefore: Bool?
-                var actualWarning: String?
-
+                // The screen opens on the week up to now, 3:52 PM.
+                let expectedRange = now.addingTimeInterval(-7 * 86_400) ... now
+                var actualRange: ClosedRange<Date>?
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -473,41 +236,25 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualWarningBefore = (try? view.find(viewWithAccessibilityIdentifier: "nearbyMigraine")) != nil
-                        try view.find(viewWithAccessibilityIdentifier: "hourLater").button().tap()
+                        try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime").button().tap()
                     }
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesEarlier").button().tap()
+                        actualRange = try view.find(MigraineStartSheet.self).actualView().range
                     }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesEarlier").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "fiveMinutesEarlier").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        actualWarning = try view.find(viewWithAccessibilityIdentifier: "nearbyMigraine").text().string()
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
-                        timeout: .seconds(5)
-                    )
                 }
 
-                #expect(actualWarningBefore == false)
-                #expect(actualWarning == expectedWarning)
-                verify(migraineLog).append(.matching { $0.start == picked }).called(.once)
+                #expect(actualRange == expectedRange)
             }
         }
     }
 
-    @Test func cancellingThePanelClosesItAndAddsNothing() async throws {
+    // The sheet's wheel is a DatePicker, which ViewInspector can set through its binding.
+    @Test func changingTheTimeMovesTheMigraineJustAddedAndNamesOneLoggedWithinAnHour() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -518,9 +265,28 @@ struct HistoryViewAddMigraineTests {
                         source: .weather
                     )
                 }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
                 let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
                 let migraineLog = MockMigraineLogStore()
-                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { entry in
+                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                    }
+                    .updateStart(of: .any, to: .any).willProduce { entry, start in
+                        DeferredTask {
+                            logged.withLock { entries in
+                                entries = entries.map { $0.id == entry.id ? $0.replacingStart(with: start) : $0 }.sorted { $0.start < $1.start }
+                            }
+                        }
+                        .eraseToAnyUnitOfWork()
+                    }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
                 let unitPreference = MockPressureUnitPreference()
@@ -546,11 +312,19 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
-                try await Container.pressureHistoryStore().append(weather).execute()
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                var actualPanelAfter: Bool?
-                var actualWordsAfter: Bool?
-
+                let picked = twoPM.addingTimeInterval(45 * 60)
+                let expectedNearbyBefore = false
+                let expectedNearby = "You logged one at 3:30\u{202F}PM."
+                let expectedWords = "Migraine added at 2:45\u{202F}PM"
+                var actualNearbyBefore: Bool?
+                var actualNearby: String?
+                var actualMarks: [Date]?
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -570,7 +344,7 @@ struct HistoryViewAddMigraineTests {
                     try await sut.inspection.inspect { view in
                         let panels = view.findAll(PressureTimelinePanel.self)
                         let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
-                        try panel.actualView().scrub(.drag(twoPM))
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
@@ -578,28 +352,43 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "cancelAddedMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "cancelAddedMigraine").button().tap()
+                        actualNearbyBefore = (try? view.find(viewWithAccessibilityIdentifier: "nearbyMigraine")) != nil
+                        try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime").button().tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualPanelAfter = (try? view.find(viewWithAccessibilityIdentifier: "cancelAddedMigraine")) != nil
-                        actualWordsAfter = (try? view.find(viewWithAccessibilityIdentifier: "addedMigraine")) != nil
+                        try view.find(viewWithAccessibilityIdentifier: "migraineStartPicker").datePicker().select(date: picked)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "saveMigraineStart").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(text: expectedWords)
+                            _ = try view.find(viewWithAccessibilityIdentifier: "nearbyMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualNearby = try view.find(viewWithAccessibilityIdentifier: "nearbyMigraine").text().string()
+                        actualMarks = try view.find(TimelineChart.self).actualView().marks.marked.map(\.start).sorted()
                     }
                 }
 
-                #expect(actualPanelAfter == false)
-                #expect(actualWordsAfter == false)
-                verify(migraineLog).append(.any).called(.never)
+                #expect(actualNearbyBefore == expectedNearbyBefore)
+                #expect(actualNearby == expectedNearby)
+                #expect(actualMarks == [picked, Date(timeIntervalSince1970: 1_797_348_600)])
+                verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
+                verify(migraineLog).updateStart(of: .matching { $0.start == twoPM }, to: .value(picked)).called(.once)
             }
         }
     }
 
-    // VoiceOver steps to a moment on a line, where a custom action opens the same panel.
-    @Test func theLinesVoiceOverActionAsksWhenAMigraineAtTheSelectedMomentStarted() async throws {
+    @Test func cancellingTheTimeSheetLeavesTheMigraineJustAddedWhereItWas() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -610,9 +399,28 @@ struct HistoryViewAddMigraineTests {
                         source: .weather
                     )
                 }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
                 let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
                 let migraineLog = MockMigraineLogStore()
-                given(migraineLog).entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { entry in
+                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                    }
+                    .updateStart(of: .any, to: .any).willProduce { entry, start in
+                        DeferredTask {
+                            logged.withLock { entries in
+                                entries = entries.map { $0.id == entry.id ? $0.replacingStart(with: start) : $0 }.sorted { $0.start < $1.start }
+                            }
+                        }
+                        .eraseToAnyUnitOfWork()
+                    }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
                 let unitPreference = MockPressureUnitPreference()
@@ -638,12 +446,122 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let expectedWords = "Migraine added at 2:00\u{202F}PM"
+                var actualSheetAfter: Bool?
+                var actualWords: String?
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "migraineStartPicker").datePicker()
+                            .select(date: twoPM.addingTimeInterval(45 * 60))
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "cancelMigraineStart").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualSheetAfter = (try? view.find(viewWithAccessibilityIdentifier: "migraineStartPicker")) != nil
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "addedMigraine").text().string()
+                    }
+                }
+
+                #expect(actualSheetAfter == false)
+                #expect(actualWords == expectedWords)
+                verify(migraineLog).updateStart(of: .any, to: .any).called(.never)
+            }
+        }
+    }
+    // VoiceOver steps to a moment on a line, where a custom action opens the same panel.
+    @Test func theLinesVoiceOverActionAddsAMigraineAtTheSelectedMoment() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { entry in
+                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                    }
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.register { migraineLog }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 // The first moment, 9:00 AM, which the reading at 9:52 AM stands in: a step forward
                 // from nothing selected lands on it.
-                let expectedStart = "9:00\u{202F}AM"
+                let expectedWords = "Migraine added at 9:00\u{202F}AM"
                 var actualActionBefore: Bool?
-                var actualStart: String?
+                var actualWords: String?
 
                 let sut = HistoryView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -675,18 +593,17 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualStart = try view.find(viewWithAccessibilityIdentifier: "migraineStartWords")
-                            .findAll(ViewType.Text.self).last?.string()
+                        actualWords = try view.find(viewWithAccessibilityIdentifier: "addedMigraine").text().string()
                     }
                 }
 
                 #expect(actualActionBefore == false)
-                #expect(actualStart == expectedStart)
+                #expect(actualWords == expectedWords)
             }
         }
     }
@@ -741,9 +658,13 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let addedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let addedWords = "Migraine added at 2:00\u{202F}PM"
                 let expectedWords = "Migraine removed"
                 let expectedLabels = ["Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM"]
                 var actualUndoAfter: Bool?
@@ -773,15 +694,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: addedWords) }) != nil,
@@ -875,8 +787,12 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 var actualUndoAtNineSeconds: Bool?
                 var actualSleepingAtNineSeconds: Bool?
                 var actualUndoAfter: Bool?
@@ -907,15 +823,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -999,6 +906,10 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "That migraine wasn't saved. Try again."
@@ -1031,15 +942,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
@@ -1115,9 +1017,13 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let addedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let addedWords = "Migraine added at 2:00\u{202F}PM"
                 let expectedWords = "That migraine wasn't removed. You can delete it in your log."
                 let expectedLabels = [
                     "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM",
@@ -1150,15 +1056,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -1254,9 +1151,13 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let firstWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
-                let secondWords = "Migraine added for Dec 15, 2026 at 1:00\u{202F}PM"
+                let firstWords = "Migraine added at 2:00\u{202F}PM"
+                let secondWords = "Migraine added at 1:00\u{202F}PM"
                 var actualFirstWordsAfter: Bool?
                 var actualUndoAfter: Bool?
                 var actualSecondSavedWhileShown: Bool?
@@ -1287,15 +1188,6 @@ struct HistoryViewAddMigraineTests {
                         }
                         try await sut.inspection.inspect { view in
                             try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                        }
-                        try await wait(
-                            until: (try? await inspection.inspect { view in
-                                _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                            }) != nil,
-                            timeout: .seconds(5)
-                        )
-                        try await sut.inspection.inspect { view in
-                            try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                         }
                         try await wait(
                             until: (try? await inspection.inspect { view in
@@ -1378,9 +1270,13 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 let label = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let expectedLabels = ["Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM"]
                 var actualWordsAfter: Bool?
@@ -1411,15 +1307,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -1536,6 +1423,10 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let label = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let failure = "That migraine wasn't deleted. Try again."
@@ -1571,15 +1462,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -1694,6 +1576,10 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let earlierLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM"
@@ -1730,15 +1616,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await saveStarted.execute()
                     try await wait(
@@ -1897,6 +1774,10 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedStarts = [twoPM, Date(timeIntervalSince1970: 1_797_348_600)]
                 let presence = Presence()
@@ -1926,15 +1807,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await saveStarted.execute()
                     presence.isShown = false
@@ -2036,8 +1908,12 @@ struct HistoryViewAddMigraineTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -2066,15 +1942,6 @@ struct HistoryViewAddMigraineTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

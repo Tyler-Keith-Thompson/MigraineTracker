@@ -96,12 +96,16 @@ struct HistoryViewCatchUpTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
                 Container.unkeptMigraines().insert(noon)
                 HealthSync.save(noon, to: healthService, unkept: Container.unkeptMigraines(), on: queue)
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 // The noon migraine once released, then the 3:30 PM one the catch-up finds, and not the
                 // 2 PM one Undo still shows for.
                 let expectedSaves = [noon.start, Date(timeIntervalSince1970: 1_797_348_600)]
@@ -132,15 +136,6 @@ struct HistoryViewCatchUpTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -241,12 +236,16 @@ struct HistoryViewCatchUpTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
                 Container.unkeptMigraines().insert(noon)
                 HealthSync.save(noon, to: healthService, unkept: Container.unkeptMigraines(), on: queue)
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 // The noon migraine once released, then the 3:30 PM one the catch-up finds, and not the
                 // 2 PM one Undo still shows for.
                 let expectedSaves = [noon.start, Date(timeIntervalSince1970: 1_797_348_600)]
@@ -276,15 +275,6 @@ struct HistoryViewCatchUpTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -387,8 +377,12 @@ struct HistoryViewCatchUpTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather).execute()
-                let words = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let words = "Migraine added at 2:00\u{202F}PM"
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -417,15 +411,6 @@ struct HistoryViewCatchUpTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

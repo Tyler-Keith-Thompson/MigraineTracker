@@ -70,6 +70,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWeek = DateInterval(start: now - 7 * 86_400, end: now)
                 let expectedDay = DateInterval(start: now - 86_400, end: now)
                 let expectedWeekLabel = "Weather sea-level pressure, past week"
@@ -173,6 +177,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
 
                 let sut = HistoryView()
                 try await ViewHosting.host(sut.environment(\.calendar, calendar)) {
@@ -245,6 +253,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedLabel = "Weather sea-level pressure, past day"
                 let expectedValue = "All at 1013 hectopascals, 2 hours."
                 let failure = "The pressure history can't be shown right now. Try again later."
@@ -353,6 +365,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -413,6 +429,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let expectedWeatherLabel = "Weather sea-level pressure, past week"
                 let expectedWeatherValue = "From 29.80 to 30.12 inches of mercury. Most often 29.94 to 29.97 inches of mercury, 2 hours."
@@ -492,6 +512,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(barometer).execute()
                 _ = try await Container.pressureHistoryStore().compact(now: now).execute()
                 let expectedLabel = "Phone barometer pressure, all time"
@@ -550,6 +574,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expectedWeather = "No weather data for this period yet."
                 let expectedBarometer = "No barometer readings in this period. The app reads the barometer while it's open."
                 var actualBarometer: String?
@@ -609,6 +637,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let expected = "The pressure history can't be shown right now. Try again later."
                 var actualDeleteButton: Bool?
@@ -662,6 +694,10 @@ struct HistoryViewPressureTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 let expected = HistoryPeriod.week
                 var actual: HistoryPeriod?
 

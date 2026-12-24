@@ -109,6 +109,7 @@ Z = "TriggerName.swift"
 X = "Trigger+Words.swift"
 B = "SealedMigraineEntry+Triggers.swift"
 U = "MigraineLogModelActor+Triggers.swift"
+ST = "MigraineLogModelActor+Start.swift"
 PK = "SealedMigraineEntry+PainKind.swift"
 J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
@@ -128,6 +129,11 @@ REMOVE_WORK = """DeferredTask {
 # The guard before removeAll(), markSynced(_:) and markAllUnsynced(), which a store holding nothing,
 # with no key held, ends at.
 NO_KEY_GUARD = "guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { return }"
+START_WORK = """DeferredTask {
+            defer { changes.advance() }
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.updateStart(of: entry, to: start)
+        }"""
 TRIGGERS_WORK = """DeferredTask {
             defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
@@ -569,16 +575,39 @@ MUTANTS = [
     # The revision. Each `changes.advance()` in its call's defer, counted in the order the file holds
     # them once appendeager, removeeager and updatetriggerseager have copied theirs ahead of each
     # original: the append's copy and original (0, 1), the removal's (2, 3), the trigger update's (4,
-    # 5), then removeAll (6), receive (7) and removeRecordsUnderMissingKeys (8). Each mutant leaves
-    # its original in place, so the later indices stay as they are.
+    # 5), the start update's original (6), then removeAll (7), receive (8) and
+    # removeRecordsUnderMissingKeys (9). Each mutant leaves its original in place, so the later
+    # indices stay as they are. The start update's mutants come last, so its eager copy is made after
+    # every index above is counted.
     Mutant("revisionconstant", S, "changes.current", "0"),
     Mutant("revisionnevercounts", "StoreRevision.swift", "        count.wrappingAdd(1, ordering: .releasing)", "", mode="stmt"),
     Mutant("revisionreadsnothing", "StoreRevision.swift", "count.load(ordering: .acquiring)", "0"),
     Mutant("appendrevisionkept", S, "changes.advance()", "", mode="stmt", nth=1),
     Mutant("removerevisionkept", S, "changes.advance()", "", mode="stmt", nth=3),
     Mutant("triggersrevisionkept", S, "changes.advance()", "", mode="stmt", nth=5),
-    Mutant("removeallrevisionkept", S, "changes.advance()", "", mode="stmt", nth=6),
-    Mutant("receiverevisionkept", S, "changes.advance()", "", mode="stmt", nth=7),
-    Mutant("startoverrevisionkept", S, "changes.advance()", "", mode="stmt", nth=8),
+    Mutant("removeallrevisionkept", S, "changes.advance()", "", mode="stmt", nth=7),
+    Mutant("receiverevisionkept", S, "changes.advance()", "", mode="stmt", nth=8),
+    Mutant("startoverrevisionkept", S, "changes.advance()", "", mode="stmt", nth=9),
     Mutant("markedsyncedcounts", S, "try await modelActor.markSynced(records)", "try await modelActor.markSynced(records)\nchanges.advance()", mode="stmt"),
+
+    # Changing an entry's start (MT-125), last so its eager copy shifts no index above. Not planted:
+    # the rollback, equivalent as the trigger update's is (updatetriggersnorollback), and the entry
+    # passed in place of the one opened, which holds the same fields in every caller.
+    Mutant("replacingstartkeepsold", E, "MigraineEntry(id: id, start: newStart, end: end, severity: severity, kind: kind, triggers: triggers)", "self"),
+    Mutant("resealedinoldhour", R, "filedIn: Self.hour(of: entry.start)", "filedIn: hour"),
+    Mutant("resealedhournotfiled", R, "        hour = newHour", None, mode="stmt"),
+    Mutant("updatestarteager", S, "return " + START_WORK, "let work = " + START_WORK + "\nwork.run()\nreturn work", mode="stmt"),
+    Mutant("updatestartskipped", S, "try await modelActor.updateStart(of: entry, to: start)", "_ = modelActor", mode="stmt", nth=1),
+    # The guard's throw: the removal's copy and original (0, 1), the trigger update's (2, 3), then the
+    # start update's copy and original (4, 5).
+    Mutant("emptystartquiet", S, "throw MigraineLogError.entryNotFound", "return", mode="stmt", nth=5),
+    # The start update's copy (6) and original (7) among the `changes.advance()` counted above.
+    Mutant("startrevisionkept", S, "changes.advance()", "", mode="stmt", nth=7),
+    Mutant("updatestartotherhour", ST, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
+    Mutant("updatestartanyid", ST, "opened.id == entry.id", "true"),
+    Mutant("updatestartnotfoundquiet", ST, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
+    Mutant("updatestartnotresealed", ST, "                try record.reseal(opened.replacingStart(with: start), modified: changed, with: key(of: record))", None, mode="stmt"),
+    Mutant("updatestartdatedepoch", ST, "Date()", "Date(timeIntervalSinceReferenceDate: 0)"),
+    Mutant("updatestartnotsaved", ST, "            try save()", None, mode="stmt"),
+    Mutant("updatestartresealedundercurrent", ST, "key(of: record)", "dataKey", nth=1),
 ]

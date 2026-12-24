@@ -52,16 +52,9 @@ import WeatherHistory
 /// chart's value; the chart also plays as an Audio Graph.
 ///
 /// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
-/// chart, puts the callout away, leaving the moment's line on the chart, until the person scrubs or
-/// picks another moment, and opens a panel under the chart that asks when the migraine started: at the moment's start
-/// for a moment of an hour or less and at its middle for a longer one, moved a day, an hour or five
-/// minutes at a time with large buttons, from the start of the period to now (`BackdatedStart`).
-/// When a migraine is already logged within an hour of that time, the panel says when, and still
-/// adds this one if asked. Once added, the migraine is marked on the chart and counted at once, and
-/// the words under the chart say when it started, with Undo under them for ten seconds, by the
-/// screen's own clock. It goes to Apple Health once Undo can no longer take it back, as one logged
-/// on Home does (`MigraineLogging`), or, when the person leaves while Undo shows, the next time
-/// History or Home appears, once the app may write there.
+/// chart, adds the person's main kind of pain there at once (``MigraineAddition``): marked and
+/// counted as soon as it is saved, a callout in the moment's callout's place says so, with Undo for
+/// ten seconds and Change time, which opens a sheet with a wheel of the day, hour and minute.
 ///
 /// Under the chart, "Time at each pressure", closed until opened, holds a histogram of each source in
 /// horizontal bars (``PressureHistogramPanel``). A series with no readings in the period says so in
@@ -86,6 +79,8 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.airQualityForecastService) private var airQualityForecastService: AirQualityForecastService
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
+    // The kind "Add a migraine here" adds, as Home's one-tap button logs it.
+    @ConstructorInjected(Container.mainPainKindPreference) private var mainKindPreference: MainPainKindPreference
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
@@ -105,9 +100,10 @@ public struct HistoryView: View {
     // Apart from `state` and `deletion`: a migraine is added, offered for Undo and kept over any list
     // and any deletion, so one enum of them all would need a case for every combination.
     @State private var addition = MigraineLogState.ready
-    // The start the panel asks about, which shows while there is one; apart from `addition`, since
-    // the panel can be opened again while Undo still shows for the migraine added before.
-    @State private var backdate: BackdatedStart?
+    // The migraine added's start and the range Change time moves it in, which `addition` lacks.
+    @State private var added: BackdatedStart?
+    // Apart from `addition`, so a change of start doesn't restart Undo's wait until it lands.
+    @State private var startChange = StartChange.closed
     // Apart from `addition`: the triggers change over an entry already kept, while its Undo shows and
     // after, and a change of them must not restart the wait Undo is keyed by.
     @State private var triggerEditing = TriggerEditing.closed
@@ -119,9 +115,8 @@ public struct HistoryView: View {
     // The person's choice while the screen shows, kept as the moment moves, as one who opened every
     // reading reads them moment after moment; closed to start with, so the callout stays small.
     @State private var showsAllReadings = false
-    // Apart from `pressure`'s selection, which the add leaves where it is: whether the callout shows
-    // over the moment selected, false once its add opened the panel under the chart, so the callout
-    // doesn't cover the panel or the words after it; any move of the selection shows it again.
+    // Apart from `pressure`'s selection, which the add leaves: whether the moment's callout shows,
+    // false once its add puts the migraine added's in its place, until the selection moves.
     @State private var showsCallout = true
     // Whether the log shows on its screen over this one.
     @State private var showsLog = false
@@ -176,6 +171,10 @@ public struct HistoryView: View {
                         showsHistograms: $showsHistograms,
                         showsAllReadings: $showsAllReadings,
                         showsCallout: showsCallout,
+                        added: adding.callout {
+                            showsCallout = true
+                            scrub(.clear)
+                        },
                         scrub: scrub,
                         addMigraine: migraineAdder,
                         locale: locale,
@@ -229,10 +228,15 @@ public struct HistoryView: View {
         // Started by the log's confirmation through the state, so a second tap while it runs finds
         // the buttons off. The removal itself runs apart from this task (`remove`).
         .task(id: deletion) { await advance(from: deletion) }
-        // Started by the panel's Add and by Undo through the state, as Home's button starts its own,
-        // so a tap while the work runs finds the buttons off. A new state ends the last one's wait, so
-        // Undo's time stops when it is tapped.
+        // Started by the callout's add and by Undo through the state, as Home's button starts its
+        // own. A new state ends the last one's wait, so Undo's time stops when it is tapped.
         .task(id: addition) { await adding.advance(from: addition) }
+        // Started by the sheet's Save through the state.
+        .task(id: startChange) { await adding.advance(from: startChange) }
+        .sheet(isPresented: adding.sheetIsPresented) {
+            adding.sheet
+        }
+        .sensoryFeedback(.success, trigger: addition, condition: MigraineAddition.saved(from:to:))
         // Started by a toggle through the editing, as Add starts the migraine's save.
         .task(id: triggerEditing) { await triggers.advance(from: triggerEditing) }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
@@ -355,22 +359,21 @@ public struct HistoryView: View {
         filter.resolved(among: state.lastReadCategories)
     }
 
-    // Now by the log's clock, which the migraines are dated by, and the period's start as the charts
-    // were read, so the panel's start reaches no further than the lines do.
-    /// Opens the panel that asks when a migraine added at a moment started, or nil while one is being
-    /// saved or removed or the charts aren't read.
+    // The period's start as the charts were read, so the start reaches no further than the lines do.
+    /// Adds a migraine at a moment, or nil while none can be added or the charts aren't read.
     private var migraineAdder: ((PressureMoment) -> Void)? {
-        guard !addition.isBusy, case .loaded(let charts, _) = pressure else { return nil }
+        guard adding.canAdd, case .loaded(let charts, _) = pressure else { return nil }
         return { moment in
             showsCallout = false
-            backdate = BackdatedStart(in: moment.interval, notBefore: charts.interval.start, now: clock.now)
+            adding.add(at: moment, notBefore: charts.interval.start)
         }
     }
 
     /// Adding a migraine at a moment, with the screen's services and settings.
     private var adding: MigraineAddition {
         MigraineAddition(
-            addition: $addition, backdate: $backdate, migraineStarts: state.migraineStarts,
+            addition: $addition, added: $added, startChange: $startChange, entries: state.knownEntries,
+            kind: mainKindPreference.kind, now: clock.now,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock,
             reload: { await load() }, triggers: triggers, dates: dates
         )

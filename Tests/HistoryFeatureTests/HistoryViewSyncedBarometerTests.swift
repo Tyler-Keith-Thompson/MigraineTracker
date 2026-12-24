@@ -79,6 +79,10 @@ struct HistoryViewSyncedBarometerTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(isAvailable)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let expectedTimelineTitle = expectedTitle
                 let expectedChartLabel = "\(expectedSpokenName) over time, past week"

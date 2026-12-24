@@ -81,9 +81,13 @@ struct HistoryViewAddMigraineTriggerTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let expectedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let expectedWords = "Migraine added at 2:00\u{202F}PM"
                 let expectedDeleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let expectedLine = "Before it: stress"
                 var stressSelected = false
@@ -112,15 +116,6 @@ struct HistoryViewAddMigraineTriggerTests {
                     }
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
@@ -215,9 +210,13 @@ struct HistoryViewAddMigraineTriggerTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
-                let expectedWords = "Migraine added for Dec 15, 2026 at 2:00\u{202F}PM"
+                let expectedWords = "Migraine added at 2:00\u{202F}PM"
                 let expectedLine = "Before it: stress"
                 var confirmOffWhileSaving = false
                 var confirmOnAfter = false
@@ -257,30 +256,21 @@ struct HistoryViewAddMigraineTriggerTests {
                         try panel.actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
-                    }
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine")
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        confirmOffWhileSaving = try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().isDisabled()
+                        confirmOffWhileSaving = try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().isDisabled()
                     }
                     try releaseSave.send()
                     try await wait(
                         until: (try? await inspection.inspect { view in
                             _ = try view.find(text: expectedLine)
-                            guard try !view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().isDisabled() else {
+                            guard try !view.find(viewWithAccessibilityIdentifier: "addMigraine").button().isDisabled() else {
                                 throw CancellationError()
                             }
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        confirmOnAfter = try !view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().isDisabled()
-                        try view.find(viewWithAccessibilityIdentifier: "confirmAddedMigraine").button().tap()
+                        confirmOnAfter = try !view.find(viewWithAccessibilityIdentifier: "addMigraine").button().isDisabled()
+                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

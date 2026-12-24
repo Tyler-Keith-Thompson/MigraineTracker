@@ -27,8 +27,8 @@ struct EntryDateStyles {
         Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
     }
 
-    /// The day and time a migraine added started at: "Dec 15, 2026, 3:42 PM".
-    var dayAndTime: Date.FormatStyle {
-        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+    /// The month and day alone: "Dec 14".
+    var monthAndDay: Date.FormatStyle {
+        Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone).month(.abbreviated).day()
     }
 }
