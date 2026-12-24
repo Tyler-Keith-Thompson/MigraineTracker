@@ -135,19 +135,23 @@ jobs:
           path: vendor/bundle
           key: gems-${{ runner.os }}-${{ runner.arch }}-ruby-${{ steps.configure.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
+      - name: Lint
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: just lint
+
       # Each simulator's first boot migrates its data, about ten minutes on this runner. Left to the
       # tests, the first iOS one spent its whole timeout waiting and its host failed to launch
       # ("(ipc/mig) server died"), and the next one's boot hung until its own timeout. So the devices
       # the tests run in, by the runner's own names (tools/apple_simulator/boot-test-simulator.sh),
       # boot here, side by side, and stay booted for them: the iPhone .bazelrc names and the watch
       # tools/watchos:runner names, on Xcode's watchOS SDK.
-      # The simulators boot in the background while lint runs, which needs none of them; the Test
-      # step waits for them before it runs a test. A first boot migrates the runtime's data and
-      # saturates the disk for about 4 minutes: started earlier, it slowed every step that reads
-      # the disk (the repository cache's restore went from 50 s to 3.5 minutes, hashFiles of
-      # Gemfile.lock timed out, Homebrew stalled; runs 51645572237, 51646466946, 51647214905), so
-      # it starts once every cache is restored. Each boot's exit status lands in
-      # $RUNNER_TEMP/boot-<platform>.status.
+      # A first boot migrates the runtime's data and saturates the runner's disk for about 4
+      # minutes, slowing every step that reads the disk alongside it: the repository cache's
+      # restore went from 50 s to 3.5 minutes and Homebrew stalled (runs 51645572237, 51646466946,
+      # 51647214905), and lint took 740 s against 165 s (51649855005). So the boot starts after
+      # lint, in the background, and the Test step waits for it before running a test. Each boot's
+      # exit status lands in $RUNNER_TEMP/boot-<platform>.status.
       - name: Start booting the test simulators
         run: |
           iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
@@ -170,7 +174,6 @@ jobs:
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
         run: |
-          just lint
           SECONDS=0
           for platform in ios watchos; do
             until [[ -s "$RUNNER_TEMP/boot-$platform.status" ]]; do
@@ -190,7 +193,7 @@ jobs:
               exit "$status"
             fi
           done
-          echo "Waited ${SECONDS}s for the simulators after lint."
+          echo "Waited ${SECONDS}s for the simulators."
           just --no-deps test
 
       # Whatever the tests did, the repositories fetched are kept for the next run. Entries no output
