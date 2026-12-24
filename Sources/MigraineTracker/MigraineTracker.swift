@@ -31,5 +31,7 @@
 @_exported import SharingRecord
 @_exported import UsageAnalytics
 @_exported import RemoteLogging
+@_exported import Telemetry
+@_exported import TelemetryExport
 @_exported import PostHogFlags
 @_exported import SummaryWriting

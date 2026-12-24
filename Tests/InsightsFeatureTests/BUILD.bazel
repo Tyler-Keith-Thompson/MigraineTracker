@@ -39,6 +39,11 @@ swift_library(
         "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
         "@swiftpkg_xctest_dynamic_overlay//:IssueReportingTestSupport",
         "//tools/snapshots:BazelSnapshotTesting",
+        "//Sources/Telemetry",
+        "@swiftpkg_swift_distributed_tracing//:InMemoryTracing",
+        "@swiftpkg_swift_distributed_tracing//:Tracing",
+        "@swiftpkg_swift_metrics//:MetricsTestKit",
+        "@swiftpkg_swift_metrics//:Metrics",
     ],
 )
 

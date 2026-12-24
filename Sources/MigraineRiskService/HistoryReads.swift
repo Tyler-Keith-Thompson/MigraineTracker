@@ -8,6 +8,7 @@ import LocationService
 import MigrainePrediction
 import os
 import PressureHistory
+import Telemetry
 import TrainingSetModule
 import WeatherHistory
 
@@ -31,7 +32,8 @@ import WeatherHistory
 // queue that no caller can cancel, so a request that hangs on a slow network would hold Home's
 // first risk, and a background refresh past the time the system gives it, as the fill awaits the
 // risk. Ten seconds: an answer that slow is rare and the forecast is optional; a timeout throws
-// WeatherHistoryError.transportFailed, which is left out like any failure. Rejected: a timeout on
+// Afluent's TimeoutError, which is left out like any failure and counted apart from a failed
+// request (StageTiming.countFailure, by the error's case). Rejected: a timeout on
 // the whole risk (the history alone still tells one), and a shorter wait (a phone on a weak signal
 // often takes a few seconds).
 /// The history's two reads for the risks of now: the year a model is fitted to, and the hours its
@@ -289,13 +291,7 @@ struct HistoryReads {
     private mutating func forecastAhead() async throws -> [PressureReading]? {
         if let recentForecast { return recentForecast }
         let start = Self.forecastStart(after: try await recentHistory(), at: now)
-        let forecast = try await Self.forecast(
-            from: start,
-            at: now,
-            locationService: locationService,
-            forecastService: forecastService,
-            clock: clock
-        )
+        let forecast = try await forecast(from: start)
         recentForecast = .some(forecast)
         return forecast
     }

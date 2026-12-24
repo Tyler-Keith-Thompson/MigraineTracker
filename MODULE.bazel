@@ -74,6 +74,7 @@ use_repo(
     "swiftpkg_oslogclient",
     "swiftpkg_sentry_cocoa",
     "swiftpkg_experimentationservice",
+    "swiftpkg_swift_metrics",
 )
 
 # ── Lint ─────────────────────────────────────────────────────────────

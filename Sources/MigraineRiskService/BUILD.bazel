@@ -30,6 +30,7 @@ swift_library(
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_clocks//:Clocks",
+        "//Sources/Telemetry",
     ],
     visibility = ["//visibility:public"],
 )
@@ -55,6 +56,7 @@ docc_archive(
         "//Sources/MigraineLogging:MigraineLoggingDocumentation",
         "//Sources/LocationService:LocationServiceDocumentation",
         "//Sources/WeatherHistory:WeatherHistoryDocumentation",
+        "//Sources/Telemetry:TelemetryDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

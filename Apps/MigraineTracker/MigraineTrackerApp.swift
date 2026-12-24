@@ -106,6 +106,13 @@ struct MigraineTrackerApp: App {
         let crashReporting = Self.crashReportingConfiguration
         Task { await crashReporter.run(crashReporting, following: consent) }
 
+        // How long the app's own work takes and how often it fails, traced and timed under the same
+        // consent and token, and sent to Axiom: the tracing and metrics systems bootstrapped here,
+        // before the work below starts, and the exporter run for as long as the app runs.
+        let telemetry = AppTelemetry()
+        telemetry.bootstrap()
+        Task { await telemetry.run() }
+
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
         Self.registerFilesOnDisk()

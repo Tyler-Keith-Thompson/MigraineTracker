@@ -14,6 +14,7 @@ import os
 import PressureHistory
 import PressureUnits
 import SummaryWriting
+import Telemetry
 import TrainingSetModule
 import WeatherHistory
 

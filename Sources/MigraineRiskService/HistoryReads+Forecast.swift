@@ -5,6 +5,7 @@ import Foundation
 import LocationService
 import os
 import PressureHistory
+import Telemetry
 import WeatherHistory
 
 // Apart from HistoryReads, which holds the reads' cache, as the forecast read is a static function
@@ -46,27 +47,25 @@ extension HistoryReads {
     // between it and now come from the forecast's past hours, which its answer holds back to the day
     // before. Through `forecastHorizon` after now all the same, so no hour past a day ahead is read.
     /// The weather source's forecast from the hour holding `start` through ``forecastHorizon`` after
-    /// `now`, at the place `locationService` last knew, none when it knows no place, or `nil` when
-    /// the forecast can't be read or doesn't answer within `forecastTimeout` on `clock`.
+    /// now, at the place the location service last knew, none when it knows no place, or `nil` when
+    /// the forecast can't be read or doesn't answer within `forecastTimeout` on the reads' clock; the
+    /// request is timed as a stage of the reads' timing, and its failure counted by its error's case.
     ///
     /// - Throws: `CancellationError` alone, when the read was cancelled.
-    static func forecast(
-        from start: Date,
-        at now: Date,
-        locationService: LocationService,
-        forecastService: WeatherForecastService,
-        clock: AnyClock<Duration>
-    ) async throws -> [PressureReading]? {
+    func forecast(from start: Date) async throws -> [PressureReading]? {
         do {
             guard let place = try await locationService.lastKnownLocation().execute() else {
                 Self.forecastLogger.notice("No place is known for the forecast, so the risk is worked out without it")
                 return []
             }
-            // Built for this call, so the timeout cancels this request alone.
-            let forecast = try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: start)
-                .timeout(forecastTimeout, clock: clock, customError: WeatherHistoryError.transportFailed)
-                .execute()
-            return withinHorizon(forecast.readings, of: now)
+            // Built for this call, so the timeout cancels this request alone. Its own TimeoutError, so
+            // the stage's failures tell a slow answer from a failed request.
+            let forecast = try await timing.measure("Reading the forecast for the risk") {
+                try await forecastService.hourlyForecast(at: BarometerService::Coordinate(place), from: start)
+                    .timeout(Self.forecastTimeout, clock: clock)
+                    .execute()
+            }
+            return Self.withinHorizon(forecast.readings, of: now)
         } catch {
             // Only a CancellationError counts: the risk runs in a job of the service's queue, which
             // runs to its end whatever its caller does, so the task itself is never cancelled here.
@@ -74,7 +73,7 @@ extension HistoryReads {
                 Self.forecastLogger.debug("Reading the forecast for the risk was cancelled")
                 throw CancellationError()
             }
-            // A WeatherHistoryError, payload-free, or nothing else.
+            // A WeatherHistoryError, payload-free, or Afluent's TimeoutError.
             Self.forecastLogger.notice("Reading the forecast for the risk failed, so it is left out: \(String(describing: error), privacy: .public)")
             return nil
         }

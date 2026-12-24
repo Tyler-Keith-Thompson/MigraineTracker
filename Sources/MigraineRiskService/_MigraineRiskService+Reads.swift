@@ -5,11 +5,13 @@ import HealthService
 import Hunches
 import MigraineLog
 import MigrainePrediction
+import Telemetry
 
 // Apart from the service's main file, to keep it under the length limit: the reads that decide
 // whether the risks are worked out again, and the model they are worked out from.
 extension _MigraineRiskService {
-    /// The timing of each stage of a risk, in the device's log.
+    /// The timing of each stage of a risk: a signpost, a span and a duration, and a line in the
+    /// device's log.
     var timing: StageTiming {
         StageTiming(subsystem: "MigraineRiskService", category: "MigraineRiskService", clock: waitClock)
     }
@@ -91,7 +93,9 @@ extension _MigraineRiskService {
             predictor = MigrainePredictor(examples: [], migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
         } else {
             let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: log.entries.map(\.start))
+            let fitting = timing.begin("Fitting the model")
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
+            timing.end(fitting)
             // Health that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
             // A switch flipped during the pass leaves the data read under either value, so the model
             // isn't kept; the next pass's inputs differ and fit it again.

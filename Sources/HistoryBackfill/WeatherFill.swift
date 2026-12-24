@@ -7,6 +7,7 @@ import LocationService
 import Mockable
 import os
 import PressureHistory
+import Telemetry
 import WeatherHistory
 
 // The work throws `any Error` because Afluent's units of work aren't typed (AFLU-104); what it
@@ -71,6 +72,9 @@ public protocol WeatherFill: Sendable {
 
 struct _WeatherFill: WeatherFill {
     private static let logger = Logger(subsystem: "HistoryBackfill", category: "WeatherFill")
+    // The run, the weather's requests and the air's, each a span and a duration, a failure counted
+    // by its error's case: the air's too, though the fill goes on without it.
+    private static let timing = StageTiming(subsystem: "HistoryBackfill", category: "WeatherFill")
 
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.locationService) private var locationService: LocationService
@@ -102,32 +106,38 @@ struct _WeatherFill: WeatherFill {
         let airQualityHistory = airQualityHistory
         let storedReadings = storedReadings
         return DeferredTask {
-            guard let place = try await locationService.lastKnownLocation().execute() else {
-                return WeatherFillResult.noLocation
+            try await Self.timing.measure("Filling the weather") {
+                guard let place = try await locationService.lastKnownLocation().execute() else {
+                    return WeatherFillResult.noLocation
+                }
+                let location = BarometerService::Coordinate(place)
+                let window = try await FillWindow(until: now, in: historyStore)
+                let gaps = WeatherGaps(in: window.interval, holding: window.held)
+                let airGaps = AirQualityGaps(now: now, weatherGaps: gaps, held: window.weather, unread: window.unread)
+                // Both at once, so a background refresh waits for the slower alone. The air's errors
+                // end in its own fetch, so they can't fail the weather; a weather error cancels the air.
+                async let fetchedWeather = Self.timing.measure("Requesting the weather") {
+                    try await Self.weather(at: location, filling: gaps, now: now, from: weatherHistory)
+                }
+                async let fetchedAirQuality = Self.timing.measure("Requesting the air quality") {
+                    try await Self.airQuality(at: location, asking: airGaps.requests, from: airQualityHistory)
+                }
+                let weather = try await fetchedWeather
+                let answered = try await fetchedAirQuality
+                let unreadWeather = try await window.unreadWeather(answeredBy: answered, at: now, in: historyStore)
+                let retrieved = weather.map { (reading: PressureReading) in reading.retrieved(at: now) }
+                let readings = retrieved.map { $0.carrying(answered[$0.timestamp.gmtHour]) }
+                    + (window.weather + unreadWeather).addingAirQuality(from: answered)
+                guard !readings.isEmpty else { return .filled(hours: 0) }
+                try Task.checkCancellation()
+                // Stored in a task the fill's cancellation doesn't reach: a save cancelled part way can
+                // throw after the readings were kept, which would leave the feed, and the screens, not
+                // knowing of hours the history holds. The save is short, even for a background
+                // refresh whose time is running out.
+                try await Task { try await historyStore.append(readings).execute() }.value
+                storedReadings.send(readings)
+                return .filled(hours: readings.count)
             }
-            let location = BarometerService::Coordinate(place)
-            let window = try await FillWindow(until: now, in: historyStore)
-            let gaps = WeatherGaps(in: window.interval, holding: window.held)
-            let airGaps = AirQualityGaps(now: now, weatherGaps: gaps, held: window.weather, unread: window.unread)
-            // Both at once, so a background refresh waits for the slower alone. The air's errors
-            // end in its own fetch, so they can't fail the weather; a weather error cancels the air.
-            async let fetchedWeather = Self.weather(at: location, filling: gaps, now: now, from: weatherHistory)
-            async let fetchedAirQuality = Self.airQuality(at: location, asking: airGaps.requests, from: airQualityHistory)
-            let weather = try await fetchedWeather
-            let answered = try await fetchedAirQuality
-            let unreadWeather = try await window.unreadWeather(answeredBy: answered, at: now, in: historyStore)
-            let retrieved = weather.map { (reading: PressureReading) in reading.retrieved(at: now) }
-            let readings = retrieved.map { $0.carrying(answered[$0.timestamp.gmtHour]) }
-                + (window.weather + unreadWeather).addingAirQuality(from: answered)
-            guard !readings.isEmpty else { return .filled(hours: 0) }
-            try Task.checkCancellation()
-            // Stored in a task the fill's cancellation doesn't reach: a save cancelled part way can
-            // throw after the readings were kept, which would leave the feed, and the screens, not
-            // knowing of hours the history holds. The save is short, even for a background
-            // refresh whose time is running out.
-            try await Task { try await historyStore.append(readings).execute() }.value
-            storedReadings.send(readings)
-            return .filled(hours: readings.count)
         }
     }
 }
@@ -177,6 +187,7 @@ extension _WeatherFill {
                 throw CancellationError()
             } catch {
                 logger.notice("The air quality wasn't read: \(String(describing: error), privacy: .public)")
+                timing.countFailure(of: "Requesting the air quality", error)
                 return answered
             }
         }

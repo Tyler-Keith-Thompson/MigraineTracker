@@ -16,6 +16,7 @@ swift_library(
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_clocks//:Clocks",
+        "//Sources/Telemetry",
     ],
     visibility = ["//visibility:public"],
 )
@@ -27,6 +28,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/EnvelopeEncryption:EnvelopeEncryptionDocumentation",
+        "//Sources/Telemetry:TelemetryDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

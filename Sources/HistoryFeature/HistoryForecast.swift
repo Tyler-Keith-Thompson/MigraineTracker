@@ -4,6 +4,7 @@ import BarometerService
 import Clocks
 import Foundation
 import os
+import Telemetry
 import WeatherHistory
 
 // Written again rather than shared with the home screen's read (HomeForecast) and the risk's: each is a few lines over the
@@ -14,6 +15,12 @@ enum HistoryForecast {
 
     /// How long each forecast is waited for before the charts go without it.
     static let timeout = Duration.seconds(10)
+
+    /// Each read timed as a stage, a span and a duration, on the screen's `clock`; a failure,
+    /// a timeout among them, counted by its error's case.
+    private static func timing(_ clock: AnyClock<Duration>) -> StageTiming {
+        StageTiming(subsystem: "HistoryFeature", category: "HistoryForecast", clock: clock)
+    }
 
     /// The forecast's readings from `now` at `place`, through `service`; none without a place, when
     /// the forecast can't be read, the read is cancelled, or it doesn't answer within ``timeout`` on
@@ -30,10 +37,12 @@ enum HistoryForecast {
         }
         do {
             // Built for this call, so the timeout cancels this request alone.
-            return try await service.hourlyForecast(at: place, from: now)
-                .timeout(timeout, clock: clock)
-                .execute()
-                .readings
+            return try await timing(clock).measure("Reading the forecast for History") {
+                try await service.hourlyForecast(at: place, from: now)
+                    .timeout(timeout, clock: clock)
+                    .execute()
+                    .readings
+            }
         } catch _ where Task.isCancelled {
             // The screen went away or read another period; the service reports a cancelled request
             // as a transport failure, which isn't one.
@@ -69,9 +78,11 @@ enum HistoryForecast {
         }
         do {
             // Built for this call, so the timeout cancels this request alone.
-            return try await service.hourlyAirQualityForecast(at: place, from: now)
-                .timeout(timeout, clock: clock)
-                .execute()
+            return try await timing(clock).measure("Reading the air quality forecast for History") {
+                try await service.hourlyAirQualityForecast(at: place, from: now)
+                    .timeout(timeout, clock: clock)
+                    .execute()
+            }
         } catch _ where Task.isCancelled {
             logger.debug("Reading the air quality forecast was cancelled")
         } catch is CancellationError {

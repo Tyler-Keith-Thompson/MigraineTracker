@@ -3,6 +3,7 @@ import Clocks
 import DependencyInjection
 import EnvelopeEncryption
 import Mockable
+import Telemetry
 
 /// The data key, shared between the person's own devices through their private iCloud database,
 /// sealed to each device's key: never in the clear, and never as a synced Keychain item.
@@ -49,6 +50,10 @@ package enum DataKeySharingBound {
 // where it stands. The bound starts with the pass, not with the wait for its turn, which the
 // bound of the pass ahead already limits.
 struct _DataKeySharing: DataKeySharing {
+    // Each pass a span and a duration from when its turn comes, as its bound runs, a failure (a
+    // timeout among them) counted by its error's case. Timed by the system's clock rather than the
+    // bound's, which tests move by hand.
+    private static let timing = StageTiming(subsystem: "KeySharing", category: "DataKeySharing")
     @ConstructorInjected(Container.keySharingDatabase) private var database: KeySharingDatabase
     @ConstructorInjected(Container.dataKeyStore) private var dataKeyStore: DataKeyStore
     @ConstructorInjected(Container.dataKeyCreationGate) private var creationGate: DataKeyCreationGate
@@ -63,7 +68,9 @@ struct _DataKeySharing: DataKeySharing {
         return DeferredTask {
             do {
                 return try await withTaskCancellationHandler {
-                    try await passes.enqueue { try await bounded.execute() }
+                    try await passes.enqueue {
+                        try await Self.timing.measure("Sharing the data keys") { try await bounded.execute() }
+                    }
                 } onCancel: {
                     bounded.cancel()
                 }

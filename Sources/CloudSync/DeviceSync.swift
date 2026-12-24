@@ -6,6 +6,7 @@ import Hunches
 import Mockable
 import MigraineLog
 import PressureHistory
+import Telemetry
 
 /// The person's pressure history, pain log and hunches, kept the same on each of their devices
 /// through their private iCloud database, every record sealed under the data key the devices share.
@@ -64,6 +65,9 @@ public protocol DeviceSync: Sendable {
 // over each other. No bound on a pass: a first sync of a long history takes as long as it takes,
 // and each round of it is kept as it ends.
 struct _DeviceSync: DeviceSync {
+    // Each pass a span and a duration, its problem, which a pass says rather than throws, counted by
+    // its case. Timed by the system's clock: a pass waits on nothing of its own.
+    private static let timing = StageTiming(subsystem: "CloudSync", category: "DeviceSync")
     @ConstructorInjected(Container.recordSync) private var recordSync: RecordSync
     @ConstructorInjected(Container.syncStateStore) private var stateStore: SyncStateStore
     @ConstructorInjected(Container.dataKeyStore) private var dataKeyStore: DataKeyStore
@@ -94,7 +98,17 @@ struct _DeviceSync: DeviceSync {
     func run() -> any AsynchronousUnitOfWork<SyncStatus> {
         let pass = pass
         let passes = passes
-        return DeferredTask { try await passes.run { try await pass.run() } }
+        return DeferredTask {
+            try await passes.run {
+                try await Self.timing.measure("Syncing with the other devices") {
+                    let status = try await pass.run()
+                    if case .notSyncing(let problem) = status {
+                        Self.timing.countFailure(of: "Syncing with the other devices", problem)
+                    }
+                    return status
+                }
+            }
+        }
     }
 
     func setEnabled(_ enabled: Bool) -> any AsynchronousUnitOfWork<SyncStatus> {

@@ -1,9 +1,13 @@
-"""The Info.plist keys that tell the app where its remote logging goes, from `--define` values.
+"""The Info.plist keys that tell the app where its remote logging, traces and metrics go, from
+`--define` values.
 
 `--define=axiom_ingest_token=<token>` puts the Axiom API token in the plist under
 `HeadfrontAxiomIngestToken`; without it, or with it empty, the key is left out and the app sends
-nothing. `--define=axiom_dataset=<name>` names the dataset under `HeadfrontAxiomDataset`,
-`headfront-logs` by default. `just phone-install` and `just phone-install-release` pass the token from
+nothing. `--define=axiom_dataset=<name>` names the logs' dataset under `HeadfrontAxiomDataset`,
+`headfront-logs` by default; `--define=axiom_traces_dataset=<name>` the traces' under
+`HeadfrontAxiomTracesDataset`, `headfront-traces` by default; and
+`--define=axiom_metrics_dataset=<name>` the metrics' under `HeadfrontAxiomMetricsDataset`,
+`headfront-metrics` by default. The one token ingests into all three. `just phone-install` and `just phone-install-release` pass the token from
 the Keychain (tools/iphone/axiom-flags.sh), so it is never in the repository.
 
 The fragment is written by `ctx.actions.write`, so the token is no action's command line.
@@ -14,8 +18,15 @@ def _plist_string(value):
 
 def _remote_logging_infoplist_impl(ctx):
     token = ctx.var.get("axiom_ingest_token", "").strip()
-    dataset = ctx.var.get("axiom_dataset", "headfront-logs").strip() or "headfront-logs"
-    entries = ["\t<key>HeadfrontAxiomDataset</key>\n\t<string>%s</string>\n" % _plist_string(dataset)]
+    datasets = [
+        ("HeadfrontAxiomDataset", "axiom_dataset", "headfront-logs"),
+        ("HeadfrontAxiomTracesDataset", "axiom_traces_dataset", "headfront-traces"),
+        ("HeadfrontAxiomMetricsDataset", "axiom_metrics_dataset", "headfront-metrics"),
+    ]
+    entries = [
+        "\t<key>%s</key>\n\t<string>%s</string>\n" % (key, _plist_string(ctx.var.get(define, default).strip() or default))
+        for key, define, default in datasets
+    ]
     if token:
         entries.append("\t<key>HeadfrontAxiomIngestToken</key>\n\t<string>%s</string>\n" % _plist_string(token))
     plist = ctx.actions.declare_file(ctx.label.name + ".plist")
@@ -31,5 +42,5 @@ def _remote_logging_infoplist_impl(ctx):
 
 remote_logging_infoplist = rule(
     implementation = _remote_logging_infoplist_impl,
-    doc = "An Info.plist fragment naming the Axiom dataset and, when one is defined, the token.",
+    doc = "An Info.plist fragment naming the Axiom datasets and, when one is defined, the token.",
 )

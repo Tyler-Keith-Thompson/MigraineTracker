@@ -87,7 +87,12 @@ MUTANTS = [
     Mutant("cancelopensgate", P, "throw .cancelled", "creationGate.open()\nthrow .cancelled", mode="stmt"),
 
     # Running a pass: one at a time through the queue, bounded, and cancelled from the caller.
-    Mutant("notqueued", S, "try await passes.enqueue { try await bounded.execute() }", "try await { _ = passes; return try await bounded.execute() }()", mode="stmt"),
+    Mutant(
+        "notqueued", S,
+        "try await passes.enqueue {\n                        try await Self.timing.measure(\"Sharing the data keys\") { try await bounded.execute() }\n                    }",
+        "try await { _ = passes; return try await bounded.execute() }()",
+        mode="stmt",
+    ),
     Mutant("cancelnotforwarded", S, "bounded.cancel()", "", mode="stmt"),
     Mutant("boundshort", S, "Duration.seconds(15)", "Duration.seconds(14)"),
     Mutant("boundlong", S, "Duration.seconds(15)", "Duration.seconds(16)"),

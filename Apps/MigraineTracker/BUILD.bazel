@@ -59,6 +59,11 @@ swift_library(
         # Crash reports to Sentry while the person shares usage, following the analytics client's
         # choice (MigraineTrackerApp.swift). The watch has no such switch, so it reports none.
         "//Sources/CrashReporting",
+        # How long the app's own work takes, traced and timed, sent to Axiom under the same consent
+        # and token: the exporter, and the tracer and metrics factory AppTelemetry.swift bootstraps.
+        "//Sources/TelemetryExport",
+        "@swiftpkg_swift_distributed_tracing//:Tracing",
+        "@swiftpkg_swift_metrics//:CoreMetrics",
         # `#URL`, PostHog's host (MigraineTrackerApp.swift).
         "@swiftpkg_restservice//:URLMacro",
         "@swiftpkg_traffluent//:Persistence",
@@ -92,7 +97,8 @@ swift_library(
     }),
 )
 
-# Where remote logging goes, from --define=axiom_ingest_token and --define=axiom_dataset, which
+# Where remote logging, traces and metrics go, from --define=axiom_ingest_token and the datasets'
+# defines (--define=axiom_dataset, axiom_traces_dataset, axiom_metrics_dataset), which
 # `just phone-install` and `just phone-install-release` pass (tools/iphone/axiom-flags.sh). Without
 # a token the app sends nothing. Kept out of the remote cache, as it can hold the token.
 remote_logging_infoplist(
@@ -159,8 +165,8 @@ ios_application(
         "iphone",
         "ipad",
     ],
-    # The second names the Axiom dataset and, when the build is given one, the token remote logging
-    # sends with (remote_logging_infoplist.bzl).
+    # The second names the Axiom datasets and, when the build is given one, the token remote logging,
+    # traces and metrics send with (remote_logging_infoplist.bzl).
     infoplists = [
         "Info.plist",
         ":remote_logging",

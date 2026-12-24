@@ -18,6 +18,7 @@ swift_library(
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
+        "//Sources/Telemetry",
     ],
     visibility = ["//visibility:public"],
 )
@@ -32,6 +33,7 @@ docc_archive(
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/Hunches:HunchesDocumentation",
+        "//Sources/Telemetry:TelemetryDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

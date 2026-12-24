@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 0d526f2d34b61b8ed8396c61ca033852672851352f06acf254193795043a6113"
+          "FILE:@@//swift/Package.resolved 77eadd18b018ef4957faa9c5604d028aab3f40aea5b72bb7e1159ba6ca5c784b"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -675,7 +675,9 @@
                 "@swiftpkg_swift_system//:pkg_info.json": "swift-system",
                 "@swiftpkg_swift_distributed_tracing//:pkg_info.json": "swift-distributed-tracing",
                 "@swiftpkg_oslogclient//:pkg_info.json": "oslogclient",
-                "@swiftpkg_sentry_cocoa//:pkg_info.json": "sentry-cocoa"
+                "@swiftpkg_sentry_cocoa//:pkg_info.json": "sentry-cocoa",
+                "@swiftpkg_swift_metrics//:pkg_info.json": "swift-metrics",
+                "@swiftpkg_experimentationservice//:pkg_info.json": "experimentationservice"
               }
             }
           },
@@ -694,6 +696,7 @@
                 "swiftpkg_async_http_client",
                 "swiftpkg_debugdrawer",
                 "swiftpkg_dependencyinjection",
+                "swiftpkg_experimentationservice",
                 "swiftpkg_grdb.swift",
                 "swiftpkg_httperrors",
                 "swiftpkg_linkersets",
@@ -720,6 +723,7 @@
                 "swiftpkg_swift_http_types",
                 "swiftpkg_swift_issue_reporting",
                 "swiftpkg_swift_log",
+                "swiftpkg_swift_metrics",
                 "swiftpkg_swift_nio",
                 "swiftpkg_swift_nio_extras",
                 "swiftpkg_swift_nio_http2",
@@ -913,9 +917,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_debugdrawer",
-              "commit": "af27151a06e6dd2033f171186d4c9288c277b616",
+              "commit": "56f75348a460e09367e411905b9424648eea4350",
               "remote": "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
-              "version": "0.1.5",
+              "version": "0.1.6",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1018,9 +1022,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "d293d1b312bf721533dee72d5b78ab186c11d4dd",
+              "commit": "53a588ede7189102d028626fae173940d4e2cfeb",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.141",
+              "version": "0.0.140",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1147,6 +1151,48 @@
               "commit": "1864341857f35cf8fafa38fb9426bfa021323c8c",
               "remote": "https://github.com/getsentry/sentry-cocoa",
               "version": "9.38.0",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_swift_metrics": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_swift_metrics",
+              "commit": "5da0b6ea2a89dcce222eec559289e298d357d0a5",
+              "remote": "https://github.com/apple/swift-metrics",
+              "version": "2.13.1",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_experimentationservice": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_experimentationservice",
+              "commit": "fc52fb76bb6f15e8c75d8b477a42e864e83785e2",
+              "remote": "https://github.com/Tyler-Keith-Thompson/ExperimentationService",
+              "version": "0.0.57",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1772,6 +1818,8 @@
             "swiftpkg_swift_distributed_tracing",
             "swiftpkg_oslogclient",
             "swiftpkg_sentry_cocoa",
+            "swiftpkg_swift_metrics",
+            "swiftpkg_experimentationservice",
             "swift_deps_info",
             "swift_package"
           ],

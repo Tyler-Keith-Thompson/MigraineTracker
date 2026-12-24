@@ -26,6 +26,7 @@ swift_library(
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_swift_clocks//:Clocks",
+        "//Sources/Telemetry",
     ],
     target_compatible_with = ["@platforms//os:ios"],
     visibility = ["//visibility:public"],

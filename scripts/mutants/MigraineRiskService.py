@@ -245,8 +245,7 @@ MUTANTS = [
     # The forecast read into the hour now, and left out when it can't be read.
     Mutant(
         "forecastleftout", H,
-        "Self.forecast(\n            from: start,\n            at: now,\n            locationService: locationService,\n"
-        "            forecastService: forecastService,\n            clock: clock\n        )",
+        "forecast(from: start)",
         "Optional([PressureReading]())",
     ),
     Mutant(

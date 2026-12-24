@@ -58,6 +58,8 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/PostHogFlags``
 - ``/RemoteLogging``
 - ``/CrashReporting``
+- ``/Telemetry``
+- ``/TelemetryExport``
 - ``/WatchHomeFeature``
 - ``/PressureWidgetFeature``
 - ``/SampleData``

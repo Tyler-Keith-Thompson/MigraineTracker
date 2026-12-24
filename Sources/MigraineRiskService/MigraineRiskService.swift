@@ -359,7 +359,9 @@ struct _MigraineRiskService: MigraineRiskService {
                 hours: Self.trainingHours(at: now),
                 loggingStart: log.loggingStart
             )
+            let assessing = timing.begin("Assessing the risk")
             let risk = fitted.risk(of: example.features, migrainesLogged: log.entries.count).matching(match)
+            timing.end(assessing)
             guard let alert else {
                 Self.logger.notice("An alert record couldn't be read, so no alert goes out")
                 return KindAssessment(assessment: .risk(risk), kept: current.stored)
