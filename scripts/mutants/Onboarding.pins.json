@@ -1,47 +1,136 @@
 {
-  "neverfinished": {
+  "migrationignored": {
     "//Tests/OnboardingTests:OnboardingTests": [
-      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
-      "OnboardingRecordTests/aMarkKeptUnderOnboardingFinishedIsRead()",
-      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
-      "OnboardingRecordTests/markingItFinishedIsRead()",
-      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()"
     ]
   },
-  "alwaysfinished": {
+  "migrationseeseverything": {
     "//Tests/OnboardingTests:OnboardingTests": [
-      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
-      "OnboardingRecordTests/aKeptFalseCountsAsNotFinished()",
-      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasNotFinished()"
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()"
+    ]
+  },
+  "migrationinverted": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasEveryPageUnseenInOrder()",
+      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasSeenNoPage()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsThePagesSeen()",
+      "OnboardingRecordTests/anOldMarkOfFalseCountsAsNoPageSeen()",
+      "OnboardingRecordTests/markingNoPageLeavesTheRecordAsItWas()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()",
+      "OnboardingRecordTests/pagesMarkedLaterJoinThoseMarkedBefore()",
+      "OnboardingRecordTests/pagesMarkedSeenAreRead()"
+    ]
+  },
+  "oldmarkoverkept": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/pagesKeptUnderTheNewKeyAreReadOverTheOldMark()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()"
+    ]
+  },
+  "finishedkeyrenamed": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()"
     ]
   },
   "marknotkept": {
     "//Tests/OnboardingTests:OnboardingTests": [
-      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
-      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
-      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
-      "OnboardingRecordTests/markingItFinishedIsRead()",
-      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsThePagesSeen()",
+      "OnboardingRecordTests/anIdentifierThisVersionDoesNotKnowIsPassedOverAndKept()",
+      "OnboardingRecordTests/everyPageSeenLeavesNoneUnseen()",
+      "OnboardingRecordTests/markingNoPageLeavesTheRecordAsItWas()",
+      "OnboardingRecordTests/pagesAreKeptUnderOnboardingPagesSeenByTheirStableIdentifiersSorted()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()",
+      "OnboardingRecordTests/pagesMarkedLaterJoinThoseMarkedBefore()",
+      "OnboardingRecordTests/pagesMarkedSeenAreRead()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
     ]
   },
-  "markkeptfalse": {
+  "markforgetsearlier": {
     "//Tests/OnboardingTests:OnboardingTests": [
-      "OnboardingRecordPropertyTests/finishedExactlyWhenMarked()",
-      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
-      "OnboardingRecordTests/aRecordOnTheNextLaunchReadsTheMark()",
-      "OnboardingRecordTests/markingItFinishedIsRead()",
-      "OnboardingRecordTests/markingItTwiceLeavesItFinished()"
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/anIdentifierThisVersionDoesNotKnowIsPassedOverAndKept()",
+      "OnboardingRecordTests/markingNoPageLeavesTheRecordAsItWas()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()",
+      "OnboardingRecordTests/pagesMarkedLaterJoinThoseMarkedBefore()"
+    ]
+  },
+  "markunsorted": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/anIdentifierThisVersionDoesNotKnowIsPassedOverAndKept()",
+      "OnboardingRecordTests/pagesAreKeptUnderOnboardingPagesSeenByTheirStableIdentifiersSorted()"
     ]
   },
   "keyrenamed": {
     "//Tests/OnboardingTests:OnboardingTests": [
-      "OnboardingRecordTests/aMarkIsKeptUnderOnboardingFinished()",
-      "OnboardingRecordTests/aMarkKeptUnderOnboardingFinishedIsRead()"
+      "OnboardingRecordTests/anIdentifierThisVersionDoesNotKnowIsPassedOverAndKept()",
+      "OnboardingRecordTests/pagesAreKeptUnderOnboardingPagesSeenByTheirStableIdentifiersSorted()",
+      "OnboardingRecordTests/pagesKeptUnderOnboardingPagesSeenAreRead()",
+      "OnboardingRecordTests/pagesKeptUnderTheNewKeyAreReadOverTheOldMark()"
+    ]
+  },
+  "unknowndropped": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/anIdentifierThisVersionDoesNotKnowIsPassedOverAndKept()"
     ]
   },
   "notstandarddefaults": {
     "//Tests/OnboardingTests:OnboardingTests": [
       "OnboardingRecordTests/theAppsRecordIsKeptInItsStandardDefaults()"
+    ]
+  },
+  "firstonboardinglacksmotion": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
+    ]
+  },
+  "firstonboardingholdsnotifications": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasSeenItsPages()",
+      "OnboardingRecordTests/pagesMarkedAfterTheMigrationJoinTheFirstOnboardingsPages()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
+    ]
+  },
+  "unseeninverted": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasEveryPageUnseenInOrder()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/everyPageSeenLeavesNoneUnseen()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
+    ]
+  },
+  "unseenignoresseen": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/everyPageSeenLeavesNoneUnseen()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
+    ]
+  },
+  "unseenreversed": {
+    "//Tests/OnboardingTests:OnboardingTests": [
+      "OnboardingRecordPropertyTests/seenIsTheUnionOfTheBatches()",
+      "OnboardingRecordTests/aPersonOnTheirFirstLaunchHasEveryPageUnseenInOrder()",
+      "OnboardingRecordTests/aPersonWhoFinishedOrSkippedTheFirstOnboardingHasOnlyTheNewPagesUnseen()",
+      "OnboardingRecordTests/somePagesSeenLeaveOnlyTheRestUnseenInOrder()"
     ]
   }
 }
