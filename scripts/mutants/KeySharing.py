@@ -45,6 +45,8 @@ C = "KeyRecords+CloudKit.swift"
 K = "DeviceKind.swift"
 S = "DataKeySharing.swift"
 
+X = "CloudKitErrorDescription.swift"
+
 MUTANTS = [
     # The pass. `creationGate.open()` occurs for no account, for a failure before the zone was read,
     # then once the zone was read; each mutant leaves the text of the others as it was.
@@ -126,4 +128,18 @@ MUTANTS = [
 
     # The kind a Mac names: the first `.mac`, the macOS branch.
     Mutant("macasiphone", K, ".mac", "DeviceKind.iPhone", nth=0),
+
+    # What a log line says of a CloudKit error (CloudKitErrorDescription.swift, the same file in
+    # CloudSync): codes, names and counts.
+    Mutant("partialitemsdropped", X, "error.code == .partialFailure, let items", "false, let items"),
+    Mutant("emptyitemslisted", X, "!items.isEmpty", "true"),
+    Mutant("morecodeslisted", X, "itemCodesListed = 3", "itemCodesListed = 4"),
+    Mutant("zeromorelisted", X, "others > 0", "others >= 0"),
+    Mutant("fewestfirst", X, "$0.value > $1.value", "$0.value < $1.value"),
+    Mutant("tiesreversed", X, "$0.key < $1.key", "$0.key > $1.key"),
+    Mutant("othererrorwords", X, 'return "\\(error.domain) \\(error.code)"', "return error.localizedDescription", mode="stmt"),
+    Mutant("itemasdomain", X, "(error as? CKError).map { codeAndName(of: $0.code) } ?? domainAndCode(of: error)", "domainAndCode(of: error)"),
+    Mutant("codenamewrong", X, '15: "serverRejectedRequest"', '15: "failure"'),
+    Mutant("unknownunnamed", X, '?? "unknown"', '?? ""'),
+    Mutant("noitemsblank", X, 'errors.isEmpty ? "no errors"', 'errors.isEmpty ? ""'),
 ]

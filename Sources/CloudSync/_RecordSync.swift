@@ -28,7 +28,7 @@ struct _RecordSync: RecordSync {
                     return .temporarilyUnavailable
                 }
             } catch {
-                throw RecordSyncError(error)
+                throw RecordSyncEngine.reported(error, by: .accountStatus)
             }
         }
     }

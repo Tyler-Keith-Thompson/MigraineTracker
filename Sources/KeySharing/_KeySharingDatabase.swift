@@ -1,6 +1,7 @@
 import Afluent
 import CloudKit
 import Foundation
+import os
 
 // A thin adapter over CloudKit's private database: the decisions (which records to write, what to
 // keep) live in KeySharingPass, which the tests reach through a mock of this seam. What this file
@@ -15,12 +16,14 @@ import Foundation
 // container made where the seam is resolved would trap in a process without the entitlement even
 // when no call is made.
 struct _KeySharingDatabase: KeySharingDatabase {
+    private static let logger = Logger(subsystem: "KeySharing", category: "KeySharingDatabase")
+
     func accountIsAvailable() -> any AsynchronousUnitOfWork<Bool> {
         DeferredTask {
             do {
                 return try await Self.container.accountStatus() == .available
             } catch {
-                throw KeySharingError(error)
+                throw Self.reported(error, by: .accountStatus)
             }
         }
     }
@@ -37,7 +40,7 @@ struct _KeySharingDatabase: KeySharingDatabase {
                     throw error
                 }
             } catch {
-                throw KeySharingError(error)
+                throw Self.reported(error, by: .zoneCreation)
             }
         }
     }
@@ -60,9 +63,9 @@ struct _KeySharingDatabase: KeySharingDatabase {
             do {
                 (modifications, _, token, moreComing) = try await database.recordZoneChanges(inZoneWith: zone, since: token)
             } catch {
-                let error = KeySharingError(error)
-                guard error != .zoneMissing else { return nil }
-                throw error
+                // No zone is no failure: the first of the person's devices to share makes it.
+                guard KeySharingError(error) != .zoneMissing else { return nil }
+                throw reported(error, by: .fetch)
             }
             for case .success(let modification) in modifications.values {
                 if let device = try? DeviceRecord(modification.record) {
@@ -93,13 +96,38 @@ struct _KeySharingDatabase: KeySharingDatabase {
                 if case .failure(let error) = result { error } else { nil }
             }
             if let error = KeySharingError.mostTelling(errors) {
+                if error != .cancelled {
+                    let meaning = String(describing: error)
+                    let codes = CloudKitErrorDescription(items: errors)
+                    logger.notice("\(Call.save.rawValue, privacy: .public) failed: \(meaning, privacy: .public) (\(codes, privacy: .public))")
+                }
                 throw error
             }
         } catch let error as KeySharingError {
             throw error
         } catch {
-            throw KeySharingError(error)
+            throw reported(error, by: .save)
         }
+    }
+
+    /// A call to CloudKit, as a log line names it.
+    private enum Call: String {
+        case accountStatus = "Reading the iCloud account's status"
+        case zoneCreation = "Making the keys' zone"
+        case fetch = "Reading the keys' zone"
+        case save = "Saving the keys' records"
+    }
+
+    // At notice, which remote logging sends, and public: the description holds CloudKit's codes,
+    // names and counts alone. A cancellation is no failure, so it goes unlogged.
+    /// What `error`, which `call` threw, means to the pass, logged unless it is a cancellation.
+    private static func reported(_ error: any Error, by call: Call) -> KeySharingError {
+        let meaning = KeySharingError(error)
+        if meaning != .cancelled {
+            let codes = CloudKitErrorDescription(error)
+            logger.notice("\(call.rawValue, privacy: .public) failed: \(String(describing: meaning), privacy: .public) (\(codes, privacy: .public))")
+        }
+        return meaning
     }
 
     /// The app's iCloud container, which the entitlements name.

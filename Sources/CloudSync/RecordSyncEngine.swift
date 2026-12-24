@@ -35,7 +35,7 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
         do {
             try await engine.fetchChanges()
         } catch {
-            throw RecordSyncError(error)
+            throw Self.reported(error, by: .fetch)
         }
         return try collected.withLock { collected throws(RecordSyncError) in try collected.takeFetched() }
     }
@@ -49,7 +49,7 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
         do {
             try await engine.sendChanges()
         } catch {
-            throw RecordSyncError(error)
+            throw Self.reported(error, by: .send)
         }
         return try collected.withLock { collected throws(RecordSyncError) in try collected.takeSent() }
     }
@@ -131,6 +131,7 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
     // as it is still unsynced in its store.
     private func sent(_ changes: CKSyncEngine.Event.SentRecordZoneChanges, syncEngine: CKSyncEngine) {
         var retry: [CKRecord.ID] = []
+        var failed: [any Error] = []
         collected.withLock { collected in
             guard collected.isCurrent(syncEngine) else { return }
             for record in changes.savedRecords {
@@ -151,13 +152,38 @@ final class RecordSyncEngine: CKSyncEngineDelegate, Sendable {
                 default:
                     collected.outgoing[name] = nil
                     collected.failures.append(RecordSyncError(failure.error))
+                    failed.append(failure.error)
                 }
             }
+        }
+        // One line for the batch, its records' codes counted, rather than one a record: a batch
+        // holds up to 400.
+        if !failed.isEmpty {
+            Self.logger.notice("Records failed to send: \(CloudKitErrorDescription(items: failed), privacy: .public)")
         }
         if !retry.isEmpty {
             syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: Self.zone))])
             syncEngine.state.add(pendingRecordZoneChanges: retry.map { .saveRecord($0) })
         }
+    }
+
+    /// A call to the engine, as a log line names it.
+    enum Call: String {
+        case accountStatus = "Reading the iCloud account"
+        case fetch = "Fetching changes"
+        case send = "Sending changes"
+    }
+
+    // At notice, which remote logging sends, and public: the description holds CloudKit's codes,
+    // names and counts alone. A cancellation is no failure, so it goes unlogged.
+    /// What `error`, which `call` threw, means to the sync, logged unless it is a cancellation.
+    static func reported(_ error: any Error, by call: Call) -> RecordSyncError {
+        let meaning = RecordSyncError(error)
+        if meaning != .cancelled {
+            let codes = CloudKitErrorDescription(error)
+            logger.notice("\(call.rawValue, privacy: .public) failed: \(String(describing: meaning), privacy: .public) (\(codes, privacy: .public))")
+        }
+        return meaning
     }
 
     func nextRecordZoneChangeBatch(

@@ -68,6 +68,11 @@ struct SyncPass: Sendable {
             try? write(state)
             return afterAccountChange ? .notSyncing(.unavailable) : try await run(afterAccountChange: true)
         } catch let error as RecordSyncError {
+            // At notice, so remote logging sends it; RecordSyncEngine logged CloudKit's own codes
+            // as the call failed.
+            if error != .cancelled {
+                Self.logger.notice("A pass stopped: \(String(describing: error), privacy: .public)")
+            }
             return try Self.status(for: error)
         } catch is CancellationError {
             throw CancellationError()

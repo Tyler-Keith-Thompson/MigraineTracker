@@ -14,7 +14,12 @@ struct DeviceSyncTrigger: Sendable {
     func sync() async {
         do {
             let status = try await deviceSync.run().execute()
-            Self.logger.info("Sync: \(String(describing: status), privacy: .public)")
+            // A pass that couldn't sync at notice, which remote logging sends; the rest at info.
+            if case .notSyncing = status {
+                Self.logger.notice("Sync: \(String(describing: status), privacy: .public)")
+            } else {
+                Self.logger.info("Sync: \(String(describing: status), privacy: .public)")
+            }
         } catch {
             // Only cancellation: the app left the front mid-pass. The next pass picks up from there.
             Self.logger.debug("Sync was cancelled")

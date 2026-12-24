@@ -61,6 +61,8 @@ G = "SyncEngineEvents.swift"
 U = "UnkeptArrivals.swift"
 A = "Arrival.swift"
 
+X = "CloudKitErrorDescription.swift"
+
 MUTANTS = [
     # Settings' switch. `state.engineState = nil` and `state.inbox = []` occur when the account
     # changes under a pass, then when an account is first taken; `try await recordSync.stop().execute()`
@@ -318,4 +320,18 @@ MUTANTS = [
     Mutant("accountchangekeepsunkept", P, "unkept.removeAll()", "", mode="stmt", nth=0),
     Mutant("adoptionkeepsunkept", P, "unkept.removeAll()", "", mode="stmt", nth=1),
     Mutant("unkeptnewestfirst", U, "$0.append(arrival)", "$0.insert(arrival, at: 0)"),
+
+    # What a log line says of a CloudKit error (CloudKitErrorDescription.swift, the same file in
+    # KeySharing): codes, names and counts.
+    Mutant("partialitemsdropped", X, "error.code == .partialFailure, let items", "false, let items"),
+    Mutant("emptyitemslisted", X, "!items.isEmpty", "true"),
+    Mutant("morecodeslisted", X, "itemCodesListed = 3", "itemCodesListed = 4"),
+    Mutant("zeromorelisted", X, "others > 0", "others >= 0"),
+    Mutant("fewestfirst", X, "$0.value > $1.value", "$0.value < $1.value"),
+    Mutant("tiesreversed", X, "$0.key < $1.key", "$0.key > $1.key"),
+    Mutant("othererrorwords", X, 'return "\\(error.domain) \\(error.code)"', "return error.localizedDescription", mode="stmt"),
+    Mutant("itemasdomain", X, "(error as? CKError).map { codeAndName(of: $0.code) } ?? domainAndCode(of: error)", "domainAndCode(of: error)"),
+    Mutant("codenamewrong", X, '15: "serverRejectedRequest"', '15: "failure"'),
+    Mutant("unknownunnamed", X, '?? "unknown"', '?? ""'),
+    Mutant("noitemsblank", X, 'errors.isEmpty ? "no errors"', 'errors.isEmpty ? ""'),
 ]
