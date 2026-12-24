@@ -1,1 +1,1 @@
-Log a migraine with one tap. Headfront keeps the air pressure where you are and learns from your own history when the next migraine looks likely.
+Tap once when a migraine starts. Headfront keeps the weather that went with it.
