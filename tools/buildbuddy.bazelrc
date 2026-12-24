@@ -9,9 +9,10 @@ build --remote_cache_compression
 # Large outputs (linked binaries, a big module's object files) go to and from the cache in
 # content-defined chunks, so a change re-sends only the chunks it touched. Bazel 9.1+.
 common --experimental_remote_cache_chunking
-# Chunks fetched into the local disk cache are reused from there; it must not outlive the remote
-# cache's copies, which BuildBuddy keeps for hours, not .bazelrc's 14 days.
-build --experimental_disk_cache_gc_max_age=3h
+# No local disk cache while BuildBuddy is on, so every output comes from or goes to the remote
+# cache. A disk-cache hit is never uploaded, and the Swift build isn't reproducible, so a Mac
+# with a disk cache tested binaries CI never saw, and CI missed the results the Mac had cached.
+build --disk_cache=
 # Download only the outputs of the targets asked for (and what tests need to run), never the
 # intermediate ones, which stay in the remote cache.
 build --remote_download_toplevel
