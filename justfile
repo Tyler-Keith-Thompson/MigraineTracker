@@ -313,8 +313,25 @@ ci-secrets:
     chmod 700 "$scratch"
     trap 'rm -rf "$scratch"' EXIT
     export_password=$(/usr/bin/openssl rand -hex 24)
-    if security export -k login.keychain-db -t identities -f pkcs12 -P "$export_password" -o "$scratch/all.p12" >/dev/null 2>&1 \
-        && EXPORT_PASSWORD="$export_password" /usr/bin/openssl pkcs12 -in "$scratch/all.p12" -passin env:EXPORT_PASSWORD -nodes -out "$scratch/all.pem" 2>/dev/null; then
+    # fastlane's cert keeps each certificate it makes (<id>.cer, DER) and its private key (<id>.p12, which
+    # holds a PEM key) in the signing directory the Fastfile names: read there first, as exporting the
+    # login Keychain's identities asks macOS for permission in a dialog, which needs someone at the Mac.
+    certificate=""
+    key=""
+    signing="$HOME/Library/Application Support/Headfront/signing"
+    newest=0
+    for candidate in "$signing"/*.cer; do
+        [[ -f "$candidate" && -f "${candidate%.cer}.p12" ]] || continue
+        pem="$scratch/$(basename "${candidate%.cer}").pem"
+        /usr/bin/openssl x509 -inform DER -in "$candidate" -out "$pem" 2>/dev/null || continue
+        /usr/bin/openssl x509 -in "$pem" -noout -subject 2>/dev/null | grep -q "Apple Distribution" || continue
+        [[ "$(/usr/bin/openssl pkey -in "${candidate%.cer}.p12" -pubout 2>/dev/null)" == "$(/usr/bin/openssl x509 -in "$pem" -noout -pubkey)" ]] || continue
+        expiry=$(date -j -f "%b %e %T %Y %Z" "$(/usr/bin/openssl x509 -in "$pem" -noout -enddate | cut -d= -f2)" +%s 2>/dev/null || echo 1)
+        if (( expiry > newest )); then newest=$expiry; certificate=$pem; key=${candidate%.cer}.p12; fi
+    done
+    if [[ -n "$key" ]] || { security export -k login.keychain-db -t identities -f pkcs12 -P "$export_password" -o "$scratch/all.p12" >/dev/null 2>&1 \
+        && EXPORT_PASSWORD="$export_password" /usr/bin/openssl pkcs12 -in "$scratch/all.p12" -passin env:EXPORT_PASSWORD -nodes -out "$scratch/all.pem" 2>/dev/null; }; then
+      if [[ -z "$key" ]]; then
         # One file a PEM block: cert-N.pem and key-N.pem.
         awk -v dir="$scratch" '
             /-----BEGIN CERTIFICATE-----/ { n++; out = dir "/cert-" n ".pem" }
@@ -338,6 +355,7 @@ ci-secrets:
                 if [[ "$(/usr/bin/openssl pkey -in "$candidate" -pubout 2>/dev/null)" == "$public" ]]; then key=$candidate; break; fi
             done
         fi
+      fi
         if [[ -n "$certificate" && -n "$key" ]]; then
             password=$(/usr/bin/openssl rand -hex 24)
             DIST_CERT_PASSWORD="$password" /usr/bin/openssl pkcs12 -export -in "$certificate" -inkey "$key" \
