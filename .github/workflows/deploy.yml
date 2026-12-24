@@ -84,17 +84,12 @@ jobs:
           key: bazelisk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion') }}
 
       # tools/bazel runs only under Bazelisk, so `bazel` is Bazelisk here.
+      # Homebrew's download of just usually takes seconds, but once stalled for minutes on
+      # ghcr.io with nothing to end it; the timeout fails the step rather than holding the runner.
       - name: Install just and Bazelisk
+        timeout-minutes: 5
         run: |
-          # just from its own GitHub release, pinned, with a timeout: the image has no just, and
-          # Homebrew's bottle download from ghcr.io stalled for minutes in run 51645572237 (it took
-          # 3 s the run before), with nothing to end it.
-          just_version=1.59.0
-          mkdir -p "$RUNNER_TEMP/bin"
-          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 10 --max-time 60 \
-            "https://github.com/casey/just/releases/download/$just_version/just-$just_version-aarch64-apple-darwin.tar.gz" |
-            tar -xz -C "$RUNNER_TEMP/bin" just
-          "$RUNNER_TEMP/bin/just" --version
+          command -v just >/dev/null || brew install just
           command -v bazelisk >/dev/null || brew install bazelisk
           mkdir -p "$RUNNER_TEMP/bin"
           ln -sf "$(command -v bazelisk)" "$RUNNER_TEMP/bin/bazel"
