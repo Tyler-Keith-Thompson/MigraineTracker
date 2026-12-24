@@ -57,6 +57,16 @@ SIGNING_DIRECTORY = File.expand_path("~/Library/Application Support/Headfront/si
 # A credential: the environment variable named by its service in capitals with underscores
 # (headfront-asc-key-id is HEADFRONT_ASC_KEY_ID), else the login Keychain's generic password of that
 # service for this user; nil when neither holds one.
+# Whether an error is a dropped or failed connection, which trying again can get past.
+def network_failure?(error)
+  names = %w[OpenSSL::SSL::SSLError Faraday::ConnectionFailed Faraday::TimeoutError Faraday::SSLError
+             Net::ReadTimeout Net::OpenTimeout Errno::ECONNRESET Errno::EPIPE Errno::ETIMEDOUT EOFError]
+  chain = [error]
+  chain << chain.last.cause while chain.last.cause && chain.size < 10
+  chain.any? { |each| each.class.ancestors.any? { |ancestor| names.include?(ancestor.name) } } ||
+    error.message.match?(/SSL_connect|unexpected eof|Connection reset|execution expired/i)
+end
+
 def credential(service)
   variable = ENV[service.upcase.tr("-", "_")].to_s.strip
   return variable unless variable.empty?
@@ -151,9 +161,8 @@ platform :ios do
       feedback_email: email,
       privacy_policy_url: PRIVACY_POLICY_URL
     }
-    upload_to_testflight(
+    testflight_options = {
       api_key: key,
-      ipa: ipa,
       app_identifier: APP_IDENTIFIER,
       build_number: build.to_s,
       changelog: changelog,
@@ -176,7 +185,23 @@ platform :ios do
       groups: [GROUP],
       notify_external_testers: true,
       submit_beta_review: true
-    )
+    }
+
+    # A connection to Apple that drops (an SSL read cut short, a reset, a timeout) fails pilot
+    # wherever it happens, the upload or the distribution after it; run 51661045564 lost one after
+    # the build had uploaded. So a network failure is tried again, twice, 30 seconds apart: the
+    # .ipa again while App Store Connect lacks the build, else only the distribution.
+    attempt = 0
+    begin
+      attempt += 1
+      uploaded = attempt > 1 && app.get_builds(filter: { version: build.to_s }).any?
+      upload_to_testflight(**testflight_options, **(uploaded ? { distribute_only: true, app_version: app_version } : { ipa: ipa }))
+    rescue StandardError => error
+      raise unless attempt < 3 && network_failure?(error)
+      UI.important("App Store Connect's connection failed (#{error.class}); trying again in 30 seconds")
+      sleep(30)
+      retry
+    end
 
     group = app.get_beta_groups(filter: { name: GROUP }).find { |candidate| candidate.name == GROUP }
     UI.success("#{GROUP}'s public link: #{group&.public_link || "(App Store Connect shows it once the build passes Beta App Review)"}")
