@@ -88,6 +88,27 @@ struct PressureHistogramRangesTests {
         #expect(actual == expected)
     }
 
+    @Test func aLimitOfZeroJoinsTheBucketsAsALimitOfOneDoes() {
+        let start = Date(timeIntervalSince1970: 1_797_379_200)
+        let readings = [1_012.0, 1_013.0].enumerated().map { hour, pressure in
+            PressureReading(
+                pressure: Measurement(value: pressure, unit: .hectopascals),
+                timestamp: start.addingTimeInterval(Double(hour) * 3_600),
+                source: .weather
+            )
+        }
+        let histogram = PressureHistogram(readings: readings, source: .weather, unit: .hectopascals)
+        let expected = [PressureRange(
+            lowerBound: Measurement(value: 1_012, unit: .hectopascals),
+            upperBound: Measurement(value: 1_014, unit: .hectopascals),
+            count: 2
+        )]
+
+        let actual = histogram.ranges(atMost: 0)
+
+        #expect(actual == expected)
+    }
+
     @Test func noReadingsAreNoRanges() {
         let histogram = PressureHistogram(readings: [], source: .weather, unit: .hectopascals)
 

@@ -123,6 +123,58 @@ struct AxiomOTLPServiceTests {
         }
     }
 
+    @Test func aBusyAnswerAskingForTwoMinutesIsWaitedOutAndTheRequestPostedAgain() async throws {
+        try await withTestContainer {
+            let url = #URL("https://api.axiom.co/v1/traces")
+            let attempts = Mutex(0)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willProduce { _, _ in
+                let attempt = attempts.withLock { count in
+                    count += 1
+                    return count
+                }
+                let busy = HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: "120"])
+                return RESTServiceResponse(data: Data(), response: attempt == 1 ? busy : HTTPResponse(status: .ok), url: url)
+            }
+            let clock = TestClock<Duration>()
+            Container.otlpTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.RESTServiceClock.register { AnyClock(clock) }
+            Container.axiomOTLPService.useProduction()
+            let otlp = try AxiomOTLP(token: "xaat-0123", tracesDataset: "headfront-traces", metricsDataset: "headfront-metrics")
+            let sut = Container.axiomOTLPService()
+
+            let sending = Task { try await sut.export(Data([1]), signal: .traces, to: otlp).execute() }
+            try await wait(until: (try? await clock.checkSuspension()) == nil, timeout: .seconds(30))
+            await clock.advance(by: .seconds(120))
+            try await sending.value
+
+            verify(transport).send(.any, body: .any).called(2)
+        }
+    }
+
+    @Test func aBusyAnswerAskingForMoreThanTwoMinutesIsThrownWithoutPostingAgain() async throws {
+        try await withTestContainer {
+            let url = #URL("https://api.axiom.co/v1/traces")
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willReturn(
+                RESTServiceResponse(data: Data(), response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: "121"]), url: url)
+            )
+            Container.otlpTransport.register { transport }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            Container.RESTServiceClock.register { AnyClock(TestClock<Duration>()) }
+            Container.axiomOTLPService.useProduction()
+            let otlp = try AxiomOTLP(token: "xaat-0123", tracesDataset: "headfront-traces", metricsDataset: "headfront-metrics")
+            let sut = Container.axiomOTLPService()
+
+            await #expect(throws: (any Error).self) { try await sut.export(Data([1]), signal: .traces, to: otlp).execute() }
+
+            verify(transport).send(.any, body: .any).called(.once)
+        }
+    }
+
     @Test(arguments: [OTLPFailure.noNetwork, .timedOut, .connectionLost])
     func aRequestThatDidntArriveIsPostedOnceMore(failure: OTLPFailure) async throws {
         try await withTestContainer {

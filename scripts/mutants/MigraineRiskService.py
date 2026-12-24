@@ -31,6 +31,9 @@
 # mutant before it counts as caught (120 by default).
 
 TESTS = ["MigraineRiskServiceTests"]
+# The bundle fits models over thirty migraines in several suites, about 40 s alone on a fast Mac and
+# more beside other mutants' runs, so 120 s would count a mutant caught by the clock alone.
+LIMIT = 600
 
 R = "MigraineRiskService.swift"
 RN = "_MigraineRiskService+Notifications.swift"

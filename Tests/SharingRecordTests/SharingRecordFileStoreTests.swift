@@ -408,6 +408,64 @@ struct SharingRecordFileStoreTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
+    // Each item sealed in the same length, so a file of the same items is the same size: the old item
+    // leaves the file, not just what is read from it.
+    @Test func anItemSentMoreThan30DaysAgoIsLeftOutOfTheFile() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SharingRecordTests-\(UUID().uuidString)")
+        let withOld = directory.appending(path: "WithOld.store")
+        let recentOnly = directory.appending(path: "RecentOnly.store")
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys).dataKey().willReturn(DataKey())
+        let now = Date()
+        let old = SharedItem(destination: .axiom, kind: .logLine, sentAt: now.addingTimeInterval(-31 * 24 * 60 * 60), json: Data("{}".utf8))
+        let recent = SharedItem(destination: .axiom, kind: .logLine, sentAt: now, json: Data("{}".utf8))
+        var expected: Int?
+        var actual: Int?
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            try await withTestContainer {
+                Container.sharingRecordFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                try await Container.sharingRecordFileStore(recentOnly).record([recent]).execute()
+                try await Container.sharingRecordFileStore(withOld).record([old, recent]).execute()
+            }
+
+            expected = try Data(contentsOf: recentOnly).count
+            actual = try Data(contentsOf: withOld).count
+        }
+
+        #expect(actual == expected)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test func deletingForgetsAnItemWaitingForTheKey() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SharingRecordTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "SharingRecord.store")
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys)
+            .dataKey().willThrow(DataKeyError.missing)
+            .makeDataKey(for: .any).willThrow(DataKeyError.awaitingSharedKey)
+        let waiting = SharedItem(destination: .postHog, kind: .usageEvent, sentAt: Date(), json: Data(#"{"event":"a"}"#.utf8))
+        let expected: [SharedItem] = []
+        var actual: [SharedItem]?
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            try await withTestContainer {
+                Container.sharingRecordFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                let sut = Container.sharingRecordFileStore(url)
+                _ = try? await sut.record([waiting]).execute()
+
+                try await sut.removeAll().execute()
+
+                actual = try await sut.items().execute()
+            }
+        }
+
+        #expect(actual == expected)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
     @Test func aFileThatDoesntHoldARecordThrowsCannotRead() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "SharingRecordTests-\(UUID().uuidString)")
         let url = directory.appending(path: "SharingRecord.store")

@@ -1010,5 +1010,74 @@
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "DeviceSyncUnkeptArrivalTests/recordsAnEarlierPassTookAreKeptBeforeADeletionTheNextPassTakesIsMarked()"
     ]
+  },
+  "partialitemsdropped": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()"
+    ]
+  },
+  "emptyitemslisted": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureWithAnEmptyListOfItemsIsDescribedByItsOwnCode()"
+    ]
+  },
+  "morecodeslisted": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()"
+    ]
+  },
+  "zeromorelisted": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "fewestfirst": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "tiesreversed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()"
+    ]
+  },
+  "othererrorwords": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()",
+      "CloudKitErrorDescriptionTests/anErrorThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()"
+    ]
+  },
+  "itemasdomain": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "codenamewrong": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aCloudKitErrorIsDescribedByItsCodeAndName(code:expected:)"
+    ]
+  },
+  "unknownunnamed": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/aCodeWithNoKnownNameIsDescribedByItsNumber()"
+    ]
+  },
+  "noitemsblank": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "CloudKitErrorDescriptionTests/noItemsErrorsAreDescribedAsNone()"
+    ]
   }
 }

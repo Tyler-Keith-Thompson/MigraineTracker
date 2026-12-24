@@ -1,0 +1,101 @@
+{
+  "trailingflush": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentNearTheLeadingEdgeSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aWidePlotHoldsTheCalloutToItsWidest()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "leadingatupper": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentNearTheTrailingEdgeSendsTheCalloutToTheLeadingEdgeAtSixTenthsOfThePlot()",
+      "CalloutPlacementTests/anUnknownRuleStandsAtTheLeadingEdge()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "halfplot": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentExactlyInTheMiddleSendsTheCalloutToTheLeadingEdge()",
+      "CalloutPlacementTests/aMomentJustBeforeTheMiddleSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheLeadingEdgeSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheTrailingEdgeSendsTheCalloutToTheLeadingEdgeAtSixTenthsOfThePlot()",
+      "CalloutPlacementTests/aPhonesPlotIsCompactAndAWidePlotIsNot()",
+      "CalloutPlacementTests/anUnknownRuleStandsAtTheLeadingEdge()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "unknowntrailing": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/anUnknownRuleStandsAtTheLeadingEdge()"
+    ]
+  },
+  "middletrailing": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentExactlyInTheMiddleSendsTheCalloutToTheLeadingEdge()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "sidesswapped": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentExactlyInTheMiddleSendsTheCalloutToTheLeadingEdge()",
+      "CalloutPlacementTests/aMomentJustBeforeTheMiddleSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheLeadingEdgeSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheTrailingEdgeSendsTheCalloutToTheLeadingEdgeAtSixTenthsOfThePlot()",
+      "CalloutPlacementTests/aWidePlotHoldsTheCalloutToItsWidest()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "middleisleading": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentJustBeforeTheMiddleSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheLeadingEdgeSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aWidePlotHoldsTheCalloutToItsWidest()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "widthignoresmax": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aNegativeWidestLeavesNoWidth()",
+      "CalloutPlacementTests/aWidePlotHoldsTheCalloutToItsWidest()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()"
+    ]
+  },
+  "widthignoresplot": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aMomentExactlyInTheMiddleSendsTheCalloutToTheLeadingEdge()",
+      "CalloutPlacementTests/aMomentJustBeforeTheMiddleSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheLeadingEdgeSendsTheCalloutToTheTrailingEdge()",
+      "CalloutPlacementTests/aMomentNearTheTrailingEdgeSendsTheCalloutToTheLeadingEdgeAtSixTenthsOfThePlot()",
+      "CalloutPlacementTests/aPhonesPlotIsCompactAndAWidePlotIsNot()",
+      "CalloutPlacementTests/anUnknownRuleStandsAtTheLeadingEdge()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()",
+      "CalloutPlacementTests/everyRuleInOneHalfGivesTheCalloutTheSameWidthAndPlace()"
+    ]
+  },
+  "widthnegative": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aNegativeWidestLeavesNoWidth()"
+    ]
+  },
+  "compactatmax": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aPhonesPlotIsCompactAndAWidePlotIsNot()",
+      "CalloutPlacementTests/anyPlacementKeepsTheCalloutOffTheRule()"
+    ]
+  },
+  "spanningtrailing": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aSpanningCalloutTakesThePlotFromItsLeadingEdge()"
+    ]
+  },
+  "spanningshare": {
+    "//Tests/CalloutPlacementModuleTests:CalloutPlacementModuleTests": [
+      "CalloutPlacementTests/aSpanningCalloutTakesThePlotFromItsLeadingEdge()"
+    ]
+  }
+}

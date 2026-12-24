@@ -348,5 +348,74 @@
       "DataKeySharingTests/theFirstDeviceMakesTheKeyAndPublishesItselfWithAnEnvelopeOfItForItself()",
       "KeySharingCloudKitTests/aDeviceNamesItsOwnKind()"
     ]
+  },
+  "partialitemsdropped": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()"
+    ]
+  },
+  "emptyitemslisted": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureWithAnEmptyListOfItemsIsDescribedByItsOwnCode()"
+    ]
+  },
+  "morecodeslisted": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()"
+    ]
+  },
+  "zeromorelisted": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "fewestfirst": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "tiesreversed": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()"
+    ]
+  },
+  "othererrorwords": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailuresItemThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()",
+      "CloudKitErrorDescriptionTests/anErrorThatIsNotACloudKitErrorIsDescribedByItsDomainAndCode()"
+    ]
+  },
+  "itemasdomain": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aPartialFailureCountsEachOfItsItemsCodes()",
+      "CloudKitErrorDescriptionTests/aPartialFailureListsOnlyItsFirstFewCodesAndCountsTheRest()",
+      "CloudKitErrorDescriptionTests/anyItemsErrorsAreCountedAsTheNaiveCountSays()",
+      "CloudKitErrorDescriptionTests/itemsErrorsAreEachCountedByCode()"
+    ]
+  },
+  "codenamewrong": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aCloudKitErrorIsDescribedByItsCodeAndName(code:expected:)"
+    ]
+  },
+  "unknownunnamed": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/aCodeWithNoKnownNameIsDescribedByItsNumber()"
+    ]
+  },
+  "noitemsblank": {
+    "//Tests/KeySharingTests:KeySharingTests": [
+      "CloudKitErrorDescriptionTests/noItemsErrorsAreDescribedAsNone()"
+    ]
   }
 }

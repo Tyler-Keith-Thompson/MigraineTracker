@@ -1,0 +1,384 @@
+{
+  "varintnocontinuation": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/aNegativeCountIsSentAsItsTwosComplement()",
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()",
+      "OTLPEncodingTests/everyKeyABodyCarriesIsServiceNameOrAListedKey()",
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "ProtobufWriterTests/aVarintIsWrittenSevenBitsAtATimeLeastSignificantFirst(value:expected:)",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()"
+    ]
+  },
+  "varintsixbits": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/aNegativeCountIsSentAsItsTwosComplement()",
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()",
+      "OTLPEncodingTests/everyKeyABodyCarriesIsServiceNameOrAListedKey()",
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "ProtobufWriterTests/aVarintIsWrittenSevenBitsAtATimeLeastSignificantFirst(value:expected:)",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()"
+    ]
+  },
+  "varintstopsearly": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "ProtobufWriterTests/aVarintIsWrittenSevenBitsAtATimeLeastSignificantFirst(value:expected:)",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()"
+    ]
+  },
+  "keyunshifted": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/aNegativeCountIsSentAsItsTwosComplement()",
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()",
+      "OTLPEncodingTests/everyKeyABodyCarriesIsServiceNameOrAListedKey()",
+      "OTLPEncodingTests/noSpansOrPointsIsAResourceWithAnEmptyScope()",
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "ProtobufWriterTests/anEmptyStringOrMessageIsItsKeyAndALengthOfZero()",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()"
+    ]
+  },
+  "lengthleftout": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/aNegativeCountIsSentAsItsTwosComplement()",
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()",
+      "OTLPEncodingTests/everyKeyABodyCarriesIsServiceNameOrAListedKey()",
+      "OTLPEncodingTests/noSpansOrPointsIsAResourceWithAnEmptyScope()",
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "ProtobufWriterTests/anEmptyStringOrMessageIsItsKeyAndALengthOfZero()",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()"
+    ]
+  },
+  "fixed64bigendian": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()",
+      "ProtobufWriterTests/whateverIsWrittenReadsBackAsWritten()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()"
+    ]
+  },
+  "doubleasvarint": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()"
+    ]
+  },
+  "packednotpacked": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()",
+      "OTLPEncodingTests/everyKeyABodyCarriesIsServiceNameOrAListedKey()",
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "ProtobufWriterTests/eachFieldIsItsKeyThenItsValueInItsWireType()"
+    ]
+  },
+  "everykeykept": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryAttributeValueTests/onlyListedKeysAreKeptSortedByKeyTheLastValueOfAKeyWinning()",
+      "TelemetryAttributeValueTests/whateverPairsAreGivenOnlyListedKeysAreKept()",
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()",
+      "TelemetryTracerTests/aSpanThatEndsWhileRecordingIsKeptWithItsListedStringAttributesAlone()"
+    ]
+  },
+  "firstvaluewins": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryAttributeValueTests/onlyListedKeysAreKeptSortedByKeyTheLastValueOfAKeyWinning()",
+      "TelemetryAttributeValueTests/whateverPairsAreGivenOnlyListedKeysAreKept()"
+    ]
+  },
+  "unsortedattributes": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryAttributeValueTests/whateverPairsAreGivenOnlyListedKeysAreKept()"
+    ]
+  },
+  "spanalwaysrecording": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanEndedTwiceIsKeptOnceAndStopsRecording()"
+    ]
+  },
+  "statusalwaysok": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanThatEndsWhileRecordingIsKeptWithItsListedStringAttributesAlone()"
+    ]
+  },
+  "spanendedtwicekepttwice": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanEndedTwiceIsKeptOnceAndStopsRecording()"
+    ]
+  },
+  "everyattributekept": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanThatEndsWhileRecordingIsKeptWithItsListedStringAttributesAlone()"
+    ]
+  },
+  "namechangeignored": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpansNameCanChangeUntilItEnds()"
+    ]
+  },
+  "childnewtrace": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aChildSpanJoinsItsParentsTraceUnderIt()"
+    ]
+  },
+  "shortspanid": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanThatEndsWhileRecordingIsKeptWithItsListedStringAttributesAlone()"
+    ]
+  },
+  "noparent": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aChildSpanJoinsItsParentsTraceUnderIt()"
+    ]
+  },
+  "spanidentitynotpassedon": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aChildSpanJoinsItsParentsTraceUnderIt()"
+    ]
+  },
+  "spanrecordswhilestopped": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryTracerTests/aSpanBegunWhileNotRecordingIsNeverKeptEvenIfItEndsWhileRecording()"
+    ]
+  },
+  "countsbeforestart": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/whileNotRecordingNothingIsKept()",
+      "TelemetryRecorderTests/untilItStartsNothingIsKept()"
+    ]
+  },
+  "stopkeepsspans": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/optingOutDropsWhatWasHeldSoOptingInAgainSendsNoneOfIt()",
+      "TelemetryRecorderTests/stoppingDropsEverythingHeldAndKeepsNothingAfter()"
+    ]
+  },
+  "startresetswindow": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/startingAgainWhileRecordingKeepsTheSpanOfTimeAndWhatIsHeld()"
+    ]
+  },
+  "spansunbounded": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/atMostTheNewestThousandSpansAreHeld()"
+    ]
+  },
+  "oldestspanskept": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/atMostTheNewestThousandSpansAreHeld()"
+    ]
+  },
+  "countoverflowwraps": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/aCountOrASumPastTheLargestStaysAtTheLargest()"
+    ]
+  },
+  "sumoverflowwraps": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/aCountOrASumPastTheLargestStaysAtTheLargest()"
+    ]
+  },
+  "countsnotcounted": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()",
+      "TelemetryRecorderTests/aCountOrASumPastTheLargestStaysAtTheLargest()",
+      "TelemetryRecorderTests/aDrainTakesTheSpansAndEachMetricsAggregateOverTheSpanOfTimeSinceTheLast()"
+    ]
+  },
+  "minismax": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()",
+      "TelemetryRecorderTests/aDrainTakesTheSpansAndEachMetricsAggregateOverTheSpanOfTimeSinceTheLast()"
+    ]
+  },
+  "countersnotreset": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()",
+      "TelemetryRecorderTests/aDrainTakesTheSpansAndEachMetricsAggregateOverTheSpanOfTimeSinceTheLast()"
+    ]
+  },
+  "windownotmoved": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/theNextSpanOfTimeBeginsAtTheDrain()",
+      "TelemetryRecorderTests/whatFailedToGoComesFirstInTheNextDrainHeldToAThousand()"
+    ]
+  },
+  "keptpointslast": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryRecorderTests/whatFailedToGoComesFirstInTheNextDrainHeldToAThousand()"
+    ]
+  },
+  "keptspanslast": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/whatFailedToGoComesFirstInTheNextDrainHeldToAThousand()"
+    ]
+  },
+  "keepwhilestopped": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryRecorderTests/untilItStartsNothingIsKept()"
+    ]
+  },
+  "everydimensionkept": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()"
+    ]
+  },
+  "counterincrementsone": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()"
+    ]
+  },
+  "timerdropped": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryMetricsFactoryTests/countersAndTimersAddUpInTheRecorderUnderTheirListedDimensionsAlone()"
+    ]
+  },
+  "noservicename": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()"
+    ]
+  },
+  "noparentfield": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()"
+    ]
+  },
+  "kindunspecified": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()"
+    ]
+  },
+  "endasstart": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aTracesBodyIsOneResourceWithTheAppAndDeviceThenOneScopeOfEverySpan()"
+    ]
+  },
+  "cumulative": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "notmonotonic": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "timerinnanoseconds": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "timerunitone": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "histogramnocount": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "maxasmin": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/aCountersPointsAreAMonotonicDeltaSumAndATimersAHistogramInMilliseconds()"
+    ]
+  },
+  "onemetricapoint": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPEncodingTests/pointsOfOneLabelAndKindShareAMetricInTheOrderOfTheFirstOfEach()",
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()"
+    ]
+  },
+  "blanktokentaken": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPTests/noTokenOrABlankOneThrowsNoToken(token:)"
+    ]
+  },
+  "tokenuntrimmed": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPTests/aTokenIsTrimmedAndBothDatasetsKept()",
+      "AxiomOTLPTests/noTokenOrABlankOneThrowsNoToken(token:)"
+    ]
+  },
+  "anymetricsdataset": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPTests/aDatasetAxiomDoesntTakeThrowsInvalidDataset(traces:metrics:)",
+      "TelemetryExporterTests/aDatasetAxiomDoesntTakeRecordsNothing()"
+    ]
+  },
+  "longdataset": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPTests/aDatasetAxiomDoesntTakeThrowsInvalidDataset(traces:metrics:)"
+    ]
+  },
+  "tracesendpoint": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestIsPostedAsProtobufToItsEndpointAndDatasetWithTheTokenAsABearer(signal:path:field:dataset:)",
+      "AxiomOTLPTests/theEndpointsAreAxiomsOTLPTracesAndMetrics()"
+    ]
+  },
+  "metricsunderdataset": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestIsPostedAsProtobufToItsEndpointAndDatasetWithTheTokenAsABearer(signal:path:field:dataset:)",
+      "AxiomOTLPServiceTests/eachSignalNamesItsOwnDatasetAlone()"
+    ]
+  },
+  "metricstotraces": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestIsPostedAsProtobufToItsEndpointAndDatasetWithTheTokenAsABearer(signal:path:field:dataset:)"
+    ]
+  },
+  "nobearer": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestIsPostedAsProtobufToItsEndpointAndDatasetWithTheTokenAsABearer(signal:path:field:dataset:)"
+    ]
+  },
+  "jsonbody": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestIsPostedAsProtobufToItsEndpointAndDatasetWithTheTokenAsABearer(signal:path:field:dataset:)"
+    ]
+  },
+  "busynotwaited": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aBusyAnswerAskingForTwoMinutesIsWaitedOutAndTheRequestPostedAgain()"
+    ]
+  },
+  "notretried": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "AxiomOTLPServiceTests/aRequestThatDidntArriveIsPostedOnceMore(failure:)",
+      "AxiomOTLPServiceTests/aRequestThatTwiceDidntArriveThrowsTheTransportsFailure(failure:)"
+    ]
+  },
+  "sendseveryquestion": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()",
+      "TelemetryExporterTests/whileThePersonSharesWhatWasRecordedGoesOnceAMinuteSpansAndMetricsApart()"
+    ]
+  },
+  "failedspansdropped": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()"
+    ]
+  },
+  "failedpointsdropped": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()"
+    ]
+  }
+}

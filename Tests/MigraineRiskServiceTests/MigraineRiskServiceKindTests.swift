@@ -21,7 +21,9 @@ import WeatherHistory
 // The risk service against the real history, migraine log and model store, kept in memory, with the
 // wall clock and the notifications mocked: one model for each kind of pain, each learning from that
 // kind's entries alone. Times count from 2026-12-16 00:00 UTC.
-@Suite(.timeLimit(.minutes(1)))
+// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
+// to end a hang, leaves room for a slower or busier machine.
+@Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceKindTests {
     // Four migraines and one entry of each other kind, and one reading, too few hours for any: each
     // kind is assessed on its own, and each model kept says how many of its kind were logged.

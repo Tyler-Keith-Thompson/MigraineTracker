@@ -27,9 +27,10 @@ MUTANTS = [
     # A stage's span and timer.
     Mutant("nostageattribute", S, "span.attributes[TelemetryAttribute.stage.rawValue] = name.text", "", mode="stmt"),
     Mutant("spannotended", S, "stage.span.end()", "", mode="stmt"),
-    Mutant("notimed", S, ".recordNanoseconds(took.nanoseconds)", ".recordNanoseconds(0)"),
+    # The timer's argument alone (the first; the second is the log line's).
+    Mutant("notimed", S, "took.nanoseconds", "0", nth=0),
     Mutant("tookbackwards", S, "stage.began.duration(to: clock.now)", "clock.now.duration(to: stage.began)"),
-    Mutant("childrennotunder", S, "InstrumentationContext.$current.withValue(stage.span.context)", "InstrumentationContext.$current.withValue(InstrumentationContext.topLevel)"),
+    Mutant("childrennotunder", S, "stage.span.context", "InstrumentationContext.topLevel"),
     # Outcomes.
     Mutant("nosuccess", S, "stage.span.attributes[TelemetryAttribute.outcome.rawValue] = StageOutcome.success.rawValue", "", mode="stmt"),
     Mutant("cancellationfails", S, "error is CancellationError || Task.isCancelled", "Task.isCancelled"),

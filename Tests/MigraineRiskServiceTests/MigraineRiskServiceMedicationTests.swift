@@ -20,7 +20,9 @@ import WeatherHistory
 // The medication doses' part in the risk: the real Health service over a mocked Health store, and
 // the real history, migraine log and model store, kept in memory. Thirty migraines, so the model
 // weighs Health with the conditions. Times count from 2026-12-16 00:00 UTC.
-@Suite(.timeLimit(.minutes(1)))
+// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
+// to end a hang, leaves room for a slower or busier machine.
+@Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceMedicationTests {
     // A dose from a reminder each morning, one skipped every fifth, and a dose as needed half an hour
     // after each migraine started, of the one medication shared; doses of another the person doesn't

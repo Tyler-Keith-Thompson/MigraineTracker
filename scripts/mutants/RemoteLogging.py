@@ -174,7 +174,7 @@ MUTANTS = [
     Mutant("othermac", C, "return \"Other\"", "return \"Mac\"", mode="stmt"),
     # The record of what was shared: each line Axiom took, as it was sent.
     Mutant("norecord", X, "await record(sending)", "", mode="stmt"),
-    Mutant("recordinginline", X, RECORDING_TASK, RECORDING_INLINE),
-    Mutant("levelwordslost", L, "case .string(\"error\")?: \"An error Headfront logged\"", "case .string(\"error\")?: \"A line Headfront logged\""),
+    Mutant("recordinginline", X, RECORDING_TASK, RECORDING_INLINE, mode="stmt"),
+    Mutant("levelwordslost", L, "\"An error Headfront logged\"", "\"A line Headfront logged\"", nth=1),
     Mutant("unknownfirst", L, "(known + others)", "(others + known)"),
 ]

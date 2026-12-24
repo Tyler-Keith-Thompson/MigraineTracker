@@ -349,12 +349,14 @@ MUTANTS = [
 
     # No watch to send a report to is told apart from a refused context, and the report is tried
     # again (MT-115).
-    Mutant("notpairedcode", J, "deviceNotPairedCode = 7005", "deviceNotPairedCode = 7004"),
-    Mutant("notinstalledcode", J, "watchAppNotInstalledCode = 7006", "watchAppNotInstalledCode = 7007"),
-    Mutant("refusaldomain", J, 'watchConnectivityDomain = "WCErrorDomain"', 'watchConnectivityDomain = "NSCocoaErrorDomain"'),
-    Mutant("refusalanydomain", J, "switch (error.domain, error.code)", 'switch (Self.watchConnectivityDomain, error.code)'),
-    Mutant("notpairedunsorted", J, "(Self.watchConnectivityDomain, Self.deviceNotPairedCode),", "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode),"),
-    Mutant("notinstalledunsorted", J, "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode):", "(Self.watchConnectivityDomain, Self.deviceNotPairedCode):"),
+    Mutant("notpairedcode", J, "7005", "7004"),
+    Mutant("notinstalledcode", J, "7006", "7007"),
+    Mutant("refusaldomain", J, '"WCErrorDomain"', '"NSCocoaErrorDomain"'),
+    Mutant("refusalanydomain", J, "error.domain", "Self.watchConnectivityDomain"),
+    # Each case's code alone, as an expression pattern takes the switch; the second mutates the second
+    # occurrence, as notpairedunsorted's new text holds the code too.
+    Mutant("notpairedunsorted", J, "Self.deviceNotPairedCode", "Self.watchAppNotInstalledCode"),
+    Mutant("notinstalledunsorted", J, "Self.watchAppNotInstalledCode", "Self.deviceNotPairedCode", nth=1),
     Mutant("nowatchasrefusal", J, "self = .counterpartUnavailable", "self = .contextNotUpdated", mode="stmt"),
     # The second: nowatchasrefusal, before it, writes the same statement into its if.
     Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt", nth=1),

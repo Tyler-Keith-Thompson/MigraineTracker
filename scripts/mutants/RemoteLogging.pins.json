@@ -36,6 +36,69 @@
       "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()"
     ]
   },
+  "ondevicesent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/noEntryOfTheOnDeviceCategoryIsQueuedAtAnyLevelWhileTheSubsystemsOtherCategoriesAre()"
+    ]
+  },
+  "noticedroppedatinfo": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/aFlagOfInfoLetsInfoEntriesThroughAndKeepsDebugOnTheDevice()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)"
+    ]
+  },
+  "undefinedsentatdebug": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)"
+    ]
+  },
+  "infoletsdebugthrough": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/aFlagOfInfoLetsInfoEntriesThroughAndKeepsDebugOnTheDevice()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)",
+      "RemoteLogLevelTests/theShipperSendsInfoEntriesWhileTheRegisteredFlagsSayInfo()"
+    ]
+  },
+  "debugneversent": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogDriverTests/noEntryOfTheOnDeviceCategoryIsQueuedAtAnyLevelWhileTheSubsystemsOtherCategoriesAre()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)",
+      "RemoteLogLevelTests/theLevelIsReadAgainForEachEntrySoAChangedFlagTakesEffectAtOnce()"
+    ]
+  },
+  "infosentatnotice": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "OSLogClientDriverTests/anEntryLoggedInTheProcessReachesTheDriverAsTheSystemComposedIt()",
+      "RemoteLogDriverTests/onlyEntriesAtNoticeAndAboveFromTheAppsSubsystemsAreQueued()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)"
+    ]
+  },
+  "infodroppedatinfo": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/aFlagOfInfoLetsInfoEntriesThroughAndKeepsDebugOnTheDevice()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)",
+      "RemoteLogLevelTests/theShipperSendsInfoEntriesWhileTheRegisteredFlagsSayInfo()"
+    ]
+  },
+  "unknownreadsinfo": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/aFlagValueThatIsNoLevelReadsNotice(value:)",
+      "RemoteLogLevelTests/theShippersDefaultFlagsReadNoticeWithNoVendor()"
+    ]
+  },
+  "flagrenamed": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/aFlagOfInfoLetsInfoEntriesThroughAndKeepsDebugOnTheDevice()",
+      "RemoteLogLevelTests/noticeErrorAndFaultAreSentAtEveryLevelTheFlagAllows(level:expected:)",
+      "RemoteLogLevelTests/theLevelIsReadAgainForEachEntrySoAChangedFlagTakesEffectAtOnce()",
+      "RemoteLogLevelTests/theShipperSendsInfoEntriesWhileTheRegisteredFlagsSayInfo()"
+    ]
+  },
+  "shipperignoresflag": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "RemoteLogLevelTests/theShipperSendsInfoEntriesWhileTheRegisteredFlagsSayInfo()"
+    ]
+  },
   "startmomentdropped": {
     "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
       "RemoteLogDriverTests/entriesLoggedBeforeSharingStartedArentQueuedAndThoseFromItsMomentAre()"
@@ -481,6 +544,27 @@
   "othermac": {
     "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
       "RemoteLogContextTests/theFamilyIsReadFromTheModelIdentifiersPrefix(machine:expected:)"
+    ]
+  },
+  "norecord": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogSenderRecordingTests/theRecordingOfEntriesAxiomTookIsntCancelledWithTheSend()",
+      "LogShipperSharingRecordTests/eachLineAxiomTakesIsRecordedAsItWasSentAndOneItDidntTakeIsNotUntilItIs()"
+    ]
+  },
+  "recordinginline": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "LogSenderRecordingTests/theRecordingOfEntriesAxiomTookIsntCancelledWithTheSend()"
+    ]
+  },
+  "levelwordslost": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "SentLogLineTests/aLineReadsAsWhatItIsWithEachMemberInOrderAndWhatItMeans()"
+    ]
+  },
+  "unknownfirst": {
+    "//Tests/RemoteLoggingTests:RemoteLoggingTests": [
+      "SentLogLineTests/aMemberWithNoWordsComesLastAndSaysSo()"
     ]
   }
 }

@@ -57,6 +57,16 @@ RECORDING_INLINE = r"""        do {
             logger.notice("Recording what PostHog took failed: \(String(describing: error), privacy: .public)")
         }"""
 
+# What the encoder notes PostHog was sent: each item, and the statement noting them.
+NOTED_ITEM = "SharedItem(id: recordID, destination: .postHog, kind: .usageEvent, sentAt: sentAt, json: Data(json.utf8))"
+NOTED = "taken.took(zip(request.recordIDs, written).map { recordID, json in\n            " + NOTED_ITEM + "\n        })"
+
+# The event's fields: the envelope, then its own properties, then those PostHog's library adds.
+OWN_FIELDS = "own.map { SharedField(name: $0, value: properties[$0]?.text ?? \"\", meaning: explanation?.properties[$0] ?? Self.unexplained) }"
+ADDED_FIELDS = "added.map { SharedField(name: $0, value: properties[$0]?.text ?? \"\", meaning: Self.meaning(of: $0)) }"
+OWN_THEN_ADDED = "fields = envelope\n            + " + OWN_FIELDS + "\n            + " + ADDED_FIELDS
+ADDED_THEN_OWN = "fields = envelope\n            + " + ADDED_FIELDS + "\n            + " + OWN_FIELDS
+
 MUTANTS = [
     # The person's choice, read and kept.
     Mutant("readsgranted", C, "defaults.bool(forKey: Self.key)", "true"),
@@ -86,8 +96,9 @@ MUTANTS = [
     # The anonymous identifiers: a timeline kept beside the choice, an identifier while sharing is on.
     Mutant("idnotkept", I, "defaults.set(data, forKey: Self.key)", "_ = data", mode="stmt"),
     Mutant("idkeyrenamed", I, "\"usageAnalyticsAnonymousIDs\"", "\"anonymousIDs\""),
-    Mutant("earliernotmoved", I, "let moved = AnonymousIDTimeline().starting(earlier, at: .distantPast)", "let moved = AnonymousIDTimeline()"),
-    Mutant("earlierkept", I, "removeObject(forKey: Self.earlierKey)\n        return moved", "_ = Self.earlierKey\n        return moved"),
+    Mutant("earliernotmoved", I, "AnonymousIDTimeline().starting(earlier, at: .distantPast)", "AnonymousIDTimeline()"),
+    # The second removal, once the earlier identifier is moved (the first is when there is none).
+    Mutant("earlierkept", I, "defaults.removeObject(forKey: Self.earlierKey)", "_ = Self.earlierKey", mode="stmt", nth=1),
     Mutant("noidonlaunch", C, "granted ? timeline.current ?? UUID() : nil", "timeline.current"),
     Mutant("newidonlaunch", C, "granted ? timeline.current ?? UUID() : nil", "granted ? UUID() : nil"),
     Mutant("noidonoptin", C, "anonymousIDs.keep(timeline.starting(timeline.current ?? UUID(), at: timestamps.next()))", "", mode="stmt"),
@@ -97,7 +108,7 @@ MUTANTS = [
     # Each new identifier in a session of its own: opting in (the first endSession) and a new one (the second).
     Mutant("sessiongoesonpastoptin", C, "tracker.endSession()", "", mode="stmt", nth=0),
     Mutant("sessiongoesonpastnewid", C, "tracker.endSession()", "", mode="stmt", nth=1),
-    Mutant("sessionendedwhilesharing", C, "if timeline.current == nil {", "if timeline.current != nil {"),
+    Mutant("sessionendedwhilesharing", C, "timeline.current == nil", "timeline.current != nil"),
     # The timeline: each record under the period it was tracked in.
     Mutant("periodfirst", L, "periods.last { $0.start <= date }", "periods.first { $0.start <= date }"),
     Mutant("periodafter", L, "periods.last { $0.start <= date }", "periods.last { $0.start < date }"),
@@ -107,7 +118,7 @@ MUTANTS = [
     Mutant("clockrepeats", M, "Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp)", "last"),
     # Each record under the identifier it was tracked under, none outside one.
     Mutant("currentid", E, "timeline.period(at: record.timestamp)?.id", "timeline.current"),
-    Mutant("iduppercase", E, "distinctID: id.uuidString.lowercased()", "distinctID: id.uuidString"),
+    Mutant("iduppercase", E, "id.uuidString.lowercased()", "id.uuidString"),
     # Every event anonymous, and what it carries.
     Mutant("personprofile", E, "properties[\"$process_person_profile\"] = .boolean(false)", "properties[\"$process_person_profile\"] = .boolean(true)", mode="stmt"),
     Mutant("geoip", E, "properties[\"$geoip_disable\"] = .boolean(true)", "properties[\"$geoip_disable\"] = .boolean(false)", mode="stmt"),
@@ -135,12 +146,14 @@ MUTANTS = [
     Mutant("noheaderfields", T, "sent.headerFields.append(contentsOf: headerFields)", "", mode="stmt"),
     # The record of what was shared: each event PostHog took, byte for byte as it went, recorded
     # before the batch counts as taken, once.
-    Mutant("norecording", D, "try await sharingRecord.record(items).execute()", "", mode="stmt"),
-    Mutant("recordedlate", D, "await Self.record(taken.items(of: batch.map(\\.id)), in: sharingRecord)", "let items = taken.items(of: batch.map(\\.id))\n            Task { await Self.record(items, in: sharingRecord) }"),
-    Mutant("recordinginline", D, RECORDING_TASK, RECORDING_INLINE),
+        Mutant("recordedlate", D, "await Self.record(taken.items(of: batch.map(\\.id)), in: sharingRecord)", "let items = taken.items(of: batch.map(\\.id))\n            Task { await Self.record(items, in: sharingRecord) }", mode="stmt"),
+    Mutant("recordinginline", D, RECORDING_TASK, RECORDING_INLINE, mode="stmt"),
+    # The second: recordinginline, before it, writes the same statement into its if.
+    Mutant("norecording", D, "try await sharingRecord.record(items).execute()", "", mode="stmt", nth=1),
     Mutant("nobodycheck", E, "envelope.body(of: written).body == request.body.body", "true"),
-    Mutant("nothingnoted", E, "taken.took(zip(", "_ = (zip(", ),
-    Mutant("randomitemid", E, "SharedItem(id: recordID,", "SharedItem("),
+    # The whole statement, so the item is never noted.
+    Mutant("nothingnoted", E, NOTED, "", mode="stmt"),
+    Mutant("randomitemid", E, NOTED_ITEM, NOTED_ITEM.replace("id: recordID, ", "")),
     Mutant("notwritten", E, "taken.wrote(json.minified, for: record.id)", "", mode="stmt"),
     Mutant("writtenpretty", E, "taken.wrote(json.minified, for: record.id)", "taken.wrote(json.minified + \" \", for: record.id)"),
     Mutant("partialwritten", K, "written.count == recordIDs.count ? written : nil", "written"),
@@ -149,5 +162,6 @@ MUTANTS = [
     Mutant("noappwords", P, "appEvents[name] ?? libraryEvents[name]", "libraryEvents[name]"),
     Mutant("screennotmapped", X, "name == \"$screen\" ? PostHogBatchEncoder.screenViewed : name", "name"),
     Mutant("envelopecut", X, "[\"event\", \"distinct_id\", \"timestamp\", \"uuid\"]", "[\"event\"]"),
-    Mutant("addedfirst", X, "fields = envelope\n            + own.map", "fields = envelope\n            + added.map { SharedField(name: $0, value: \"\", meaning: \"\") }\n            + own.map"),
+    # The whole statement, the added properties before the event's own.
+    Mutant("addedfirst", X, OWN_THEN_ADDED, ADDED_THEN_OWN, mode="stmt"),
 ]

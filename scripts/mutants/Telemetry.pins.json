@@ -1,0 +1,106 @@
+{
+  "nostageattribute": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aStageIsASpanNamedForItAndATimerOfHowLongItTook()"
+    ]
+  },
+  "spannotended": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()",
+      "StageTimingTests/aMeasuredStageThatFinishesSaysSoAndItsInnerStagesAreItsChildren()",
+      "StageTimingTests/aMeasuredStageThatIsCancelledSaysSoAndCountsNoFailure()",
+      "StageTimingTests/aStageIsASpanNamedForItAndATimerOfHowLongItTook()",
+      "StageTimingTests/whateverACancelledTaskThrowsCountsAsACancellation()"
+    ]
+  },
+  "notimed": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aStageIsASpanNamedForItAndATimerOfHowLongItTook()"
+    ]
+  },
+  "tookbackwards": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aStageIsASpanNamedForItAndATimerOfHowLongItTook()"
+    ]
+  },
+  "childrennotunder": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFinishesSaysSoAndItsInnerStagesAreItsChildren()"
+    ]
+  },
+  "nosuccess": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFinishesSaysSoAndItsInnerStagesAreItsChildren()"
+    ]
+  },
+  "cancellationfails": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatIsCancelledSaysSoAndCountsNoFailure()"
+    ]
+  },
+  "cancelledtaskfails": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/whateverACancelledTaskThrowsCountsAsACancellation()"
+    ]
+  },
+  "noerrorcase": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()"
+    ]
+  },
+  "noerrorstatus": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()"
+    ]
+  },
+  "failurenotcounted": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()"
+    ]
+  },
+  "cancellationcounted": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aFailureTheStageGoesOnPastIsCountedByItsReasonsCase()"
+    ]
+  },
+  "cancelledtaskcounted": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aFailureCountedInACancelledTaskIsntCounted()"
+    ]
+  },
+  "failurewithoutcase": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "StageTimingTests/aFailureTheStageGoesOnPastIsCountedByItsReasonsCase()",
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()"
+    ]
+  },
+  "payloadshown": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "ErrorCaseTests/aCaseWithAPayloadIsNamedByItsTypeAndCaseAndLeavesThePayloadOut()",
+      "ErrorCaseTests/noPayloadEverReachesTheName()",
+      "StageTimingTests/aMeasuredStageThatFailsSaysSoWithItsErrorsCaseAndCountsTheFailure()"
+    ]
+  },
+  "descriptionshown": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "ErrorCaseTests/anEnumThatDescribesItselfIsNamedByItsTypeAlone()"
+    ]
+  },
+  "debugdescriptionshown": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "ErrorCaseTests/anEnumThatDescribesItselfIsNamedByItsTypeAlone()"
+    ]
+  },
+  "structdescribed": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "ErrorCaseTests/anErrorThatIsntAnEnumIsNamedByItsTypeAlone()"
+    ]
+  },
+  "typealone": {
+    "//Tests/TelemetryTests:TelemetryTests": [
+      "ErrorCaseTests/aCaseWithoutAPayloadIsNamedByItsTypeAndCase()",
+      "ErrorCaseTests/aReasonThatIsntAnErrorIsNamedTheSameWay()",
+      "StageTimingTests/aFailureTheStageGoesOnPastIsCountedByItsReasonsCase()"
+    ]
+  }
+}

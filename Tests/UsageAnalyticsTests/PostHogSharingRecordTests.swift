@@ -248,6 +248,7 @@ struct PostHogSharingRecordTests {
         var actualMatching: [SharedItem]?
         var actualAltered: [SharedItem]?
         var actualUnwritten: [SharedItem]?
+        var actualPartlyWritten: [SharedItem]?
         try withTestContainer {
             Container.analyticsDefaults.register { defaults }
             let taken = TakenEvents()
@@ -256,6 +257,8 @@ struct PostHogSharingRecordTests {
             var altered = request
             altered.body = EncodedBatch(body: request.body.body + Data(" ".utf8), contentType: request.body.contentType)
             let unwritten = EncodedRequest(body: request.body, recordIDs: [UUID()])
+            // Its body is the written record's event alone, but it names a record never written too.
+            let partlyWritten = EncodedRequest(body: request.body, recordIDs: [record.id, UUID()])
 
             sut.didReceive(response, for: altered)
             actualAltered = taken.items(of: [record.id])
@@ -263,12 +266,16 @@ struct PostHogSharingRecordTests {
             sut.didReceive(response, for: unwritten)
             actualUnwritten = taken.items(of: [record.id] + unwritten.recordIDs)
             _ = sut.requests(for: [record])
+            sut.didReceive(response, for: partlyWritten)
+            actualPartlyWritten = taken.items(of: partlyWritten.recordIDs)
+            _ = sut.requests(for: [record])
             sut.didReceive(response, for: request)
             actualMatching = taken.items(of: [record.id])
         }
 
         #expect(actualAltered == [])
         #expect(actualUnwritten == [])
+        #expect(actualPartlyWritten == [])
         #expect(actualMatching?.map(\.id) == [record.id])
     }
 }

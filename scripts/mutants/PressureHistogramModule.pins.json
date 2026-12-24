@@ -169,5 +169,53 @@
     "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
       "PressureHistogramSupersededTests/anHoursSettledReadingIsCountedAndItsEstimateIsNot(settledHectopascals:expectedBucket:)"
     ]
+  },
+  "rangesofnone": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/anyHistogramsRangesMatchTheReference()",
+      "PressureHistogramRangesTests/inchesOfMercuryJoinTheirBucketsInPairsWhenElevenAreTooMany()",
+      "PressureHistogramRangesTests/sixBucketsAtALimitOfSixStayAsTheyAre()",
+      "PressureHistogramRangesTests/twentyHectopascalsJoinInFourRangesOfFive()"
+    ]
+  },
+  "widthskipstwo": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/inchesOfMercuryJoinTheirBucketsInPairsWhenElevenAreTooMany()"
+    ]
+  },
+  "limitexceeded": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/anyHistogramsRangesMatchTheReference()"
+    ]
+  },
+  "limitofzero": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/aLimitOfZeroJoinsTheBucketsAsALimitOfOneDoes()"
+    ]
+  },
+  "lastindexoffbyone": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/inchesOfMercuryJoinTheirBucketsInPairsWhenElevenAreTooMany()",
+      "PressureHistogramRangesTests/oneReadingIsOneRange()",
+      "PressureHistogramRangesTests/sixBucketsAtALimitOfSixStayAsTheyAre()",
+      "PressureHistogramRangesTests/twentyHectopascalsJoinInFourRangesOfFive()"
+    ]
+  },
+  "countslastwins": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/anyHistogramsRangesMatchTheReference()",
+      "PressureHistogramRangesTests/twentyHectopascalsJoinInFourRangesOfFive()"
+    ]
+  },
+  "upperisnotnext": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/anyHistogramsRangesMatchTheReference()",
+      "PressureHistogramRangesTests/twentyHectopascalsJoinInFourRangesOfFive()"
+    ]
+  },
+  "firstindexunrounded": {
+    "//Tests/PressureHistogramModuleTests:PressureHistogramModuleTests": [
+      "PressureHistogramRangesTests/anyHistogramsRangesMatchTheReference()"
+    ]
   }
 }

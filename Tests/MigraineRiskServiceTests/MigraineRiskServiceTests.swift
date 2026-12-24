@@ -23,7 +23,9 @@ import WeatherHistory
 // count from 2026-12-16 00:00 UTC, a whole hour; the risk is asked for 20 minutes past an hour, as a
 // fill would leave it. Each test takes the first risk `risks()` gives, the one worked out for the
 // call, and drops the stream, which ends its task.
-@Suite(.timeLimit(.minutes(1)))
+// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
+// to end a hang, leaves room for a slower or busier machine.
+@Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceTests {
     // A fall a fitted model might well call high: four migraines, but the history's two readings are
     // too few hours before them to fit one, so there is no risk, nor a notification, and the

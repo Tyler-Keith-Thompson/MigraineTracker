@@ -1,0 +1,158 @@
+{
+  "agestrict": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/anItemSentExactly30DaysAgoIsKeptAndOneASecondOlderIsNot()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "noagelimit": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/anItemSentExactly30DaysAgoIsKeptAndOneASecondOlderIsNot()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()",
+      "SharingRecordStoreTests/anItemSentMoreThan30DaysAgoIsNoLongerKept()"
+    ]
+  },
+  "shorterage": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/anItemSentExactly30DaysAgoIsKeptAndOneASecondOlderIsNot()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()",
+      "SharingRecordStoreTests/anItemSentMoreThan30DaysAgoIsNoLongerKept()"
+    ]
+  },
+  "smallercap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()"
+    ]
+  },
+  "nocap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()"
+    ]
+  },
+  "oldestfirst": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordFileStoreTests/anItemRecordedWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime()",
+      "SharingRecordFileStoreTests/itemsRecordedAreReadBackByTheStoreOpenedAgain()",
+      "SharingRecordRetentionTests/anItemSentAfterNowIsKeptFirst()",
+      "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()",
+      "SharingRecordStoreTests/anItemRecordedAgainUnderTheSameIdentifierIsKeptOnceAsFirstRecorded()",
+      "SharingRecordStoreTests/itemsRecordedAreReadBackNewestFirst()"
+    ]
+  },
+  "tieearlierfirst": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/ofItemsSentAtOneMomentTheOneRecordedLaterComesFirst()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "pendinglostonfailure": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/aRecordThatCantBeWrittenThrowsCannotSaveAndKeepsTheItem()",
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordFileStoreTests/anItemRecordedWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime()"
+    ]
+  },
+  "pendingnotread": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/aRecordThatCantBeWrittenThrowsCannotSaveAndKeepsTheItem()",
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordFileStoreTests/anItemRecordedWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime()"
+    ]
+  },
+  "pendingkeptafterwrite": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordStoreTests/pastTwoThousandItemsSentAtOneMomentTheFirstRecordedIsGoneForGood()"
+    ]
+  },
+  "deletekeepspending": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/deletingForgetsAnItemWaitingForTheKey()"
+    ]
+  },
+  "deletekeepsmemory": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/deletingRemovesTheFile()",
+      "SharingRecordStoreTests/deletingForgetsEveryItem()"
+    ]
+  },
+  "noprune": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemSentMoreThan30DaysAgoIsLeftOutOfTheFile()"
+    ]
+  },
+  "unopenedfails": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemUnderAKeyNoLongerHeldIsPassedOver()"
+    ]
+  },
+  "racefails": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/aKeyAnotherStoreMadeFirstIsTheOneUsed()"
+    ]
+  },
+  "missingkeyfails": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemUnderAKeyNoLongerHeldIsPassedOver()"
+    ]
+  },
+  "lockedpassedover": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/aLockedKeychainFailsTheReadAndLosesNothing()"
+    ]
+  },
+  "backedup": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/theFileIsLeftOutOfBackups()"
+    ]
+  },
+  "fileleft": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/aFileThatCantBeRemovedThrowsCannotSave()",
+      "SharingRecordFileStoreTests/deletingRemovesTheFile()"
+    ]
+  },
+  "nodestination": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/anItemThatIsntAJSONObjectGoesAsText()",
+      "SharingRecordExportTests/theExportHoldsWhenItWasMadeAndEachItemAsItWasSent()",
+      "SharingRecordExportTests/theExportIsPrettyPrintedWithSortedKeysAndUnescapedSlashes()"
+    ]
+  },
+  "nosenttime": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/anItemThatIsntAJSONObjectGoesAsText()",
+      "SharingRecordExportTests/theExportHoldsWhenItWasMadeAndEachItemAsItWasSent()",
+      "SharingRecordExportTests/theExportIsPrettyPrintedWithSortedKeysAndUnescapedSlashes()"
+    ]
+  },
+  "notexttfallback": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/anItemThatIsntAJSONObjectGoesAsText()"
+    ]
+  },
+  "nodedupe": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordStoreTests/anItemRecordedAgainUnderTheSameIdentifierIsKeptOnceAsFirstRecorded()"
+    ]
+  },
+  "pendingnotdeduped": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()"
+    ]
+  },
+  "writtentwice": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordStoreTests/anItemRecordedAgainUnderTheSameIdentifierIsKeptOnceAsFirstRecorded()"
+    ]
+  },
+  "dupewithincall": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
+      "SharingRecordStoreTests/anItemRecordedAgainUnderTheSameIdentifierIsKeptOnceAsFirstRecorded()"
+    ]
+  }
+}

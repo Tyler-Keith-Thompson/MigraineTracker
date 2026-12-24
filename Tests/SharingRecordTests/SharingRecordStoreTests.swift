@@ -93,6 +93,28 @@ struct SharingRecordStoreTests {
         #expect(actual == expected)
     }
 
+    // An item left out once is gone: read again, it doesn't come back ahead of the items sent at the
+    // same moment that were kept.
+    @Test func pastTwoThousandItemsSentAtOneMomentTheFirstRecordedIsGoneForGood() async throws {
+        let sentAt = Date()
+        let items = (0..<2_001).map { _ in
+            SharedItem(destination: .axiom, kind: .logLine, sentAt: sentAt, json: Data("{}".utf8))
+        }
+        let expected = Array(items.dropFirst().reversed())
+        var actual: [SharedItem]?
+
+        try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
+            let sut = Container.sharingRecordStore()
+
+            try await sut.record(items).execute()
+
+            actual = try await sut.items().execute()
+        }
+
+        #expect(actual == expected)
+    }
+
     @Test func deletingForgetsEveryItem() async throws {
         let item = SharedItem(destination: .axiom, kind: .logLine, sentAt: Date(), json: Data("{}".utf8))
         let expected: [SharedItem] = []

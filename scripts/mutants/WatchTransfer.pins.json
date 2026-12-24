@@ -1149,5 +1149,60 @@
       "WatchInboxTests/anAnswerFromTheWatchGoesToTheAnswerHandlerAlone()",
       "WatchInboxTests/anAnswerTheHandlerCouldntKeepIsDroppedAndTheNextDeliveryStillGoesOn()"
     ]
+  },
+  "notpairedcode": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/anyOtherWatchConnectivityCodeIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchPairedIsCounterpartUnavailable()"
+    ]
+  },
+  "notinstalledcode": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/anyOtherWatchConnectivityCodeIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchAppInstalledIsCounterpartUnavailable()"
+    ]
+  },
+  "refusaldomain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/aWatchCodeInAnotherDomainIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchAppInstalledIsCounterpartUnavailable()",
+      "WatchSessionErrorContextRefusalTests/noWatchPairedIsCounterpartUnavailable()"
+    ]
+  },
+  "refusalanydomain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/aWatchCodeInAnotherDomainIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()"
+    ]
+  },
+  "notpairedunsorted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchPairedIsCounterpartUnavailable()"
+    ]
+  },
+  "notinstalledunsorted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchAppInstalledIsCounterpartUnavailable()"
+    ]
+  },
+  "nowatchasrefusal": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
+      "WatchSessionErrorContextRefusalTests/noWatchAppInstalledIsCounterpartUnavailable()",
+      "WatchSessionErrorContextRefusalTests/noWatchPairedIsCounterpartUnavailable()"
+    ]
+  },
+  "refusalasnowatch": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorContextRefusalTests/aWatchCodeInAnotherDomainIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anErrorOfAnotherShapeIsContextNotUpdated()",
+      "WatchSessionErrorContextRefusalTests/anyOtherWatchConnectivityCodeIsContextNotUpdated(code:)",
+      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()"
+    ]
   }
 }

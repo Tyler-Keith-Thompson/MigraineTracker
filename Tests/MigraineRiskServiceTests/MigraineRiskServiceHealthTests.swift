@@ -21,7 +21,9 @@ import WeatherHistory
 // Health's part in the risk: the real history, migraine log and model store, kept in memory, with
 // the wall clock, the notifications, the calendar and Health mocked. Thirty migraines, so the model
 // weighs Health with the conditions. Times count from 2026-12-16 00:00 UTC.
-@Suite(.timeLimit(.minutes(1)))
+// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
+// to end a hang, leaves room for a slower or busier machine.
+@Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceHealthTests {
     // Steps that vary hour by hour and a night's sleep that varies night by night, so a model fitted
     // with them differs from one fitted without them.

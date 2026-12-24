@@ -35,38 +35,41 @@ MUTANTS = [
     Mutant("agestrict", R, "$0.element.sentAt >= oldestKept", "$0.element.sentAt > oldestKept"),
     Mutant("noagelimit", R, "$0.element.sentAt >= oldestKept", "true"),
     Mutant("shorterage", R, "30 * 24 * 60 * 60", "29 * 24 * 60 * 60"),
-    Mutant("smallercap", R, "maximumCount = 2_000", "maximumCount = 1_999"),
+    Mutant("smallercap", R, "2_000", "1_999"),
     Mutant("nocap", R, "newestFirst.prefix(maximumCount)", "newestFirst.prefix(Int.max)"),
     Mutant("oldestfirst", R, "first.element.sentAt > second.element.sentAt", "first.element.sentAt < second.element.sentAt"),
     Mutant("tieearlierfirst", R, "first.offset > second.offset", "first.offset < second.offset"),
     # The store: what waits for a key is kept, written once a key is there, and dropped on delete.
     Mutant("pendinglostonfailure", S, "pending.append(contentsOf: items)\n        try writePending(now: now)",
-           "do { pending.append(contentsOf: items); try writePending(now: now) } catch { pending = []; throw error }"),
+           "do { pending.append(contentsOf: items); try writePending(now: now) } catch { pending = []; throw error }", mode="stmt"),
     Mutant("pendingnotread", S, "written + Self.new(pending, besides: written)", "written"),
-    Mutant("pendingkeptafterwrite", S, "        kept = updated\n        pending = []", "        kept = updated"),
-    # Statements of removeAll() alone; the first `pending = []` is removeAll's.
-    Mutant("deletekeepspending", S, "pending = []", "", mode="stmt", nth=0),
+    Mutant("pendingkeptafterwrite", S, "        kept = updated\n        pending = []", "        kept = updated", mode="stmt"),
+    # Statements of removeAll() alone; the second `pending = []` is removeAll's, as
+    # pendinglostonfailure writes the first into record().
+    Mutant("deletekeepspending", S, "pending = []", "", mode="stmt", nth=1),
     Mutant("deletekeepsmemory", S, "kept = []", "", mode="stmt"),
     Mutant("noprune", S, "updated = updated.filter { keptItems.contains($0.item.id) }", "", mode="stmt"),
     Mutant("recordingnothingwrites", S, "guard !items.isEmpty else { return }", "", mode="stmt"),
-    Mutant("unopenedfails", S, "passedOver += 1\n                continue", "throw .cannotRead"),
+    Mutant("unopenedfails", S, "passedOver += 1\n                continue", "throw .cannotRead", mode="stmt"),
     # The keys: made for the app's own records, the race read again, a lost key passed over.
-    Mutant("personallogged", K, "makeDataKey(for: .background)", "makeDataKey(for: .personLogged)"),
+    Mutant("personallogged", K, "dataKeyStore.makeDataKey(for: .background)", "dataKeyStore.makeDataKey(for: .personLogged)"),
     Mutant("racefails", K, "guard let key = try? dataKeyStore.dataKey() else { throw .dataKeyUnavailable }\n                return key",
-           "throw .dataKeyUnavailable"),
-    Mutant("missingkeyfails", K, "} catch .missing {\n            return nil", "} catch .missing {\n            throw .dataKeyUnavailable"),
-    Mutant("lockedpassedover", K, "        } catch {\n            throw .dataKeyUnavailable\n        }\n    }\n}",
-           "        } catch {\n            return nil\n        }\n    }\n}"),
+           "throw .dataKeyUnavailable", mode="stmt"),
+    # The first `return nil`, a missing key's; the last `throw .dataKeyUnavailable`, the sixth once
+    # racefails and missingkeyfails have written theirs, any other failure's.
+    Mutant("missingkeyfails", K, "return nil", "throw .dataKeyUnavailable", mode="stmt", nth=0),
+    Mutant("lockedpassedover", K, "throw .dataKeyUnavailable", "return nil", mode="stmt", nth=5),
     # The file: out of backups, and gone when deleted.
     Mutant("backedup", F, "values.isExcludedFromBackup = true", "values.isExcludedFromBackup = false"),
     Mutant("fileleft", F, "try FileManager.default.removeItem(at: url)", "", mode="stmt"),
     # The export.
-    Mutant("nodestination", E, "\"destination\": destination.name", "\"destination\": kind.rawValue"),
-    Mutant("nosenttime", E, "\"sent\": sentAt.exportTimestamp", "\"sent\": \"\""),
+    Mutant("nodestination", E, "destination.name", "kind.rawValue"),
+    Mutant("nosenttime", E, "sentAt.exportTimestamp", "\"\""),
     Mutant("notexttfallback", E, "exported[\"sentText\"] = String(bytes: json, encoding: .utf8) ?? json.base64EncodedString()", "", mode="stmt"),
     # An item recorded again by its identifier is kept once, as first recorded.
     Mutant("nodedupe", S, "items.filter { seen.insert($0.id).inserted }", "items"),
     Mutant("pendingnotdeduped", S, "written + Self.new(pending, besides: written)", "written + pending"),
-    Mutant("writtentwice", S, "for item in Self.new(pending, besides: updated.map(\\.item)) {", "for item in pending {"),
-    Mutant("dupewithincall", S, "var seen = Set(recorded.map(\\.id))\n        return items.filter { seen.insert($0.id).inserted }", "let seen = Set(recorded.map(\\.id))\n        return items.filter { !seen.contains($0.id) }"),
+    Mutant("writtentwice", S, "Self.new(pending, besides: updated.map(\\.item))", "pending"),
+    # The filter alone, inside nodedupe's mutant.
+    Mutant("dupewithincall", S, "seen.insert($0.id).inserted", "!seen.contains($0.id)"),
 ]

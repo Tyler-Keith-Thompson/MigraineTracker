@@ -20,7 +20,9 @@ import WeatherHistory
 // The calendar's part in the risk: the real history, migraine log and model store, kept in memory,
 // with the wall clock, the notifications and the calendar mocked. Thirty migraines, so the model
 // weighs the context with the conditions. Times count from 2026-12-16 00:00 UTC.
-@Suite(.timeLimit(.minutes(1)))
+// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
+// to end a hang, leaves room for a slower or busier machine.
+@Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceCalendarTests {
     // Busy every third day: the load's columns vary, so a model fitted with it differs from one
     // fitted without it.

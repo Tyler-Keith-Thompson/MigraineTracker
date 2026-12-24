@@ -80,7 +80,6 @@
   "finishdoesnotwait": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
       "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
-      "AnalyticsClientConsentTests/thePersonsChoiceIsKeptForTheLaunchesAfter(granted:)",
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
     ]
   },
@@ -99,24 +98,144 @@
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
     ]
   },
+  "noserver": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
+      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()",
+      "PostHogConsentTests/aBatchPostHogIsStillRetryingWhenThePersonOptsOutIsNeverSentAgain()",
+      "PostHogConsentTests/anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
   "idnotkept": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
       "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
-      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
-      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()"
     ]
   },
   "idkeyrenamed": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
-      "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
-      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
-      "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
-      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+      "AnalyticsClientAnonymousIDTests/atLaunchTheIdentifierFollowsTheChoiceKept(granted:)"
     ]
   },
-  "idnotforgotten": {
+  "earliernotmoved": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/theIdentifierAnEarlierVersionKeptCoversEveryRecordTrackedBefore()"
+    ]
+  },
+  "earlierkept": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/theIdentifierAnEarlierVersionKeptCoversEveryRecordTrackedBefore()"
+    ]
+  },
+  "noidonlaunch": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/atLaunchTheIdentifierFollowsTheChoiceKept(granted:)",
+      "AnalyticsClientAnonymousIDTests/startingANewAnonymousIDWhileSharingReplacesItForEventsTrackedFromThen()",
+      "PostHogConsentTests/aBatchPostHogIsStillRetryingWhenThePersonOptsOutIsNeverSentAgain()",
+      "PostHogConsentTests/anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent()",
       "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()"
+    ]
+  },
+  "newidonlaunch": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/theIdentifierAnEarlierVersionKeptCoversEveryRecordTrackedBefore()"
+    ]
+  },
+  "noidonoptin": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/optingOutGivesUpTheAnonymousIDAndOptingInAgainDrawsAnother()",
+      "AnalyticsClientAnonymousIDTests/thereIsNoAnonymousIDWhileThePersonDoesntShareAndOneOnceTheyOptIn()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
+  "idnotgivenup": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/optingOutGivesUpTheAnonymousIDAndOptingInAgainDrawsAnother()",
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()"
+    ]
+  },
+  "newidignored": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/startingANewAnonymousIDWhileSharingReplacesItForEventsTrackedFromThen()"
+    ]
+  },
+  "newidwhileoff": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/startingANewAnonymousIDWhileThePersonDoesntShareChangesNothing()"
+    ]
+  },
+  "sessiongoesonpastoptin": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
+  "sessiongoesonpastnewid": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogConsentTests/anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent()"
+    ]
+  },
+  "sessionendedwhilesharing": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
+      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
+      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
+    ]
+  },
+  "periodfirst": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnonymousIDTimelineTests/aRecordBelongsToTheLatestPeriodBegunAtOrBeforeItAndToNoneBeforeTheFirst()",
+      "AnonymousIDTimelineTests/periodMatchesTheReference()",
+      "PostHogConsentTests/anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent()",
+      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()"
+    ]
+  },
+  "periodafter": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnonymousIDTimelineTests/aRecordBelongsToTheLatestPeriodBegunAtOrBeforeItAndToNoneBeforeTheFirst()",
+      "AnonymousIDTimelineTests/periodMatchesTheReference()"
+    ]
+  },
+  "everychangekept": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnalyticsClientAnonymousIDTests/optingOutGivesUpTheAnonymousIDAndOptingInAgainDrawsAnother()",
+      "AnalyticsClientAnonymousIDTests/startingANewAnonymousIDWhileThePersonDoesntShareChangesNothing()",
+      "AnalyticsClientAnonymousIDTests/theIdentifierAnEarlierVersionKeptCoversEveryRecordTrackedBefore()",
+      "AnalyticsClientAnonymousIDTests/thereIsNoAnonymousIDWhileThePersonDoesntShareAndOneOnceTheyOptIn()",
+      "AnonymousIDTimelineTests/onlyAChangeStartsAPeriod()",
+      "PostHogConsentTests/withUsageAnalyticsOffNothingIsSentToPostHog()"
+    ]
+  },
+  "nocapacity": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "AnonymousIDTimelineTests/pastItsCapacityTheOldestPeriodsGo()"
+    ]
+  },
+  "clockgoesback": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "MonotonicTimestampsTests/eachTimestampIsLaterThanTheOneBefore()",
+      "MonotonicTimestampsTests/noTimestampIsAtOrBeforeTheFloorEvenWhenTheClockIs()"
+    ]
+  },
+  "clockrepeats": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "MonotonicTimestampsTests/eachTimestampIsLaterThanTheOneBefore()",
+      "MonotonicTimestampsTests/noTimestampIsAtOrBeforeTheFloorEvenWhenTheClockIs()"
+    ]
+  },
+  "currentid": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogConsentTests/anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent()"
     ]
   },
   "iduppercase": {
@@ -124,8 +243,7 @@
       "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",
       "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
       "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()",
-      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()",
-      "PostHogDestinationTests/theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame()"
+      "PostHogDestinationTests/aRecordWithoutSessionVersionsOrScreenStillGoesOutAnonymousWithThoseMembersLeftOut()"
     ]
   },
   "personprofile": {
@@ -231,6 +349,100 @@
   "noheaderfields": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
       "PostHogDestinationTests/aBatchIsPostedToTheHostsBatchEndpointAsJSONWithTheProjectTokenAndAnObjectForEachRecord()"
+    ]
+  },
+  "recordedlate": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "recordinginline": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "norecording": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aBatchSentAgainIsRecordedOnceItIsTaken()",
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "nobodycheck": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()"
+    ]
+  },
+  "nothingnoted": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aBatchSentAgainIsRecordedOnceItIsTaken()",
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()",
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "randomitemid": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aBatchSentAgainIsRecordedOnceItIsTaken()",
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()",
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "notwritten": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aBatchSentAgainIsRecordedOnceItIsTaken()",
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()",
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "writtenpretty": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aBatchSentAgainIsRecordedOnceItIsTaken()",
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()",
+      "PostHogSharingRecordTests/anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce()",
+      "PostHogSharingRecordTests/eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken()",
+      "PostHogSharingRecordTests/theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery()"
+    ]
+  },
+  "partialwritten": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "PostHogSharingRecordTests/aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing()"
+    ]
+  },
+  "nolibrarywords": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "SentUsageEventTests/aScreenViewReadsAsOpeningAScreen()",
+      "TrackingPlanTests/everyEventAndEachOfItsPropertiesHasPlainWords()"
+    ]
+  },
+  "noappwords": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "SentUsageEventTests/anEventReadsAsWhatThePersonDidWithEachMemberAndWhatItMeans()",
+      "TrackingPlanTests/everyEventAndEachOfItsPropertiesHasPlainWords()"
+    ]
+  },
+  "screennotmapped": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "SentUsageEventTests/aScreenViewReadsAsOpeningAScreen()"
+    ]
+  },
+  "envelopecut": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "SentUsageEventTests/anEventReadsAsWhatThePersonDidWithEachMemberAndWhatItMeans()"
+    ]
+  },
+  "addedfirst": {
+    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
+      "SentUsageEventTests/anEventReadsAsWhatThePersonDidWithEachMemberAndWhatItMeans()",
+      "SentUsageEventTests/anEventWithNoWordsReadsAsItsNameAndSaysSo()"
     ]
   }
 }

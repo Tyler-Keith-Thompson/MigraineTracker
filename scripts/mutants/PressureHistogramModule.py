@@ -5,7 +5,9 @@
 # statements rather than an expression. Every mutant must be caught; one that survives needs a test,
 # or a note here saying why it is equivalent to the original.
 #
-# Known equivalent mutants (they survive by design): none planted.
+# Known equivalent mutants (they survive by design): gapcountsone. A histogram's buckets run
+# without a gap from the lowest to the highest, empty ones included, so every range holds a bucket
+# and the count's default is never read.
 #
 # PressureHistogramModule.pins.json beside this file names the tests that caught each mutant;
 # `just mutate` writes it, and it is committed. LIMIT, when set, is how many seconds a bundle may run
@@ -15,6 +17,8 @@ TESTS = ["PressureHistogramModuleTests"]
 
 H = "PressureHistogram.swift"
 R = "PressureHistogram+Ranges.swift"
+# Each range's count, its buckets' summed.
+COUNTS_SUMMED = "Dictionary(buckets.enumerated().map { ((firstIndex + $0.offset) / joined, $0.element.count) }, uniquingKeysWith: +)"
 
 EARLIER = "(kept.timestamp, kept.pressure) <= (reading.timestamp, reading.pressure)"
 INHG = "Binning(stepsPerUnit: 100, bucketSteps: 3)"
@@ -58,13 +62,15 @@ MUTANTS = [
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", H, "readings\n            .removingSuperseded()", "Array(readings)"),
     # The buckets joined into a chart's few ranges (moved here from HistoryFeature, MT-134).
-    Mutant("rangesofnone", R, "guard let first = buckets.first else { return [] }", "guard let first = buckets.last else { return [] }", mode="stmt"),
-    Mutant("widthskipstwo", R, "[1, 2, 5, 10, 20, 50", "[1, 5, 10, 20, 50"),
+    # The bucket alone, as a statement mutant would bind `first` inside its if.
+    Mutant("rangesofnone", R, "buckets.first", "buckets.last"),
+    Mutant("widthskipstwo", R, "[1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000]", "[1, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000]"),
     Mutant("limitexceeded", R, "lastIndex / $0 - firstIndex / $0 + 1 <= max(limit, 1)", "lastIndex / $0 - firstIndex / $0 <= max(limit, 1)"),
     # The second: limitexceeded, before it, wrote a copy into its mutant.
     Mutant("limitofzero", R, "max(limit, 1)", "limit", nth=1),
     Mutant("lastindexoffbyone", R, "firstIndex + buckets.count - 1", "firstIndex + buckets.count"),
-    Mutant("countslastwins", R, "uniquingKeysWith: +", "uniquingKeysWith: { _, last in last }"),
+    # The whole call, as an argument's label takes no switch.
+    Mutant("countslastwins", R, COUNTS_SUMMED, COUNTS_SUMMED.replace("uniquingKeysWith: +", "uniquingKeysWith: { _, last in last }")),
     Mutant("gapcountsone", R, "counts[range, default: 0]", "counts[range, default: 1]"),
     Mutant("upperisnotnext", R, "Double((range + 1) * joined) * width", "Double(range * joined + 1) * width"),
     Mutant("firstindexunrounded", R, "Int((first.lowerBound.value / width).rounded())", "Int(first.lowerBound.value / width)"),
