@@ -51,6 +51,7 @@ struct HistoryLog: View {
     @ScaledSpacing(.betweenGroups) private var groupSpacing
     @ScaledSpacing(.betweenItems) private var rowSpacing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
@@ -72,30 +73,6 @@ struct HistoryLog: View {
         }
         .background(Color.surface)
         .toolbar(.visible, for: .navigationBar)
-        .confirmationDialog(
-            "Delete this \(asking?.kind.name ?? "entry")?",
-            isPresented: isAsking,
-            titleVisibility: .visible,
-            presenting: asking
-        ) { entry in
-            Button("Delete", role: .destructive) {
-                // Undo's time running out, or the end of a removal Undo started, would keep the
-                // migraine after this removes it, so let go of it. A save still running can't be let go
-                // of this way, as its end is kept even when the screen doesn't show it, so the row's
-                // Delete is off until the save ends.
-                if addition.unkept?.id == entry.id {
-                    addition = .ready
-                }
-                triggers.close(entry)
-                asking = nil
-                deletion = .deleting(entry)
-                focus = .header
-            }
-            Button("Cancel", role: .cancel) {
-                asking = nil
-                focus = .deleteButton(entry.id)
-            }
-        }
         .onDisappear {
             triggers.closeListed()
         }
@@ -115,11 +92,17 @@ struct HistoryLog: View {
         case .empty:
             ScreenSentence("No migraines logged yet. Tap \"I have a migraine\" on Home when one starts.")
         case .entries(let entries):
+            let shown = entries.filter(shownFilter.includes)
             VStack(alignment: .leading, spacing: rowSpacing) {
-                ForEach(entries.filter(shownFilter.includes)) { entry in
+                ForEach(shown) { entry in
                     row(entry)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
                 }
             }
+            // While this screen shows, the entries listed change when one is deleted (or arrives
+            // from another device), so a deleted row slides away and the rows under it close up
+            // (MT-140), rather than vanishing; at once under Reduce Motion.
+            .animation(reduceMotion ? nil : .default, value: shown.map(\.id))
         case .failed:
             ScreenSentence(shownFilter.listUnknown(logHoldsOtherKinds: state.holdsOtherKinds))
         }
@@ -153,16 +136,42 @@ struct HistoryLog: View {
                     asking = entry
                 }
                 .accessibilityFocused($focus, equals: .deleteButton(entry.id))
+                // On the button rather than the list (MT-140), so in a regular width, where the
+                // dialog is a popover, it points at the entry it asks about; in a compact one it is
+                // the same action sheet. Only the row asked about presents it, so one shows at a time.
+                .confirmationDialog(
+                    "Delete this \(entry.kind.name)?",
+                    isPresented: isAsking(about: entry),
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete", role: .destructive) {
+                        // Undo's time running out, or the end of a removal Undo started, would keep
+                        // the migraine after this removes it, so let go of it. A save still running
+                        // can't be let go of this way, as its end is kept even when the screen doesn't
+                        // show it, so the row's Delete is off until the save ends.
+                        if addition.unkept?.id == entry.id {
+                            addition = .ready
+                        }
+                        triggers.close(entry)
+                        asking = nil
+                        deletion = .deleting(entry)
+                        focus = .header
+                    }
+                    Button("Cancel", role: .cancel) {
+                        asking = nil
+                        focus = .deleteButton(entry.id)
+                    }
+                }
             }
             triggers.listed(entry)
         }
     }
 
-    /// The dialog shows while a deletion is asked about; dismissing it, after Delete, Cancel or a tap
-    /// outside, asks no more and leaves the deletion as the button left it.
-    private var isAsking: Binding<Bool> {
+    /// `entry`'s dialog shows while it is the entry asked about; dismissing it, after Delete, Cancel
+    /// or a tap outside, asks no more and leaves the deletion as the button left it.
+    private func isAsking(about entry: MigraineEntry) -> Binding<Bool> {
         Binding {
-            asking != nil
+            asking?.id == entry.id
         } set: { isPresented in
             if !isPresented {
                 asking = nil
