@@ -26,7 +26,7 @@ ios_xctestrun_runner(
 ios_xctestrun_runner(
     name = "ipad_runner",
     device_type = "iPad Pro 13-inch (M4)",
-    os_version = "26.2",
+    os_version = "27.2",
     pre_action = ":uninstall_apps",
     tags = ["manual"],
     visibility = ["//visibility:public"],

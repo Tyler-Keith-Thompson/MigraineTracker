@@ -16,7 +16,7 @@ build --compilation_mode=dbg
 # list rather than replacing it. Keep --ios_minimum_os in step with IOS_MINIMUM there.
 build --ios_minimum_os=26.0
 build --ios_simulator_device="iPhone 16 Pro"
-build --ios_simulator_version=26.2
+build --ios_simulator_version=27.2
 run --run_env=BAZEL_APPLE_PREFER_PERSISTENT_SIMS=1
 # One simulator test at a time: each carries SIMULATOR_TEST_TAG (scripts/modules.py) and boots a
 # simulator of its own. An execution option, so it keeps the analysis cache.
