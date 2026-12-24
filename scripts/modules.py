@@ -46,7 +46,7 @@ PACKAGES = [
     # MOCKING below.
     # ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
     # Seams: protocols resolved through `Container`, with `withTestContainer` for tests.
-    ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.16"),
+    ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.36"),
     # Async work as composable units (`DeferredTask`) and Combine-style operators.
     ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.70"),
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
@@ -68,8 +68,7 @@ PACKAGES = [
     ("xctest-dynamic-overlay", "https://github.com/pointfreeco/xctest-dynamic-overlay", "1.9.0"),
     # The weather source's HTTP client: requests as lazy units of work over a mocked transport, and
     # `#URL` literals. Patch releases only: its 0.0.x releases may change the API. 0.0.140, as
-    # ExperimentationService 0.0.57 pins it exactly; 0.0.141 changed only its template's files.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.140"),
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.141"),
     # Tests only: the logger RESTService's client writes to, silenced in tests.
     ("swift-log", "https://github.com/apple/swift-log", "1.17.2"),
     # Typed usage analytics: the tracker, the person's consent, the records kept on disk until
@@ -92,7 +91,7 @@ PACKAGES = [
     ("swift-metrics", "https://github.com/apple/swift-metrics", "2.13.1"),
     # Typed feature flags read through one client, whatever vendor answers them; PostHogFlags is
     # the app's own PostHog vendor. Patch releases only: its 0.0.x releases may change the API.
-    ("experimentationservice", "https://github.com/Tyler-Keith-Thompson/ExperimentationService", "minor:0.0.57"),
+    ("experimentationservice", "https://github.com/Tyler-Keith-Thompson/ExperimentationService", "minor:0.0.58"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by

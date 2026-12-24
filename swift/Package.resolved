@@ -1,5 +1,5 @@
 {
-  "originHash" : "f549d8208628536e8290c103436694077a2d8955cec902e827ea9506716aad56",
+  "originHash" : "498c2db7deec3e2389c2aceed219d287ca91bb66af5f6642c61f97662e65832a",
   "pins" : [
     {
       "identity" : "afluent",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/DependencyInjection",
       "state" : {
-        "revision" : "b81e00cfbdf3363077b347ffda6e864258676ca9",
-        "version" : "1.0.35"
+        "revision" : "0405a5e1e6b420d08eaaf908a35109e92d21f21f",
+        "version" : "1.0.36"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/ExperimentationService",
       "state" : {
-        "revision" : "fc52fb76bb6f15e8c75d8b477a42e864e83785e2",
-        "version" : "0.0.57"
+        "revision" : "d7ea6667238621c612cd663ec4619b458bf71a51",
+        "version" : "0.0.58"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "53a588ede7189102d028626fae173940d4e2cfeb",
-        "version" : "0.0.140"
+        "revision" : "d293d1b312bf721533dee72d5b78ab186c11d4dd",
+        "version" : "0.0.141"
       }
     },
     {

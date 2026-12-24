@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/x-sheep/swift-property-based", from: "2.0.1"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", .upToNextMinor(from: "0.0.15")),
-        .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.16"),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.36"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.70"),
         .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
         .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
@@ -21,7 +21,7 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
         .package(url: "https://github.com/pointfreeco/swift-custom-dump", exact: "1.7.0"),
         .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
-        .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.140")),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.141")),
         .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Traffluent", .upToNextMinor(from: "0.0.135")),
         .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
@@ -29,6 +29,6 @@ let package = Package(
         .package(url: "https://github.com/CheekyGhost-Labs/OSLogClient", from: "2.0.1"),
         .package(url: "https://github.com/getsentry/sentry-cocoa", from: "9.38.0"),
         .package(url: "https://github.com/apple/swift-metrics", from: "2.13.1"),
-        .package(url: "https://github.com/Tyler-Keith-Thompson/ExperimentationService", .upToNextMinor(from: "0.0.57")),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/ExperimentationService", .upToNextMinor(from: "0.0.58")),
     ]
 )
