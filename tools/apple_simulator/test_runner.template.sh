@@ -250,8 +250,9 @@ fi
 # it at 06:53:09, and SettingsFeatureTests did the same on a Mac after its tests passed in 99 s. So
 # once that line, "Test run with N tests ... passed|failed after", is out, xcodebuild has `grace`
 # seconds to exit before it is stopped, and the log decides the result, as it does below anyway.
+# It never exits on its own once that line is out, so the grace is what every target pays.
 wait=$(( ${TEST_TIMEOUT:-300} > 120 ? ${TEST_TIMEOUT:-300} - 60 : ${TEST_TIMEOUT:-300} / 2 ))
-grace=60
+grace=15
 # pipefail: xcodebuild's status, not tee's.
 /usr/bin/perl -MFcntl=:flock -MIO::Select -MPOSIX=WNOHANG -e '
   my ($lock, $wait, $grace, $udid, $host_bundle_id, @command) = @ARGV;
