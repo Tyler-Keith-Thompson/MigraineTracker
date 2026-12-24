@@ -57,9 +57,9 @@ struct AnalyticsClientConsentTests {
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
-            // The session started with the tracker, before the person opted in, so its start is
-            // dropped with the pick.
-            let expected = ["temperature_unit_picked", "sync_switched"]
+            // The session the pick began ends as the person opts in, while sharing is still off, so
+            // its start and end are dropped with the pick, and the events after go in a new one.
+            let expected = ["SessionStarted", "temperature_unit_picked", "sync_switched"]
 
             sut.tracker.track(PressureUnitPicked(unit: .hectopascals))
             sut.setGranted(true)
@@ -138,7 +138,8 @@ struct AnalyticsClientConsentTests {
             Container.analyticsRecordStore.register { nil }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
-            let expected = ["SessionStarted", "pressure_unit_picked", "onboarding_ended"]
+            // Opting in again starts a new session, whose start comes before the onboarding's end.
+            let expected = ["SessionStarted", "pressure_unit_picked", "SessionStarted", "onboarding_ended"]
 
             sut.tracker.track(PressureUnitPicked(unit: .hectopascals))
             try await pickArrived.execute()

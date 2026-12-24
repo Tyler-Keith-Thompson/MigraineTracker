@@ -1,4 +1,5 @@
 import Afluent
+import AfluentTesting
 import Clocks
 import DependencyInjection
 import Events
@@ -78,9 +79,9 @@ struct PostHogConsentTests {
             Container.analyticsServerDestination.register { postHog }
             Container.analyticsClient.useProduction()
             let sut = Container.analyticsClient()
-            // The session started with the tracker, before the person opted in, so its start isn't
-            // sent.
-            let expected = ["temperature_unit_picked", "sync_switched"]
+            // The session the pick began ends as the person opts in, while sharing is still off, so
+            // neither its start nor its end is sent, and the events after go in a new one.
+            let expected = ["SessionStarted", "temperature_unit_picked", "sync_switched"]
             // The running process's, as the client's enrichers read them: the test runner's bundle
             // and the Mac's system.
             let system = ProcessInfo.processInfo.operatingSystemVersion
@@ -88,7 +89,7 @@ struct PostHogConsentTests {
                 Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                 "macOS",
                 "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)"
-            ], count: 2)
+            ], count: 3)
 
             sut.tracker.track(PressureUnitPicked(unit: .hectopascals))
             sut.setGranted(true)
@@ -103,8 +104,8 @@ struct PostHogConsentTests {
         }
     }
 
-    // The session goes on through the opt-out, as Traffluent puts every event tracked in one, so the
-    // event after opting in again goes without it.
+    // Opting in again ends the session the pick began, so the event after goes in a new one, and no
+    // session is sent beside both identifiers.
     @Test func optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore() async throws {
         let suiteName = "PostHogConsentTests.withdrawn.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -113,17 +114,19 @@ struct PostHogConsentTests {
         defaults.set(true, forKey: "usageAnalyticsGranted")
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
-            let distinctIDs = Mutex<[String: String]>([:])
-            let sessions = Mutex<[String: String?]>([:])
+            let sent = Mutex<[SentEvent]>([])
             let pickSent = SingleValueSubject<Void>()
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, body in
                 let object = try JSONSerialization.jsonObject(with: body ?? Data()) as? [String: Any]
                 for event in object?["batch"] as? [[String: Any]] ?? [] {
-                    if let name = event["event"] as? String, let distinctID = event["distinct_id"] as? String {
-                        distinctIDs.withLock { $0[name] = distinctID }
-                        let session = (event["properties"] as? [String: Any])?["$session_id"] as? String
-                        sessions.withLock { $0[name] = .some(session) }
+                    let properties = event["properties"] as? [String: Any]
+                    sent.withLock {
+                        $0.append(SentEvent(
+                            event: event["event"] as? String ?? "",
+                            distinctID: event["distinct_id"] as? String,
+                            session: properties?["$session_id"] as? String
+                        ))
                     }
                     if event["event"] as? String == "pressure_unit_picked" {
                         try? pickSent.send()
@@ -152,24 +155,26 @@ struct PostHogConsentTests {
             sut.tracker.track(SyncSwitched(enabled: true))
             await sut.finish()
 
-            let actual = distinctIDs.withLock { $0 }
-            let actualSessions = sessions.withLock { $0 }
-            let before = try #require(actual["pressure_unit_picked"])
-            let after = try #require(actual["sync_switched"])
-            #expect(keptWhileOn?.uuidString.lowercased() == before)
+            let actual = sent.withLock { $0 }
+            let pick = try #require(actual.first { $0.event == "pressure_unit_picked" })
+            let switched = try #require(actual.first { $0.event == "sync_switched" })
+            let identifiersOfEachSession = Dictionary(grouping: actual.filter { $0.session != nil }, by: \.session)
+                .mapValues { Set($0.map(\.distinctID)) }
+            #expect(keptWhileOn?.uuidString.lowercased() == pick.distinctID)
             #expect(keptOnceOff == nil)
-            #expect(before != after)
-            let sessionBefore = try #require(actualSessions["pressure_unit_picked"])
-            let sessionAfter = try #require(actualSessions["sync_switched"])
-            #expect(sessionBefore != nil)
-            #expect(sessionAfter == nil)
+            #expect(pick.distinctID != switched.distinctID)
+            #expect(pick.session != nil)
+            #expect(switched.session != nil)
+            #expect(pick.session != switched.session)
+            #expect(identifiersOfEachSession.values.allSatisfy { $0.count == 1 })
         }
     }
 
     // The switch waits behind the session's start, which PostHog answers first with a 503, so it is
     // sent again once the clock moves; the pick, tracked meanwhile, is written into its request after
     // the new identifier starts: it still goes under the one it was tracked under, with its
-    // session, and the event tracked after goes under the new one without that session.
+    // session, as does that session's end, and the event tracked after goes under the new one in a
+    // session of its own.
     @Test func anEventTrackedBeforeANewAnonymousIDKeepsTheEarlierOneHoweverLateItIsSent() async throws {
         let suiteName = "PostHogConsentTests.newID.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -231,11 +236,68 @@ struct PostHogConsentTests {
             }
             await sut.finish()
 
-            let actual = sent.withLock { $0 }.filter { tracked.contains($0.event) }
+            let every = sent.withLock { $0 }
+            let actual = every.filter { tracked.contains($0.event) }
             let session = try #require(actual.first?.session)
+            let laterSession = try #require(actual.last?.session)
+            let identifiersOfEachSession = Dictionary(grouping: every.filter { $0.session != nil }, by: \.session)
+                .mapValues { Set($0.map(\.distinctID)) }
             #expect(actual.map(\.event) == ["sync_switched", "pressure_unit_picked", "temperature_unit_picked"])
             #expect(actual.map(\.distinctID) == [earlier, earlier, later])
-            #expect(actual.map(\.session) == [session, session, nil])
+            #expect(actual.map(\.session) == [session, session, laterSession])
+            #expect(session != laterSession)
+            #expect(identifiersOfEachSession.values.allSatisfy { $0.count == 1 })
+        }
+    }
+
+    // PostHog answers the pick's first request with a 503, so HTTPDestination waits before sending
+    // it again; the person opts out meanwhile, and once the clock moves the pick is left out of the
+    // next attempt, which, holding nothing else, isn't made.
+    @Test func aBatchPostHogIsStillRetryingWhenThePersonOptsOutIsNeverSentAgain() async throws {
+        let suiteName = "PostHogConsentTests.retrying.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: "usageAnalyticsGranted")
+        try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
+            let pickAttempts = Mutex(0)
+            let pickRefused = SingleValueSubject<Void>()
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willProduce { _, body in
+                let object = try JSONSerialization.jsonObject(with: body ?? Data()) as? [String: Any]
+                let events = (object?["batch"] as? [[String: Any]] ?? []).compactMap { $0["event"] as? String }
+                let isPick = events.contains("pressure_unit_picked")
+                if isPick {
+                    pickAttempts.withLock { $0 += 1 }
+                    try? pickRefused.send()
+                }
+                let status: HTTPResponse.Status = isPick ? .serviceUnavailable : .ok
+                return RESTServiceResponse(data: Data(), response: HTTPResponse(status: status), url: #URL("https://us.i.posthog.com/batch/"))
+            }
+            Container.analyticsDefaults.register { defaults }
+            Container.analyticsDestination.useProduction()
+            Container.analyticsRecordStore.register { nil }
+            Container.postHogTransport.register { transport }
+            let clock = TestClock<Duration>()
+            Container.analyticsClock.register { AnyClock(clock) }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            let postHog = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            Container.analyticsServerDestination.register { postHog }
+            Container.analyticsClient.useProduction()
+            let sut = Container.analyticsClient()
+            let expectedAttempts = 1
+
+            sut.tracker.track(PressureUnitPicked(unit: .hectopascals))
+            try await pickRefused.execute()
+            sut.setGranted(false)
+            try await wait(until: (try? await clock.checkSuspension()) == nil, timeout: .seconds(30))
+            await clock.advance(by: .seconds(60))
+            await sut.finish()
+
+            let actual = pickAttempts.withLock { $0 }
+            #expect(actual == expectedAttempts)
         }
     }
 }

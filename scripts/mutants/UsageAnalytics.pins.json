@@ -99,17 +99,6 @@
       "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()"
     ]
   },
-  "noserver": {
-    "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
-      "AnalyticsClientConsentTests/afterThePersonOptsOutNothingTrackedReachesTheDestination()",
-      "AnalyticsClientConsentTests/anEventLetThroughBeforeThePersonOptsOutIsNeverDeliveredEvenOnceTheyOptInAgain()",
-      "AnalyticsClientConsentTests/anEventTrackedBeforeThePersonOptsInIsNeverDeliveredAndOnesAfterAreInOrder()",
-      "AnalyticsClientStoreTests/optingOutDropsWhatWasRecordedAndNotYetDeliveredAndTheDiskKeepsNone()",
-      "AnalyticsClientStoreTests/withUsageAnalyticsOnEachRecordIsForgottenOnTheDiskOnceDelivered()",
-      "PostHogConsentTests/optingOutDrawsAnotherDistinctIDSoWhatIsSharedAfterOptingInAgainIsntLinkedToWhatCameBefore()",
-      "PostHogConsentTests/withUsageAnalyticsOnEachEventTrackedIsSentToPostHogInOrder()"
-    ]
-  },
   "idnotkept": {
     "//Tests/UsageAnalyticsTests:UsageAnalyticsTests": [
       "PostHogBatchEncoderPropertyTests/anyBatchMatchesTheReference()",

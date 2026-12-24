@@ -66,8 +66,8 @@ final class _AnalyticsClient: AnalyticsClient {
         let delivery = tracker.records
             .batch(strategy: .count(1))
             .deliver(
-                to: AnalyticsDestinationAdapter(destination: _destination.wrappedValue, consent: consent),
-                AnalyticsDestinationAdapter(destination: _server.wrappedValue, consent: consent)
+                to: AnalyticsDestinationAdapter(destination: _destination.wrappedValue),
+                AnalyticsDestinationAdapter(destination: _server.wrappedValue)
             )
         self.timestamps = timestamps
         self.consent = consent
@@ -95,12 +95,18 @@ final class _AnalyticsClient: AnalyticsClient {
             // Denying drops what the tracker holds and collects nothing after; what it had already
             // let through and no destination has been handed yet, on disk or on its way,
             // Traffluent's delivery leaves out, even once the person opts in again, so the store
-            // forgets it, and a batch a destination is still sending stops (AnalyticsDestinationAdapter).
-            // What they share after opting in again goes under a new identifier, which nothing links
-            // to the one before. The identifier starts before the consent is granted, and stops after
-            // it is denied, so every event let through was stamped within an identifier's time.
+            // forgets it, and PostHog's HTTPDestination makes no further attempt with a batch it is
+            // still sending. What they share after opting in again goes under a new identifier, in
+            // a session of its own, which nothing links to the one before. The identifier starts
+            // before the consent is granted, and stops after it is denied, so every event let
+            // through was stamped within an identifier's time.
             let timeline = anonymousIDs.timeline
             if granted {
+                if timeline.current == nil {
+                    // Queued before the grant, which the tracker takes in the same order, so the
+                    // session's end goes while sharing is still off and is dropped with it.
+                    tracker.endSession()
+                }
                 anonymousIDs.keep(timeline.starting(timeline.current ?? UUID(), at: timestamps.next()))
                 consent.grant(.analytics)
             } else {
@@ -119,6 +125,14 @@ final class _AnalyticsClient: AnalyticsClient {
             let timeline = anonymousIDs.timeline
             // While sharing is off there is none to replace: opting in draws a new one.
             guard timeline.current != nil else { return }
+            // Queued in order with the events tracked around it, before the new identifier's start
+            // is read from the clock: one tracked before the call keeps the session and the
+            // identifier it was tracked in (its end, stamped at the session's last event, goes
+            // under that identifier too), and one tracked after starts a session under the new one,
+            // so no session's identifier is sent beside both. Calls that race with tracking on
+            // another thread can put an event in the new session under the old identifier; the
+            // app tracks and calls this from the main actor, so they never interleave.
+            tracker.endSession()
             anonymousIDs.keep(timeline.starting(UUID(), at: timestamps.next()))
         }
     }

@@ -79,13 +79,10 @@ MUTANTS = [
     Mutant("nostore", C, "Tracker(store: $0, consent: consent, enrichers: enrichers, now: now)", "Tracker(consent: consent, enrichers: enrichers, now: now)"),
     Mutant("finishdoesnotwait", C, "await delivering.value", "", mode="stmt"),
     Mutant("synchronizedoesnotflush", C, "await tracker.flush()", "", mode="stmt"),
-    # Each batch handed on to the app's destination, and stopped once the person opts out.
+    # Each batch handed on to the app's destination.
     Mutant("nothinghandedon", A, "try await destination.receive(batch).execute()", "", mode="stmt"),
-    # The watch before the mutant inside it, so each finds its text: a stmt mutant keeps the old text in its else.
-    Mutant("nodenialwatch", A, "for await status in statuses where status == .denied {\n                    return\n                }", "", mode="stmt"),
-    Mutant("denialignored", A, "where status == .denied", "where status == .undecided"),
     # The server: PostHog, fanned out to beside the device's destination.
-    Mutant("noserver", C, "AnalyticsDestinationAdapter(destination: _server.wrappedValue, consent: consent)", "AnalyticsDestinationAdapter(destination: _destination.wrappedValue, consent: consent)"),
+    Mutant("noserver", C, "AnalyticsDestinationAdapter(destination: _server.wrappedValue)", "AnalyticsDestinationAdapter(destination: _destination.wrappedValue)"),
     # The anonymous identifiers: a timeline kept beside the choice, an identifier while sharing is on.
     Mutant("idnotkept", I, "defaults.set(data, forKey: Self.key)", "_ = data", mode="stmt"),
     Mutant("idkeyrenamed", I, "\"usageAnalyticsAnonymousIDs\"", "\"anonymousIDs\""),
@@ -97,23 +94,20 @@ MUTANTS = [
     Mutant("idnotgivenup", C, "anonymousIDs.keep(timeline.starting(nil, at: timestamps.next()))", "", mode="stmt"),
     Mutant("newidignored", C, "anonymousIDs.keep(timeline.starting(UUID(), at: timestamps.next()))", "", mode="stmt"),
     Mutant("newidwhileoff", C, "guard timeline.current != nil else { return }", "", mode="stmt"),
+    # Each new identifier in a session of its own: opting in (the first endSession) and a new one (the second).
+    Mutant("sessiongoesonpastoptin", C, "tracker.endSession()", "", mode="stmt", nth=0),
+    Mutant("sessiongoesonpastnewid", C, "tracker.endSession()", "", mode="stmt", nth=1),
+    Mutant("sessionendedwhilesharing", C, "if timeline.current == nil {", "if timeline.current != nil {"),
     # The timeline: each record under the period it was tracked in.
     Mutant("periodfirst", L, "periods.last { $0.start <= date }", "periods.first { $0.start <= date }"),
     Mutant("periodafter", L, "periods.last { $0.start <= date }", "periods.last { $0.start < date }"),
     Mutant("everychangekept", L, "guard id != current else { return self }", "", mode="stmt"),
-    Mutant("noearlierend", L, "earlierIDEnded: id == nil ? nil : lastIDEnd(before: date)", "earlierIDEnded: nil"),
-    Mutant("endatnow", L, "periods[periods.index(after: index)].start : date", "date : date"),
     Mutant("nocapacity", L, "timeline.periods = Array(timeline.periods.suffix(Self.capacity))", "", mode="stmt"),
-    Mutant("sessionalwayscarried", L, "guard let earlierIDEnded else { return true }", "return true", mode="stmt"),
-    Mutant("anysessioncarried", L, "guard let started = session.version7Milliseconds else { return false }", "guard let started = session.version7Milliseconds else { return true }"),
-    Mutant("sessionatend", L, "Double(started) > (earlierIDEnded", "Double(started) >= (earlierIDEnded"),
-    Mutant("anyversion", L, "guard bytes.6 >> 4 == 7 else { return nil }", "", mode="stmt"),
     Mutant("clockgoesback", M, "last = now > last ? now : Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp)", "last = now"),
     Mutant("clockrepeats", M, "Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp)", "last"),
     # Each record under the identifier it was tracked under, none outside one.
-    Mutant("currentid", E, "let id = period.id else", "let id = timeline.current else"),
+    Mutant("currentid", E, "timeline.period(at: record.timestamp)?.id", "timeline.current"),
     Mutant("iduppercase", E, "distinctID: id.uuidString.lowercased()", "distinctID: id.uuidString"),
-    Mutant("sessionruleignored", E, "if let session = context[SessionKey.self], period.carries(session: session) {", "if let session = context[SessionKey.self] {"),
     # Every event anonymous, and what it carries.
     Mutant("personprofile", E, "properties[\"$process_person_profile\"] = .boolean(false)", "properties[\"$process_person_profile\"] = .boolean(true)", mode="stmt"),
     Mutant("geoip", E, "properties[\"$geoip_disable\"] = .boolean(true)", "properties[\"$geoip_disable\"] = .boolean(false)", mode="stmt"),

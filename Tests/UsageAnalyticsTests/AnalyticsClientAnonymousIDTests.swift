@@ -67,7 +67,6 @@ struct AnalyticsClientAnonymousIDTests {
         #expect(next != nil)
         #expect(next != first)
         #expect(timeline?.periods.map(\.id) == [first, next])
-        #expect(timeline?.periods.last?.earlierIDEnded == timeline?.periods.last?.start)
     }
 
     @Test func startingANewAnonymousIDWhileThePersonDoesntShareChangesNothing() async throws {
@@ -130,7 +129,6 @@ struct AnalyticsClientAnonymousIDTests {
         #expect(again != nil)
         #expect(again != first)
         #expect(periods.map(\.id) == [first, nil, again])
-        #expect(periods.last?.earlierIDEnded == periods[1].start)
     }
 
     // An earlier version kept one identifier, which every event it sent went under.

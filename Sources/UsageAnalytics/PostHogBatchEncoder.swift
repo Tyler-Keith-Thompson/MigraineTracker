@@ -27,8 +27,8 @@ import TrackingPlans
 /// - `$process_person_profile: false`, so PostHog makes no person profile, and
 ///   `$geoip_disable: true`, so it adds no location from the request's address;
 /// - `$lib`, ``library``;
-/// - `$session_id`, the record's session, when it has one and the session hadn't begun by the time
-///   the identifier before the event's stopped being used (``AnonymousIDTimeline/Period/carries(session:)``);
+/// - `$session_id`, the record's session, when it has one (the client ends the session as each new
+///   anonymous identifier starts, so no session goes under two);
 /// - `$app_version`, `$os_name` and `$os_version`, when the record's context holds them;
 /// - `$screen_name`: a screen view's screen, or the screen any other event was tracked on.
 ///
@@ -141,10 +141,10 @@ struct PostHogBatchEncoder: BatchEncoder {
         let timeline = anonymousIDs.timeline
         let taken = taken
         return limit.requests(for: batch, in: envelope) { record throws(PostHogEncodingError) in
-            guard let period = timeline.period(at: record.timestamp), let id = period.id else {
+            guard let id = timeline.period(at: record.timestamp)?.id else {
                 throw .noAnonymousID
             }
-            let json = try json(of: record, distinctID: id.uuidString.lowercased(), period: period)
+            let json = try json(of: record, distinctID: id.uuidString.lowercased())
             // As BatchLimit writes it into the request: the same value, made minified the same way.
             taken.wrote(json.minified, for: record.id)
             return json
@@ -153,7 +153,7 @@ struct PostHogBatchEncoder: BatchEncoder {
         }
     }
 
-    private func json(of record: EventRecord, distinctID: String, period: AnonymousIDTimeline.Period) throws(PostHogEncodingError) -> JSON {
+    private func json(of record: EventRecord, distinctID: String) throws(PostHogEncodingError) -> JSON {
         var properties: [String: JSON]
         do {
             // Never a Sensitive value: PostHog is a vendor's store, whatever the record reveals.
@@ -192,7 +192,7 @@ struct PostHogBatchEncoder: BatchEncoder {
             }
         }
         // Written after the event's own, so none of them can replace these.
-        properties.merge(record.postHogContext(in: period)) { _, context in context }
+        properties.merge(record.postHogContext) { _, context in context }
         properties["$lib"] = .string(Self.library)
         properties["$process_person_profile"] = .boolean(false)
         properties["$geoip_disable"] = .boolean(true)
@@ -214,12 +214,11 @@ extension String {
 }
 
 extension EventRecord {
-    /// The PostHog properties of the context the record, tracked in `period`, carries: its session,
-    /// unless it may have gone under an earlier identifier, the app's version and the system's name
-    /// and version, each one it holds.
-    fileprivate func postHogContext(in period: AnonymousIDTimeline.Period) -> [String: JSON] {
+    /// The PostHog properties of the context the record carries: its session, the app's version and
+    /// the system's name and version, each one it holds.
+    fileprivate var postHogContext: [String: JSON] {
         var properties: [String: JSON] = [:]
-        if let session = context[SessionKey.self], period.carries(session: session) {
+        if let session = context[SessionKey.self] {
             properties["$session_id"] = .string(session.uuidString.lowercased())
         }
         if let version = context[ApplicationKey.self]?.version {

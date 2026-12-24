@@ -6,8 +6,8 @@ import Sampling
 import Testing
 @testable import UsageAnalytics
 
-// Pure: the timeline the encoder looks each record up in, and the session rule. Times are whole
-// seconds since 1970, which a Double holds exactly.
+// Pure: the timeline the encoder looks each record up in. Times are whole seconds, which a Double
+// holds exactly.
 @Suite
 struct AnonymousIDTimelineTests {
     @Test func aRecordBelongsToTheLatestPeriodBegunAtOrBeforeItAndToNoneBeforeTheFirst() throws {
@@ -43,23 +43,6 @@ struct AnonymousIDTimelineTests {
         #expect(off.current == nil)
     }
 
-    @Test func aNewIdentifierNotesWhenTheLastOneBeforeItStoppedBeingUsed() throws {
-        let first = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
-        let second = try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
-        let third = try #require(UUID(uuidString: "66666666-7777-4888-8999-AAAAAAAAAAAA"))
-        let expected: [Date?] = [nil, Date(timeIntervalSince1970: 200), nil, Date(timeIntervalSince1970: 300)]
-
-        let sut = AnonymousIDTimeline()
-            .starting(first, at: Date(timeIntervalSince1970: 100))
-            .starting(second, at: Date(timeIntervalSince1970: 200))
-            .starting(nil, at: Date(timeIntervalSince1970: 300))
-            .starting(third, at: Date(timeIntervalSince1970: 400))
-
-        #expect(sut.periods.map(\.earlierIDEnded) == expected)
-        #expect(sut.current == third)
-        #expect(sut.latestStart == Date(timeIntervalSince1970: 400))
-    }
-
     @Test func pastItsCapacityTheOldestPeriodsGo() {
         let ids = (0 ... AnonymousIDTimeline.capacity).map { _ in UUID() }
         let expected = Array(ids.dropFirst())
@@ -72,26 +55,24 @@ struct AnonymousIDTimelineTests {
         #expect(sut.period(at: Date(timeIntervalSince1970: 0)) == nil)
     }
 
-    // The session's start is its first 48 bits in Unix milliseconds; 1,000,000 ms is the second the
-    // earlier identifier ended.
-    @Test func aSessionBegunByTheTimeTheEarlierIdentifierEndedIsntCarried() throws {
-        func session(startingAt milliseconds: UInt64, version: UInt8 = 0x70) -> UUID {
-            let byte = { (shift: UInt64) in UInt8(truncatingIfNeeded: milliseconds >> shift) }
-            return UUID(uuid: (
-                byte(40), byte(32), byte(24), byte(16), byte(8), byte(0), version | 0x0D, 0x3E,
-                0x8F, 0x10, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66
-            ))
-        }
-        let ended = Date(timeIntervalSince1970: 1_000.0005)
-        let sut = AnonymousIDTimeline.Period(start: Date(timeIntervalSince1970: 1_000.5), id: UUID(), earlierIDEnded: ended)
-        let first = AnonymousIDTimeline.Period(start: .distantPast, id: UUID(), earlierIDEnded: nil)
+    // An earlier version kept, beside each period after the first, when the identifier before it
+    // stopped being used; a timeline it kept still reads, the member passed over.
+    @Test func aTimelineAnEarlierVersionKeptWithEachIdentifiersPredecessorsEndStillReads() throws {
+        let first = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        let second = try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
+        let kept = Data("""
+            {"periods":[\
+            {"start":100,"id":"8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"},\
+            {"start":200,"id":"11111111-2222-4333-8444-555555555555","earlierIDEnded":200}\
+            ]}
+            """.utf8)
+        let expected = AnonymousIDTimeline()
+            .starting(first, at: Date(timeIntervalSinceReferenceDate: 100))
+            .starting(second, at: Date(timeIntervalSinceReferenceDate: 200))
 
-        #expect(sut.carries(session: session(startingAt: 999_999)) == false)
-        #expect(sut.carries(session: session(startingAt: 1_000_000)) == false)
-        #expect(sut.carries(session: session(startingAt: 1_000_001)))
-        #expect(sut.carries(session: session(startingAt: 2_000_000, version: 0x40)) == false)
-        #expect(first.carries(session: session(startingAt: 0)))
-        #expect(first.carries(session: session(startingAt: 0, version: 0x40)))
+        let actual = try JSONDecoder().decode(AnonymousIDTimeline.self, from: kept)
+
+        #expect(actual == expected)
     }
 
     // propertyCheck supplies only the seed; every value is drawn from a SwiftPRNG generator through
