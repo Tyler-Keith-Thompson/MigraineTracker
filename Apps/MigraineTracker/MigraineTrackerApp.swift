@@ -176,6 +176,7 @@ struct MigraineTrackerApp: App {
             AnalyticsEvents.install()
             DebugDrawer.shared.installAppInfo()
             DebugDrawer.shared.installConsole()
+            Self.limitConsole()
             DebugDrawer.shared.installPerformance()
             UserDefaultsBrowser.install()
             // Made after the stores on disk are registered above: it resolves its stores as it is
@@ -187,6 +188,31 @@ struct MigraineTrackerApp: App {
             DebugDrawer.shared.registerGlobal(CrashReportingPlugin())
         #endif
     }
+
+    #if DEBUG
+        /// The most lines the debug drawer's console keeps, and draws, at once.
+        static let consoleLineCapacity = 300
+        /// The most bytes of text the debug drawer's console keeps, and draws, at once.
+        static let consoleByteCapacity = 128 * 1024
+
+        // DebugDrawer's console (0.1.5 and 0.1.6) draws every line it keeps, 2,000 by default, in
+        // one TextKit 2 text view that scrolls to its end from inside the text's own layout: a new
+        // content size scrolls, the scroll lays the text out again, which changes the content
+        // size. On the owner's iPhone that never settled, and the watchdog ended the app (MT-120,
+        // Sentry's HEADFRONT-1). Fewer lines keep each pass short and leave fewer estimated
+        // heights to correct, so it settles. Earlier launches' lines stay under Previous.
+        /// Holds the debug drawer's console to ``consoleLineCapacity`` lines and
+        /// ``consoleByteCapacity`` bytes.
+        private static func limitConsole() {
+            do {
+                try ConsoleLogStore.shared.setCapacity(consoleLineCapacity)
+                try ConsoleLogStore.shared.setByteCapacity(consoleByteCapacity)
+            } catch {
+                // Neither limit is negative, the one thing either call refuses.
+                logger.error("The debug drawer's console wasn't limited: \(String(describing: error), privacy: .public)")
+            }
+        }
+    #endif
 
     /// Registers the stores, the model and the sync's state kept on disk, in Application Support.
     private static func registerFilesOnDisk() {
