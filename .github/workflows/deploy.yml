@@ -140,15 +140,13 @@ jobs:
           wait "$watchos"
           echo "watchOS booted after ${SECONDS}s"
 
+      # The optimized tests (`just test-release`) don't run here: the performance tests bound
+      # wall-clock time, which means little on a shared runner, and the TestFlight build catches a
+      # release compile error.
       - name: Test
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
         run: just test
-
-      - name: Test optimized
-        env:
-          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        run: just test-release
 
       # Whatever the tests did, the repositories fetched are kept for the next run. Entries no output
       # base links to (a package's earlier version, restored from an older cache) are dropped first,
@@ -186,8 +184,7 @@ jobs:
           path: ~/.cache/bazel-repo-contents
           key: ${{ steps.repos.outputs.cache-primary-key }}
 
-      # Each test's log, result and outputs (a failed snapshot's images), from the debug and the
-      # release output bases alike.
+      # Each test's log, result and outputs (a failed snapshot's images).
       - name: Collect the test logs
         if: failure()
         run: |
