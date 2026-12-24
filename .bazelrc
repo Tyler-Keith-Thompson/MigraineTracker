@@ -25,8 +25,9 @@ build --local_resources=simulator=1
 # `just phone-provision` makes. Switching to it changes the configuration, so it lets Bazel
 # discard the analysis cache; the recipes analyse the ordinary configuration again afterwards.
 build:device --ios_multi_cpus=arm64
-# The App Store requires a watch app to carry arm64 as well as arm64_32 (the Series 9 and later).
-build:device --watchos_cpus=arm64_32,arm64
+# The App Store requires a watch app to carry arm64 as well as arm64_32. rules_apple names the device's
+# arm64 device_arm64; its watchos_arm64 is the simulator's.
+build:device --watchos_cpus=arm64_32,device_arm64
 build:device --allow_analysis_cache_discard
 
 # `just lint`: SwiftLint and a11y-check over every first-party target (tools/lint.bzl), as a build
