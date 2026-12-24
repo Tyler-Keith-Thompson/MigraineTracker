@@ -74,7 +74,7 @@ PACKAGES = [
     ("swift-log", "https://github.com/apple/swift-log", "1.17.2"),
     # Typed usage analytics: the tracker, the person's consent, the records kept on disk until
     # delivered, and the screens' tracking. Patch releases only: its 0.0.x releases may change the API.
-    ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.133"),
+    ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.135"),
     # Tests only: FilePath, the directory the analytics tests' store on disk is opened in.
     ("swift-system", "https://github.com/apple/swift-system", "1.9.1"),
     # NoOpInstrument, which PostHog's destination sends no trace context through; Traffluent

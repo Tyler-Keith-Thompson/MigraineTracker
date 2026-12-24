@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 292f8fa511529579629432836401ef91b24c08af25bc6ba45fd11ab2887b5a5d"
+          "FILE:@@//swift/Package.resolved e4837e856e599f0c78906a60a278fa4661cd4f903d26f3e36cb7bd822132f6b1"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -1064,9 +1064,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_traffluent",
-              "commit": "080228b9120c2e3e769ee87661434169a93261c5",
+              "commit": "b1764d881f1dde945279d4b1f3e1d96b186e8937",
               "remote": "https://github.com/Tyler-Keith-Thompson/Traffluent",
-              "version": "0.0.133",
+              "version": "0.0.135",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
