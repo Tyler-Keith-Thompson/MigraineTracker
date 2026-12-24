@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved e4837e856e599f0c78906a60a278fa4661cd4f903d26f3e36cb7bd822132f6b1"
+          "FILE:@@//swift/Package.resolved 20c926c8641ffc7ae7df70f54814dfa4b51a04035ffde009a894642f08fe257a"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -791,9 +791,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_dependencyinjection",
-              "commit": "b81e00cfbdf3363077b347ffda6e864258676ca9",
+              "commit": "0405a5e1e6b420d08eaaf908a35109e92d21f21f",
               "remote": "https://github.com/Tyler-Keith-Thompson/DependencyInjection",
-              "version": "1.0.35",
+              "version": "1.0.36",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1022,9 +1022,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "53a588ede7189102d028626fae173940d4e2cfeb",
+              "commit": "d293d1b312bf721533dee72d5b78ab186c11d4dd",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.140",
+              "version": "0.0.141",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1190,9 +1190,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_experimentationservice",
-              "commit": "fc52fb76bb6f15e8c75d8b477a42e864e83785e2",
+              "commit": "d7ea6667238621c612cd663ec4619b458bf71a51",
               "remote": "https://github.com/Tyler-Keith-Thompson/ExperimentationService",
-              "version": "0.0.57",
+              "version": "0.0.58",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
