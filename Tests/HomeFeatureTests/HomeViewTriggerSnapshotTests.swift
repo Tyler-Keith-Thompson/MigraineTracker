@@ -101,7 +101,13 @@ struct HomeViewTriggerSnapshotTests {
                 rootView: sut
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
-                    .transaction { $0.disablesAnimations = true }
+                    // The screen scrolls to what a tap opens or logs in withAnimation, which disablesAnimations
+                    // leaves running, so a picture taken mid-scroll depends on how fast the machine draws (on CI
+                    // the joint pain question was caught partway). With no animation the tap lands at once.
+                    .transaction { transaction in
+                        transaction.disablesAnimations = true
+                        transaction.animation = nil
+                    }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
