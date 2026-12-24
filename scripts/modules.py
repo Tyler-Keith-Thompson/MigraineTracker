@@ -73,7 +73,7 @@ PACKAGES = [
     ("swift-log", "https://github.com/apple/swift-log", "1.17.2"),
     # Typed usage analytics: the tracker, the person's consent, the records kept on disk until
     # delivered, and the screens' tracking. Patch releases only: its 0.0.x releases may change the API.
-    ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.130"),
+    ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.131"),
     # Tests only: FilePath, the directory the analytics tests' store on disk is opened in.
     ("swift-system", "https://github.com/apple/swift-system", "1.9.1"),
     # NoOpInstrument, which PostHog's destination sends no trace context through; Traffluent
@@ -256,7 +256,7 @@ MODULES = [
     ("MedicationEventsDrawer", "App", "The debug drawer's Medication events entry, in debug builds only: every medication dose event Apple Health returns for the last three days, before the app filters them, each with what was logged, its start, end and scheduled times to the second and its schedule type, and its medication named only by a letter in the order it first appears, never by its name; read again on Refresh.", ["HealthService", "MigraineLog", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
     ("UsageAnalyticsDrawer", "App", "The debug drawer's view of usage analytics, in debug builds only: each record the person consented to, shown in the drawer's Analytics list with its event's properties and the screen it was tracked on.", ["UsageAnalytics", "afluent/Afluent", "debugdrawer/DebugDrawerAnalytics", "traffluent/Events"]),
     ("CrashReportingDrawer", "App", "The debug drawer's Send a test crash report entry, in debug builds only: a non-fatal error named by the time it was sent, through the crash reporter, so the owner can see it reach Sentry, or that crash reporting is off.", ["CrashReporting", "debugdrawer/DebugDrawer", "dependencyinjection/DependencyInjection"]),
-    ("RootFeature", "App", "The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a compact bar of four tabs, each a symbol over its name.", ["HomeFeature", "HistoryFeature", "InsightsFeature", "SettingsFeature", "OnboardingFeature", "Onboarding", "UsageAnalytics", "DesignSystem", "dependencyinjection/DependencyInjection", "traffluent/Events", "traffluent/SwiftUITracking", "traffluent/Trackers"]),
+    ("RootFeature", "App", "The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a compact bar of four tabs, each a symbol over its name.", ["HomeFeature", "HistoryFeature", "InsightsFeature", "SettingsFeature", "OnboardingFeature", "Onboarding", "UsageAnalytics", "DesignSystem", "dependencyinjection/DependencyInjection", "traffluent/SwiftUITracking"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the

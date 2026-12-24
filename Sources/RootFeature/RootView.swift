@@ -7,6 +7,7 @@ import Onboarding
 import OnboardingFeature
 import SettingsFeature
 import SwiftUI
+import SwiftUITracking
 import UsageAnalytics
 
 /// The app's first view: the onboarding's pages the person hasn't seen, then the home, history,
@@ -66,7 +67,7 @@ public struct RootView: View {
         case .onboarding:
             withContainer(container) {
                 OnboardingView(showing: .unseenPages) { state = .home }
-                    .trackScreenOnAppear(.onboarding)
+                    .trackScreen(ScreenName.onboarding.rawValue)
             }
         case .home:
             VStack(spacing: 0) {
@@ -82,22 +83,22 @@ public struct RootView: View {
         case .home:
             withContainer(container) {
                 HomeView()
-                    .trackScreenOnAppear(.home)
+                    .trackScreen(ScreenName.home.rawValue)
             }
         case .history:
             withContainer(container) {
                 HistoryView()
-                    .trackScreenOnAppear(.history)
+                    .trackScreen(ScreenName.history.rawValue)
             }
         case .insights:
             withContainer(container) {
                 InsightsView()
-                    .trackScreenOnAppear(.insights)
+                    .trackScreen(ScreenName.insights.rawValue)
             }
         case .settings:
             withContainer(container) {
                 SettingsView()
-                    .trackScreenOnAppear(.settings)
+                    .trackScreen(ScreenName.settings.rawValue)
             }
         }
     }

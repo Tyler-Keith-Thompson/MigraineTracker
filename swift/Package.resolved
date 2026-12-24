@@ -1,5 +1,5 @@
 {
-  "originHash" : "aa92b6bea03870d2b18a38421d6954e7e96caf0ec2689049d7a9b5d1874ef07b",
+  "originHash" : "cbc010c37d9c2f6df97d63fbf11b94c7bc2212cf1b9c83f9e1859a69502d588a",
   "pins" : [
     {
       "identity" : "afluent",
@@ -411,8 +411,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/Traffluent",
       "state" : {
-        "revision" : "9f2bd0251aa6e45ce216eb1fdaa6c8b565e291f4",
-        "version" : "0.0.130"
+        "revision" : "54ee970f4a4b264dbf5e8a630305de654ecbefd1",
+        "version" : "0.0.131"
       }
     },
     {

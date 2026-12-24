@@ -35,8 +35,8 @@ import WeatherHistory
 @testable import RootFeature
 
 // The app's own analytics client, opted in, over mocked destinations, with its tracker set around
-// RootView as the app sets it, so what reaches PostHog's seam is what the person's taps on the bar
-// send. withMainSerialExecutor swaps a process-wide hook, which races when several test targets
+// RootView as the app sets it, in a window of the app's scene, so what reaches PostHog's seam is
+// what the person's taps on the bar send. withMainSerialExecutor swaps a process-wide hook, which races when several test targets
 // share a process. Bazel runs one process per target, and the main actor rules out a per-test
 // QueueExecutor, so it stays. The client delivers on a task of its own, so the test reads what the
 // destinations received only once finish() has delivered everything.
@@ -180,28 +180,34 @@ struct RootViewScreenTrackingTests {
                 let expected = ["Home", "History", "Insights", "Settings", "Home"]
 
                 let sut = RootView()
-                try await ViewHosting.host(sut.tracker(analytics.tracker)) {
-                    _ = try await started.execute()
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "History").tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Insights").tap()
-                    }
-                    // The insights' refresh outlives the screen, so it is let end here, in this
-                    // test's container, before the screen goes.
-                    try await wait(
-                        until: await MainActor.run { Container.insightsModel().state != .loading },
-                        timeout: .seconds(5)
-                    )
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Settings").tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        try view.find(button: "Home").tap()
-                    }
-                    try await sut.inspection.inspect { _ in }
+                // A window of the test host's scene, as the app's own window is: a window made
+                // without one (ViewHosting's) never lays out a screen the bar swaps in, so
+                // trackScreen(_:) never tracks it there.
+                let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+                let window = UIWindow(windowScene: scene)
+                window.rootViewController = UIHostingController(rootView: sut.tracker(analytics.tracker))
+                window.isHidden = false
+                defer { window.isHidden = true }
+                _ = try await started.execute()
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "History").tap()
                 }
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Insights").tap()
+                }
+                // The insights' refresh outlives the screen, so it is let end here, in this
+                // test's container, before the screen goes.
+                try await wait(
+                    until: await MainActor.run { Container.insightsModel().state != .loading },
+                    timeout: .seconds(5)
+                )
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Settings").tap()
+                }
+                try await sut.inspection.inspect { view in
+                    try view.find(button: "Home").tap()
+                }
+                try await sut.inspection.inspect { _ in }
                 await analytics.finish()
 
                 let actualOnDevice = onDevice.withLock { $0 }

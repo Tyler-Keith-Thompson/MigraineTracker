@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved f24a17db9132358bc009d05b871f7f2bd1f2a14ea7cbb2efc412cac54ba0db74"
+          "FILE:@@//swift/Package.resolved 0d526f2d34b61b8ed8396c61ca033852672851352f06acf254193795043a6113"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -674,6 +674,7 @@
                 "@swiftpkg_traffluent//:pkg_info.json": "traffluent",
                 "@swiftpkg_swift_system//:pkg_info.json": "swift-system",
                 "@swiftpkg_swift_distributed_tracing//:pkg_info.json": "swift-distributed-tracing",
+                "@swiftpkg_oslogclient//:pkg_info.json": "oslogclient",
                 "@swiftpkg_sentry_cocoa//:pkg_info.json": "sentry-cocoa"
               }
             }
@@ -1059,9 +1060,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_traffluent",
-              "commit": "9f2bd0251aa6e45ce216eb1fdaa6c8b565e291f4",
+              "commit": "54ee970f4a4b264dbf5e8a630305de654ecbefd1",
               "remote": "https://github.com/Tyler-Keith-Thompson/Traffluent",
-              "version": "0.0.130",
+              "version": "0.0.131",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1104,6 +1105,27 @@
               "commit": "d9acf0253296504eb10d8f961ed79b8dddf83ac2",
               "remote": "https://github.com/apple/swift-distributed-tracing.git",
               "version": "1.8.0",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_oslogclient": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_oslogclient",
+              "commit": "062e71717391a8a2c3c10d773654b4e537e5777c",
+              "remote": "https://github.com/CheekyGhost-Labs/OSLogClient",
+              "version": "2.0.1",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1209,27 +1231,6 @@
               "commit": "c3250d5c96962c515f855c7a28b873e6192c6da2",
               "remote": "https://github.com/Tyler-Keith-Thompson/LinkerSets",
               "version": "0.0.53",
-              "env": {},
-              "env_inherit": [],
-              "cached_json_directory": "",
-              "make_files_read_only": false,
-              "replace_scm_with_registry": false,
-              "target_deps": {},
-              "module_aliases": {},
-              "dep_module_aliases": "",
-              "bazel_target_mods": "",
-              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
-              "system_sdk_deps": false,
-              "binary_target_deps": false
-            }
-          },
-          "swiftpkg_oslogclient": {
-            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
-            "attributes": {
-              "bazel_package_name": "swiftpkg_oslogclient",
-              "commit": "062e71717391a8a2c3c10d773654b4e537e5777c",
-              "remote": "https://github.com/CheekyGhost-Labs/OSLogClient",
-              "version": "2.0.1",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1769,6 +1770,7 @@
             "swiftpkg_traffluent",
             "swiftpkg_swift_system",
             "swiftpkg_swift_distributed_tracing",
+            "swiftpkg_oslogclient",
             "swiftpkg_sentry_cocoa",
             "swift_deps_info",
             "swift_package"
