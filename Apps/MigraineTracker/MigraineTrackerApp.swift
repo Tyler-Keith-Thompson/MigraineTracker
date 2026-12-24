@@ -9,7 +9,6 @@ import DependencyInjection
 import DesignSystem
 import Afluent
 import EnvelopeEncryption
-import FeatureFlags
 import Foundation
 import HistoryBackfill
 import Hunches
@@ -17,9 +16,7 @@ import MigraineLog
 import MigraineRiskService
 import os
 import Persistence
-import PostHogFlags
 import PressureHistory
-import RemoteLogging
 import RiskQuestionModule
 import RootFeature
 import SharingRecord
@@ -44,15 +41,15 @@ import WatchTransfer
 /// default (`Container.x.register { … }` in `init()`, before the first view resolves it).
 @main
 struct MigraineTrackerApp: App {
-    private static let logger = Logger(subsystem: "MigraineTrackerApp", category: "MigraineTrackerApp")
+    static let logger = Logger(subsystem: "MigraineTrackerApp", category: "MigraineTrackerApp")
     // In step with BGTaskSchedulerPermittedIdentifiers in Info.plist (info_plist_test pins it): the
     // bundle identifier and ".weatherfill".
     private static let weatherFillTask = "io.github.tyler-keith-thompson.migrainetracker.weatherfill"
     // PostHog's public project key: write-only, it sends events to the project and reads nothing,
     // and every PostHog client ships it in its app, so it is no secret to keep out of the source.
-    private static let postHogProjectToken = "phc_DgArj5GJ9ZcAjvBxKu9HjGMAgXafuKFZU7QfAq4wjWKA"
+    static let postHogProjectToken = "phc_DgArj5GJ9ZcAjvBxKu9HjGMAgXafuKFZU7QfAq4wjWKA"
     // PostHog's US Cloud, where the project is.
-    private static let postHogHost = #URL("https://us.i.posthog.com")
+    static let postHogHost = #URL("https://us.i.posthog.com")
     // Sentry's DSN, its public client key: it sends reports to the project and reads nothing, and
     // every Sentry client ships it in its app, so it is no secret to keep out of the source.
     private static let sentryDSN = "https://4d91c4a95c62e006585b89aca2779b71@o4511079902806016.ingest.us.sentry.io/4512652483887104"
@@ -86,32 +83,9 @@ struct MigraineTrackerApp: App {
         // this one included, has a value.
         analytics = Self.startAnalytics()
 
-        // Remote flags from the same PostHog project, evaluated only while the person shares how
-        // they use the app. Registered before remote logging's shipper is made, as it reads its
-        // least severe level from them.
-        Self.startFlags()
-
-        // What went wrong, sent to Axiom under the same consent: while the person shares how they
-        // use the app, the app's own entries at notice level and above (or the level the remote
-        // flag lowers it to), as the system's log composed them. Nothing goes from a build given
-        // no token. It runs for as long as the app does, so nothing cancels it.
-        let remoteLogging = AppRemoteLogging()
-        Task { await remoteLogging.run() }
-        // Crash reports go to Sentry only while the person shares how they use the app, the one
-        // switch for both: nothing starts before they opt in, and opting out closes the SDK and
-        // deletes what it kept. Started this early so a crash in the rest of the launch is caught
-        // once they have. It follows the choice for as long as the app runs, so nothing cancels it.
-        let crashReporter = Container.crashReporter()
-        let consent = analytics.client.grantUpdates()
-        let crashReporting = Self.crashReportingConfiguration
-        Task { await crashReporter.run(crashReporting, following: consent) }
-
-        // How long the app's own work takes and how often it fails, traced and timed under the same
-        // consent and token, and sent to Axiom: the tracing and metrics systems bootstrapped here,
-        // before the work below starts, and the exporter run for as long as the app runs.
-        let telemetry = AppTelemetry()
-        telemetry.bootstrap()
-        Task { await telemetry.run() }
+        // Flags, error logs, crash reports and timings, each under the same consent, started this
+        // early so a crash in the rest of the launch is caught once the person shares.
+        Self.startReporting(following: analytics.client)
 
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
@@ -321,7 +295,7 @@ struct MigraineTrackerApp: App {
 
     /// Where crash reports go, each naming this build: its bundle identifier, version and build
     /// number, and whether it is a debug or a release build.
-    private static var crashReportingConfiguration: CrashReportingConfiguration {
+    static var crashReportingConfiguration: CrashReportingConfiguration {
         let info = Bundle.main.infoDictionary ?? [:]
         #if DEBUG
             let environment = CrashReportingEnvironment.debug
@@ -337,24 +311,6 @@ struct MigraineTrackerApp: App {
             ),
             environment: environment
         )
-    }
-
-    /// Registers the feature flags PostHog evaluates as the flags remote logging reads, and runs
-    /// their vendor for as long as the app runs.
-    ///
-    /// Made after usage analytics' client, whose consent and identifier the vendor reads.
-    private static func startFlags() {
-        do {
-            let vendor = try PostHogVendor(projectToken: postHogProjectToken, host: postHogHost)
-            let flags = FlagClient(vendor: vendor)
-            Container.remoteLoggingFlagClient.register { flags }
-            // Runs for as long as the app does, so nothing cancels it.
-            Task { await vendor.run() }
-        } catch {
-            // The token and host are constants, so this is a build's bug: every flag then reads its
-            // default.
-            logger.error("PostHog's flags vendor couldn't be made: \(String(describing: error), privacy: .public)")
-        }
     }
 
     /// Runs `keySharing`'s pass, when there is one to run, then a pass of the sync.
