@@ -3,7 +3,7 @@ import SwiftUI
 
 extension View {
     /// Opens and closes the debug drawer on Control-D (a hardware keyboard, or the simulator's) or a
-    /// shake (a device, or the simulator's Device › Shake). Release builds leave the view as it is.
+    /// press and hold of two fingers for a second. Release builds leave the view as it is.
     func debugDrawerTrigger() -> some View {
         #if DEBUG
             background {
@@ -11,9 +11,9 @@ extension View {
                     .keyboardShortcut("d", modifiers: .control)
                     .accessibilityLabel("Debug drawer, open or close")
                     .hidden()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in
-                DebugDrawer.shared.toggle()
+                TwoFingerHoldInstaller()
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
             }
         #else
             self
@@ -22,18 +22,48 @@ extension View {
 }
 
 #if DEBUG
-    extension Notification.Name {
-        fileprivate static let deviceDidShake = Notification.Name("MigraineTracker.deviceDidShake")
+    // DebugDrawer binds no gesture of its own, and SwiftUI has no press of two fingers, so a view
+    // with no size puts a UIKit recognizer on the window it lands in, once a window. On the window,
+    // the press works over every screen and sheet; it recognizes beside every other gesture and
+    // takes no touch from them, so a one-finger scrub of History's chart goes on as before.
+    /// Puts a ``TwoFingerHold`` on the window it is shown in.
+    private struct TwoFingerHoldInstaller: UIViewRepresentable {
+        func makeUIView(context _: Context) -> TwoFingerHoldAnchor {
+            TwoFingerHoldAnchor()
+        }
+
+        func updateUIView(_: TwoFingerHoldAnchor, context _: Context) {}
     }
 
-    // SwiftUI has no shake event, so every window reports one. Debug builds only, and the drawer is
-    // the one listener.
-    extension UIWindow {
-        override open func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
-            if motion == .motionShake {
-                NotificationCenter.default.post(name: .deviceDidShake, object: nil)
+    /// A view that adds a ``TwoFingerHold`` to each window it moves into that has none.
+    private final class TwoFingerHoldAnchor: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is TwoFingerHold }) else { return }
+            window.addGestureRecognizer(TwoFingerHold())
+        }
+    }
+
+    /// Two fingers held still for a second, which opens or closes the debug drawer.
+    private final class TwoFingerHold: UILongPressGestureRecognizer, UIGestureRecognizerDelegate {
+        init() {
+            super.init(target: nil, action: nil)
+            addTarget(self, action: #selector(toggleDrawer))
+            numberOfTouchesRequired = 2
+            minimumPressDuration = 1
+            cancelsTouchesInView = false
+            delaysTouchesEnded = false
+            delegate = self
+        }
+
+        @objc private func toggleDrawer() {
+            if state == .began {
+                DebugDrawer.shared.toggle()
             }
-            super.motionEnded(motion, with: event)
+        }
+
+        func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
+            true
         }
     }
 #endif

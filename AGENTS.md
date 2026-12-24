@@ -173,7 +173,8 @@ The app is `Apps/MigraineTracker`: the composition root and nothing else. Screen
 modules, which build on services, which hold no UI (Seams and composition, below).
 
 - **The debug drawer** (DebugDrawer, Building blocks) is attached at the root view and opens on
-  Control-D or a shake, in debug builds only. Debug-only tools are plugins installed from the
+  Control-D or two fingers held still for a second (a recognizer on the window that takes no touch
+  from other gestures), in debug builds only. Debug-only tools are plugins installed from the
   composition root's `init()` (a plugin's product in the app's `BUILD.bazel`, its `install…()` call
   under `#if DEBUG`), never a screen or gesture of their own. Release builds compile it to no-ops.
 - A module that imports SwiftUI or UIKit for its views goes in `IOS_MODULES` (`scripts/modules.py`)
