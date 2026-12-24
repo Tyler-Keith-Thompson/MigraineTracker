@@ -29,6 +29,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(TestClock<Duration>()) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(
                 token: nil,
@@ -69,6 +70,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let sut = Container.logShipper()
@@ -133,6 +135,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let expected = [["Logged before the check"]]
@@ -183,6 +186,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let sut = Container.logShipper()
@@ -233,6 +237,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let expected = [["First"], ["First", "Second"], ["Third"]]
@@ -272,6 +277,7 @@ struct LogShipperTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(
                 token: "xaat-0123",

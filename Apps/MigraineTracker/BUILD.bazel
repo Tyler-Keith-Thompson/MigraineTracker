@@ -48,6 +48,11 @@ swift_library(
         # MigraineTrackerApp.swift with the token and dataset remote_logging read into Info.plist.
         "//Sources/RemoteLogging",
         "//Sources/SharingRecord",
+
+        # Remote flags evaluated by PostHog while the person shares how they use the app, registered
+        # as the flags remote logging reads its level from (MigraineTrackerApp.swift).
+        "//Sources/PostHogFlags",
+        "@swiftpkg_experimentationservice//:FeatureFlags",
         # The reading of the system's log the shipper takes entries from, set up in
         # AppRemoteLogging.swift.
         "@swiftpkg_oslogclient//:OSLogClient",

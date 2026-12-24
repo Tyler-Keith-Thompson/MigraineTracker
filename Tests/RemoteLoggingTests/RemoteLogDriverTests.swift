@@ -12,7 +12,13 @@ struct RemoteLogDriverTests {
         let start = Date(timeIntervalSince1970: 1_797_465_600)
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
         let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-        let sut = RemoteLogDriver(subsystems: ["CloudSync", "RemoteLogging"], context: context, isGranted: { true }, queue: queue)
+        let sut = RemoteLogDriver(
+            subsystems: ["CloudSync", "RemoteLogging"],
+            context: context,
+            isGranted: { true },
+            minimumLevel: { .notice },
+            queue: queue
+        )
         sut.startSharing(at: start)
         let expected = [
             RemoteLogEntry(
@@ -62,7 +68,7 @@ struct RemoteLogDriverTests {
         let start = Date(timeIntervalSince1970: 1_797_465_600)
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
         let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, queue: queue)
+        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, minimumLevel: { .notice }, queue: queue)
         sut.startSharing(at: start)
         let expected = ["At the start", "After the start"]
 
@@ -88,7 +94,7 @@ struct RemoteLogDriverTests {
         let start = Date(timeIntervalSince1970: 1_797_465_600)
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
         let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, queue: queue)
+        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, minimumLevel: { .notice }, queue: queue)
         let expected = ["While sharing"]
 
         sut.process(level: .error, subsystem: "CloudSync", category: "DeviceSync", date: start.addingTimeInterval(1), message: "Before sharing")
@@ -110,7 +116,13 @@ struct RemoteLogDriverTests {
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
         let granted = Mutex(true)
         let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { granted.withLock { $0 } }, queue: queue)
+        let sut = RemoteLogDriver(
+            subsystems: ["CloudSync"],
+            context: context,
+            isGranted: { granted.withLock { $0 } },
+            minimumLevel: { .notice },
+            queue: queue
+        )
         sut.startSharing(at: start)
         let expected = ["Shared", "Shared again"]
 
@@ -132,7 +144,7 @@ struct RemoteLogDriverTests {
         let start = Date(timeIntervalSince1970: 1_797_465_600)
         let context = RemoteLogContext(appVersion: "1.0 (42)", osVersion: "iOS 26.2", deviceFamily: "iPhone")
         let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, queue: queue)
+        let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, minimumLevel: { .notice }, queue: queue)
         sut.startSharing(at: start)
         let expected = [
             RemoteLogEntry(
@@ -166,7 +178,13 @@ struct RemoteLogDriverTests {
         let (_, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
         let expected: Set<LogFilter> = [.subsystem("CloudSync"), .subsystem("HomeFeature")]
 
-        let sut = RemoteLogDriver(subsystems: ["CloudSync", "HomeFeature", "RemoteLogging"], context: context, isGranted: { true }, queue: queue)
+        let sut = RemoteLogDriver(
+            subsystems: ["CloudSync", "HomeFeature", "RemoteLogging"],
+            context: context,
+            isGranted: { true },
+            minimumLevel: { .notice },
+            queue: queue
+        )
 
         #expect(sut.logFilters == expected)
         #expect(sut.id == "RemoteLogging")

@@ -1,6 +1,7 @@
 import Afluent
 import Clocks
 import DependencyInjection
+public import FeatureFlags
 import Foundation
 import SharingRecord
 import UsageAnalytics
@@ -24,6 +25,7 @@ struct _LogShipper: LogShipper {
     @ConstructorInjected(Container.axiomIngestService) private var ingestService: any AxiomIngestService
     @ConstructorInjected(Container.remoteLoggingClock) private var clock: AnyClock<Duration>
     @ConstructorInjected(Container.sharingRecordStore) private var sharingRecord: SharingRecordStore
+    @ConstructorInjected(Container.remoteLoggingFlagClient) private var flags: FlagClient
 
     func run(_ configuration: LogShippingConfiguration) async {
         guard let ingest = try? AxiomIngest(token: configuration.token, dataset: configuration.dataset) else {
@@ -32,10 +34,12 @@ struct _LogShipper: LogShipper {
         // Bounded as the outbox is, so a flood the batches can't keep up with keeps its newest.
         let (entries, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self, bufferingPolicy: .bufferingNewest(LogOutbox.capacity))
         let analytics = analytics
+        let flags = flags
         let driver = RemoteLogDriver(
             subsystems: configuration.subsystems,
             context: configuration.context,
             isGranted: { analytics.isGranted },
+            minimumLevel: { flags.value(of: .remoteLogLevel) },
             queue: queue
         )
         let sender = LogSender(analytics: analytics, ingestService: ingestService, ingest: ingest, sharingRecord: sharingRecord)
@@ -70,4 +74,10 @@ struct _LogShipper: LogShipper {
 extension Container {
     /// The clock the shipper asks for consent and gathers batches on.
     package static let remoteLoggingClock = Factory { AnyClock(ContinuousClock()) }
+
+    // A client of no vendor by default, as a module's working default makes no request: every flag
+    // reads its default, notice for the level. Cached: one client for the shipper's life.
+    /// The feature flags the shipper reads its least severe level from, a ``RemoteLogLevel`` (the
+    /// flag `remote-log-level`); the app registers the client its remote vendor answers.
+    public static let remoteLoggingFlagClient = Factory(scope: .cached) { FlagClient(vendors: []) }
 }

@@ -1,0 +1,381 @@
+{
+  "dropnotresent": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/offlineTheEvaluationIsSentOnceMoreThenFailsAsUnreachable(failure:)"
+    ]
+  },
+  "tokenuntrimmed": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aTokenThatIsntAProjectsIsRefused(token:expected:)",
+      "PostHogVendorRequestTests/anEvaluationPostsTheTokenTheAnonymousIDAndGeoIPOffAndNothingAboutThePerson()"
+    ]
+  },
+  "emptytokentaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aTokenThatIsntAProjectsIsRefused(token:expected:)"
+    ]
+  },
+  "personalkeytaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aTokenThatIsntAProjectsIsRefused(token:expected:)"
+    ]
+  },
+  "httptaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "nohosttaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "usertaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "querytaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "fragmenttaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "slashesuntrimmed": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostWithAPathKeepsItBeforeTheFlagsEndpoint()"
+    ]
+  },
+  "endpointastaken": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostThatIsntAPlainHTTPSInstanceIsRefused(host:)"
+    ]
+  },
+  "wrongendpoint": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostWithAPathKeepsItBeforeTheFlagsEndpoint()",
+      "PostHogVendorRequestTests/anEvaluationPostsTheTokenTheAnonymousIDAndGeoIPOffAndNothingAboutThePerson()"
+    ]
+  },
+  "firstversion": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/aHostWithAPathKeepsItBeforeTheFlagsEndpoint()",
+      "PostHogVendorRequestTests/anEvaluationPostsTheTokenTheAnonymousIDAndGeoIPOffAndNothingAboutThePerson()"
+    ]
+  },
+  "nolanguage": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/anEvaluationPostsTheTokenTheAnonymousIDAndGeoIPOffAndNothingAboutThePerson()"
+    ]
+  },
+  "timeoutlonger": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/anEvaluationThatTakesLongerThan30SecondsFailsAsUnreachable()"
+    ]
+  },
+  "timeoutshorter": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/anEvaluationThatTakesLongerThan30SecondsFailsAsUnreachable()"
+    ]
+  },
+  "quotaignored": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aProjectOutOfFlagRequestsIsAFailureNotAnAnswerOfNoFlags()"
+    ]
+  },
+  "partialignored": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()"
+    ]
+  },
+  "everyfailureunreachable": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)",
+      "PostHogVendorFailureTests/anAnswerThatIsntPostHogsFlagsFailsAsMalformed(body:contentType:)"
+    ]
+  },
+  "noinitialcheck": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorConsentTests/anIdentifierThatChangesBetweenTwoChecksIsAskedForAtTheNextCheck()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  },
+  "notickcheck": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorConsentTests/anIdentifierThatChangesBetweenTwoChecksIsAskedForAtTheNextCheck()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonDoesntShareNoRequestIsMadeAndEveryFlagReadsItsDefault()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  },
+  "neverforgotten": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "forgettingforgetsnothing": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "alwaysdue": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  },
+  "nointerval": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  },
+  "failureatinterval": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()"
+    ]
+  },
+  "retrysooner": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()"
+    ]
+  },
+  "retrylater": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()"
+    ]
+  },
+  "cancellationafailure": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/aTimeOutOrAnyOtherErrorIsUnreachableAndCancellationIsNoFailure()"
+    ]
+  },
+  "forbiddenunexpected": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "unauthorizedunexpected": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "ratelimitunexpected": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "fivehundredunexpected": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "servererrorunexpected": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "malformedunreachable": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/anAnswerThatIsntPostHogsFlagsFailsAsMalformed(body:contentType:)"
+    ]
+  },
+  "notreadyfails": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/anAnswerThatLandsAfterTheFlagsWereForgottenChangesNothing()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonDoesntShareNoRequestIsMadeAndEveryFlagReadsItsDefault()",
+      "PostHogVendorFailureTests/beforeAnyEvaluationEveryFlagReadsItsDefaultAsNotReady()"
+    ]
+  },
+  "failednotready": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)"
+    ]
+  },
+  "lateanswerkept": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/anAnswerThatLandsAfterTheFlagsWereForgottenChangesNothing()",
+      "PostHogVendorConsentTests/forgettingDropsEveryFlagAndPayloadAndAFailureThatLandsAfterChangesNothing()"
+    ]
+  },
+  "neverstale": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorFailureTests/afterAnAnswerAFailureKeepsItAndTheNextAnswerReplacesIt()"
+    ]
+  },
+  "alwaysstale": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aProjectOutOfFlagRequestsIsAFailureNotAnAnswerOfNoFlags()",
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/aRefusedEvaluationFailsWithWhyAndEveryFlagReadsItsDefault(status:expected:)",
+      "PostHogVendorFailureTests/anAnswerThatIsntPostHogsFlagsFailsAsMalformed(body:contentType:)",
+      "PostHogVendorFailureTests/anEvaluationThatTakesLongerThan30SecondsFailsAsUnreachable()"
+    ]
+  },
+  "partialreplaces": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()"
+    ]
+  },
+  "completemerges": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aCompleteAnswerDropsTheFlagsItNoLongerHoldsAndAFailedFlagReadsAsUnknown()",
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()"
+    ]
+  },
+  "neverready": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aBooleanFlagAnswersWhetherItIsOnAndAMultivariateOneItsVariant()",
+      "PostHogVendorAnswerTests/aCompleteAnswerDropsTheFlagsItNoLongerHoldsAndAFailedFlagReadsAsUnknown()",
+      "PostHogVendorAnswerTests/aFlagClientReadsTheVendorsAnswersAsTheFlagsTypesAndAnUnknownFlagAsItsDefault()",
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()",
+      "PostHogVendorAnswerTests/anotherProductsQuotaLeavesTheFlagsAnswered()",
+      "PostHogVendorConsentTests/anIdentifierThatChangesBetweenTwoChecksIsAskedForAtTheNextCheck()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()",
+      "PostHogVendorFailureTests/aFailureAfterAFailureStaysFailedAndAnAnswerAfterOneIsReady()",
+      "PostHogVendorFailureTests/afterAnAnswerAFailureKeepsItAndTheNextAnswerReplacesIt()"
+    ]
+  },
+  "everykeychanged": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()"
+    ]
+  },
+  "nokeychanged": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "forgetkeepsgeneration": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/anAnswerThatLandsAfterTheFlagsWereForgottenChangesNothing()",
+      "PostHogVendorConsentTests/forgettingDropsEveryFlagAndPayloadAndAFailureThatLandsAfterChangesNothing()"
+    ]
+  },
+  "forgetkeepsflags": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/forgettingDropsEveryFlagAndPayloadAndAFailureThatLandsAfterChangesNothing()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "forgetkeepsstatus": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/forgettingDropsEveryFlagAndPayloadAndAFailureThatLandsAfterChangesNothing()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "forgetreportsnothing": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()",
+      "PostHogVendorConsentTests/forgettingDropsEveryFlagAndPayloadAndAFailureThatLandsAfterChangesNothing()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()"
+    ]
+  },
+  "quotanever": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aProjectOutOfFlagRequestsIsAFailureNotAnAnswerOfNoFlags()"
+    ]
+  },
+  "neverpartial": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()"
+    ]
+  },
+  "alwayspartial": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aCompleteAnswerDropsTheFlagsItNoLongerHoldsAndAFailedFlagReadsAsUnknown()",
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()"
+    ]
+  },
+  "failedkept": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aCompleteAnswerDropsTheFlagsItNoLongerHoldsAndAFailedFlagReadsAsUnknown()",
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()"
+    ]
+  },
+  "novariant": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aBooleanFlagAnswersWhetherItIsOnAndAMultivariateOneItsVariant()",
+      "PostHogVendorAnswerTests/aFlagClientReadsTheVendorsAnswersAsTheFlagsTypesAndAnUnknownFlagAsItsDefault()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()",
+      "PostHogVendorFailureTests/afterAnAnswerAFailureKeepsItAndTheNextAnswerReplacesIt()"
+    ]
+  },
+  "alwayson": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aBooleanFlagAnswersWhetherItIsOnAndAMultivariateOneItsVariant()",
+      "PostHogVendorAnswerTests/aFlagPostHogFailedIsLeftOutAndAPartialAnswerKeepsWhatTheLastGaveForIt()",
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()"
+    ]
+  },
+  "nopayload": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aPayloadIsReadAsTheTypeAskedForWhicheverWayPostHogWritesIt()",
+      "PostHogVendorAnswerTests/theFirstAnswerReportsEveryKeyItHoldsAndALaterOneOnlyThoseItChanged()"
+    ]
+  },
+  "payloadunparsed": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "FlagsResponsePropertyTests/anyAnswerMatchesTheReference()",
+      "PostHogVendorAnswerTests/aPayloadIsReadAsTheTypeAskedForWhicheverWayPostHogWritesIt()"
+    ]
+  },
+  "textpayloaddropped": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aPayloadIsReadAsTheTypeAskedForWhicheverWayPostHogWritesIt()"
+    ]
+  },
+  "writtennullkept": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorAnswerTests/aPayloadIsReadAsTheTypeAskedForWhicheverWayPostHogWritesIt()"
+    ]
+  },
+  "geoipon": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorRequestTests/anEvaluationPostsTheTokenTheAnonymousIDAndGeoIPOffAndNothingAboutThePerson()"
+    ]
+  },
+  "idchangeignored": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/anIdentifierThatChangesBetweenTwoChecksIsAskedForAtTheNextCheck()"
+    ]
+  },
+  "duelate": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  },
+  "neverfirst": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorConsentTests/aFailedEvaluationIsAskedForAgainAMinuteLaterRatherThanAtTheInterval()",
+      "PostHogVendorConsentTests/anIdentifierThatChangesBetweenTwoChecksIsAskedForAtTheNextCheck()",
+      "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
+      "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
+    ]
+  }
+}

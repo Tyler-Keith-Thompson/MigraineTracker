@@ -34,6 +34,7 @@ struct LogShipperConsentTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(
                 token: "xaat-0123",
@@ -75,6 +76,7 @@ struct LogShipperConsentTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(
                 token: "xaat-0123",
@@ -138,6 +140,7 @@ struct LogShipperConsentTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let expected = [["Before off"], ["After on"]]
@@ -203,6 +206,7 @@ struct LogShipperConsentTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let expected = [["After on"]]
@@ -262,6 +266,7 @@ struct LogShipperConsentTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(
                 token: "xaat-0123",

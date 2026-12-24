@@ -29,7 +29,7 @@ struct ComposedMessagePropertyTests {
             var generator = Xoshiro256StarStar(seed: seed)
             let start = Date(timeIntervalSince1970: 1_797_465_600)
             let (queued, queue) = AsyncStream.makeStream(of: RemoteLogEntry.self)
-            let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, queue: queue)
+            let sut = RemoteLogDriver(subsystems: ["CloudSync"], context: context, isGranted: { true }, minimumLevel: { .notice }, queue: queue)
             sut.startSharing(at: start)
             let logged = (0 ..< generator.integer(in: 1 ... 20)).map { index in
                 let parts = (0 ..< generator.integer(in: 1 ... 6)).map { _ in

@@ -55,6 +55,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/WatchTransfer``
 - ``/SharingRecord``
 - ``/UsageAnalytics``
+- ``/PostHogFlags``
 - ``/RemoteLogging``
 - ``/CrashReporting``
 - ``/WatchHomeFeature``

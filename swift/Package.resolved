@@ -1,5 +1,5 @@
 {
-  "originHash" : "cbc010c37d9c2f6df97d63fbf11b94c7bc2212cf1b9c83f9e1859a69502d588a",
+  "originHash" : "eb04848d372773e03794848fc31430189eaa607ddb37966c762715e3c2c9c24d",
   "pins" : [
     {
       "identity" : "afluent",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
       "state" : {
-        "revision" : "af27151a06e6dd2033f171186d4c9288c277b616",
-        "version" : "0.1.5"
+        "revision" : "56f75348a460e09367e411905b9424648eea4350",
+        "version" : "0.1.6"
       }
     },
     {
@@ -35,6 +35,15 @@
       "state" : {
         "revision" : "b81e00cfbdf3363077b347ffda6e864258676ca9",
         "version" : "1.0.35"
+      }
+    },
+    {
+      "identity" : "experimentationservice",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/ExperimentationService",
+      "state" : {
+        "revision" : "fc52fb76bb6f15e8c75d8b477a42e864e83785e2",
+        "version" : "0.0.57"
       }
     },
     {
@@ -87,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "d293d1b312bf721533dee72d5b78ab186c11d4dd",
-        "version" : "0.0.141"
+        "revision" : "53a588ede7189102d028626fae173940d4e2cfeb",
+        "version" : "0.0.140"
       }
     },
     {

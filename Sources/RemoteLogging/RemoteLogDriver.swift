@@ -5,9 +5,10 @@ import Synchronization
 // A class, as OSLogClient hands polled entries to subclasses of its open LogDriver. Its state is
 // one Mutex rather than an actor: OSLogClient calls processLog synchronously, once an entry, from
 // its own actor, and a hop each entry would cost more than the lock.
-/// The driver OSLogClient hands the app's log entries to: it queues for sending those at notice
-/// level and above from the app's own subsystems, each with its composed message, only while the
-/// person shares how they use the app, and none logged before they last turned sharing on.
+/// The driver OSLogClient hands the app's log entries to: it queues for sending those at the
+/// remote flag's level and above (notice unless the flag says info or debug) from the app's own
+/// subsystems, each with its composed message, only while the person shares how they use the app,
+/// and none logged before they last turned sharing on.
 final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     /// The subsystem of this module's own loggers, whose entries are never queued, so a failed send
     /// it logs never makes another to send.
@@ -16,6 +17,7 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     private let subsystems: Set<String>
     private let context: RemoteLogContext
     private let isGranted: @Sendable () -> Bool
+    private let minimumLevel: @Sendable () -> RemoteLogLevel
     private let queue: AsyncStream<RemoteLogEntry>.Continuation?
     /// When the person last turned sharing on, as the shipper saw it; `nil` while they don't share.
     private let sharingSince = Mutex<Date?>(nil)
@@ -27,17 +29,21 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     ///   - context: The app's version, the system's version and the kind of device, sent with each
     ///     entry.
     ///   - isGranted: Whether the person shares how they use the app, asked for each entry.
+    ///   - minimumLevel: The least severe level sent, asked for each entry of the app's own
+    ///     subsystems below notice.
     ///   - queue: Where the entries to send go, oldest first.
     init(
         subsystems: Set<String>,
         context: RemoteLogContext,
         isGranted: @escaping @Sendable () -> Bool,
+        minimumLevel: @escaping @Sendable () -> RemoteLogLevel,
         queue: AsyncStream<RemoteLogEntry>.Continuation
     ) {
         let sent = subsystems.subtracting([Self.ownSubsystem])
         self.subsystems = sent
         self.context = context
         self.isGranted = isGranted
+        self.minimumLevel = minimumLevel
         self.queue = queue
         // OSLogClient composes the message only of an entry a filter lets through, so the system's
         // own entries, most of the process's, cost no more than a look at their subsystem.
@@ -50,6 +56,7 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
         subsystems = []
         context = RemoteLogContext(appVersion: "", osVersion: "", deviceFamily: "")
         isGranted = { false }
+        minimumLevel = { .notice }
         queue = nil
         super.init(id: id, logFilters: logFilters)
     }
@@ -66,8 +73,8 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
         sharingSince.withLock { $0 = nil }
     }
 
-    /// Queues the entry for sending when it is at notice level or above, from one of the app's own
-    /// subsystems, logged since the person turned sharing on, and the person still shares.
+    /// Queues the entry for sending when it is at the flag's level or above, from one of the app's
+    /// own subsystems, logged since the person turned sharing on, and the person still shares.
     ///
     /// - Parameters:
     ///   - level: How severe the entry is.
@@ -76,7 +83,11 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
     ///   - date: When it was made.
     ///   - message: Its message as the system's log composed it.
     func process(level: LogLevel, subsystem: String, category: String, date: Date, message: String) {
-        guard level.isSent, subsystems.contains(subsystem), let since = sharingSince.withLock({ $0 }), date >= since, isGranted() else {
+        guard subsystems.contains(subsystem),
+              level.isSent(atLeast: minimumLevel),
+              let since = sharingSince.withLock({ $0 }),
+              date >= since,
+              isGranted() else {
             return
         }
         queue?.yield(RemoteLogEntry(date: date, level: level, subsystem: subsystem, category: category, message: message, context: context))
@@ -103,8 +114,20 @@ final class RemoteLogDriver: LogDriver, @unchecked Sendable {
 }
 
 extension LogDriver.LogLevel {
-    /// Whether entries of this level leave the device: notice, error and fault do.
-    fileprivate var isSent: Bool {
-        self == .notice || self == .error || self == .fault
+    // Conditions rather than a comparison of ranks, so `just mutate` can plant a bug in each. The
+    // flag is asked only for an entry below notice, as those above go whatever it says.
+    /// Whether entries of this level leave the device: notice, error and fault always, info once
+    /// the flag says info or debug, debug once it says debug; an undefined level never.
+    fileprivate func isSent(atLeast minimum: () -> RemoteLogLevel) -> Bool {
+        if self == .notice || self == .error || self == .fault {
+            return true
+        }
+        if self == .info {
+            return minimum() != .notice
+        }
+        if self == .debug {
+            return minimum() == .debug
+        }
+        return false
     }
 }

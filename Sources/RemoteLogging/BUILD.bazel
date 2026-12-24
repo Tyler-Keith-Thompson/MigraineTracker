@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# What went wrong in the app, sent to Axiom only while the person shares how they use it: each entry the app's own code logged at notice level or above, read back from the system's log on the device through OSLogClient, as its composed message (a value the code didn't log as public shows as <private>), with its subsystem, category, level and time and the app's version, the system's version and the kind of device; nothing kept before the person opts in or from before they did, what waits dropped when they opt out, and what a failed send kept for the next try held to a day and 1,000 entries.
+# What went wrong in the app, sent to Axiom only while the person shares how they use it: each entry the app's own code logged at notice level or above (or info or debug, as a remote flag says), read back from the system's log on the device through OSLogClient, as its composed message (a value the code didn't log as public shows as <private>), with its subsystem, category, level and time and the app's version, the system's version and the kind of device; nothing kept before the person opts in or from before they did, what waits dropped when they opt out, and what a failed send kept for the next try held to a day and 1,000 entries.
 swift_library(
     name = "RemoteLogging",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -21,6 +21,7 @@ swift_library(
         "@swiftpkg_restservice//:URLMacro",
         "@swiftpkg_oslogclient//:OSLogClient",
         "@swiftpkg_swift_clocks//:Clocks",
+        "@swiftpkg_experimentationservice//:FeatureFlags",
     ],
     visibility = ["//visibility:public"],
 )
