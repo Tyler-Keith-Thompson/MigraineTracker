@@ -43,6 +43,7 @@ struct HomeViewTriggerSnapshotTests {
             let barometerService = MockBarometerService()
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
             given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }

@@ -38,7 +38,7 @@ struct RecentReadingsTests {
         ]
         let expected = Measurement(value: -6.0, unit: UnitPressure.hectopascals)
 
-        let sut = RecentReadings(barometer).readingHistory().merging(history)
+        let sut = RecentReadings(barometer).readingHistory(at: 0).merging(history)
 
         let actual = try #require(sut.tendency.twentyFourHourChange)
         #expect(actual == expected)
@@ -74,7 +74,7 @@ struct RecentReadingsTests {
         )
         let expected = Measurement(value: -6.0, unit: UnitPressure.hectopascals)
 
-        let sut = RecentReadings(first).readingHistory().merging(history).adding(later)
+        let sut = RecentReadings(first).readingHistory(at: 0).merging(history).adding(later)
 
         let actual = try #require(sut.tendency.twentyFourHourChange)
         #expect(actual == expected)
@@ -99,7 +99,7 @@ struct RecentReadingsTests {
             source: .barometer
         )
 
-        let sut = RecentReadings(reading).readingHistory()
+        let sut = RecentReadings(reading).readingHistory(at: 0)
 
         #expect(!sut.needsHistory)
     }
@@ -111,7 +111,7 @@ struct RecentReadingsTests {
             source: .barometer
         )
 
-        let sut = RecentReadings(reading).readingHistory().merging([])
+        let sut = RecentReadings(reading).readingHistory(at: 0).merging([])
 
         #expect(!sut.needsHistory)
     }
@@ -123,7 +123,7 @@ struct RecentReadingsTests {
             source: .barometer
         )
 
-        let sut = RecentReadings(reading).readingHistory().merging(nil)
+        let sut = RecentReadings(reading).readingHistory(at: 0).merging(nil)
 
         #expect(sut.needsHistory)
     }
@@ -135,7 +135,7 @@ struct RecentReadingsTests {
             source: .barometer
         )
 
-        let sut = RecentReadings(reading).readingHistory().merging(nil).readingHistory().merging(nil)
+        let sut = RecentReadings(reading).readingHistory(at: 0).merging(nil).readingHistory(at: 0).merging(nil)
 
         #expect(!sut.needsHistory)
     }
@@ -145,7 +145,7 @@ struct RecentReadingsTests {
         let reading = PressureReading(pressure: Measurement(value: 1_013.0, unit: .hectopascals), timestamp: now, source: .weather)
         let expected = PressureTendency(readings: [reading], at: now)
 
-        let sut = RecentReadings(reading).readingHistory().merging(nil)
+        let sut = RecentReadings(reading).readingHistory(at: 0).merging(nil)
 
         #expect(sut.tendency == expected)
     }
@@ -196,7 +196,7 @@ struct RecentReadingsTests {
                 at: newest.timestamp
             )
 
-            var sut = RecentReadings(first).readingHistory()
+            var sut = RecentReadings(first).readingHistory(at: 0)
             for (index, later) in live.enumerated() {
                 if index == answeredAfter {
                     sut = sut.merging(history)

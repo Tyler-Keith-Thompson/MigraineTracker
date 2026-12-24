@@ -41,8 +41,10 @@ import WeatherHistory
 /// removed here, and, until the person answers or puts it away, a row offering a notification when
 /// it turns high. "Details" opens the rest: the barometer's reading, the change over 24 hours, which
 /// of the person's days the forecast looks like and how sure the risk is, and the other kinds'
-/// risks. The risks, the forecast and whether the details are open stay in `HomeModel` between
-/// appearances, so the screen shows them again at once.
+/// risks. The pressure with its trend and its day's line, the risks, the forecast and whether the
+/// details are open stay in `HomeModel` between appearances, so the screen shows them again at once,
+/// whole: the line draws itself on only the first time it shows. The history is read again only when
+/// something other than the screen wrote to it meanwhile.
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person lets the app use their location.
@@ -105,7 +107,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.homeDefaults) private var homeDefaults: UserDefaults
     private let startOverServices = StartOverServices()
-    @State private var state = ViewState.waiting
+    @State private var state: ViewState
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
     @State private var logState = MigraineLogState.ready
@@ -146,12 +148,16 @@ public struct HomeView: View {
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
     /// kept yet, home clock, migraine risk service, main kind preference, key sharing, weather
-    /// forecast and the model it keeps its risks and forecast in.
+    /// forecast and the model it keeps its pressure, risks and forecast in, starting from the pressure
+    /// the model kept.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
         _unit = State(initialValue: _unitPreference.wrappedValue.unit)
         _mainKind = State(initialValue: _kindPreference.wrappedValue.kind)
+        // The first frame shows what the last screen did, so nothing it holds arrives in a
+        // transaction that animates, and the line isn't drawn on again.
+        _state = State(initialValue: _model.wrappedValue.pressure)
     }
 
     public var body: some View {
@@ -327,8 +333,10 @@ public struct HomeView: View {
             storedReadings: storedReadings,
             clock: clock
         )
-        await readings.run { update in
+        await readings.run(from: model.readings) { update in
             show(ViewState(update))
+        } keep: { kept in
+            model.keep(kept)
         } sealedUnderMissingKey: {
             startOver.storeFailed()
         }
@@ -337,6 +345,7 @@ public struct HomeView: View {
     private func show(_ newState: ViewState) {
         guard !Task.isCancelled else { return }
         state = newState
+        model.keep(newState)
     }
 
     // The work each state waits on is the history screen's too (MigraineLogState.outcome); what the

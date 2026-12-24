@@ -739,6 +739,7 @@ struct HomeViewHealthTests {
                     .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }

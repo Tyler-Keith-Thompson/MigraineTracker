@@ -50,6 +50,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in DeferredTask<[PressureReading]> { throw failure }.eraseToAnyUnitOfWork() }
                     .append(.any).willProduce { _ in DeferredTask { throw failure }.eraseToAnyUnitOfWork() }
@@ -144,6 +145,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -242,6 +244,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -330,6 +333,7 @@ struct HomeViewStartOverTests {
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let askedAgain = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -415,6 +419,7 @@ struct HomeViewStartOverTests {
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let read = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> {
@@ -491,6 +496,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 let migraineLog = MockMigraineLogStore()
@@ -565,6 +571,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 let migraineLog = MockMigraineLogStore()
@@ -648,6 +655,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -755,6 +763,7 @@ struct HomeViewStartOverTests {
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let removals = Mutex<[String]>([])
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -866,6 +875,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -959,6 +969,7 @@ struct HomeViewStartOverTests {
                 let historyRemovalStarted = SingleValueSubject<Void>()
                 let historyRemovalEnds = SingleValueSubject<Void>()
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -1059,6 +1070,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -1167,6 +1179,7 @@ struct HomeViewStartOverTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore)
                     .readings(in: .any).willProduce { _ in
                         DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()

@@ -61,6 +61,7 @@ struct HomeViewProvisionalTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }
@@ -161,6 +162,7 @@ struct HomeViewProvisionalTests {
                 let barometerService = MockBarometerService()
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try saved.send() }.eraseToAnyUnitOfWork() }
                 Container.barometerService.register { barometerService }

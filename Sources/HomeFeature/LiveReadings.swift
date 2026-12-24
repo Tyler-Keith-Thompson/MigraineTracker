@@ -35,14 +35,16 @@ struct LiveReadings {
         case ended(BarometerError)
     }
 
-    /// What reaches the loop in ``run(isolation:show:sealedUnderMissingKey:)``: a barometer reading,
-    /// weather readings the fill stored, what a read of the history returned (`nil` when it failed),
-    /// that it failed because the history is sealed under a key this device doesn't hold, or the error
+    /// What reaches the loop in ``run(from:isolation:show:keep:sealedUnderMissingKey:)``: a barometer
+    /// reading, weather readings the fill stored, what a read of the history started at a revision
+    /// returned (`nil` when it failed), how the revision moved around one of the screen's writes, that
+    /// a read failed because the history is sealed under a key this device doesn't hold, or the error
     /// the barometer's readings ended with.
     private enum Event: Sendable {
         case reading(PressureReading)
         case stored([PressureReading])
-        case history([PressureReading]?)
+        case history([PressureReading]?, revision: Int)
+        case recorded(RecentReadings.RevisionChange)
         case sealedUnderMissingKey
         case ended(BarometerError)
     }
@@ -72,6 +74,10 @@ struct LiveReadings {
     // is read then for the span before now, and the error shows only when it holds no weather
     // reading.
     //
+    // A screen made again starts from the readings the last one kept (`kept`), resumed at the
+    // history's revision now: whole, and with no read, when nothing but that screen wrote to it
+    // since; otherwise carried until a read answers. Each change to them is handed to `keep`.
+    //
     // The group's body names `isolation`, so the loop, and with it `show` and
     // `sealedUnderMissingKey`, runs on the caller's actor: a closure is isolated to an isolated
     // parameter only when it captures it (SE-0420), and one that doesn't is nonisolated and runs on
@@ -81,11 +87,19 @@ struct LiveReadings {
     /// history's answer changes the trend; the weather's go on after the barometer's end.
     ///
     /// - Parameters:
-    ///   - isolation: The actor `show` and `sealedUnderMissingKey` are called on.
+    ///   - kept: The readings an earlier screen kept, or `nil` for none.
+    ///   - isolation: The actor `show`, `keep` and `sealedUnderMissingKey` are called on.
     ///   - show: Called with each update, in order.
+    ///   - keep: Called with the readings each time they change, for a screen made again to start from.
     ///   - sealedUnderMissingKey: Called each time a read of the history fails because it holds
     ///     records sealed under a key this device doesn't hold.
-    func run(isolation: isolated (any Actor)? = #isolation, show: (Update) -> Void, sealedUnderMissingKey: () -> Void) async {
+    func run(
+        from kept: RecentReadings?,
+        isolation: isolated (any Actor)? = #isolation,
+        show: (Update) -> Void,
+        keep: (RecentReadings) -> Void,
+        sealedUnderMissingKey: () -> Void
+    ) async {
         let readings = readings
         let (events, continuation) = AsyncStream.makeStream(of: Event.self)
         let subscription = storedReadings.subscription()
@@ -106,7 +120,9 @@ struct LiveReadings {
                     continuation.yield(.ended(error))
                 }
             }
-            var recent: RecentReadings?
+            // Read only when there is something kept to resume, so a first screen asks the history
+            // nothing before its first reading.
+            var recent = kept.map { $0.resumed(atRevision: historyStore.revision) }
             var barometerEnded: BarometerError?
             // Every reading shows and counts toward the trend; only the first of each minute is
             // kept in the history (charter D10).
@@ -117,44 +133,66 @@ struct LiveReadings {
                     let current = readHistoryIfNeeded(recent?.adding(reading) ?? RecentReadings(reading), in: &group, to: continuation)
                     recent = current
                     show(Self.update(current, barometerEnded: barometerEnded))
-                    record(reading, admittedBy: &recorder, in: &group)
+                    record(reading, admittedBy: &recorder, in: &group, to: continuation)
                 case .stored(let readings):
-                    guard let added = recent?.adding(stored: readings) ?? RecentReadings(stored: readings) else { continue }
-                    let current = readHistoryIfNeeded(added, in: &group, to: continuation)
-                    recent = current
-                    show(Self.update(current, barometerEnded: barometerEnded))
-                case .history(let earlier):
-                    Self.answer(earlier, to: &recent, barometerEnded: barometerEnded).map(show)
+                    storing(readings, in: &recent, barometerEnded: barometerEnded, group: &group, to: continuation).map(show)
+                case .history(let earlier, let revision):
+                    Self.answer(earlier, at: revision, to: &recent, barometerEnded: barometerEnded).map(show)
+                case .recorded(let change):
+                    recent = recent?.recording(change)
                 case .sealedUnderMissingKey:
                     sealedUnderMissingKey()
                 case .ended(let error):
                     barometerEnded = error
-                    ending(recent, with: error, in: &group, to: continuation).map(show)
+                    ending(&recent, with: error, in: &group, to: continuation).map(show)
                 }
+                recent.map(keep)
             }
         }
     }
 
-    /// What the screen is told of `recent` when the barometer's readings end with `error`; `nil`
-    /// when it has no reading yet, and a read of the history before now is started in `group`
-    /// instead, its answer sent to `continuation`.
+    /// What the screen is told once the fill stored `readings`, `recent` updated with them and a
+    /// read of the history started in `group` when they need one, its answer sent to
+    /// `continuation`; `nil` when there are none to show.
+    private func storing(
+        _ readings: [PressureReading],
+        in recent: inout RecentReadings?,
+        barometerEnded: BarometerError?,
+        group: inout DiscardingTaskGroup,
+        to continuation: AsyncStream<Event>.Continuation
+    ) -> Update? {
+        guard let added = recent?.adding(stored: readings) ?? RecentReadings(stored: readings) else { return nil }
+        let current = readHistoryIfNeeded(added, in: &group, to: continuation)
+        recent = current
+        return Self.update(current, barometerEnded: barometerEnded)
+    }
+
+    // Readings a screen made again resumed may still need the history, which no barometer reading
+    // will now ask for; it is read then for the span before now, as with none.
+    /// What the screen is told of `recent` when the barometer's readings end with `error`, a read of
+    /// the history before now started in `group` when it needs one, its answer sent to
+    /// `continuation`; `nil` when it has no reading yet, and the read is started all the same.
     private func ending(
-        _ recent: RecentReadings?,
+        _ recent: inout RecentReadings?,
         with error: BarometerError,
         in group: inout DiscardingTaskGroup,
         to continuation: AsyncStream<Event>.Continuation
     ) -> Update? {
-        guard let recent else {
+        guard let current = recent else {
             readHistory(before: clock.now, in: &group, to: continuation)
             return nil
         }
-        return Self.update(recent, barometerEnded: error)
+        guard current.needsHistory else { return Self.update(current, barometerEnded: error) }
+        let reading = current.readingHistory(at: readHistory(before: clock.now, in: &group, to: continuation))
+        recent = reading
+        return Self.update(reading, barometerEnded: error)
     }
 
     /// What the screen is told when a read of the history answers `earlier`, `recent` updated with
     /// it; `nil` when the answer changes nothing the screen shows.
     private static func answer(
         _ earlier: [PressureReading]?,
+        at revision: Int,
         to recent: inout RecentReadings?,
         barometerEnded: BarometerError?
     ) -> Update? {
@@ -164,7 +202,7 @@ struct LiveReadings {
         }
         // Otherwise the read started when the barometer ended before its first reading.
         guard let barometerEnded else { return nil }
-        recent = earlier.flatMap(RecentReadings.init(read:))
+        recent = earlier.flatMap { RecentReadings(read: $0, revision: revision) }
         return recent.map { update($0, barometerEnded: barometerEnded) } ?? .ended(barometerEnded)
     }
 
@@ -177,13 +215,19 @@ struct LiveReadings {
     }
 
     /// Keeps `reading` in the history, with its location, in a task of `group`'s, when `recorder`
-    /// admits it.
-    private func record(_ reading: PressureReading, admittedBy recorder: inout OncePerMinute, in group: inout DiscardingTaskGroup) {
+    /// admits it, sending how the history's revision moved around the write to `continuation`.
+    private func record(
+        _ reading: PressureReading,
+        admittedBy recorder: inout OncePerMinute,
+        in group: inout DiscardingTaskGroup,
+        to continuation: AsyncStream<Event>.Continuation
+    ) {
         guard recorder.admit(reading.timestamp) else { return }
         let historyStore = historyStore
         let locationService = locationService
         group.addTask {
-            await Self.save(reading, locatedBy: locationService, to: historyStore)
+            let change = await Self.save(reading, locatedBy: locationService, to: historyStore)
+            continuation.yield(.recorded(change))
         }
     }
 
@@ -195,25 +239,27 @@ struct LiveReadings {
         to continuation: AsyncStream<Event>.Continuation
     ) -> RecentReadings {
         guard recent.needsHistory else { return recent }
-        readHistory(before: recent.newest.timestamp, in: &group, to: continuation)
-        return recent.readingHistory()
+        return recent.readingHistory(at: readHistory(before: recent.newest.timestamp, in: &group, to: continuation))
     }
 
     /// Starts a read of the history for the span before `time` in `group`, its answer sent to
-    /// `continuation`.
+    /// `continuation`, and returns the history's revision read just before it.
+    @discardableResult
     private func readHistory(
         before time: Date,
         in group: inout DiscardingTaskGroup,
         to continuation: AsyncStream<Event>.Continuation
-    ) {
+    ) -> Int {
+        let revision = historyStore.revision
         let read = historyStore.readings(in: RecentReadings.historySpan(before: time))
         group.addTask {
             let answer = await RecentReadings.history(from: read)
-            continuation.yield(.history(answer.readings))
+            continuation.yield(.history(answer.readings, revision: revision))
             if answer == .sealedUnderMissingKey {
                 continuation.yield(.sealedUnderMissingKey)
             }
         }
+        return revision
     }
 
     // A failed or cancelled save is logged and the screen goes on showing the reading: the person
@@ -222,13 +268,18 @@ struct LiveReadings {
     // saved as usual. Losing a minute now and then is accepted under charter D10, which keeps at
     // most one reading a minute, not one every minute. A reading with no location (the person said
     // no, or the device couldn't tell) is still kept, just without the place.
+    // The revision is read right around the write, after the location's wait, so another write is
+    // less likely to land between the two reads and leave the revision unknown.
+    /// Keeps `reading` in the history, located where `locationService` says, and returns how the
+    /// history's revision moved around the write.
     private static func save(
         _ reading: PressureReading,
         locatedBy locationService: LocationService,
         to historyStore: PressureHistoryStore
-    ) async {
+    ) async -> RecentReadings.RevisionChange {
         let location = try? await locationService.currentLocation().execute()
         let located = reading.located(at: location.map(BarometerService::Coordinate.init))
+        let before = historyStore.revision
         do {
             try await historyStore.append([located]).execute()
         } catch is CancellationError {
@@ -240,5 +291,6 @@ struct LiveReadings {
             // The store throws nothing else, but an error of unknown shape could carry a value.
             logger.error("Saving a reading failed: \(String(describing: error), privacy: .private)")
         }
+        return RecentReadings.RevisionChange(before: before, after: historyStore.revision)
     }
 }

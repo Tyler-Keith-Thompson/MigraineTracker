@@ -398,6 +398,7 @@ struct HomeViewMigraineLogTests {
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).holdsRecordsUnderMissingKeys().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }
@@ -589,6 +590,7 @@ struct HomeViewMigraineLogTests {
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
                 Container.locationService.register { MockLocationService() }

@@ -61,6 +61,7 @@ struct RootViewIPadSnapshotTests {
             Container.pressureHistoryStore.register {
                 let history = MockPressureHistoryStore()
                 given(history).revision.willReturn(0)
+                given(history).revision.willReturn(0)
                 return history
             }
             Container.locationService.register { locationService }

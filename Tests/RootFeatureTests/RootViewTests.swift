@@ -68,6 +68,7 @@ struct RootViewTests {
                 Container.pressureHistoryStore.register {
                     let history = MockPressureHistoryStore()
                     given(history).revision.willReturn(0)
+                    given(history).revision.willReturn(0)
                     return history
                 }
                 Container.locationService.register { MockLocationService() }
@@ -160,6 +161,7 @@ struct RootViewTests {
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register {
                     let history = MockPressureHistoryStore()
+                    given(history).revision.willReturn(0)
                     given(history).revision.willReturn(0)
                     return history
                 }
@@ -263,6 +265,7 @@ struct RootViewTests {
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
                 given(historyStore).revision.willReturn(0)
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }
@@ -355,6 +358,7 @@ struct RootViewTests {
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }

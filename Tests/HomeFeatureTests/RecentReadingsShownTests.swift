@@ -14,7 +14,7 @@ struct RecentReadingsShownTests {
         )
         let expected = ShownPressure.barometer(barometer)
 
-        let actual = RecentReadings(barometer).readingHistory().merging([]).shown
+        let actual = RecentReadings(barometer).readingHistory(at: 0).merging([]).shown
 
         #expect(actual == expected)
     }
@@ -34,7 +34,7 @@ struct RecentReadingsShownTests {
         )
         let expected = ShownPressure.weather(newest, barometer: barometer)
 
-        let actual = RecentReadings(barometer).readingHistory().merging([newest, older]).shown
+        let actual = RecentReadings(barometer).readingHistory(at: 0).merging([newest, older]).shown
 
         #expect(actual == expected)
     }
@@ -54,7 +54,7 @@ struct RecentReadingsShownTests {
         )
         let expected = ShownPressure.weather(weather, barometer: second)
 
-        let actual = RecentReadings(first).readingHistory().merging([weather]).adding(second).shown
+        let actual = RecentReadings(first).readingHistory(at: 0).merging([weather]).adding(second).shown
 
         #expect(actual == expected)
     }

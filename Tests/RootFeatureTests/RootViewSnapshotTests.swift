@@ -64,6 +64,7 @@ struct RootViewSnapshotTests {
             Container.pressureHistoryStore.register {
                 let history = MockPressureHistoryStore()
                 given(history).revision.willReturn(0)
+                given(history).revision.willReturn(0)
                 return history
             }
             Container.locationService.register { locationService }
@@ -188,6 +189,7 @@ struct RootViewSnapshotTests {
             let asked = SingleValueSubject<Void>()
             let never = SingleValueSubject<Void>()
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in
                 DeferredTask {
@@ -319,6 +321,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register {
                 let history = MockPressureHistoryStore()
+                given(history).revision.willReturn(0)
                 given(history).revision.willReturn(0)
                 return history
             }
@@ -464,6 +467,7 @@ struct RootViewSnapshotTests {
             Container.barometerService.register { barometerService }
             // The history and the calendar never answer either: the screen reads them beside the log.
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).revision.willReturn(0)
             given(historyStore).entries(in: .any).willProduce { _ in SingleValueSubject<[PressureHistoryEntry]>().eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { historyStore }

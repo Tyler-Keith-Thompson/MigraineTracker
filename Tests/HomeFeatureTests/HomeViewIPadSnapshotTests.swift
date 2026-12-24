@@ -60,6 +60,7 @@ struct HomeViewIPadSnapshotTests {
                 PressureReadings { continuation in _ = try? started.send(continuation) }
             }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
@@ -197,6 +198,7 @@ struct HomeViewIPadSnapshotTests {
                 PressureReadings { continuation in _ = try? started.send(continuation) }
             }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }
@@ -317,6 +319,7 @@ struct HomeViewIPadSnapshotTests {
                 PressureReadings { continuation in _ = try? started.send(continuation) }
             }
             let historyStore = MockPressureHistoryStore()
+            given(historyStore).revision.willReturn(0)
             given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { history }.eraseToAnyUnitOfWork() }
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register { historyStore }

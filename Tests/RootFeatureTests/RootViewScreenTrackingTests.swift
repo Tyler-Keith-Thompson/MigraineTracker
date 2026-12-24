@@ -86,6 +86,7 @@ struct RootViewScreenTrackingTests {
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
                 given(historyStore).revision.willReturn(0)
+                given(historyStore).revision.willReturn(0)
                 given(historyStore).readings(in: .any).willProduce { _ in DeferredTask { [PressureReading]() }.eraseToAnyUnitOfWork() }
                 given(historyStore).entries(in: .any).willProduce { _ in DeferredTask { [PressureHistoryEntry]() }.eraseToAnyUnitOfWork() }
                 Container.pressureHistoryStore.register { historyStore }

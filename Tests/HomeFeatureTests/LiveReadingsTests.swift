@@ -16,13 +16,14 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct LiveReadingsTests {
-    @Test func theScreenIsToldOfEachUpdateAndOfAHistoryItCantOpenOnTheActorItRunsFrom() async throws {
+    @Test func theScreenIsToldOfEachUpdateEachChangeToKeepAndAHistoryItCantOpenOnTheActorItRunsFrom() async throws {
         let reading = PressureReading(
             pressure: Measurement(value: 101.325, unit: .kilopascals),
             timestamp: Date(timeIntervalSince1970: 1_797_349_320),
             source: .barometer
         )
         let historyStore = MockPressureHistoryStore()
+        given(historyStore).revision.willReturn(0)
         given(historyStore)
             .readings(in: .any).willProduce { _ in
                 DeferredTask<[PressureReading]> { throw PressureHistoryError.missingDataKey }.eraseToAnyUnitOfWork()
@@ -42,12 +43,14 @@ struct LiveReadingsTests {
             storedReadings: StoredWeatherReadings(),
             clock: clock
         )
-        let expected: [String: Set<Bool>] = ["show": [true], "sealedUnderMissingKey": [true]]
+        let expected: [String: Set<Bool>] = ["show": [true], "keep": [true], "sealedUnderMissingKey": [true]]
         var actual: [String: Set<Bool>] = [:]
 
         let run = Task {
-            await sut.run { _ in
+            await sut.run(from: nil) { _ in
                 actual["show", default: []].insert(Thread.isMainThread)
+            } keep: { _ in
+                actual["keep", default: []].insert(Thread.isMainThread)
             } sealedUnderMissingKey: {
                 actual["sealedUnderMissingKey", default: []].insert(Thread.isMainThread)
                 _ = try? sealedUnderMissingKey.send()
