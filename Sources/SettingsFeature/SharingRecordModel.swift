@@ -73,14 +73,14 @@ final class SharingRecordModel {
         }
     }
 
-    /// Forgets the anonymous ID, so what is sent next isn't linked to what went before.
+    /// Starts a new anonymous ID, so what is tracked next isn't linked to what went before.
     func startNewAnonymousID(analytics: AnalyticsClient) {
         analytics.startNewAnonymousID()
         anonymousID = analytics.anonymousID
     }
 
     /// Turns sharing on or off as the person flipped the switch, and reads the anonymous ID again,
-    /// as turning it off forgets it.
+    /// as turning it off gives it up and turning it on draws a new one.
     func setGranted(_ granted: Bool, analytics: AnalyticsClient) {
         analytics.setGranted(granted)
         anonymousID = analytics.anonymousID

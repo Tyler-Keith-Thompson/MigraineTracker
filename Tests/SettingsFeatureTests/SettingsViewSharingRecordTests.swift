@@ -209,7 +209,7 @@ struct SettingsViewSharingRecordTests {
         }
     }
 
-    @Test func whileSharingIsOffThePageSaysNothingIsBeingSentAndStillListsWhatWent() async throws {
+    @Test func whileSharingIsOffThePageSaysNothingNewIsSentAndStillListsWhatWent() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let line = SharedItem(
@@ -284,8 +284,11 @@ struct SettingsViewSharingRecordTests {
                 given(healthService).featureAccess().willProduce { DeferredTask { HealthFeatureAccess.notRequested }.eraseToAnyUnitOfWork() }
                 given(healthService).medicationAccess().willProduce { DeferredTask { MedicationAccess.noneShared }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
-                let expectedStatus = "Off, so nothing is being sent. What was sent before stays listed here for 30 days."
-                let expectedID = "None now. A new one is drawn at random when the next usage event is sent."
+                let expectedStatus = """
+                    Off, so nothing new is sent and what was waiting is dropped. A send already under way when it went off \
+                    can still arrive. What was sent before stays listed here for 30 days.
+                    """
+                let expectedID = "None while sharing is off. A new one is drawn at random when you turn it on."
                 var actualStatus: String?
                 var actualSwitch: String?
                 var actualID: String?
@@ -826,7 +829,7 @@ struct SettingsViewSharingRecordTests {
         }
     }
 
-    @Test func startingANewAnonymousIDForgetsTheOneShown() async throws {
+    @Test func startingANewAnonymousIDShowsTheNewOne() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let event = SharedItem(
@@ -855,7 +858,7 @@ struct SettingsViewSharingRecordTests {
                 given(analytics)
                     .isGranted.willReturn(true)
                     .anonymousID.willProduce { current.withLock { $0 } }
-                    .startNewAnonymousID().willProduce { current.withLock { $0 = nil } }
+                    .startNewAnonymousID().willProduce { current.withLock { $0 = UUID(uuidString: "11111111-2222-4333-8444-555555555555") } }
                 Container.analyticsClient.register { analytics }
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
@@ -935,7 +938,7 @@ struct SettingsViewSharingRecordTests {
                 }
 
                 #expect(before == "8b1e2d44-5f3a-4c6b-9d7e-0a1b2c3d4e5f")
-                #expect(after == "None now. A new one is drawn at random when the next usage event is sent.")
+                #expect(after == "11111111-2222-4333-8444-555555555555")
                 verify(analytics).startNewAnonymousID().called(.once)
             }
         }

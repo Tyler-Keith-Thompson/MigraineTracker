@@ -17,8 +17,13 @@ enum SharingRecordWords {
         "On. What goes from this \(deviceName) from now is added here as it's sent."
     }
 
+    // Strictly true for both destinations: what waited to go is dropped, and a send under way is
+    // stopped, but a request already on its way can't be called back.
     /// What sharing off means now.
-    static let off = "Off, so nothing is being sent. What was sent before stays listed here for 30 days."
+    static let off = """
+        Off, so nothing new is sent and what was waiting is dropped. A send already under way when it went off \
+        can still arrive. What was sent before stays listed here for 30 days.
+        """
 
     /// What the anonymous ID is.
     static let anonymousID = """
@@ -26,8 +31,8 @@ enum SharingRecordWords {
         this one.
         """
 
-    /// What the page says before an ID is drawn.
-    static let noAnonymousID = "None now. A new one is drawn at random when the next usage event is sent."
+    /// What the page says while sharing is off, with no ID.
+    static let noAnonymousID = "None while sharing is off. A new one is drawn at random when you turn it on."
 
     /// What the delete step asks.
     static let deleteQuestion = """

@@ -1,9 +1,9 @@
 import Afluent
-import AfluentTesting
 import Clocks
 import DependencyInjection
 import Events
 import Foundation
+import HTTPDestinations
 import Logging
 import Mockable
 import RESTServiceURLSession
@@ -11,20 +11,24 @@ import SharingRecord
 import Synchronization
 import SwiftUITracking
 import Testing
+import TrackingPlans
 import URLMacro
 @testable import UsageAnalytics
 
 // The real destination over a mocked transport, recording into a mocked sharing record whose
-// record(_:) hands the test what it was given. Each test has a defaults suite of its own, named after
-// it and unique to the run, removed when the test ends; retries wait on a TestClock.
+// record(_:) hands the test what it was given, or into the real one in memory. The destination
+// records before its work ends, so each test reads what was recorded as soon as the work returns:
+// nothing is left running that could record later. Each test has a defaults suite of its own, named
+// after it and unique to the run, removed when the test ends; retries wait on a TestClock.
 @Suite(.timeLimit(.minutes(1)))
 struct PostHogSharingRecordTests {
-    @Test func eachEventPostHogTakesIsRecordedAsItWasSent() async throws {
+    @Test func eachEventPostHogTakesIsRecordedByteForByteAsItWasSentBeforeTheBatchCountsAsTaken() async throws {
         let suiteName = "PostHogSharingRecordTests.taken.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             let sent = Mutex<[Data]>([])
             let recorded = Mutex<[[SharedItem]]>([])
@@ -49,32 +53,23 @@ struct PostHogSharingRecordTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             let sut = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            let switchID = try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
+            let screenID = try #require(UUID(uuidString: "66666666-7777-4888-8999-AAAAAAAAAAAA"))
+            let sentAt = Date(timeIntervalSince1970: 1_797_465_600)
             let batch = [
-                EventRecord(
-                    id: try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555")),
-                    event: SyncSwitched(enabled: true),
-                    timestamp: Date(timeIntervalSince1970: 1_797_465_600),
-                    sourceLocation: nil,
-                    context: .topLevel
-                ),
-                EventRecord(
-                    id: try #require(UUID(uuidString: "66666666-7777-4888-8999-AAAAAAAAAAAA")),
-                    event: ScreenViewed(screen: "Home"),
-                    timestamp: Date(timeIntervalSince1970: 1_797_465_601),
-                    sourceLocation: nil,
-                    context: .topLevel
-                )
+                EventRecord(id: switchID, event: SyncSwitched(enabled: true), timestamp: sentAt, sourceLocation: nil),
+                EventRecord(id: screenID, event: ScreenViewed(screen: "Home"), timestamp: sentAt.addingTimeInterval(1), sourceLocation: nil)
             ]
 
             try await sut.receive(batch).execute()
-            try await wait(until: recorded.withLock { !$0.isEmpty }, timeout: .seconds(30))
 
             let body = try #require(sent.withLock { $0.first })
-            let sentEvents = try #require((try JSONSerialization.jsonObject(with: body) as? NSDictionary)?["batch"] as? [NSDictionary])
-            let items = try #require(recorded.withLock { $0 }.first)
-            let actualEvents = try items.map { try #require(try JSONSerialization.jsonObject(with: $0.json) as? NSDictionary) }
-            #expect(recorded.withLock { $0.count } == 1)
-            #expect(actualEvents == sentEvents)
+            let calls = recorded.withLock { $0 }
+            let items = try #require(calls.first)
+            let rebuilt = Data(#"{"api_key":"phc_test","batch":["#.utf8) + items.map(\.json).joined(separator: Data(",".utf8)) + Data("]}".utf8)
+            #expect(calls.count == 1)
+            #expect(rebuilt == body)
+            #expect(items.map(\.id) == [switchID, screenID])
             #expect(items.map(\.destination) == [.postHog, .postHog])
             #expect(items.map(\.kind) == [.usageEvent, .usageEvent])
         }
@@ -87,6 +82,7 @@ struct PostHogSharingRecordTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(UUID(), at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             let transport = MockRESTServiceTransport()
             given(transport).send(.any, body: .any).willProduce { _, _ in
@@ -117,6 +113,7 @@ struct PostHogSharingRecordTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(UUID(), at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             let attempts = Mutex(0)
             let recorded = Mutex<[[SharedItem]]>([])
@@ -152,50 +149,126 @@ struct PostHogSharingRecordTests {
                 await Task.yield()
             }
             try await receiving.value
-            try await wait(until: recorded.withLock { !$0.isEmpty }, timeout: .seconds(30))
 
             #expect(attempts.withLock { $0 } == 2)
             #expect(recorded.withLock { $0.map(\.count) } == [1])
         }
     }
 
-    @Test func eachEventOfABatchBodyIsAnItemWithItsKeysSorted() throws {
-        let sentAt = Date(timeIntervalSince1970: 1_797_465_600)
-        let body = Data(#"""
-            {
-                "api_key": "phc_test",
-                "batch": [
-                    {
-                        "uuid": "a",
-                        "event": "sync_switched",
-                        "properties": {
-                            "enabled": true,
-                            "$lib": "x/y"
-                        }
-                    },
-                    {
-                        "event": "$screen"
-                    }
-                ]
+    // A process that ends after PostHog took a batch, and before the record store let it go, sends it
+    // again after the relaunch: the same records, by a new destination. PostHog keeps it once by its
+    // uuid, and the record keeps it once by the record's identifier.
+    @Test func anEventPostHogTakesAgainAfterARelaunchIsRecordedOnce() async throws {
+        let suiteName = "PostHogSharingRecordTests.again.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(UUID(), at: .distantPast)), forKey: AnonymousIDStore.key)
+        try await withTestContainer {
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willProduce { _, _ in
+                RESTServiceResponse(data: Data(), response: HTTPResponse(status: .ok), url: #URL("https://us.i.posthog.com/batch/"))
             }
-            """#.utf8)
-        let expected: [String?] = [#"{"event":"sync_switched","properties":{"$lib":"x/y","enabled":true},"uuid":"a"}"#, #"{"event":"$screen"}"#]
+            Container.analyticsDefaults.register { defaults }
+            Container.postHogTransport.register { transport }
+            Container.analyticsClock.register { AnyClock(TestClock<Duration>()) }
+            Container.sharingRecordStore.useProduction()
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            let record = Container.sharingRecordStore()
+            let beforeRelaunch = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            let afterRelaunch = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            let recordID = try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
+            // A minute ago, inside the record's 30 days.
+            let batch = [EventRecord(id: recordID, event: QuietHoursPicked(), timestamp: Date().addingTimeInterval(-60), sourceLocation: nil)]
 
-        let items = PostHogBatchEncoder.sharedItems(sentIn: body, at: sentAt)
+            try await beforeRelaunch.receive(batch).execute()
+            let afterFirst = try await record.items().execute()
+            try await afterRelaunch.receive(batch).execute()
 
-        let actual = items.map { String(bytes: $0.json, encoding: .utf8) }
-        #expect(actual == expected)
-        #expect(items.map(\.sentAt) == [sentAt, sentAt])
+            let actual = try await record.items().execute()
+            #expect(afterFirst.map(\.id) == [recordID])
+            #expect(actual.map(\.id) == [recordID])
+            verify(transport).send(.any, body: .any).called(2)
+        }
     }
 
-    @Test func aBodyThatIsntABatchIsNoItems() {
-        let sentAt = Date(timeIntervalSince1970: 1_797_465_600)
-        let noBatch = Data(#"{"api_key":"phc_test"}"#.utf8)
-        let notJSON = Data("nope".utf8)
-        let notObjects = Data(#"{"batch":[1,"x"]}"#.utf8)
+    // PostHog took the batch, so its record is kept whatever ends the delivery while it is written.
+    @Test func theRecordingOfABatchPostHogTookIsntCancelledWithTheDelivery() async throws {
+        let suiteName = "PostHogSharingRecordTests.cancelled.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(UUID(), at: .distantPast)), forKey: AnonymousIDStore.key)
+        try await withTestContainer {
+            let recordingStarted = SingleValueSubject<Void>()
+            let releaseRecording = SingleValueSubject<Void>()
+            let recordingCancelled = Mutex<Bool?>(nil)
+            let transport = MockRESTServiceTransport()
+            given(transport).send(.any, body: .any).willProduce { _, _ in
+                RESTServiceResponse(data: Data(), response: HTTPResponse(status: .ok), url: #URL("https://us.i.posthog.com/batch/"))
+            }
+            let sharingRecord = MockSharingRecordStore()
+            given(sharingRecord).record(.any).willProduce { _ in
+                DeferredTask {
+                    try? recordingStarted.send()
+                    try? await releaseRecording.execute()
+                    recordingCancelled.withLock { $0 = Task.isCancelled }
+                }
+            }
+            Container.analyticsDefaults.register { defaults }
+            Container.postHogTransport.register { transport }
+            Container.analyticsClock.register { AnyClock(TestClock<Duration>()) }
+            Container.sharingRecordStore.register { sharingRecord }
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
+            let sut = try PostHogDestination(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
+            let batch = [EventRecord(event: QuietHoursPicked(), timestamp: Date(timeIntervalSince1970: 1_797_465_600), sourceLocation: nil)]
 
-        #expect(PostHogBatchEncoder.sharedItems(sentIn: noBatch, at: sentAt).isEmpty)
-        #expect(PostHogBatchEncoder.sharedItems(sentIn: notJSON, at: sentAt).isEmpty)
-        #expect(PostHogBatchEncoder.sharedItems(sentIn: notObjects, at: sentAt).isEmpty)
+            let receiving = Task { try await sut.receive(batch).execute() }
+            try await recordingStarted.execute()
+            receiving.cancel()
+            try releaseRecording.send()
+            _ = try? await receiving.value
+
+            let actual = recordingCancelled.withLock { $0 }
+            #expect(actual == false)
+        }
+    }
+
+    @Test func aRequestWhoseBodyIsntWhatWasWrittenForItsRecordsNotesNothing() throws {
+        let suiteName = "PostHogSharingRecordTests.mismatch.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(UUID(), at: .distantPast)), forKey: AnonymousIDStore.key)
+        let plan = try TrackingPlan()
+        let record = EventRecord(event: QuietHoursPicked(), timestamp: Date(timeIntervalSince1970: 1_797_465_600), sourceLocation: nil)
+        let response = HTTPTransportResponse(head: HTTPResponse(status: .ok), body: Data())
+        var actualMatching: [SharedItem]?
+        var actualAltered: [SharedItem]?
+        var actualUnwritten: [SharedItem]?
+        try withTestContainer {
+            Container.analyticsDefaults.register { defaults }
+            let taken = TakenEvents()
+            let sut = PostHogBatchEncoder(projectToken: "phc_test", plan: plan, anonymousIDs: AnonymousIDStore(), taken: taken)
+            let request = try #require(sut.requests(for: [record]).requests.first)
+            var altered = request
+            altered.body = EncodedBatch(body: request.body.body + Data(" ".utf8), contentType: request.body.contentType)
+            let unwritten = EncodedRequest(body: request.body, recordIDs: [UUID()])
+
+            sut.didReceive(response, for: altered)
+            actualAltered = taken.items(of: [record.id])
+            _ = sut.requests(for: [record])
+            sut.didReceive(response, for: unwritten)
+            actualUnwritten = taken.items(of: [record.id] + unwritten.recordIDs)
+            _ = sut.requests(for: [record])
+            sut.didReceive(response, for: request)
+            actualMatching = taken.items(of: [record.id])
+        }
+
+        #expect(actualAltered == [])
+        #expect(actualUnwritten == [])
+        #expect(actualMatching?.map(\.id) == [record.id])
     }
 }

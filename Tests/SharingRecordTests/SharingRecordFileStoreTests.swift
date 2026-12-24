@@ -242,6 +242,52 @@ struct SharingRecordFileStoreTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
+    @Test func anItemRecordedAgainWhileItWaitsIsKeptOnce() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SharingRecordTests-\(UUID().uuidString)")
+        let url = directory.appending(path: "SharingRecord.store")
+        let key = DataKey()
+        let available = Mutex(false)
+        let dataKeys = MockDataKeyStore()
+        given(dataKeys)
+            .dataKey().willProduce { () throws(DataKeyError) in
+                guard available.withLock({ $0 }) else { throw .missing }
+                return key
+            }
+            .makeDataKey(for: .any).willThrow(DataKeyError.awaitingSharedKey)
+            .dataKey(identifiedBy: .value(key.identifier)).willReturn(key)
+        let now = Date()
+        let waiting = SharedItem(destination: .postHog, kind: .usageEvent, sentAt: now.addingTimeInterval(-60), json: Data(#"{"event":"a"}"#.utf8))
+        let later = SharedItem(destination: .postHog, kind: .usageEvent, sentAt: now, json: Data(#"{"event":"b"}"#.utf8))
+        let expectedWaiting = [waiting]
+        let expected = [later, waiting]
+        var actualWaiting: [SharedItem]?
+        var actual: [SharedItem]?
+        do {
+            defer { try? FileManager.default.removeItem(at: directory) }
+            try await withTestContainer {
+                Container.sharingRecordFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                let sut = Container.sharingRecordFileStore(url)
+                try? await sut.record([waiting]).execute()
+                try? await sut.record([waiting]).execute()
+                actualWaiting = try await sut.items().execute()
+                available.withLock { $0 = true }
+
+                try await sut.record([waiting, later]).execute()
+                try await sut.record([waiting]).execute()
+            }
+
+            try await withTestContainer {
+                Container.sharingRecordFileStore.useProduction()
+                Container.dataKeyStore.register { dataKeys }
+                actual = try await Container.sharingRecordFileStore(url).items().execute()
+            }
+        }
+
+        #expect(actualWaiting == expectedWaiting)
+        #expect(actual == expected)
+    }
+
     @Test func aLockedKeychainFailsTheReadAndLosesNothing() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "SharingRecordTests-\(UUID().uuidString)")
         let url = directory.appending(path: "SharingRecord.store")

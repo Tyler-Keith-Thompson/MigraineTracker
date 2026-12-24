@@ -10,7 +10,6 @@ import MigraineTrackerTestSupport
 import PropertyBased
 import Sampling
 import SwiftUITracking
-import SharingRecord
 import Testing
 import TrackingPlans
 @testable import UsageAnalytics
@@ -30,15 +29,11 @@ struct PostHogBatchEncoderPropertyTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let plan = try TrackingPlan()
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
         await withTestContainer {
             Container.analyticsDefaults.register { defaults }
-            Container.sharingRecordStore.useProduction()
-            let sut = PostHogBatchEncoder(
-                projectToken: "phc_property",
-                plan: plan,
-                anonymousID: AnonymousID(),
-                sharingRecord: Container.sharingRecordStore()
-            )
+            AnonymousIDStore().keep(AnonymousIDTimeline().starting(anonymousID, at: .distantPast))
+            let sut = PostHogBatchEncoder(projectToken: "phc_property", plan: plan, anonymousIDs: AnonymousIDStore(), taken: TakenEvents())
             await propertyCheck(count: 200, input: seeds) { seed in
                 var generator = Xoshiro256StarStar(seed: seed)
                 let records = (0 ..< generator.integer(in: 0 ... 12)).map { _ in
@@ -47,10 +42,9 @@ struct PostHogBatchEncoderPropertyTests {
 
                 let requests = sut.requests(for: records.map(\.record))
 
-                let distinctID = defaults.string(forKey: "usageAnalyticsAnonymousID")?.lowercased()
                 let expected: NSDictionary? = records.isEmpty ? nil : [
                     "api_key": "phc_property",
-                    "batch": records.map { $0.expected(distinctID: distinctID ?? "") }
+                    "batch": records.map { $0.expected(distinctID: anonymousID.uuidString.lowercased()) }
                 ]
                 let actual = try? requests.requests.first.flatMap {
                     try JSONSerialization.jsonObject(with: $0.body.body) as? NSDictionary

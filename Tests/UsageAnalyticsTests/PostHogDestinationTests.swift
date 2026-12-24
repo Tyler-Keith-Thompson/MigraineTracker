@@ -26,7 +26,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let sent = Mutex<[(HTTPRequest, Data?)]>([])
@@ -132,7 +133,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set("8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F", forKey: "usageAnalyticsAnonymousID")
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data?]>([])
@@ -194,6 +196,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data]>([])
@@ -221,18 +225,19 @@ struct PostHogDestinationTests {
             let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
             let event = try #require((object["batch"] as? [[String: Any]])?.first)
             let actualProperties = try #require(event["properties"] as? NSDictionary)
-            let distinctID = try #require(event["distinct_id"] as? String)
+            let actualDistinctID = event["distinct_id"] as? String
             #expect(actualProperties == expectedProperties)
-            #expect(UUID(uuidString: distinctID) != nil)
-            #expect(distinctID == distinctID.lowercased())
+            #expect(actualDistinctID == "8b1e2d44-5f3a-4c6b-9d7e-0a1b2c3d4e5f")
         }
     }
 
-    @Test func theDistinctIDIsDrawnOnceAndKeptSoEveryDestinationOverTheSameDefaultsSendsTheSame() async throws {
+    @Test func everyDestinationOverTheSameDefaultsSendsTheIdentifierKept() async throws {
         let suiteName = "PostHogDestinationTests.stable.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let sent = Mutex<[Data]>([])
@@ -259,8 +264,7 @@ struct PostHogDestinationTests {
                 return (object?["batch"] as? [[String: Any]])?.first?["distinct_id"] as? String
             }
             let actual = try sent.withLock { $0 }.map(distinctID(of:))
-            let kept = try #require(defaults.string(forKey: "usageAnalyticsAnonymousID"))
-            let expected = Array(repeating: Optional(kept.lowercased()), count: 3)
+            let expected = Array(repeating: Optional(anonymousID.uuidString.lowercased()), count: 3)
             #expect(actual == expected)
         }
     }
@@ -271,6 +275,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
@@ -301,6 +307,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let attempts = Mutex(0)
@@ -341,6 +349,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
@@ -364,6 +374,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()
@@ -426,6 +438,8 @@ struct PostHogDestinationTests {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
+        let anonymousID = try #require(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
+        defaults.set(try JSONEncoder().encode(AnonymousIDTimeline().starting(anonymousID, at: .distantPast)), forKey: AnonymousIDStore.key)
         try await withTestContainer {
             Container.sharingRecordStore.useProduction()
             let transport = MockRESTServiceTransport()

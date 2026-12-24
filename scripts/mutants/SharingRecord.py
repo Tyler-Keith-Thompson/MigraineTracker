@@ -42,7 +42,7 @@ MUTANTS = [
     # The store: what waits for a key is kept, written once a key is there, and dropped on delete.
     Mutant("pendinglostonfailure", S, "pending.append(contentsOf: items)\n        try writePending(now: now)",
            "do { pending.append(contentsOf: items); try writePending(now: now) } catch { pending = []; throw error }"),
-    Mutant("pendingnotread", S, "written + pending", "written"),
+    Mutant("pendingnotread", S, "written + Self.new(pending, besides: written)", "written"),
     Mutant("pendingkeptafterwrite", S, "        kept = updated\n        pending = []", "        kept = updated"),
     Mutant("deletekeepspending", S, "        pending = []\n        try storage.remove()", "        try storage.remove()"),
     Mutant("deletekeepsmemory", S, "        try storage.remove()\n        kept = []", "        try storage.remove()"),
@@ -63,4 +63,9 @@ MUTANTS = [
     Mutant("nodestination", E, "\"destination\": destination.name", "\"destination\": kind.rawValue"),
     Mutant("nosenttime", E, "\"sent\": sentAt.exportTimestamp", "\"sent\": \"\""),
     Mutant("notexttfallback", E, "exported[\"sentText\"] = String(bytes: json, encoding: .utf8) ?? json.base64EncodedString()", "", mode="stmt"),
+    # An item recorded again by its identifier is kept once, as first recorded.
+    Mutant("nodedupe", S, "items.filter { seen.insert($0.id).inserted }", "items"),
+    Mutant("pendingnotdeduped", S, "written + Self.new(pending, besides: written)", "written + pending"),
+    Mutant("writtentwice", S, "for item in Self.new(pending, besides: updated.map(\\.item)) {", "for item in pending {"),
+    Mutant("dupewithincall", S, "var seen = Set(recorded.map(\\.id))\n        return items.filter { seen.insert($0.id).inserted }", "let seen = Set(recorded.map(\\.id))\n        return items.filter { !seen.contains($0.id) }"),
 ]

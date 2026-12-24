@@ -49,6 +49,20 @@ E = "RemoteLogEntry.swift"
 C = "RemoteLogContext.swift"
 L = "SentLogLine.swift"
 
+# What Axiom took, recorded in a task of its own and inline in the send's.
+RECORDING_TASK = r"""        await Task {
+            do {
+                try await sharingRecord.record(items).execute()
+            } catch {
+                Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
+            }
+        }.value"""
+RECORDING_INLINE = r"""        do {
+            try await sharingRecord.record(items).execute()
+        } catch {
+            Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
+        }"""
+
 MUTANTS = [
     # What the driver queues.
     Mutant("ownentriessent", D, "subsystems.subtracting([Self.ownSubsystem])", "subsystems"),
@@ -141,6 +155,7 @@ MUTANTS = [
     Mutant("othermac", C, "return \"Other\"", "return \"Mac\"", mode="stmt"),
     # The record of what was shared: each line Axiom took, as it was sent.
     Mutant("norecord", X, "await record(sending)", "", mode="stmt"),
+    Mutant("recordinginline", X, RECORDING_TASK, RECORDING_INLINE),
     Mutant("levelwordslost", L, "case .string(\"error\")?: \"An error Headfront logged\"", "case .string(\"error\")?: \"A line Headfront logged\""),
     Mutant("unknownfirst", L, "(known + others)", "(others + known)"),
 ]

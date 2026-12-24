@@ -30,12 +30,14 @@ public protocol AnalyticsClient: Sendable {
     /// - Parameter granted: Whether the person opted in.
     func setGranted(_ granted: Bool)
 
-    /// The anonymous ID the events sent to PostHog go under now: nil before the first event is
-    /// sent, and once the person opts out or starts a new one, until the next event is sent.
+    /// The anonymous ID the events tracked now go under when they are sent to PostHog: nil while
+    /// the person doesn't share, and a new one, drawn at random, each time they opt in.
     var anonymousID: UUID? { get }
 
-    /// Forgets the anonymous ID, so every event sent after goes under a new one, drawn at random,
-    /// which nothing links to the one before.
+    /// Starts a new anonymous ID, drawn at random, while the person shares: every event tracked
+    /// after the call goes under it, without a session begun before the call, so nothing links it to the
+    /// one before. An event tracked before the call still goes under the ID it was tracked under,
+    /// however late it is sent. While the person doesn't share, nothing changes.
     func startNewAnonymousID()
 
     /// Whether the person has turned usage analytics on: ``isGranted`` now, then each change

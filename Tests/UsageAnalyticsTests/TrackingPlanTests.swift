@@ -102,13 +102,8 @@ struct TrackingPlanTests {
         var written: Data?
         withTestContainer {
             Container.analyticsDefaults.register { defaults }
-            Container.sharingRecordStore.useProduction()
-            let sut = PostHogBatchEncoder(
-                projectToken: "phc_test",
-                plan: plan,
-                anonymousID: AnonymousID(),
-                sharingRecord: Container.sharingRecordStore()
-            )
+            AnonymousIDStore().keep(AnonymousIDTimeline().starting(UUID(), at: .distantPast))
+            let sut = PostHogBatchEncoder(projectToken: "phc_test", plan: plan, anonymousIDs: AnonymousIDStore(), taken: TakenEvents())
 
             written = sut.requests(for: [record]).requests.first?.body.body
         }

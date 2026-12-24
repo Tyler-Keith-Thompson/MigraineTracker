@@ -7,7 +7,7 @@ import UsageAnalytics
 /// under, then every item sent in the last 30 days, newest first and grouped by day, each pushing
 /// its detail; under them the record's export as JSON and its deletion, after asking.
 ///
-/// While sharing is off the page says nothing is being sent, and still lists what went before.
+/// While sharing is off the page says nothing new is sent, and still lists what went before.
 struct SharingRecordPage: View {
     /// The page's title, which the analytics page's row says too.
     static let title = "What Headfront has shared"

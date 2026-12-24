@@ -28,7 +28,8 @@ actor SealedSharingRecord {
     /// Records `items`, then writes everything recorded that the record keeps at `now`.
     ///
     /// The items are recorded before anything can fail: what can't be written yet waits in memory,
-    /// is read back with the rest, and is written by the next call that can.
+    /// is read back with the rest, and is written by the next call that can. An item with the
+    /// identifier of one recorded before is kept once, as it was first recorded.
     func record(_ items: [SharedItem], now: Date) throws(SharingRecordError) {
         // Nothing to add writes nothing, so it makes no key and no file.
         guard !items.isEmpty else { return }
@@ -39,7 +40,7 @@ actor SealedSharingRecord {
     /// Every item the record keeps at `now`, newest first, those waiting to be written included.
     func items(now: Date) throws(SharingRecordError) -> [SharedItem] {
         let written = try loaded().map(\.item)
-        return SharingRecordRetention.kept(written + pending, now: now)
+        return SharingRecordRetention.kept(written + Self.new(pending, besides: written), now: now)
     }
 
     /// Forgets every item, those waiting to be written too, and removes the file.
@@ -54,7 +55,7 @@ actor SealedSharingRecord {
     private func writePending(now: Date) throws(SharingRecordError) {
         var updated = try loaded()
         let key = try keys.sealingKey()
-        for item in pending {
+        for item in Self.new(pending, besides: updated.map(\.item)) {
             updated.append(Kept(item: item, sealed: try SealedSharedItem(item, sealedWith: key)))
         }
         let keptItems = Set(SharingRecordRetention.kept(updated.map(\.item), now: now).map(\.id))
@@ -92,6 +93,15 @@ actor SealedSharingRecord {
         }
         kept = opened
         return opened
+    }
+
+    // A destination that sends an item again records it again, as one PostHog takes again after a
+    // relaunch that came before its record let it go; the item's identifier is the record's, so it
+    // shows once.
+    /// The items of `items` whose identifier is in neither `recorded` nor earlier in `items`.
+    private static func new(_ items: [SharedItem], besides recorded: [SharedItem]) -> [SharedItem] {
+        var seen = Set(recorded.map(\.id))
+        return items.filter { seen.insert($0.id).inserted }
     }
 
     /// An item kept, with the sealed bytes it is written as.

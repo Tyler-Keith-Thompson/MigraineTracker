@@ -16,7 +16,10 @@
 # properties in, as no event the app links has such a name or property; the transport's
 # CancellationError translation, as HTTPDestination ends a cancelled delivery's retry on the
 # cancelled wait either way; the drop reports' reader, which only drains them; and the setup's
-# URL checks one by one, past the ones the refused-host cases pin.
+# URL checks one by one, past the ones the refused-host cases pin; the tracker's monotonic clock,
+# which differs from the system's only when the device's clock is set back, which no test can do;
+# and the taken ledger's forgetting of an item once read, as an item left behind is read again only
+# by a batch of the same record, which the record keeps once by its identifier.
 # Two are equivalent where the tests run, so none is planted: reading Sensitive values into the
 # body, as no event the app links has one; and dropping the application enricher, as the test
 # runner's bundle has no version, so the app's version is missing with it or without it (the
@@ -30,18 +33,35 @@ TESTS = ["UsageAnalyticsTests"]
 
 C = "_AnalyticsClient.swift"
 A = "AnalyticsDestinationAdapter.swift"
-I = "AnonymousID.swift"
+I = "AnonymousIDStore.swift"
+L = "AnonymousIDTimeline.swift"
+K = "TakenEvents.swift"
+M = "MonotonicTimestamps.swift"
 E = "PostHogBatchEncoder.swift"
 D = "PostHogDestination.swift"
 T = "RESTServiceHTTPTransport.swift"
 X = "SentUsageEvent.swift"
 P = "EventExplanation.swift"
 
+# The record of what PostHog took, written in a task of its own and inline in the delivery's.
+RECORDING_TASK = r"""        await Task {
+            do {
+                try await sharingRecord.record(items).execute()
+            } catch {
+                logger.notice("Recording what PostHog took failed: \(String(describing: error), privacy: .public)")
+            }
+        }.value"""
+RECORDING_INLINE = r"""        do {
+            try await sharingRecord.record(items).execute()
+        } catch {
+            logger.notice("Recording what PostHog took failed: \(String(describing: error), privacy: .public)")
+        }"""
+
 MUTANTS = [
     # The person's choice, read and kept.
     Mutant("readsgranted", C, "defaults.bool(forKey: Self.key)", "true"),
-    Mutant("startsgranted", C, "Self.statuses(granted: _defaults.wrappedValue.bool(forKey: Self.key))", "Self.statuses(granted: true)"),
-    Mutant("startsdenied", C, "Self.statuses(granted: _defaults.wrappedValue.bool(forKey: Self.key))", "Self.statuses(granted: false)"),
+    Mutant("startsgranted", C, "Consent(Self.statuses(granted: granted))", "Consent(Self.statuses(granted: true))"),
+    Mutant("startsdenied", C, "Consent(Self.statuses(granted: granted))", "Consent(Self.statuses(granted: false))"),
     Mutant("choicenotkept", C, "defaults.set(granted, forKey: Self.key)", "", mode="stmt"),
     Mutant("keyrenamed", C, "\"usageAnalyticsGranted\"", "\"analyticsGranted\""),
     # The consent the tracker gates by.
@@ -56,18 +76,43 @@ MUTANTS = [
     # The tracker and its delivery.
     Mutant("nosessions", C, "[.sessions(), .application(), .operatingSystem()]", "[.application(), .operatingSystem()]"),
     Mutant("nooperatingsystem", C, "[.sessions(), .application(), .operatingSystem()]", "[.sessions(), .application()]"),
-    Mutant("nostore", C, "Tracker(store: $0, consent: consent, enrichers: enrichers)", "Tracker(consent: consent, enrichers: enrichers)"),
+    Mutant("nostore", C, "Tracker(store: $0, consent: consent, enrichers: enrichers, now: now)", "Tracker(consent: consent, enrichers: enrichers, now: now)"),
     Mutant("finishdoesnotwait", C, "await delivering.value", "", mode="stmt"),
     Mutant("synchronizedoesnotflush", C, "await tracker.flush()", "", mode="stmt"),
-    # Each batch handed on to the app's destination.
+    # Each batch handed on to the app's destination, and stopped once the person opts out.
     Mutant("nothinghandedon", A, "try await destination.receive(batch).execute()", "", mode="stmt"),
+    Mutant("denialignored", A, "where status == .denied", "where status == .undecided"),
+    Mutant("nodenialwatch", A, "for await status in statuses where status == .denied {\n                    return\n                }", ""),
     # The server: PostHog, fanned out to beside the device's destination.
-    Mutant("noserver", C, "AnalyticsDestinationAdapter(destination: _server.wrappedValue)", "AnalyticsDestinationAdapter(destination: _destination.wrappedValue)"),
-    # The anonymous identifier: kept once drawn, and drawn again once the person opts out.
-    Mutant("idnotkept", I, "defaults.set(drawn.uuidString, forKey: Self.key)", "", mode="stmt"),
-    Mutant("idkeyrenamed", I, "\"usageAnalyticsAnonymousID\"", "\"anonymousID\""),
-    Mutant("idnotforgotten", C, "anonymousIdentifier.forget()", "", nth=0, mode="stmt"),
-    Mutant("iduppercase", E, "anonymousID.current().uuidString.lowercased()", "anonymousID.current().uuidString"),
+    Mutant("noserver", C, "AnalyticsDestinationAdapter(destination: _server.wrappedValue, consent: consent)", "AnalyticsDestinationAdapter(destination: _destination.wrappedValue, consent: consent)"),
+    # The anonymous identifiers: a timeline kept beside the choice, an identifier while sharing is on.
+    Mutant("idnotkept", I, "defaults.set(data, forKey: Self.key)", "_ = data", mode="stmt"),
+    Mutant("idkeyrenamed", I, "\"usageAnalyticsAnonymousIDs\"", "\"anonymousIDs\""),
+    Mutant("earliernotmoved", I, "let moved = AnonymousIDTimeline().starting(earlier, at: .distantPast)", "let moved = AnonymousIDTimeline()"),
+    Mutant("earlierkept", I, "removeObject(forKey: Self.earlierKey)\n        return moved", "_ = Self.earlierKey\n        return moved"),
+    Mutant("noidonlaunch", C, "granted ? timeline.current ?? UUID() : nil", "timeline.current"),
+    Mutant("newidonlaunch", C, "granted ? timeline.current ?? UUID() : nil", "granted ? UUID() : nil"),
+    Mutant("noidonoptin", C, "anonymousIDs.keep(timeline.starting(timeline.current ?? UUID(), at: timestamps.next()))", "", mode="stmt"),
+    Mutant("idnotgivenup", C, "anonymousIDs.keep(timeline.starting(nil, at: timestamps.next()))", "", mode="stmt"),
+    Mutant("newidignored", C, "anonymousIDs.keep(timeline.starting(UUID(), at: timestamps.next()))", "", mode="stmt"),
+    Mutant("newidwhileoff", C, "guard timeline.current != nil else { return }", "", mode="stmt"),
+    # The timeline: each record under the period it was tracked in.
+    Mutant("periodfirst", L, "periods.last { $0.start <= date }", "periods.first { $0.start <= date }"),
+    Mutant("periodafter", L, "periods.last { $0.start <= date }", "periods.last { $0.start < date }"),
+    Mutant("everychangekept", L, "guard id != current else { return self }", "", mode="stmt"),
+    Mutant("noearlierend", L, "earlierIDEnded: id == nil ? nil : lastIDEnd(before: date)", "earlierIDEnded: nil"),
+    Mutant("endatnow", L, "periods[periods.index(after: index)].start : date", "date : date"),
+    Mutant("nocapacity", L, "timeline.periods = Array(timeline.periods.suffix(Self.capacity))", "", mode="stmt"),
+    Mutant("sessionalwayscarried", L, "guard let earlierIDEnded else { return true }", "return true", mode="stmt"),
+    Mutant("anysessioncarried", L, "guard let started = session.version7Milliseconds else { return false }", "guard let started = session.version7Milliseconds else { return true }"),
+    Mutant("sessionatend", L, "Double(started) > (earlierIDEnded", "Double(started) >= (earlierIDEnded"),
+    Mutant("anyversion", L, "guard bytes.6 >> 4 == 7 else { return nil }", "", mode="stmt"),
+    Mutant("clockgoesback", M, "last = now > last ? now : Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp)", "last = now"),
+    Mutant("clockrepeats", M, "Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp)", "last"),
+    # Each record under the identifier it was tracked under, none outside one.
+    Mutant("currentid", E, "let id = period.id else", "let id = timeline.current else"),
+    Mutant("iduppercase", E, "distinctID: id.uuidString.lowercased()", "distinctID: id.uuidString"),
+    Mutant("sessionruleignored", E, "if let session = context[SessionKey.self], period.carries(session: session) {", "if let session = context[SessionKey.self] {"),
     # Every event anonymous, and what it carries.
     Mutant("personprofile", E, "properties[\"$process_person_profile\"] = .boolean(false)", "properties[\"$process_person_profile\"] = .boolean(true)", mode="stmt"),
     Mutant("geoip", E, "properties[\"$geoip_disable\"] = .boolean(true)", "properties[\"$geoip_disable\"] = .boolean(false)", mode="stmt"),
@@ -93,13 +138,17 @@ MUTANTS = [
     Mutant("errorstatusok", T, "refusal.response ?? HTTPResponse(status: refusal.status)", "HTTPResponse(status: .ok)"),
     Mutant("invalidretried", T, "self = .invalidRequest(reason: \"RESTServiceError.invalidRequest\")", "self = .failed(reason: \"\")"),
     Mutant("noheaderfields", T, "sent.headerFields.append(contentsOf: headerFields)", "", mode="stmt"),
-    # The record of what was shared: each event PostHog took, as it was sent, keys sorted.
-    Mutant("norecording", E, "try await sharingRecord.record(items).execute()", "", mode="stmt"),
-    Mutant("batchmissed", E, "object[\"batch\"] as? [Any]", "object[\"events\"] as? [Any]"),
-    Mutant("keysunsorted", E, "options: [.sortedKeys, .withoutEscapingSlashes]", "options: [.withoutEscapingSlashes]"),
-    # The anonymous ID read without drawing one, and forgotten for a new one.
-    Mutant("idneverkept", I, "defaults.string(forKey: Self.key).flatMap(UUID.init(uuidString:))", "UUID?.none"),
-    Mutant("newidkept", C, "decision.withLock { _ in anonymousIdentifier.forget() }", "", mode="stmt"),
+    # The record of what was shared: each event PostHog took, byte for byte as it went, recorded
+    # before the batch counts as taken, once.
+    Mutant("norecording", D, "try await sharingRecord.record(items).execute()", "", mode="stmt"),
+    Mutant("recordedlate", D, "await Self.record(taken.items(of: batch.map(\\.id)), in: sharingRecord)", "let items = taken.items(of: batch.map(\\.id))\n            Task { await Self.record(items, in: sharingRecord) }"),
+    Mutant("recordinginline", D, RECORDING_TASK, RECORDING_INLINE),
+    Mutant("nobodycheck", E, "envelope.body(of: written).body == request.body.body", "true"),
+    Mutant("nothingnoted", E, "taken.took(zip(", "_ = (zip(", ),
+    Mutant("randomitemid", E, "SharedItem(id: recordID,", "SharedItem("),
+    Mutant("notwritten", E, "taken.wrote(json.minified, for: record.id)", "", mode="stmt"),
+    Mutant("writtenpretty", E, "taken.wrote(json.minified, for: record.id)", "taken.wrote(json.minified + \" \", for: record.id)"),
+    Mutant("partialwritten", K, "written.count == recordIDs.count ? written : nil", "written"),
     # Each event's words: the app's own and the library's, a screen view by its own name.
     Mutant("nolibrarywords", P, "appEvents[name] ?? libraryEvents[name]", "appEvents[name]"),
     Mutant("noappwords", P, "appEvents[name] ?? libraryEvents[name]", "libraryEvents[name]"),

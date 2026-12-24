@@ -7,7 +7,9 @@ public import Foundation
 /// batch, one entry of an Axiom ingest. It is recorded only once the destination answered that it
 /// took it.
 public struct SharedItem: Sendable, Equatable, Codable, Identifiable {
-    /// Identifies the record of the item on this device; it was never sent.
+    /// Identifies the item on this device: the record it was sent for, when its destination may
+    /// take it again, so the record keeps it once; otherwise drawn at random. It isn't sent as this
+    /// member, though an item's JSON may carry the same value.
     public let id: UUID
     /// Where the item went.
     public let destination: Destination
@@ -21,7 +23,8 @@ public struct SharedItem: Sendable, Equatable, Codable, Identifiable {
     /// The record of an item sent to `destination` at `sentAt` as `json`.
     ///
     /// - Parameters:
-    ///   - id: Identifies the record; a new one by default.
+    ///   - id: Identifies the item: the identifier of the record it was sent for, or a new one by
+    ///     default.
     ///   - destination: Where the item went.
     ///   - kind: What kind of item it was.
     ///   - sentAt: When the destination took it.

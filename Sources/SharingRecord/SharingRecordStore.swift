@@ -23,7 +23,8 @@ public protocol SharingRecordStore: Sendable {
     ///
     /// The items are recorded before anything can fail: when the key can't be had or the file
     /// can't be written for now, they wait in memory, are read back with the rest, and the next
-    /// call writes them.
+    /// call writes them. An item with the ``SharedItem/id`` of one recorded before, as an event a
+    /// destination took again, is kept once, as it was first recorded.
     ///
     /// - Parameter items: The items, in the order they were sent.
     /// - Returns: Work that writes them, and throws ``SharingRecordError/cannotRead`` when the file

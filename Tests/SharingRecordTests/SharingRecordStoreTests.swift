@@ -37,6 +37,29 @@ struct SharingRecordStoreTests {
         #expect(actual == expected)
     }
 
+    @Test func anItemRecordedAgainUnderTheSameIdentifierIsKeptOnceAsFirstRecorded() async throws {
+        let now = Date()
+        let id = try #require(UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
+        let json = Data(#"{"event":"a"}"#.utf8)
+        let first = SharedItem(id: id, destination: .postHog, kind: .usageEvent, sentAt: now.addingTimeInterval(-120), json: json)
+        let again = SharedItem(id: id, destination: .postHog, kind: .usageEvent, sentAt: now.addingTimeInterval(-60), json: json)
+        let other = SharedItem(destination: .postHog, kind: .usageEvent, sentAt: now.addingTimeInterval(-30), json: Data(#"{"event":"b"}"#.utf8))
+        let expected = [other, first]
+        var actual: [SharedItem]?
+
+        try await withTestContainer {
+            Container.sharingRecordStore.useProduction()
+            let sut = Container.sharingRecordStore()
+
+            try await sut.record([first, again]).execute()
+            try await sut.record([again, other]).execute()
+
+            actual = try await sut.items().execute()
+        }
+
+        #expect(actual == expected)
+    }
+
     @Test func aStoreThatRecordedNothingHoldsNothing() async throws {
         let expected: [SharedItem] = []
         var actual: [SharedItem]?

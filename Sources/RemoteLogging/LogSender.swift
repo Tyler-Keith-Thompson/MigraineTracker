@@ -63,8 +63,11 @@ actor LogSender {
     }
 
     // Each entry as the ingest service encodes it, with JSONEncoder's own settings, so the record
-    // holds what Axiom took. Awaited, so the next batch's record comes after this one's; a failure
-    // is logged and sends nothing again, as the entries already went.
+    // holds what Axiom took. Awaited, so the next batch's record comes after this one's, in a task of
+    // its own, which the shipper's cancellation doesn't reach: Axiom took them, and the outbox,
+    // which lives in memory alone, has let them go, so nothing would record them later. A failure
+    // is logged and sends nothing again, as the entries already went. Each item's identifier is
+    // drawn at random: an entry leaves the outbox once Axiom takes it, so none is recorded twice.
     /// Records each of `entries`, which Axiom took, as it was sent.
     private func record(_ entries: [RemoteLogEntry]) async {
         let sentAt = Date()
@@ -72,12 +75,13 @@ actor LogSender {
         let items = entries.compactMap { entry in
             (try? encoder.encode(entry)).map { SharedItem(destination: .axiom, kind: .logLine, sentAt: sentAt, json: $0) }
         }
-        do {
-            try await sharingRecord.record(items).execute()
-        } catch is CancellationError {
-            return
-        } catch {
-            Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
-        }
+        let sharingRecord = sharingRecord
+        await Task {
+            do {
+                try await sharingRecord.record(items).execute()
+            } catch {
+                Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
+            }
+        }.value
     }
 }

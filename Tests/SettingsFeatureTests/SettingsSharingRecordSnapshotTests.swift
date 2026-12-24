@@ -212,7 +212,7 @@ struct SettingsSharingRecordSnapshotTests {
             let store = MockSharingRecordStore()
             given(store).items().willProduce { DeferredTask { [SharedItem]() }.eraseToAnyUnitOfWork() }
             Container.sharingRecordStore.register { store }
-            let anonymousID = UUID?.none
+            let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
             let analytics = MockAnalyticsClient()
             given(analytics)
                 .isGranted.willReturn(true)
