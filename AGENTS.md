@@ -71,7 +71,7 @@ tools/snapshots/                 assertBazelSnapshot: snapshot references read f
 tools/test_host/                 The empty app every simulator test runs inside, so windows get a scene, and their runner
 tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes, or its pre-action for one's own: it uninstalls the app first
 tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
-tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
+tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices; boot-test-simulator.sh, which CI runs to boot the runner's iPhone and watch simulators before the tests
 tools/iphone/                    The scripts `just phone-install` and `just phone-provision` run, and their test
 tools/testflight/                The scripts `just testflight` runs (the credentials check, the build number, the changelog), and their test
 .github/workflows/deploy.yml     CI: every push to main runs `just test` and `just test-release`, then `just testflight`, on GitHub's Xcode 27 macOS runner, and pushes the build's tag

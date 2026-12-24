@@ -92,6 +92,31 @@ jobs:
           path: vendor/bundle
           key: gems-${{ runner.os }}-${{ runner.arch }}-ruby-${{ steps.configure.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
+      # Each simulator's first boot migrates its data, about ten minutes on this runner. Left to the
+      # tests, the first iOS one spent its whole timeout waiting and its host failed to launch
+      # ("(ipc/mig) server died"), and the next one's boot hung until its own timeout. So the devices
+      # the tests run in, by the runner's own names (tools/apple_simulator/boot-test-simulator.sh),
+      # boot here, side by side, and stay booted for them: the iPhone .bazelrc names and the watch
+      # tools/watchos:runner names, on Xcode's watchOS SDK.
+      - name: Boot the test simulators
+        timeout-minutes: 20
+        run: |
+          iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
+          ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
+          watch=$(sed -nE 's/^ *device_type = "([^"]+)",$/\1/p' tools/watchos/BUILD.bazel)
+          watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
+          : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
+          : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
+          tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" &
+          ios=$!
+          tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" &
+          watchos=$!
+          SECONDS=0
+          wait "$ios"
+          echo "iOS booted after ${SECONDS}s"
+          wait "$watchos"
+          echo "watchOS booted after ${SECONDS}s"
+
       - name: Test
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
