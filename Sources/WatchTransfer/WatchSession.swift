@@ -66,8 +66,9 @@ public protocol WatchSession: Sendable {
     /// - Parameter context: What the other device reads.
     /// - Returns: Work that hands over the context, and throws ``WatchSessionError/unsupported`` or
     ///   ``WatchSessionError/notActivated`` as ``transferUserInfo(_:)`` does,
-    ///   ``WatchSessionError/contextNotUpdated`` when WatchConnectivity refused it (no watch is paired,
-    ///   or the watch app isn't installed), or `CancellationError` when it was cancelled.
+    ///   ``WatchSessionError/counterpartUnavailable`` when no watch is paired or the watch app isn't
+    ///   installed, ``WatchSessionError/contextNotUpdated`` when WatchConnectivity refused it for any
+    ///   other reason, or `CancellationError` when it was cancelled.
     func updateApplicationContext(_ context: [String: Data]) -> any AsynchronousUnitOfWork<Void>
 
     /// The context the other device sent: the one waiting when the session activates, if any, then

@@ -82,6 +82,7 @@ Y = "_SharedKeychain.swift"
 Z = "SharedKeychainError.swift"
 AU = "RiskQuestionAnswer+UserInfo.swift"
 AS = "RiskQuestionAnswerSender.swift"
+J = "WatchSessionError+ContextRefusal.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -345,4 +346,16 @@ MUTANTS = [
     # The iPhone's inbox hands an answer to the answer handler.
     Mutant("inboxanswersasmigraines", N, "RiskQuestionAnswer.isAnswer(userInfo)", "false"),
     Mutant("inboxanswernothandled", N, "try await answers.handle(answer).execute()", "", mode="stmt"),
+
+    # No watch to send a report to is told apart from a refused context, and the report is tried
+    # again (MT-115).
+    Mutant("notpairedcode", J, "deviceNotPairedCode = 7005", "deviceNotPairedCode = 7004"),
+    Mutant("notinstalledcode", J, "watchAppNotInstalledCode = 7006", "watchAppNotInstalledCode = 7007"),
+    Mutant("refusaldomain", J, 'watchConnectivityDomain = "WCErrorDomain"', 'watchConnectivityDomain = "NSCocoaErrorDomain"'),
+    Mutant("refusalanydomain", J, "switch (error.domain, error.code)", 'switch (Self.watchConnectivityDomain, error.code)'),
+    Mutant("notpairedunsorted", J, "(Self.watchConnectivityDomain, Self.deviceNotPairedCode),", "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode),"),
+    Mutant("notinstalledunsorted", J, "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode):", "(Self.watchConnectivityDomain, Self.deviceNotPairedCode):"),
+    Mutant("nowatchasrefusal", J, "self = .counterpartUnavailable", "self = .contextNotUpdated", mode="stmt"),
+    Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt"),
+    Mutant("nowatchsentrecorded", O, "try await session.updateApplicationContext(report.applicationContext).execute()", "try? await session.updateApplicationContext(report.applicationContext).execute()"),
 ]

@@ -366,6 +366,135 @@ struct PressureReportSenderTests {
         }
     }
 
+    // No watch paired, its app not installed (counterpartUnavailable), or a device that can't pair
+    // one (unsupported): the report isn't recorded as sent, so the same report goes once a watch is
+    // there, at the next fill.
+    @Test(arguments: [WatchSessionError.counterpartUnavailable, .unsupported])
+    func aReportNotSentForLackOfAWatchIsSentAtTheNextFill(noWatch: WatchSessionError) async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask { throw noWatch }.eraseToAnyUnitOfWork() }
+                .updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            fills.send([reading])
+            fills.send(completion: .finished)
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+
+            let sut = Container.pressureReportSender()
+            await sut.run(after: stored, risks: AsyncStream { $0.finish() })
+
+            verify(session).updateApplicationContext(.value(expected)).called(.exactly(2))
+        }
+    }
+
+    // A risk with no level to tell leaves the report as it was, which goes because the first never
+    // reached a watch.
+    @Test func aReportNotSentForLackOfAWatchIsSentAtTheNextRisk() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask { throw WatchSessionError.counterpartUnavailable }.eraseToAnyUnitOfWork() }
+                .updateApplicationContext(.any)
+                .willProduce { context in DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: risks) }
+            risk.yield(.assessed([PainKind.migraine.category: .noRecentWeather]))
+            var reports = sent.makeAsyncIterator()
+            let actual = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect(actual == expected)
+        }
+    }
+
+    // A pick of the unit already in use leaves the report as it was, which goes because the first
+    // never reached a watch.
+    @Test func aReportNotSentForLackOfAWatchIsSentAtTheNextPick() async throws {
+        try await withTestContainer {
+            Container.pressureReportSender.useProduction()
+            Container.pressureHistoryStore.useProduction()
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
+            try await Container.pressureHistoryStore().append([reading]).execute()
+            let (sent, send) = AsyncStream<[String: Data]>.makeStream()
+            let session = MockWatchSession()
+            given(session).updateApplicationContext(.any)
+                .willProduce { _ in DeferredTask { throw WatchSessionError.counterpartUnavailable }.eraseToAnyUnitOfWork() }
+                .updateApplicationContext(.any)
+                .willProduce { context in DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let (picks, pick) = AsyncStream<PressureUnit>.makeStream()
+            let unit = MockPressureUnitPreference()
+            given(unit).unit.willReturn(.hectopascals)
+            given(unit).unitUpdates().willReturn(picks)
+            Container.pressureUnitPreference.register { unit }
+            let kind = MockMainPainKindPreference()
+            given(kind).kind.willReturn(.migraine)
+            given(kind).kindUpdates().willProduce { AsyncStream { $0.finish() } }
+            Container.mainPainKindPreference.register { kind }
+            let clock = MockWallClock()
+            given(clock).now.willReturn(hour)
+            Container.migraineLogClock.register { clock }
+            let fills = PassthroughSubject<[PressureReading]>()
+            let stored = fills.makeSubscription()
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+
+            let sut = Container.pressureReportSender()
+            let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
+            pick.yield(.hectopascals)
+            var reports = sent.makeAsyncIterator()
+            let actual = await reports.next()
+            fills.send(completion: .finished)
+            await running.value
+
+            #expect(actual == expected)
+        }
+    }
+
     // Settings sets the unit through the preference it resolves; no fill need follow.
     @Test func pickingAUnitSendsTheReportInItAtOnce() async throws {
         let suiteName = "PressureReportSenderTests.pick.\(UUID().uuidString)"

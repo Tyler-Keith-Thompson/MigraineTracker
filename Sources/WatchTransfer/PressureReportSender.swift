@@ -26,7 +26,8 @@ public protocol PressureReportSender: Sendable {
     /// to tell (before its model fits, or with no recent weather), and the level sent last when it
     /// couldn't be worked out. A pick of another main kind sends that kind's level. A report equal to
     /// the last one sent isn't sent again. With no weather reading in those hours nothing is sent, and
-    /// a read or a send that fails is logged and tried again the next time.
+    /// a read or a send that fails is logged and tried again the next time, as is a send that finds no
+    /// watch to send to, which isn't logged as a failure.
     ///
     /// Call it once, as the app launches, with a subscription made before it; it returns only when
     /// the subscription ends or the task is cancelled.
@@ -105,6 +106,12 @@ struct _PressureReportSender: PressureReportSender {
         } catch let error as PressureHistoryError {
             // Payload-free, so it names the failure and carries no reading.
             Self.logger.error("Reading the history for the watch failed: \(String(describing: error), privacy: .public)")
+        } catch WatchSessionError.counterpartUnavailable, WatchSessionError.unsupported {
+            // No watch to send to (none paired, its app not installed, or a device such as an iPad
+            // that can't pair one) is an ordinary state, so it stays below the level remote logging
+            // sends. The report isn't recorded as sent, so a watch that becomes available gets it at
+            // the next fill, pick or risk.
+            Self.logger.debug("No watch to send a report to")
         } catch let error as WatchSessionError {
             Self.logger.error("Sending the watch a report failed: \(String(describing: error), privacy: .public)")
         } catch {

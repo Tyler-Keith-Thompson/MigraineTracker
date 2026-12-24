@@ -63,9 +63,15 @@ final class _WatchSession: NSObject, WatchSession, WCSessionDelegate {
                 do {
                     try WCSession.default.updateApplicationContext(context)
                 } catch {
-                    // The code says why, and carries none of the context.
-                    Self.logger.notice("The context wasn't updated: \((error as NSError).code, privacy: .public)")
-                    throw WatchSessionError.contextNotUpdated
+                    let refusal = WatchSessionError(contextRefusal: error)
+                    // The code says why, and carries none of the context. No watch to read it is an
+                    // ordinary state, so it stays below the level remote logging sends.
+                    if refusal == .counterpartUnavailable {
+                        Self.logger.debug("No watch app to update the context of: \((error as NSError).code, privacy: .public)")
+                    } else {
+                        Self.logger.notice("The context wasn't updated: \((error as NSError).code, privacy: .public)")
+                    }
+                    throw refusal
                 }
             }
     }
