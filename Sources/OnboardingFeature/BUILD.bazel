@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The onboarding: how often weather and falling air pressure set off migraines, from the studies cited, what the app does, then motion and location access, each explained and asked for (no motion access on a device without a barometer, such as an iPad, where the pressure comes from the weather and the person's iPhone), and whether the person will share how they use the app, each page's way on pinned at the bottom; the list of sources with a link to each; skipped at any page.
+# The onboarding: how often weather and falling air pressure set off migraines, from the studies cited, what the app does, then motion and location access, each explained and asked for (no motion access on a device without a barometer, such as an iPad, where the pressure comes from the weather and the person's iPhone), whether the person will share how they use the app (crash reports and error logs too), notifications, the Health data, the medications and the calendar for the predictions, sync with the person's other devices and the main kind of pain, each page's way on pinned at the bottom, at launch only the pages the person hasn't seen or decided elsewhere; the list of sources with a link to each; skipped at any page.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -12,6 +12,11 @@ swift_library(
     deps = [
         "//Sources/BarometerService",
         "//Sources/LocationService",
+        "//Sources/MigraineRiskService",
+        "//Sources/HealthService",
+        "//Sources/CalendarService",
+        "//Sources/CloudSync",
+        "//Sources/MigraineLog",
         "//Sources/Onboarding",
         "//Sources/UsageAnalytics",
         "//Sources/DesignSystem",

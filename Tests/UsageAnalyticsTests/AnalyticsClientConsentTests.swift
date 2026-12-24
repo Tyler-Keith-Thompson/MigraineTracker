@@ -102,7 +102,7 @@ struct AnalyticsClientConsentTests {
             try await pickDelivered.execute()
             sut.setGranted(false)
             sut.tracker.track(SyncSwitched(enabled: true))
-            sut.tracker.track(OnboardingEnded(outcome: .finished))
+            sut.tracker.track(OnboardingEnded(outcome: .finished, pageCount: 12))
             await sut.finish()
 
             let actual = received.withLock { $0 }
@@ -147,7 +147,7 @@ struct AnalyticsClientConsentTests {
             sut.setGranted(false)
             sut.setGranted(true)
             try? releasePick.send()
-            sut.tracker.track(OnboardingEnded(outcome: .finished))
+            sut.tracker.track(OnboardingEnded(outcome: .finished, pageCount: 12))
             await sut.finish()
 
             let actual = received.withLock { $0 }

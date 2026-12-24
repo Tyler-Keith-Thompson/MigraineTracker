@@ -14,12 +14,27 @@
 TESTS = ["OnboardingTests"]
 
 R = "OnboardingRecord.swift"
+P = "OnboardingPage.swift"
 
 MUTANTS = [
-    Mutant("neverfinished", R, "defaults.bool(forKey: Self.key)", "false"),
-    Mutant("alwaysfinished", R, "defaults.bool(forKey: Self.key)", "true"),
-    Mutant("marknotkept", R, "defaults.set(true, forKey: Self.key)", "", mode="stmt"),
-    Mutant("markkeptfalse", R, "defaults.set(true, forKey: Self.key)", "defaults.set(false, forKey: Self.key)", mode="stmt"),
-    Mutant("keyrenamed", R, "\"onboardingFinished\"", "\"onboardingSeen\""),
+    # The migration from the finished/skipped mark.
+    Mutant("migrationignored", R, "defaults.bool(forKey: Self.finishedKey) ? OnboardingPage.firstOnboarding.map(\\.rawValue) : []", "[]"),
+    Mutant("migrationseeseverything", R, "OnboardingPage.firstOnboarding.map(\\.rawValue)", "OnboardingPage.allCases.map(\\.rawValue)"),
+    Mutant("migrationinverted", R, "defaults.bool(forKey: Self.finishedKey) ?", "!defaults.bool(forKey: Self.finishedKey) ?"),
+    Mutant("oldmarkoverkept", R, "if let identifiers = defaults.stringArray(forKey: Self.key) {", "if let identifiers = defaults.stringArray(forKey: Self.key), !defaults.bool(forKey: Self.finishedKey) {"),
+    Mutant("finishedkeyrenamed", R, "\"onboardingFinished\"", "\"onboardingDone\""),
+    # Marking pages seen.
+    Mutant("marknotkept", R, "defaults.set(kept.sorted(), forKey: Self.key)", "", mode="stmt"),
+    Mutant("markforgetsearlier", R, "Set(identifiers).union(pages.map(\\.rawValue))", "Set(pages.map(\\.rawValue))"),
+    Mutant("markunsorted", R, "kept.sorted()", "Array(kept)"),
+    Mutant("keyrenamed", R, "\"onboardingPagesSeen\"", "\"onboardingSeen\""),
+    Mutant("unknowndropped", R, "Set(identifiers).union(", "Set(identifiers.filter { OnboardingPage(rawValue: $0) != nil }).union("),
     Mutant("notstandarddefaults", R, "UserDefaults.standard", "UserDefaults()"),
+    # The pages and the delta.
+    Mutant("firstonboardinglacksmotion", P, "[.weather, .pressure, .headfront, .motion, .location, .sharing]", "[.weather, .pressure, .headfront, .location, .sharing]"),
+    Mutant("firstonboardingholdsnotifications", P, "[.weather, .pressure, .headfront, .motion, .location, .sharing]", "[.weather, .pressure, .headfront, .motion, .location, .sharing, .notifications]"),
+    Mutant("unseeninverted", P, "allCases.filter { !seen.contains($0) }", "allCases.filter { seen.contains($0) }"),
+    Mutant("unseenignoresseen", P, "allCases.filter { !seen.contains($0) }", "allCases"),
+    Mutant("unseenreversed", P, "allCases.filter { !seen.contains($0) }", "Array(allCases.filter { !seen.contains($0) }.reversed())"),
+    Mutant("identifierrenamed", P, "case mainKind", "case mainKind = \"mainPainKind\""),
 ]

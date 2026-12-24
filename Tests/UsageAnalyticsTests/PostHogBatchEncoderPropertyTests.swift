@@ -132,9 +132,12 @@ private struct ReferenceRecord {
                 properties["unit"] = unit.rawValue
             case 3:
                 let outcome = OnboardingEnded.Outcome.allCases[generator.integer(in: 0 ... 1)]
-                event = OnboardingEnded(outcome: outcome)
+                // Not drawn, so the draws after it stay as they were for every seed.
+                let pageCount = 12
+                event = OnboardingEnded(outcome: outcome, pageCount: pageCount)
                 name = "onboarding_ended"
                 properties["outcome"] = outcome.rawValue
+                properties["pageCount"] = pageCount
             case 4:
                 event = QuietHoursPicked()
                 name = "quiet_hours_picked"

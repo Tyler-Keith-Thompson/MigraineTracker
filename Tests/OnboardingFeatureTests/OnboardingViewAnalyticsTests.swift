@@ -4,6 +4,11 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SwiftUI
@@ -18,9 +23,10 @@ import ViewInspector
 // process. Bazel runs one process per target, and the main actor rules out a per-test
 // QueueExecutor, so it stays.
 //
-// Each test taps Next three times, then "Not now" on the motion and location pages, to reach the
-// last page, on usage analytics, which shows once the location's answer has been read, so the test
-// looks until its buttons are there. The client is the real one, over a defaults suite of the
+// Most tests tap Next three times, then "Not now" on the motion and location pages, to reach the
+// page on usage analytics, which shows once the location's answer has been read, so the test looks
+// until its buttons are there; the notifications page follows it. One shows it as the only page not
+// yet seen, so its answer finishes the onboarding. The client is the real one, over a defaults suite of the
 // test's own (named after it and unique to the run) and a mocked destination, so each test reads
 // the choice it keeps. The tracker records whatever the view tracks; the client's consent is what
 // keeps an event from being recorded while usage analytics is off (UsageAnalyticsTests).
@@ -50,10 +56,16 @@ struct OnboardingViewAnalyticsTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let noted = """
                     If you turn this on, Headfront notes how you use it: which screens you open, whether \
-                    you finish this introduction, the units you pick, and whether you turn on sync. When \
-                    something breaks, it also notes what went wrong.
+                    you finish this introduction, the units you pick, and whether you turn on sync or let \
+                    Headfront use your calendar, Health data or medications. When something breaks, it \
+                    also sends a crash report or an error log of what went wrong.
                     """
                 let never = """
                     It never notes your migraines or other pain, what came before them, the air pressure, \
@@ -64,7 +76,7 @@ struct OnboardingViewAnalyticsTests {
                 var shareHint: String?
                 var notNowHint: String?
 
-                let sut = OnboardingView { finishes += 1 }
+                let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -99,7 +111,7 @@ struct OnboardingViewAnalyticsTests {
                 let actualGranted = analytics.isGranted
                 await analytics.finish()
 
-                #expect(shareHint == "Turns on notes of how you use Headfront.")
+                #expect(shareHint == "Turns on notes of how you use Headfront, crash reports and error logs.")
                 #expect(notNowHint == "Leaves it off.")
                 #expect(finishes == 0)
                 #expect(actualGranted == false)
@@ -107,7 +119,7 @@ struct OnboardingViewAnalyticsTests {
         }
     }
 
-    @Test func shareTurnsUsageAnalyticsOnThenFinishesAndTracksTheFinish() async throws {
+    @Test func shareOnTheOnlyPageNotSeenTurnsUsageAnalyticsOnThenFinishesAndTracksTheFinish() async throws {
         let suiteName = "OnboardingViewAnalyticsTests.share.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -131,30 +143,19 @@ struct OnboardingViewAnalyticsTests {
                     given(locationService).authorizationStatus.willReturn(.notDetermined)
                     Container.locationService.register { locationService }
                     let record = MockOnboardingRecord()
-                    given(record).markFinished().willReturn()
+                    given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.sharing]))
+                    given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.migraineRiskService.register { MockMigraineRiskService() }
+                    Container.healthService.register { MockHealthService() }
+                    Container.calendarService.register { MockCalendarService() }
+                    Container.deviceSync.register { MockDeviceSync() }
+                    Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                     let expectedFinishes = 1
                     var finishes = 0
 
-                    let sut = OnboardingView { finishes += 1 }
+                    let sut = OnboardingView(showing: .unseenPages) { finishes += 1 }
                     try await ViewHosting.host(sut.tracker(tracker)) {
-                        for _ in 0 ..< 3 {
-                            try await sut.inspection.inspect { view in
-                                try view.find(button: "Next").tap()
-                            }
-                        }
-                        while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow motion access") }) == nil {
-                            await Task.yield()
-                        }
-                        try await sut.inspection.inspect { view in
-                            try view.find(button: "Not now").tap()
-                        }
-                        while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow location") }) == nil {
-                            await Task.yield()
-                        }
-                        try await sut.inspection.inspect { view in
-                            try view.find(button: "Not now").tap()
-                        }
                         while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Share how I use Headfront") }) == nil {
                             await Task.yield()
                         }
@@ -167,17 +168,17 @@ struct OnboardingViewAnalyticsTests {
 
                     #expect(finishes == expectedFinishes)
                     #expect(actualGranted == true)
-                    verify(record).markFinished().called(.once)
+                    verify(record).markSeen(.value([.sharing])).called(.once)
                 }
             }
-            let expectedEvents = [OnboardingEnded(outcome: .finished)]
+            let expectedEvents = [OnboardingEnded(outcome: .finished, pageCount: 1)]
 
             let actualEvents = tracked.events(of: OnboardingEnded.self)
             #expect(actualEvents == expectedEvents)
         }
     }
 
-    @Test func notNowLeavesUsageAnalyticsOffAndFinishes() async throws {
+    @Test func notNowLeavesUsageAnalyticsOffAndGoesOnToNotifications() async throws {
         let suiteName = "OnboardingViewAnalyticsTests.notNow.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -201,12 +202,21 @@ struct OnboardingViewAnalyticsTests {
                     given(locationService).authorizationStatus.willReturn(.notDetermined)
                     Container.locationService.register { locationService }
                     let record = MockOnboardingRecord()
-                    given(record).markFinished().willReturn()
+                    given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
-                    let expectedFinishes = 1
+                    let riskService = MockMigraineRiskService()
+                    given(riskService).notificationPermission().willProduce {
+                        DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork()
+                    }
+                    Container.migraineRiskService.register { riskService }
+                    Container.healthService.register { MockHealthService() }
+                    Container.calendarService.register { MockCalendarService() }
+                    Container.deviceSync.register { MockDeviceSync() }
+                    Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                    let expectedFinishes = 0
                     var finishes = 0
 
-                    let sut = OnboardingView { finishes += 1 }
+                    let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
                     try await ViewHosting.host(sut.tracker(tracker)) {
                         for _ in 0 ..< 3 {
                             try await sut.inspection.inspect { view in
@@ -231,16 +241,19 @@ struct OnboardingViewAnalyticsTests {
                         try await sut.inspection.inspect { view in
                             try view.find(button: "Not now").tap()
                         }
+                        while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow notifications") }) == nil {
+                            await Task.yield()
+                        }
                     }
                     let actualGranted = analytics.isGranted
                     await analytics.finish()
 
                     #expect(finishes == expectedFinishes)
                     #expect(actualGranted == false)
-                    verify(record).markFinished().called(.once)
+                    verify(record).markSeen(.any).called(.never)
                 }
             }
-            let expectedEvents = [OnboardingEnded(outcome: .finished)]
+            let expectedEvents: [OnboardingEnded] = []
 
             let actualEvents = tracked.events(of: OnboardingEnded.self)
             #expect(actualEvents == expectedEvents)
@@ -248,8 +261,8 @@ struct OnboardingViewAnalyticsTests {
     }
 
     // As the onboarding shown again from Settings finds it once the person opted in: that it's on,
-    // and Done in place of the question.
-    @Test func aPersonWhoOptedInSeesItIsOnAndDoneWithoutBeingAskedAgain() async throws {
+    // and Next in place of the question.
+    @Test func aPersonWhoOptedInSeesItIsOnAndNextWithoutBeingAskedAgain() async throws {
         let suiteName = "OnboardingViewAnalyticsTests.optedIn.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -273,13 +286,22 @@ struct OnboardingViewAnalyticsTests {
                 given(locationService).authorizationStatus.willReturn(.authorizedWhenInUse)
                 Container.locationService.register { locationService }
                 let record = MockOnboardingRecord()
-                given(record).markFinished().willReturn()
+                given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
-                let expectedFinishes = 1
+                let riskService = MockMigraineRiskService()
+                given(riskService).notificationPermission().willProduce {
+                    DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork()
+                }
+                Container.migraineRiskService.register { riskService }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+                let expectedFinishes = 0
                 var finishes = 0
                 var shareShown: Bool?
 
-                let sut = OnboardingView { finishes += 1 }
+                let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -299,13 +321,17 @@ struct OnboardingViewAnalyticsTests {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Next").tap()
                     }
-                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Done") }) == nil {
+                    let turnedOn = "You've turned this on. To turn it off, open Settings in Headfront."
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(text: turnedOn) }) == nil {
                         await Task.yield()
                     }
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: "You've turned this on. To turn it off, open Settings in Headfront.")
                         shareShown = (try? view.find(button: "Share how I use Headfront")) != nil
-                        try view.find(button: "Done").tap()
+                        try view.find(button: "Next").tap()
+                    }
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Allow notifications") }) == nil {
+                        await Task.yield()
                     }
                 }
                 let actualGranted = analytics.isGranted

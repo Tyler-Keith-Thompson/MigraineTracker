@@ -57,7 +57,7 @@ struct RootViewSnapshotTests {
             given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
-            given(onboardingRecord).isFinished.willReturn(true)
+            given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
@@ -176,7 +176,7 @@ struct RootViewSnapshotTests {
             given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
-            given(onboardingRecord).isFinished.willReturn(true)
+            given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
@@ -315,7 +315,7 @@ struct RootViewSnapshotTests {
             given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
-            given(onboardingRecord).isFinished.willReturn(true)
+            given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
@@ -461,7 +461,7 @@ struct RootViewSnapshotTests {
             given(barometerService).isAvailable.willReturn(true)
             given(barometerService).readings().willReturn(PressureReadings { continuation in _ = try? started.send(continuation) })
             let onboardingRecord = MockOnboardingRecord()
-            given(onboardingRecord).isFinished.willReturn(true)
+            given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }

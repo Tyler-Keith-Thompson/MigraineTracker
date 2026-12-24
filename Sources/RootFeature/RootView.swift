@@ -9,13 +9,13 @@ import SettingsFeature
 import SwiftUI
 import UsageAnalytics
 
-/// The app's first view: the onboarding until the person has finished or skipped it, then the
-/// home, history, insights and settings screens, under a bar of four large buttons that goes between
-/// them.
+/// The app's first view: the onboarding's pages the person hasn't seen, then the home, history,
+/// insights and settings screens, under a bar of four large buttons that goes between them.
 ///
-/// A person who has been through the onboarding, on this launch or an earlier one, goes straight to
-/// the home screen. One who hasn't sees the onboarding first, and the home screen once they finish
-/// or skip it, whatever they answered to its permission questions.
+/// A person who has seen every page of the onboarding, on this launch or an earlier one, goes
+/// straight to the home screen. One who hasn't sees the pages they haven't, the whole onboarding the
+/// first time, and the home screen once they finish or skip them, whatever they answered to its
+/// questions.
 ///
 /// The bar is one level deep: each button shows its screen in place of the one showing, which
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
@@ -45,7 +45,7 @@ public struct RootView: View {
     public init() {
         // Through the macro's stored resolver, since `onboardingRecord` is a computed property of
         // self, which can't be read until every stored property, `_state` included, has a value.
-        _state = State(initialValue: _onboardingRecord.wrappedValue.isFinished ? .home : .onboarding)
+        _state = State(initialValue: _onboardingRecord.wrappedValue.unseenPages.isEmpty ? .home : .onboarding)
     }
 
     public var body: some View {
@@ -65,7 +65,7 @@ public struct RootView: View {
         switch state {
         case .onboarding:
             withContainer(container) {
-                OnboardingView { state = .home }
+                OnboardingView(showing: .unseenPages) { state = .home }
                     .trackScreenOnAppear(.onboarding)
             }
         case .home:
@@ -106,7 +106,7 @@ public struct RootView: View {
 extension RootView {
     /// What the view shows: a case for each state it can be in.
     private enum ViewState: Equatable {
-        /// The onboarding, for a person who hasn't finished or skipped it.
+        /// The onboarding's pages the person hasn't seen.
         case onboarding
         /// The home, history, insights and settings screens, one at a time, under the bar.
         case home

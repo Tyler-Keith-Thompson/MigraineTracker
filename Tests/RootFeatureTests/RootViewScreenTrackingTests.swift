@@ -80,7 +80,7 @@ struct RootViewScreenTrackingTests {
                 given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
-                given(onboardingRecord).isFinished.willReturn(true)
+                given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
                 Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }

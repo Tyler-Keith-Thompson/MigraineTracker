@@ -59,3 +59,14 @@ extension DataUseSwitched.Source {
         "\(rawValue)\(part)"
     }
 }
+
+extension Set<DataUseSwitched.Source> {
+    /// The sources of these whose access iOS granted, as the sections say it, so none while each is
+    /// still being checked.
+    func granted(calendar: CalendarStep, health: HealthStep, medications: MedicationStep) -> Self {
+        let granted: [DataUseSwitched.Source?] = [
+            calendar.isInUse ? .calendar : nil, health.isInUse ? .health : nil, medications.isInUse ? .medications : nil
+        ]
+        return intersection(granted.compactMap { $0 })
+    }
+}

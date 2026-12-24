@@ -47,7 +47,9 @@ struct DebugDrawerDestinationTests {
 
     @Test func theDestinationTakesEveryBatch() async throws {
         let sut = DebugDrawerDestination()
-        let records = [EventRecord(event: OnboardingEnded(outcome: .skipped), timestamp: Date(timeIntervalSince1970: 0), sourceLocation: nil)]
+        let records = [
+            EventRecord(event: OnboardingEnded(outcome: .skipped, pageCount: 12), timestamp: Date(timeIntervalSince1970: 0), sourceLocation: nil)
+        ]
 
         try await sut.receive(records).execute()
     }

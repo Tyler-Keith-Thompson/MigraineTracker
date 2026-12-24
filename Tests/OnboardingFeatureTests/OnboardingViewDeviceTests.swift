@@ -4,6 +4,11 @@ import ConcurrencyExtras
 import DependencyInjection
 import DesignSystem
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SwiftUI
@@ -36,6 +41,11 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let expectedWhy = """
                     This iPad has no barometer, so Headfront gets the air pressure from the \
                     weather for roughly where you are. It keeps only a rough area, never your exact spot.
@@ -47,7 +57,7 @@ struct OnboardingViewDeviceTests {
                 let expectedHint = "Shows the iPad's question about sharing your location."
                 var actualHint: String?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut.environment(\.deviceName, "iPad")) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -85,6 +95,11 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let expectedMotion = """
                     Your iPad has a barometer that measures the air pressure. iOS counts it as \
                     motion data, so Headfront has to ask before reading it.
@@ -98,7 +113,7 @@ struct OnboardingViewDeviceTests {
                 var actualMotionHint: String?
                 var actualLocationHint: String?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut.environment(\.deviceName, "iPad")) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -141,11 +156,16 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let expected = "The notes go from this iPad to PostHog, Sentry and Axiom, the services Headfront uses"
                     + " to see how it's used and what went wrong, with nothing that identifies you. They're never sold."
                 var found = false
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut.environment(\.deviceName, "iPad")) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in

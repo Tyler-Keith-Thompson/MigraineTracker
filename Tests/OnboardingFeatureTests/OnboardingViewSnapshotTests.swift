@@ -3,6 +3,11 @@ import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SnapshotTesting
@@ -98,13 +103,18 @@ struct OnboardingViewSnapshotTests {
             given(locationService).authorizationStatus.willReturn(page == .locationRefused ? .denied : .notDetermined)
             Container.locationService.register { locationService }
             Container.onboardingRecord.register { MockOnboardingRecord() }
+            Container.migraineRiskService.register { MockMigraineRiskService() }
+            Container.healthService.register { MockHealthService() }
+            Container.calendarService.register { MockCalendarService() }
+            Container.deviceSync.register { MockDeviceSync() }
+            Container.mainPainKindPreference.register { MockMainPainKindPreference() }
             let canvas = ViewImageConfig(
                 safeArea: ViewImageConfig.iPhone13.safeArea,
                 size: CGSize(width: 390, height: appearance.height),
                 traits: ViewImageConfig.iPhone13.traits
             )
 
-            let sut = OnboardingView {}
+            let sut = OnboardingView(showing: .everyPage) {}
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)

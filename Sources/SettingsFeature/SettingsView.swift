@@ -165,9 +165,11 @@ public struct SettingsView: View {
             settings
         case .onboarding:
             withContainer(container) {
-                // The onboarding can turn usage analytics on, so the switch reads it again.
-                OnboardingView {
-                    analyticsGranted = analytics.isGranted
+                // It can turn analytics on, ask for access, turn sync off and pick a kind: each is read again.
+                OnboardingView(showing: .everyPage) {
+                    (analyticsGranted, mainKind, otherName) = (analytics.isGranted, kindPreference.kind, kindPreference.kind.otherName ?? "")
+                    (calendarStep, syncStep) = (CalendarStep(calendarService.access), SyncStep(deviceSync.status))
+                    (healthStep, medicationStep) = (.checking, .checking)
                     state = .settings
                 }
             }
@@ -327,11 +329,9 @@ public struct SettingsView: View {
     // on, so none while each is still being checked.
     /// What each row shows of its page's setting now.
     private var rowValues: SettingsRowValues {
-        let granted: [DataUseSwitched.Source?] = [
-            calendarStep.isInUse ? .calendar : nil, healthStep.isInUse ? .health : nil, medicationStep.isInUse ? .medications : nil
-        ]
-        return SettingsRowValues(
-            unit: unit, temperatureUnit: temperatureUnit, mainKind: mainKind, dataInUse: inUse.intersection(granted.compactMap { $0 }),
+        SettingsRowValues(
+            unit: unit, temperatureUnit: temperatureUnit, mainKind: mainKind,
+            dataInUse: inUse.granted(calendar: calendarStep, health: healthStep, medications: medicationStep),
             notificationsOn: matchStep.isOn, sync: syncStep, analyticsGranted: analyticsGranted
         )
     }

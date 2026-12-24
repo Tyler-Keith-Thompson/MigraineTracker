@@ -3,6 +3,11 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SwiftUI
@@ -32,6 +37,11 @@ struct OnboardingViewTests {
                 Container.locationService.register { MockLocationService() }
                 let record = MockOnboardingRecord()
                 Container.onboardingRecord.register { record }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let title = "Weather is a common migraine trigger"
                 let figures = """
                     About half of people with migraine name weather as a trigger. In a study of 1,207 people \
@@ -43,7 +53,7 @@ struct OnboardingViewTests {
                     """
                 var finishes = 0
 
-                let sut = OnboardingView { finishes += 1 }
+                let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
                 try await ViewHosting.host(sut) {
                     try await sut.inspection.inspect { view in
                         _ = try view.find(text: title)
@@ -56,7 +66,7 @@ struct OnboardingViewTests {
                 }
 
                 #expect(finishes == 0)
-                verify(record).markFinished().called(.never)
+                verify(record).markSeen(.any).called(.never)
             }
         }
     }
@@ -73,6 +83,11 @@ struct OnboardingViewTests {
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let titles = [
                     "Weather is a common migraine trigger",
                     "Falling pressure, and it differs for each person",
@@ -86,7 +101,7 @@ struct OnboardingViewTests {
                     titles.filter { (try? view.find(text: $0)) != nil }.joined(separator: ", ")
                 }
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -113,6 +128,11 @@ struct OnboardingViewTests {
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let small = """
                     Small studies found attacks came more often when the air pressure fell by about 5 to \
                     10 hPa (Kimoto 2011, Okuma 2015).
@@ -123,7 +143,7 @@ struct OnboardingViewTests {
                     """
                 let yours = "That's why Headfront learns your own pattern."
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Next").tap()
@@ -149,10 +169,15 @@ struct OnboardingViewTests {
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let advice = "Headfront isn't medical advice and doesn't replace a doctor."
                 var sourcesShown: Bool?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 2 {
                         try await sut.inspection.inspect { view in
@@ -173,8 +198,8 @@ struct OnboardingViewTests {
     }
 
     // Pages 0 to 2 explain; 3 asks for motion access, 4 for the location, neither yet answered,
-    // and 5 whether the person will share how they use the app. Skip on each keeps the record
-    // before it finishes, tracks that the person skipped, asks for nothing and leaves usage
+    // and 5 whether the person will share how they use the app. Skip on each keeps every page
+    // seen before it finishes, tracks that the person skipped, asks for nothing and leaves usage
     // analytics off. The tracker records whatever is tracked; the client's consent is what keeps
     // it from being recorded while off (UsageAnalyticsTests).
     @Test(arguments: 0 ... 5)
@@ -194,12 +219,17 @@ struct OnboardingViewTests {
                     Container.locationService.register { locationService }
                     var marks = 0
                     let record = MockOnboardingRecord()
-                    given(record).markFinished().willProduce { marks += 1 }
+                    given(record).markSeen(.any).willProduce { _ in marks += 1 }
                     Container.onboardingRecord.register { record }
+                    Container.migraineRiskService.register { MockMigraineRiskService() }
+                    Container.healthService.register { MockHealthService() }
+                    Container.calendarService.register { MockCalendarService() }
+                    Container.deviceSync.register { MockDeviceSync() }
+                    Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                     let expectedMarksAtFinish = [1]
                     var marksAtFinish = [Int]()
 
-                    let sut = OnboardingView { marksAtFinish.append(marks) }
+                    let sut = OnboardingView(showing: .everyPage) { marksAtFinish.append(marks) }
                     try await ViewHosting.host(sut.tracker(tracker)) {
                         for _ in 0 ..< min(page, 3) {
                             try await sut.inspection.inspect { view in
@@ -236,9 +266,11 @@ struct OnboardingViewTests {
                     verify(barometerService).requestAuthorization().called(.never)
                     verify(locationService).requestWhenInUseAuthorization().called(.never)
                     verify(analytics).setGranted(.any).called(.never)
+                    // Every page, those after the one skipped included.
+                    verify(record).markSeen(.value(Set(OnboardingPage.allCases))).called(.once)
                 }
             }
-            let expectedEvents = [OnboardingEnded(outcome: .skipped)]
+            let expectedEvents = [OnboardingEnded(outcome: .skipped, pageCount: 12)]
 
             let actualEvents = tracked.events(of: OnboardingEnded.self)
             #expect(actualEvents == expectedEvents)
@@ -255,6 +287,11 @@ struct OnboardingViewTests {
                 Container.barometerService.register { MockBarometerService() }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let titles = ["Weather is a common migraine trigger", "Falling pressure, and it differs for each person"]
                 let expectedTitle = titles[page]
                 let expectedReferences = Citation.all.map(\.reference)
@@ -265,7 +302,7 @@ struct OnboardingViewTests {
                 var titleWithSources: Bool?
                 var titleAfterBack: Bool?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< page {
                         try await sut.inspection.inspect { view in

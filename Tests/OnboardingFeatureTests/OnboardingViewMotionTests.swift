@@ -3,6 +3,11 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SwiftUI
@@ -33,6 +38,11 @@ struct OnboardingViewMotionTests {
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 let why = """
                     Your iPhone has a barometer that measures the air pressure. iOS counts it as motion \
                     data, so Headfront has to ask before reading it.
@@ -42,7 +52,7 @@ struct OnboardingViewMotionTests {
                     motion access on later in the Settings app.
                     """
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -81,9 +91,14 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 var finishes = 0
 
-                let sut = OnboardingView { finishes += 1 }
+                let sut = OnboardingView(showing: .everyPage) { finishes += 1 }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -128,8 +143,13 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -166,8 +186,13 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -214,10 +239,15 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 var allowShown: Bool?
                 var notNowShown: Bool?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -264,11 +294,16 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 var allowDisabled: Bool?
                 var notNowDisabled: Bool?
                 var skipDisabled: Bool?
 
-                let sut = OnboardingView {}
+                let sut = OnboardingView(showing: .everyPage) {}
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -330,10 +365,15 @@ struct OnboardingViewMotionTests {
                 let locationService = MockLocationService()
                 Container.locationService.register { locationService }
                 let record = MockOnboardingRecord()
-                given(record).markFinished().willReturn()
+                given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
 
-                let sut = OnboardingView { try? finished.send() }
+                let sut = OnboardingView(showing: .everyPage) { try? finished.send() }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in
@@ -356,7 +396,7 @@ struct OnboardingViewMotionTests {
                 }
 
                 verify(barometerService).requestAuthorization().called(.once)
-                verify(record).markFinished().called(.once)
+                verify(record).markSeen(.any).called(.once)
                 verify(locationService).authorizationStatus.called(.never)
             }
         }
@@ -390,10 +430,15 @@ struct OnboardingViewMotionTests {
                 let locationService = MockLocationService()
                 Container.locationService.register { locationService }
                 let record = MockOnboardingRecord()
-                given(record).markFinished().willProduce { try? finished.send() }
+                given(record).markSeen(.any).willProduce { _ in try? finished.send() }
                 Container.onboardingRecord.register { record }
+                Container.migraineRiskService.register { MockMigraineRiskService() }
+                Container.healthService.register { MockHealthService() }
+                Container.calendarService.register { MockCalendarService() }
+                Container.deviceSync.register { MockDeviceSync() }
+                Container.mainPainKindPreference.register { MockMainPainKindPreference() }
 
-                let sut = OnboardingView { try? finished.send() }
+                let sut = OnboardingView(showing: .everyPage) { try? finished.send() }
                 try await ViewHosting.host(sut) {
                     for _ in 0 ..< 3 {
                         try await sut.inspection.inspect { view in

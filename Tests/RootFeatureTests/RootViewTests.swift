@@ -61,8 +61,8 @@ struct RootViewTests {
                 given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
-                given(onboardingRecord).isFinished.willReturn(false)
-                given(onboardingRecord).markFinished().willReturn()
+                given(onboardingRecord).seenPages.willReturn([])
+                given(onboardingRecord).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { onboardingRecord }
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register {
@@ -71,7 +71,9 @@ struct RootViewTests {
                     given(history).revision.willReturn(0)
                     return history
                 }
-                Container.locationService.register { MockLocationService() }
+                let locationService = MockLocationService()
+                given(locationService).authorizationStatus.willReturn(.notDetermined)
+                Container.locationService.register { locationService }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.airQualityForecastService.register { MockAirQualityForecastService() }
                 Container.migraineLogStore.register {
@@ -116,8 +118,21 @@ struct RootViewTests {
                 var homeBeforeSkip: Bool?
                 var onboardingAfterSkip: Bool?
 
+                given(barometerService).authorizationStatus.willReturn(.notDetermined)
+                // The onboarding finds which unseen pages were decided elsewhere before it shows.
+                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
+                let onboardingCalendar = MockCalendarService()
+                given(onboardingCalendar).access.willReturn(.notDetermined)
+                Container.calendarService.register { onboardingCalendar }
+                let onboardingSync = MockDeviceSync()
+                given(onboardingSync).status.willReturn(nil)
+                Container.deviceSync.register { onboardingSync }
+
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Skip") }) == nil {
+                        await Task.yield()
+                    }
                     try await sut.inspection.inspect { view in
                         onboardingBeforeSkip = (try? view.find(text: onboarding)) != nil
                         homeBeforeSkip = (try? view.find(text: home)) != nil
@@ -133,7 +148,7 @@ struct RootViewTests {
                 #expect(onboardingBeforeSkip == true)
                 #expect(homeBeforeSkip == false)
                 #expect(onboardingAfterSkip == false)
-                verify(onboardingRecord).markFinished().called(.once)
+                verify(onboardingRecord).markSeen(.any).called(.once)
             }
         }
     }
@@ -155,7 +170,7 @@ struct RootViewTests {
                 given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
-                given(onboardingRecord).isFinished.willReturn(true)
+                given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
                 Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
@@ -219,7 +234,7 @@ struct RootViewTests {
                 }
 
                 #expect(onboardingShown == false)
-                verify(onboardingRecord).markFinished().called(.never)
+                verify(onboardingRecord).markSeen(.any).called(.never)
                 verify(barometerService).requestAuthorization().called(.never)
                 verify(locationService).requestWhenInUseAuthorization().called(.never)
             }
@@ -259,8 +274,8 @@ struct RootViewTests {
                     DeferredTask<LocationService::Coordinate> { throw LocationError.notAuthorized }.eraseToAnyUnitOfWork()
                 }
                 let onboardingRecord = MockOnboardingRecord()
-                given(onboardingRecord).isFinished.willReturn(false)
-                given(onboardingRecord).markFinished().willReturn()
+                given(onboardingRecord).seenPages.willReturn([])
+                given(onboardingRecord).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { onboardingRecord }
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
@@ -314,8 +329,20 @@ struct RootViewTests {
                 var homeShown: Bool?
                 var logButtonShown: Bool?
 
+                // The onboarding finds which unseen pages were decided elsewhere before it shows.
+                given(riskService).notificationPermission().willProduce { DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork() }
+                let onboardingCalendar = MockCalendarService()
+                given(onboardingCalendar).access.willReturn(.notDetermined)
+                Container.calendarService.register { onboardingCalendar }
+                let onboardingSync = MockDeviceSync()
+                given(onboardingSync).status.willReturn(nil)
+                Container.deviceSync.register { onboardingSync }
+
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
+                    while (try? await sut.inspection.inspect { view in _ = try view.find(button: "Skip") }) == nil {
+                        await Task.yield()
+                    }
                     try await sut.inspection.inspect { view in
                         try view.find(button: "Skip").tap()
                     }
@@ -353,7 +380,7 @@ struct RootViewTests {
                 given(barometerService).isAvailable.willReturn(true)
                 given(barometerService).readings().willReturn(PressureReadings { try? started.send($0) })
                 let onboardingRecord = MockOnboardingRecord()
-                given(onboardingRecord).isFinished.willReturn(true)
+                given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
                 Container.onboardingRecord.register { onboardingRecord }
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }

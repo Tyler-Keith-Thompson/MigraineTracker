@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Whether the person has finished or skipped the onboarding, kept between launches.
+# Which pages of the onboarding the person has seen, answered or skipped, kept between launches, read from the finished or skipped mark of earlier versions as the first onboarding's pages.
 swift_library(
     name = "Onboarding",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

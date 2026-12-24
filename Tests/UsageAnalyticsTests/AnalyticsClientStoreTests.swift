@@ -34,7 +34,7 @@ struct AnalyticsClientStoreTests {
             let expectedFiles: [String] = []
 
             sut.tracker.track(SyncSwitched(enabled: true))
-            sut.tracker.track(OnboardingEnded(outcome: .skipped))
+            sut.tracker.track(OnboardingEnded(outcome: .skipped, pageCount: 12))
             await sut.tracker.flush()
             let actualFiles = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
             await sut.finish()
@@ -157,7 +157,7 @@ struct AnalyticsClientStoreTests {
             let expectedFiles: [String] = []
 
             sut.tracker.track(SyncSwitched(enabled: false))
-            sut.tracker.track(OnboardingEnded(outcome: .finished))
+            sut.tracker.track(OnboardingEnded(outcome: .finished, pageCount: 12))
             await sut.finish()
             let actualFiles = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
 

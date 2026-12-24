@@ -15,7 +15,7 @@ struct TrackingPlanTests {
             "SessionStarted": [:],
             "ScreenViewed": ["screen": "String"],
             "data_use_switched": ["enabled": "Bool", "source": "Source"],
-            "onboarding_ended": ["outcome": "Outcome"],
+            "onboarding_ended": ["outcome": "Outcome", "pageCount": "Int"],
             "pressure_unit_picked": ["unit": "Unit"],
             "quiet_hours_picked": [:],
             "sync_switched": ["enabled": "Bool"],

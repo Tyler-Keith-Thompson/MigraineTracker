@@ -587,10 +587,13 @@ struct SettingsViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
-                Container.barometerService.register { MockBarometerService() }
+                // Skip counts the pages shown, the motion page only on a device with a barometer.
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 let record = MockOnboardingRecord()
-                given(record).markFinished().willReturn()
+                given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
                 let onboarding = "Weather is a common migraine trigger"
                 // The page the person left, which shows again once the onboarding ends.
@@ -624,7 +627,8 @@ struct SettingsViewTests {
                 #expect(settingsWithOnboarding == false)
                 #expect(settingsAfterSkip == true)
                 #expect(onboardingAfterSkip == false)
-                verify(record).markFinished().called(.once)
+                // Shown again from here, it showed every page, so Skip keeps every page seen.
+                verify(record).markSeen(.value(Set(OnboardingPage.allCases))).called(.once)
             }
         }
     }

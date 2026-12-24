@@ -3,6 +3,11 @@ import BarometerService
 import BazelSnapshotTesting
 import DependencyInjection
 import LocationService
+import CalendarService
+import CloudSync
+import HealthService
+import MigraineLog
+import MigraineRiskService
 import Mockable
 import Onboarding
 import SnapshotTesting
@@ -33,9 +38,14 @@ struct OnboardingIPhoneLandscapeSnapshotTests {
             given(locationService).authorizationStatus.willReturn(.notDetermined)
             Container.locationService.register { locationService }
             Container.onboardingRecord.register { MockOnboardingRecord() }
+            Container.migraineRiskService.register { MockMigraineRiskService() }
+            Container.healthService.register { MockHealthService() }
+            Container.calendarService.register { MockCalendarService() }
+            Container.deviceSync.register { MockDeviceSync() }
+            Container.mainPainKindPreference.register { MockMainPainKindPreference() }
             let shown = "Weather is a common migraine trigger"
 
-            let sut = OnboardingView {}
+            let sut = OnboardingView(showing: .everyPage) {}
             let controller = UIHostingController(
                 rootView: sut
                     .environment(\.colorScheme, colorScheme)

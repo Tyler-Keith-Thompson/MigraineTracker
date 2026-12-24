@@ -68,6 +68,12 @@ struct PermissionPage: Hashable {
     let allowHint: String
     /// The button that goes on once the person has answered, on an earlier launch or this one.
     let continueTitle: String
+    /// What VoiceOver says "Not now" does.
+    var notNowHint = OnboardingCopy.notNowHint
+    /// What the page says once the person has allowed it.
+    var allowedWords = OnboardingCopy.allowed
+    /// What the page says once the person has refused it, or once it can't be.
+    var refusedWords = OnboardingCopy.refused
 }
 
 // Each page takes the device's name ("iPhone" or "iPad") rather than naming one, as the app runs on
@@ -146,8 +152,9 @@ extension PermissionPage {
             paragraphs: [
                 """
                 If you turn this on, Headfront notes how you use it: which screens you open, whether \
-                you finish this introduction, the units you pick, and whether you turn on sync. When \
-                something breaks, it also notes what went wrong.
+                you finish this introduction, the units you pick, and whether you turn on sync or let \
+                Headfront use your calendar, Health data or medications. When something breaks, it \
+                also sends a crash report or an error log of what went wrong.
                 """,
                 """
                 It never notes your migraines or other pain, what came before them, the air pressure, \
@@ -161,9 +168,140 @@ extension PermissionPage {
                 "It's off unless you turn it on, and you can turn it off in Settings."
             ],
             allowTitle: "Share how I use Headfront",
-            allowHint: "Turns on notes of how you use Headfront.",
-            continueTitle: "Done"
+            allowHint: "Turns on notes of how you use Headfront, crash reports and error logs.",
+            continueTitle: "Next"
         )
+    }
+
+    // The question MigraineRiskService asks when a risk turns high needs the permission; Home's
+    // "Notify me" asks for the same. The forecast's notice has its own switch in Settings, with a
+    // caution beside it, so this page only names it.
+    /// Notifications, for the question when a risk turns high.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func notifications(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "bell.badge.fill",
+            title: "Notifications when your risk is high",
+            paragraphs: [
+                """
+                When your risk turns high, Headfront asks whether you're having a migraine. Each \
+                answer helps it learn your own pattern.
+                """,
+                """
+                It asks once a day at most, and never in your quiet hours. In Settings you can also ask \
+                to be told when the forecast looks like your migraine days.
+                """,
+                "You can say no. Your risk still shows on Home, and you can turn notifications on later in the Settings app."
+            ],
+            allowTitle: "Allow notifications",
+            allowHint: "Shows the \(deviceName)'s question about notifications.",
+            continueTitle: "Next"
+        )
+    }
+
+    /// The Health data the predictions learn from, in the words of Settings' Health section.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func health(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "heart.text.square.fill",
+            title: "Your Health data, for predictions",
+            paragraphs: [
+                """
+                Headfront can learn whether your sleep, heart, activity, cycle and mood come before your \
+                pain. It reads them from the Health app on this \(deviceName) and keeps nothing.
+                """,
+                """
+                Health asks about each kind of data, and you pick which to share. You can say no to all \
+                of them, and change your answer later in the Health app.
+                """
+            ],
+            allowTitle: "Use your Health data for predictions",
+            allowHint: "Asks to read your sleep, heart, activity, cycle and mood from the Health app.",
+            continueTitle: "Next",
+            allowedWords: "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app.",
+            refusedWords: "This device keeps no Health data."
+        )
+    }
+
+    /// The medications the predictions learn from, in the words of Settings' medication section.
+    static let medications = PermissionPage(
+        symbol: "pills.fill",
+        title: "Your medications, for predictions",
+        paragraphs: [
+            """
+            Headfront can learn whether the doses you log in the Health app come before your pain. \
+            You pick which medications it reads, and it keeps nothing.
+            """,
+            "It only reads the doses you log, and never writes one. You can pick none, and change which later in Settings."
+        ],
+        allowTitle: "Use your medications for predictions",
+        allowHint: "Shows the Health app's list of your medications to pick from.",
+        continueTitle: "Next",
+        allowedWords: "Headfront reads the doses of the medications you share. To change which, open Settings in Headfront.",
+        refusedWords: "This device keeps no Health data."
+    )
+
+    /// How busy the person's calendar is, in the words of Settings' calendar section.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func calendar(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "calendar",
+            title: "Your calendar, how busy it is",
+            paragraphs: [
+                """
+                Headfront can learn whether busy days come before your pain. It reads only how busy each \
+                day is, on this \(deviceName), and never what's on it.
+                """,
+                "You can say no, and turn it on later in the Settings app."
+            ],
+            allowTitle: "Use your calendar",
+            allowHint: "Shows the \(deviceName)'s question about your calendar.",
+            continueTitle: "Next"
+        )
+    }
+
+    // Not a permission: sync is on until the person turns it off, so the page's main button keeps
+    // it on and "Not now" turns it off, as Settings' switch does.
+    /// Sync with the person's other devices, in the words of Settings' sync section.
+    ///
+    /// - Parameter deviceName: What the words call this device.
+    static func sync(deviceName: String) -> PermissionPage {
+        PermissionPage(
+            symbol: "icloud.fill",
+            title: "Sync with your other devices",
+            paragraphs: [
+                """
+                Keeps your log and pressure history the same on each device signed in to your iCloud \
+                account, sealed so only your devices can read them.
+                """,
+                """
+                It's on unless you turn it off. Without it, your log and history stay on this \
+                \(deviceName), and you can turn it on later in Settings.
+                """
+            ],
+            allowTitle: "Keep sync on",
+            allowHint: "Goes on with sync on.",
+            continueTitle: "Next",
+            notNowHint: "Turns sync off.",
+            refusedWords: "Sync is off. To turn it on, open Settings in Headfront."
+        )
+    }
+}
+
+/// The page that asks which kind of pain the one-tap button logs.
+enum MainKindPageCopy {
+    static let symbol = "hand.tap.fill"
+    static let title = "Your main kind of pain"
+    static let paragraphs = [
+        "The large button on Home and on your watch logs it with one tap. Pick the kind you have most.",
+        "You can change it, or name another kind, in Settings."
+    ]
+    static let notNowHint = "Keeps the kind picked now."
+    static func pickHint(_ title: String) -> String {
+        "Makes \(title.lowercased()) your main kind of pain."
     }
 }
 
