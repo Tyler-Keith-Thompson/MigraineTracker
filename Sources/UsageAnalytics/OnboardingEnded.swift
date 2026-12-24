@@ -35,7 +35,8 @@ public struct OnboardingEnded: Equatable, ExplainedEvent {
     public static let explanation = EventExplanation(
         plainName: "Finished or skipped the introduction",
         properties: [
-            "outcome": "Whether you went through the introduction to its end (finished) or left it with Skip (skipped)."
+            "outcome": "Whether you went through the introduction to its end (finished) or left it with Skip (skipped).",
+            "pageCount": "How many pages the introduction showed: every page the first time, or only the ones added since you last saw it."
         ]
     )
 }
