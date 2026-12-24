@@ -1365,6 +1365,17 @@
       "MainPainKindPreferenceTests/aPersonWhoHasNotPickedAKindLogsMigraines()"
     ]
   },
+  "mainkindalwayspicked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MainPainKindPreferenceTests/aPickThisVersionCannotReadIsNotAPick()",
+      "MainPainKindPreferenceTests/nothingPickedIsNotAPick()"
+    ]
+  },
+  "mainkindneverpicked": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MainPainKindPreferenceTests/aKindSetIsAPick(kind:)"
+    ]
+  },
   "jointkeepslocation": {
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "PainKindCategoryTests/aCategoryIsWrittenAsItsKindWithNoLocation()"

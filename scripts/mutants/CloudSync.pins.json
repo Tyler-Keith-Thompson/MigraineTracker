@@ -457,6 +457,23 @@
       "DeviceSyncScheduleTests/turningOffStopsTheRunningPassAndTakesEffectThoughItsCallerStopsWaiting()"
     ]
   },
+  "untouchedignoresaccount": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUntouchedTests/anAccountTakenIsNotUntouched()"
+    ]
+  },
+  "untouchedignoresoff": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUntouchedTests/syncTurnedOffIsNotUntouched()"
+    ]
+  },
+  "unreadabletouched": {
+    "//Tests/CloudSyncTests:CloudSyncTests": [
+      "DeviceSyncUntouchedTests/aDeviceWithNoStateKeptIsUntouched()",
+      "DeviceSyncUntouchedTests/stateThatCannotBeReadCountsAsUntouched()",
+      "DeviceSyncUntouchedTests/stateThatDoesNotDecodeCountsAsUntouched()"
+    ]
+  },
   "laterlayoutread": {
     "//Tests/CloudSyncTests:CloudSyncTests": [
       "DeviceSyncTwoDeviceTests/aRecordOfAKindOrLayoutALaterVersionWritesIsKeptAndNotRead()",
