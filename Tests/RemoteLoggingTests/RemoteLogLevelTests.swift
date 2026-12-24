@@ -7,6 +7,7 @@ import Foundation
 import Mockable
 import OSLogClient
 @testable import RemoteLogging
+import SharingRecord
 import Synchronization
 import Testing
 import UsageAnalytics
@@ -153,6 +154,7 @@ struct RemoteLogLevelTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.remoteLoggingFlagClient.register { flags }
+            Container.sharingRecordStore.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let sut = Container.logShipper()

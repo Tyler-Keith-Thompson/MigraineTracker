@@ -47,6 +47,7 @@ struct LogShipperSharingRecordTests {
             Container.axiomIngestService.register { ingest }
             Container.remoteLoggingClock.register { AnyClock(clock) }
             Container.sharingRecordStore.useProduction()
+            Container.remoteLoggingFlagClient.useProduction()
             Container.logShipper.useProduction()
             let configuration = LogShippingConfiguration(token: "xaat-0123", dataset: "headfront", subsystems: ["CloudSync"], context: context)
             let sut = Container.logShipper()
