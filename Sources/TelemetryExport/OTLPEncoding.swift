@@ -16,6 +16,8 @@ enum OTLPEncoding {
         TelemetryAttribute.osVersion.rawValue,
         TelemetryAttribute.deviceFamily.rawValue
     ]
+    /// Nanoseconds in a millisecond, a timer's unit as sent.
+    static let nanosecondsPerMillisecond = 1e6
 
     /// An `ExportTraceServiceRequest` of `spans`, each an internal span, under `resource`.
     static func traces(_ spans: [RecordedSpan], resource: TelemetryResource) -> Data {
@@ -50,8 +52,9 @@ enum OTLPEncoding {
     }
 }
 
+// Internal, as OTLPReadableJSON writes the same metrics the same way.
 /// One metric's points, all of one kind.
-private struct MetricGroup {
+struct MetricGroup {
     let label: String
     let isTimer: Bool
     var points: [MetricPoint]
@@ -59,7 +62,7 @@ private struct MetricGroup {
 
 extension [MetricPoint] {
     /// The points grouped into metrics by label and kind, in the order of each one's first point.
-    fileprivate var metrics: [MetricGroup] {
+    var metrics: [MetricGroup] {
         var groups: [MetricGroup] = []
         for point in self {
             if let index = groups.firstIndex(where: { $0.label == point.label && $0.isTimer == point.isTimer }) {
@@ -74,11 +77,20 @@ extension [MetricPoint] {
 
 extension MetricPoint {
     /// Whether the point is a timer's.
-    fileprivate var isTimer: Bool {
+    var isTimer: Bool {
         if case .durations = value {
             return true
         }
         return false
+    }
+}
+
+extension TelemetryResource {
+    /// The resource's attributes as sent: each of ``OTLPEncoding/resourceKeys`` with its value, in
+    /// that order.
+    var attributes: [TelemetryAttributeValue] {
+        let values = [OTLPEncoding.serviceName, appVersion, osVersion, deviceFamily]
+        return zip(OTLPEncoding.resourceKeys, values).map { TelemetryAttributeValue(key: $0, value: $1) }
     }
 }
 
@@ -87,14 +99,10 @@ extension ProtobufWriter {
     private static let internalKind: UInt64 = 1
     /// OTLP's `AggregationTemporality.AGGREGATION_TEMPORALITY_DELTA`.
     private static let deltaTemporality: UInt64 = 1
-    /// Nanoseconds in a millisecond, a timer's unit as sent.
-    private static let nanosecondsPerMillisecond = 1e6
-
     /// A `Resource`'s fields: its attributes.
     fileprivate mutating func resource(_ resource: TelemetryResource) {
-        let values = [OTLPEncoding.serviceName, resource.appVersion, resource.osVersion, resource.deviceFamily]
-        for (key, value) in zip(OTLPEncoding.resourceKeys, values) {
-            attribute(1, key: key, value: value)
+        for attribute in resource.attributes {
+            self.attribute(1, key: attribute.key, value: attribute.value)
         }
     }
 
@@ -162,12 +170,12 @@ extension ProtobufWriter {
         fixed64Field(2, point.start)
         fixed64Field(3, point.end)
         fixed64Field(4, count)
-        doubleField(5, Double(sum) / Self.nanosecondsPerMillisecond)
+        doubleField(5, Double(sum) / OTLPEncoding.nanosecondsPerMillisecond)
         packedFixed64Field(6, [count])
         for attribute in point.attributes {
             self.attribute(9, key: attribute.key, value: attribute.value)
         }
-        doubleField(11, Double(min) / Self.nanosecondsPerMillisecond)
-        doubleField(12, Double(max) / Self.nanosecondsPerMillisecond)
+        doubleField(11, Double(min) / OTLPEncoding.nanosecondsPerMillisecond)
+        doubleField(12, Double(max) / OTLPEncoding.nanosecondsPerMillisecond)
     }
 }

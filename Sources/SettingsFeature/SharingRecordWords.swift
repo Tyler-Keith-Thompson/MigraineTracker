@@ -1,16 +1,26 @@
 /// The words of the record of what Headfront shared.
 enum SharingRecordWords {
-    // What it lists must match UsageAnalytics' events and what RemoteLogging sends, as
-    // AnalyticsSection's words do.
+    // What it lists must match UsageAnalytics' events, what RemoteLogging sends, TelemetryExport's
+    // exports and PostHogFlags' checks, as AnalyticsSection's words do, and SharingRecordRetention's
+    // caps: the performance data keeps its newest 200, the flag checks a month at their schedule.
     /// What the page lists, and what is never sent.
     static func summary(deviceName: String) -> String {
         """
-        Every usage event and every note of what went wrong that went from this \(deviceName) in the last 30 \
-        days, exactly as it was sent: the events to PostHog, the notes to Axiom. Never your migraines or other \
-        pain, what came before them, the air pressure, your location, your Health data or your risk. This \
-        record stays on this \(deviceName), sealed, and is never synced. Crash reports to Sentry aren't listed.
+        What went from this \(deviceName) in the last 30 days: every usage event and feature flag check, \
+        to PostHog, and every note of what went wrong, to Axiom, each exactly as it was sent, and the \
+        latest 200 sends of performance data, how long Headfront's own work took, to Axiom, with the \
+        values they were sent with. Never your migraines or other pain, what came before them, the air \
+        pressure, your location, your Health data or your risk. This record stays on this \(deviceName), \
+        sealed, and is never synced. Crash reports to Sentry aren't listed.
         """
     }
+
+    // Performance data goes as OTLP protobuf, so the record holds its values written as JSON.
+    /// What an item of performance data's page says of how it was sent.
+    static let notAsSent = """
+        Sent to Axiom in OpenTelemetry's binary format, so these are the values it held, written out \
+        here. The bytes sent aren't shown.
+        """
 
     /// What sharing on means now.
     static func on(deviceName: String) -> String {
@@ -27,8 +37,8 @@ enum SharingRecordWords {
 
     /// What the anonymous ID is.
     static let anonymousID = """
-        Every usage event goes under this ID, drawn at random on this device. A new one isn't linked to \
-        this one.
+        Every usage event and feature flag check goes under this ID, drawn at random on this device. A \
+        new one isn't linked to this one.
         """
 
     /// What the page says while sharing is off, with no ID.

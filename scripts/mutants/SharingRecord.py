@@ -28,15 +28,24 @@ K = "SharingRecordKeys.swift"
 F = "SharingRecordStorage.swift"
 E = "SharingRecordExport.swift"
 V = "SharedField.swift"
+I = "SharedItem.swift"
 
 MUTANTS = [
-    # What is kept: 30 days, an item exactly 30 days old included, at most 2,000, newest first, the
-    # one recorded later first on a tie.
+    # What is kept: 30 days, an item exactly 30 days old included, newest first, the one recorded
+    # later first on a tie, each kind held to its own cap: 2,000 usage events and log lines together,
+    # 200 exports of performance data, 3,000 flag checks.
     Mutant("agestrict", R, "$0.element.sentAt >= oldestKept", "$0.element.sentAt > oldestKept"),
     Mutant("noagelimit", R, "$0.element.sentAt >= oldestKept", "true"),
     Mutant("shorterage", R, "30 * 24 * 60 * 60", "29 * 24 * 60 * 60"),
     Mutant("smallercap", R, "2_000", "1_999"),
-    Mutant("nocap", R, "newestFirst.prefix(maximumCount)", "newestFirst.prefix(Int.max)"),
+    Mutant("nocap", R, "return count <= pool.maximumCount", "return true"),
+    Mutant("capexclusive", R, "count <= pool.maximumCount", "count < pool.maximumCount"),
+    Mutant("onepool", R, "let pool = RetentionPool(item.kind)", "let pool = RetentionPool.usageAndLogs"),
+    Mutant("performancesharescap", R, "case .performanceData: self = .performanceData", "case .performanceData: self = .usageAndLogs"),
+    Mutant("flagssharecap", R, "case .flagCheck: self = .flagChecks", "case .flagCheck: self = .usageAndLogs"),
+    Mutant("logsapart", R, "case .usageEvent, .logLine: self = .usageAndLogs", "case .usageEvent: self = .usageAndLogs\n        case .logLine: self = .flagChecks"),
+    Mutant("smallerperformancecap", R, "maximumPerformanceDataCount = 200", "maximumPerformanceDataCount = 199"),
+    Mutant("smallerflagcap", R, "maximumFlagCheckCount = 3_000", "maximumFlagCheckCount = 2_999"),
     Mutant("oldestfirst", R, "first.element.sentAt > second.element.sentAt", "first.element.sentAt < second.element.sentAt"),
     Mutant("tieearlierfirst", R, "first.offset > second.offset", "first.offset < second.offset"),
     # The store: what waits for a key is kept, written once a key is there, and dropped on delete.
@@ -65,6 +74,11 @@ MUTANTS = [
     # The export.
     Mutant("nodestination", E, "destination.name", "kind.rawValue"),
     Mutant("nosenttime", E, "sentAt.exportTimestamp", "\"\""),
+    # Performance data goes as its values, naming the encoding it went in; the rest as sent.
+    Mutant("valuesassentjson", E, "if kind.isRecordedAsSent {", "if true {"),
+    Mutant("sentjsonasvalues", E, "if kind.isRecordedAsSent {", "if false {"),
+    Mutant("nosentas", E, "exported[\"sentAs\"] = \"OTLP protobuf\"", "", mode="stmt"),
+    Mutant("everythingassent", I, "self != .performanceData", "true"),
     Mutant("notexttfallback", E, "exported[\"sentText\"] = String(bytes: json, encoding: .utf8) ?? json.base64EncodedString()", "", mode="stmt"),
     # An item recorded again by its identifier is kept once, as first recorded.
     Mutant("nodedupe", S, "items.filter { seen.insert($0.id).inserted }", "items"),

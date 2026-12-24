@@ -83,8 +83,51 @@ struct SettingsSharingRecordIPadSnapshotTests {
                     }
                     """#.utf8)
             )
+            // 2026-12-18 04:00 and 03:00 UTC: an export of performance data and a feature flag check.
+            let traces = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000004")),
+                destination: .axiom,
+                kind: .performanceData,
+                sentAt: Date(timeIntervalSince1970: 1_797_566_400),
+                json: Data(#"""
+                    {
+                        "resource": {"app.version": "1.0 (42)", "device.family": "iPhone", "os.version": "iOS 26.2", "service.name": "Headfront"},
+                        "scope": "Headfront",
+                        "spans": [
+                            {
+                                "attributes": {"stage": "Requesting the weather"},
+                                "end": "2026-12-18T03:59:00.250000000Z",
+                                "kind": "internal",
+                                "name": "Requesting the weather",
+                                "parentSpanId": "191a1b1c1d1e1f20",
+                                "spanId": "1112131415161718",
+                                "start": "2026-12-18T03:59:00.000000000Z",
+                                "status": "ok",
+                                "traceId": "0102030405060708090a0b0c0d0e0f10"
+                            },
+                            {
+                                "attributes": {"stage": "Filling the weather"},
+                                "end": "2026-12-18T03:59:00.300000000Z",
+                                "kind": "internal",
+                                "name": "Filling the weather",
+                                "spanId": "191a1b1c1d1e1f20",
+                                "start": "2026-12-18T03:58:59.900000000Z",
+                                "status": "ok",
+                                "traceId": "0102030405060708090a0b0c0d0e0f10"
+                            }
+                        ]
+                    }
+                    """#.utf8)
+            )
+            let flags = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000005")),
+                destination: .postHog,
+                kind: .flagCheck,
+                sentAt: Date(timeIntervalSince1970: 1_797_562_800),
+                json: Data(#"{"api_key":"phc_test","distinct_id":"8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F","geoip_disable":true}"#.utf8)
+            )
             let store = MockSharingRecordStore()
-            given(store).items().willProduce { DeferredTask { [event, line, screen] }.eraseToAnyUnitOfWork() }
+            given(store).items().willProduce { DeferredTask { [event, line, traces, flags, screen] }.eraseToAnyUnitOfWork() }
             Container.sharingRecordStore.register { store }
             let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
             let analytics = MockAnalyticsClient()
@@ -95,9 +138,9 @@ struct SettingsSharingRecordIPadSnapshotTests {
             // The read the page starts as it shows answers the same, so the image is the same
             // whichever comes first.
             let record = SharingRecordModel()
-            record.load = .read([event, line, screen])
+            record.load = .read([event, line, traces, flags, screen])
             record.anonymousID = anonymousID
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5000 : 1200
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6500 : 1400
 
             let sut = NavigationStack {
                 SharingRecordPage(

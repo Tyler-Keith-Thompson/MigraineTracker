@@ -3,13 +3,14 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The app's feature flags as PostHog's project evaluates them, read only while the person shares how they use the app: asked for under the same random identifier of the app's install their usage events carry, with no location looked up and nothing else said of them, kept in memory, and every flag at its default before the first answer, after a failed one with nothing kept, and from the moment they stop sharing.
+# The app's feature flags as PostHog's project evaluates them, read only while the person shares how they use the app: asked for under the same random identifier of the app's install their usage events carry, with no location looked up and nothing else said of them, kept in memory, and every flag at its default before the first answer, after a failed one with nothing kept, and from the moment they stop sharing; each request PostHog answered recorded on the device for Settings as it was sent.
 swift_library(
     name = "PostHogFlags",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "PostHogFlags",
     deps = [
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "@swiftpkg_experimentationservice//:FeatureFlags",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
@@ -27,6 +28,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/UsageAnalytics:UsageAnalyticsDocumentation",
+        "//Sources/SharingRecord:SharingRecordDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

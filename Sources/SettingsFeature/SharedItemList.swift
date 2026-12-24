@@ -3,8 +3,8 @@ import SharingRecord
 import SwiftUI
 
 /// The items of the record, newest first under a heading for each day, each a row that pushes its
-/// detail, with chips that narrow them to one kind once both kinds were sent, then the export and
-/// the deletion.
+/// detail, with chips that narrow them to one kind once two kinds or more were sent, then the export
+/// and the deletion.
 struct SharedItemList: View {
     @Bindable var record: SharingRecordModel
     /// The locale the days and times are written in, its calendar telling the days apart.
@@ -38,9 +38,10 @@ struct SharedItemList: View {
 
     // None while the items are all of one kind, where a chip would narrow nothing.
     @ViewBuilder private func filterChips(_ items: [SharedItem]) -> some View {
-        if Set(items.map(\.kind)).count > 1 {
+        let choices = SharingRecordFilter.choices(among: items)
+        if !choices.isEmpty {
             ChipRow {
-                ForEach(SharingRecordFilter.allCases, id: \.self) { filter in
+                ForEach(choices, id: \.self) { filter in
                     Button(filter.title) { record.filter = filter }
                         .buttonStyle(.chip(isSelected: record.filter == filter))
                         .accessibilityAddTraits(record.filter == filter ? .isSelected : [])
@@ -142,7 +143,7 @@ struct SharedItemRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.plainName), \(time), to \(item.destination.name)")
-        .accessibilityHint("Shows exactly what was sent.")
+        .accessibilityHint(item.kind.isRecordedAsSent ? "Shows exactly what was sent." : "Shows the values that were sent.")
         .accessibilityIdentifier("sharedItem-\(item.id.uuidString)")
     }
 }

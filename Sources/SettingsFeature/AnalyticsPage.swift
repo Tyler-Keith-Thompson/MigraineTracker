@@ -26,7 +26,7 @@ struct AnalyticsPage: View {
             AnalyticsSection(granted: $granted, analytics: analytics, deviceName: deviceName)
             SettingsRow(
                 title: SharingRecordPage.title,
-                hint: "Shows every usage event and log line Headfront sent, exactly as it was sent.",
+                hint: "Shows the usage events, log lines, feature flag checks and performance data Headfront sent.",
                 identifier: "sharedRecordRow",
                 value: record.load.countWords
             ) {

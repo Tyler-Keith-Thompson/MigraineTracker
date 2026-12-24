@@ -6,6 +6,7 @@ import FeatureFlags
 import Foundation
 import Logging
 import Mockable
+import SharingRecord
 @testable import PostHogFlags
 import RESTServiceURLSession
 import Synchronization
@@ -33,6 +34,7 @@ struct PostHogVendorConsentTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { analytics }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -75,6 +77,7 @@ struct PostHogVendorConsentTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { analytics }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -123,6 +126,7 @@ struct PostHogVendorConsentTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { analytics }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -169,6 +173,7 @@ struct PostHogVendorConsentTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { analytics }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -264,6 +269,7 @@ struct PostHogVendorConsentTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { analytics }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }

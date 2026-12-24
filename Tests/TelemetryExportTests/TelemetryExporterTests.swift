@@ -4,6 +4,7 @@ import Clocks
 import DependencyInjection
 import Foundation
 import Mockable
+import SharingRecord
 import Synchronization
 import Telemetry
 @testable import TelemetryExport
@@ -47,6 +48,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(TestClock<Duration>()) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             var configuration = Self.configuration
             configuration.token = token
             let recorder = Container.telemetryRecorder()
@@ -69,6 +71,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(TestClock<Duration>()) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             var configuration = Self.configuration
             configuration.metricsDataset = "headfront metrics"
             let recorder = Container.telemetryRecorder()
@@ -101,6 +104,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(clock) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             let recorder = Container.telemetryRecorder()
             let sut = Container.telemetryExporter()
             let expectedOTLP = try AxiomOTLP(token: "xaat-0123", tracesDataset: "headfront-traces", metricsDataset: "headfront-metrics")
@@ -146,6 +150,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(clock) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             let recorder = Container.telemetryRecorder()
             let sut = Container.telemetryExporter()
 
@@ -183,6 +188,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(clock) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             let recorder = Container.telemetryRecorder()
             let sut = Container.telemetryExporter()
 
@@ -230,6 +236,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(clock) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             let recorder = Container.telemetryRecorder()
             let sut = Container.telemetryExporter()
             let stage = [TelemetryAttributeValue(key: "stage", value: "Sharing the data keys")]
@@ -272,6 +279,7 @@ struct TelemetryExporterTests {
             Container.telemetryExportClock.register { AnyClock(clock) }
             Container.telemetryRecorder.useProduction()
             Container.telemetryExporter.useProduction()
+            Container.sharingRecordStore.useProduction()
             let sut = Container.telemetryExporter()
 
             let running = Task { await sut.run(Self.configuration) }

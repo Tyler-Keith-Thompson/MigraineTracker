@@ -19,6 +19,7 @@ swift_library(
         "//Sources/TelemetryExport",
         "//Sources/Telemetry",
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",

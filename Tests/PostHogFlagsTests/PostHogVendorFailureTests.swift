@@ -6,6 +6,7 @@ import FeatureFlags
 import Foundation
 import Logging
 import Mockable
+import SharingRecord
 @testable import PostHogFlags
 import RESTServiceURLSession
 import Synchronization
@@ -24,6 +25,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { MockRESTServiceTransport() }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             let vendor = try PostHogVendor(projectToken: "phc_test", host: #URL("https://us.i.posthog.com"))
@@ -60,6 +62,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -87,6 +90,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -125,6 +129,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -162,6 +167,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -200,6 +206,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }
@@ -244,6 +251,7 @@ struct PostHogVendorFailureTests {
             Container.postHogFlagsTransport.register { MockRESTServiceTransport() }
             Container.postHogFlagsClock.register { AnyClock(clock) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.register { _ in restService }
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(ImmediateClock()) }

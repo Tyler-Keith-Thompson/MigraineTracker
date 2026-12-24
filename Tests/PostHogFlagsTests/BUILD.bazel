@@ -18,6 +18,7 @@ swift_library(
     deps = [
         "//Sources/PostHogFlags",
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "//Tests/MigraineTrackerTestSupport",
         "@swiftpkg_experimentationservice//:FeatureFlags",
         "@swiftpkg_afluent//:Afluent",

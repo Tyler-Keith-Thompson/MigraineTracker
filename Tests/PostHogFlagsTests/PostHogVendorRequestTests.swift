@@ -4,6 +4,7 @@ import DependencyInjection
 import Foundation
 import Logging
 import Mockable
+import SharingRecord
 @testable import PostHogFlags
 import RESTServiceURLSession
 import Synchronization
@@ -32,6 +33,7 @@ struct PostHogVendorRequestTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(TestClock<Duration>()) }
@@ -74,6 +76,7 @@ struct PostHogVendorRequestTests {
             Container.postHogFlagsTransport.register { transport }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             Container.RESTServiceClock.register { AnyClock(TestClock<Duration>()) }
@@ -97,6 +100,7 @@ struct PostHogVendorRequestTests {
             Container.postHogFlagsTransport.register { MockRESTServiceTransport() }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
 
@@ -122,6 +126,7 @@ struct PostHogVendorRequestTests {
             Container.postHogFlagsTransport.register { MockRESTServiceTransport() }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             let expected = PostHogFlagsSetupError.invalidHost
@@ -137,6 +142,7 @@ struct PostHogVendorRequestTests {
             Container.postHogFlagsTransport.register { MockRESTServiceTransport() }
             Container.postHogFlagsClock.register { AnyClock(TestClock<Duration>()) }
             Container.analyticsClient.register { MockAnalyticsClient() }
+            Container.sharingRecordStore.useProduction()
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.register { Logger(label: "RESTService", factory: SwiftLogNoOpLogHandler.init) }
             let expected = ["PostHog", "Remote"]

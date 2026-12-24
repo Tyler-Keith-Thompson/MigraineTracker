@@ -13,8 +13,9 @@ import UsageAnalytics
 
 // The record of what Headfront shared, each page rendered alone in a navigation stack as its push
 // shows it, in light and dark at the smallest and largest text sizes, over a mocked record and
-// analytics client: the list of three items over two days, the detail of one with its raw JSON
-// open, an empty record, and the list while sharing is off. Days and times are in UTC and en_US.
+// analytics client: the list of five items of every kind over two days, the detail of a usage
+// event and of an export of performance data, each with its raw JSON open, an empty record, and the
+// list while sharing is off. Days and times are in UTC and en_US.
 // Each window is tall enough to hold the whole page.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
@@ -83,8 +84,51 @@ struct SettingsSharingRecordSnapshotTests {
                     }
                     """#.utf8)
             )
+            // 2026-12-18 04:00 and 03:00 UTC: an export of performance data and a feature flag check.
+            let traces = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000004")),
+                destination: .axiom,
+                kind: .performanceData,
+                sentAt: Date(timeIntervalSince1970: 1_797_566_400),
+                json: Data(#"""
+                    {
+                        "resource": {"app.version": "1.0 (42)", "device.family": "iPhone", "os.version": "iOS 26.2", "service.name": "Headfront"},
+                        "scope": "Headfront",
+                        "spans": [
+                            {
+                                "attributes": {"stage": "Requesting the weather"},
+                                "end": "2026-12-18T03:59:00.250000000Z",
+                                "kind": "internal",
+                                "name": "Requesting the weather",
+                                "parentSpanId": "191a1b1c1d1e1f20",
+                                "spanId": "1112131415161718",
+                                "start": "2026-12-18T03:59:00.000000000Z",
+                                "status": "ok",
+                                "traceId": "0102030405060708090a0b0c0d0e0f10"
+                            },
+                            {
+                                "attributes": {"stage": "Filling the weather"},
+                                "end": "2026-12-18T03:59:00.300000000Z",
+                                "kind": "internal",
+                                "name": "Filling the weather",
+                                "spanId": "191a1b1c1d1e1f20",
+                                "start": "2026-12-18T03:58:59.900000000Z",
+                                "status": "ok",
+                                "traceId": "0102030405060708090a0b0c0d0e0f10"
+                            }
+                        ]
+                    }
+                    """#.utf8)
+            )
+            let flags = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000005")),
+                destination: .postHog,
+                kind: .flagCheck,
+                sentAt: Date(timeIntervalSince1970: 1_797_562_800),
+                json: Data(#"{"api_key":"phc_test","distinct_id":"8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F","geoip_disable":true}"#.utf8)
+            )
             let store = MockSharingRecordStore()
-            given(store).items().willProduce { DeferredTask { [event, line, screen] }.eraseToAnyUnitOfWork() }
+            given(store).items().willProduce { DeferredTask { [event, line, traces, flags, screen] }.eraseToAnyUnitOfWork() }
             Container.sharingRecordStore.register { store }
             let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
             let analytics = MockAnalyticsClient()
@@ -95,9 +139,9 @@ struct SettingsSharingRecordSnapshotTests {
             // The read the page starts as it shows answers the same, so the image is the same
             // whichever comes first.
             let record = SharingRecordModel()
-            record.load = .read([event, line, screen])
+            record.load = .read([event, line, traces, flags, screen])
             record.anonymousID = anonymousID
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 7000 : 1500
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 9000 : 1800
 
             let sut = NavigationStack {
                 SharingRecordPage(
@@ -173,6 +217,81 @@ struct SettingsSharingRecordSnapshotTests {
 
         let sut = NavigationStack {
             SharedItemPage(item: event, locale: Locale(identifier: "en_US"), showsRawJSON: .constant(true))
+        }
+        let controller = UIHostingController(
+            // In the environment as well as the traits, as a stack on screen takes its colors and
+            // text size from the environment rather than the snapshot's traits.
+            rootView: sut
+                .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                .environment(\.colorScheme, colorScheme)
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
+                .tint(Color.front)
+                .transaction { $0.disablesAnimations = true }
+        )
+        // tools/test_host runs every simulator test inside an app, so a scene is connected.
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        assertBazelSnapshot(
+            of: controller,
+            as: .image(
+                on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                perceptualPrecision: 0.98,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
+    func performanceDataDetail(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+        // 2026-12-18 04:00 UTC: one export of two spans, its values written as JSON.
+        let traces = SharedItem(
+            id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000004")),
+            destination: .axiom,
+            kind: .performanceData,
+            sentAt: Date(timeIntervalSince1970: 1_797_566_400),
+            json: Data(#"""
+                {
+                    "resource": {"app.version": "1.0 (42)", "device.family": "iPhone", "os.version": "iOS 26.2", "service.name": "Headfront"},
+                    "scope": "Headfront",
+                    "spans": [
+                        {
+                            "attributes": {"outcome": "success", "stage": "Requesting the weather"},
+                            "end": "2026-12-18T03:59:00.250000000Z",
+                            "kind": "internal",
+                            "name": "Requesting the weather",
+                            "parentSpanId": "191a1b1c1d1e1f20",
+                            "spanId": "1112131415161718",
+                            "start": "2026-12-18T03:59:00.000000000Z",
+                            "status": "ok",
+                            "traceId": "0102030405060708090a0b0c0d0e0f10"
+                        },
+                        {
+                            "attributes": {"stage": "Filling the weather"},
+                            "end": "2026-12-18T03:59:00.300000000Z",
+                            "kind": "internal",
+                            "name": "Filling the weather",
+                            "spanId": "191a1b1c1d1e1f20",
+                            "start": "2026-12-18T03:58:59.900000000Z",
+                            "status": "ok",
+                            "traceId": "0102030405060708090a0b0c0d0e0f10"
+                        }
+                    ]
+                }
+                """#.utf8)
+        )
+        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 16000 : 3000
+
+        let sut = NavigationStack {
+            SharedItemPage(item: traces, locale: Locale(identifier: "en_US"), showsRawJSON: .constant(true))
         }
         let controller = UIHostingController(
             // In the environment as well as the traits, as a stack on screen takes its colors and

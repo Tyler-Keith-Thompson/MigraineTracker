@@ -6,6 +6,7 @@ public import Foundation
 import os
 import RESTServiceContent
 import RESTServiceURLSession
+import SharingRecord
 import Synchronization
 import UsageAnalytics
 
@@ -45,7 +46,9 @@ import UsageAnalytics
 /// It sends through the `RESTService` client over `Container.postHogFlagsTransport`, gives up on a
 /// request after 30 seconds on `Container.postHogFlagsClock`, sends once more after a dropped
 /// connection (on RESTService's own clock), and reads the person's consent and identifier from
-/// `Container.analyticsClient`, each resolved when it is made.
+/// `Container.analyticsClient`, each resolved when it is made. Each request PostHog answers is
+/// recorded, its body as it was sent, in `Container.sharingRecordStore`, resolved when the vendor is
+/// made too (``SentFlagCheck`` reads one back).
 public final class PostHogVendor: Vendor {
     private static let logger = Logger(subsystem: "PostHogFlags", category: "PostHogVendor")
     /// How often the person's consent is asked while the vendor runs.
@@ -64,6 +67,8 @@ public final class PostHogVendor: Vendor {
     private var restService: any RESTService
     @ConstructorInjected(Container.postHogFlagsClock) private var clock: AnyClock<Duration>
     @ConstructorInjected(Container.analyticsClient) private var analytics: any AnalyticsClient
+    // Resolved as the vendor is made, so the app registers the record's file store first.
+    @ConstructorInjected(Container.sharingRecordStore) private var sharingRecord: SharingRecordStore
     private let endpoint: URL
     private let projectToken: String
     private let state = Mutex(FlagState())
@@ -207,12 +212,13 @@ public final class PostHogVendor: Vendor {
         let restService = restService
         let clock = clock
         let endpoint = endpoint
+        let sharingRecord = sharingRecord
         let request = FlagsRequest(apiKey: projectToken, distinctID: anonymousID.uuidString)
         return DeferredTask { [self] in
             state.withLock { $0.generation }
         }
         .flatMap { generation in
-            Self.outcome(of: request, through: restService, to: endpoint, on: clock)
+            Self.outcome(of: request, through: restService, to: endpoint, on: clock, recordingIn: sharingRecord)
                 .map { (outcome: $0, generation: generation) }
         }
         .tryMap { [self] answer in
@@ -229,24 +235,40 @@ public final class PostHogVendor: Vendor {
         }
     }
 
-    /// Sends `request` and gives what it came to.
+    /// Sends `request` and gives what it came to, recording it in `sharingRecord` once PostHog
+    /// answers.
     private static func outcome(
         of request: FlagsRequest,
         through restService: any RESTService,
         to endpoint: URL,
-        on clock: AnyClock<Duration>
+        on clock: AnyClock<Duration>,
+        recordingIn sharingRecord: any SharingRecordStore
     ) -> some AsynchronousUnitOfWork<Outcome> {
-        // A POST that changes nothing on PostHog's side, so sending it again is safe.
-        restService.post(endpoint, body: request, encoder: JSONEncoder()) { sent in
-            var sent = sent
-            // URLSession would otherwise send the languages the person reads, which PostHog has no
-            // use for.
-            sent.headerFields.setValue(try AcceptLanguage("en"))
-            return sent
-        }
-        // Erased, as the operators on an existential unit of work give existentials.
-        .eraseToAnyUnitOfWork()
-        .retryTransportFailures(retryingNonIdempotentMethods: true)
+        // Encoded once, so the record holds the very bytes sent: JSONEncoder doesn't promise one
+        // order of keys from one encoding to the next.
+        DeferredTask { try JSONEncoder().encode(request) }
+            .flatMap { body in
+                // A POST that changes nothing on PostHog's side, so sending it again is safe.
+                restService.post(endpoint, body: body) { sent in
+                    var sent = sent
+                    sent.headerFields.setValue(try MediaType(type: "application", subtype: "json"))
+                    // URLSession would otherwise send the languages the person reads, which
+                    // PostHog has no use for.
+                    sent.headerFields.setValue(try AcceptLanguage("en"))
+                    return sent
+                }
+                // Erased, as the operators on an existential unit of work give existentials.
+                .eraseToAnyUnitOfWork()
+                .retryTransportFailures(retryingNonIdempotentMethods: true)
+                // Inside the timeout, so an answer that came is recorded whatever the timer does
+                // meanwhile.
+                .flatMap { response in
+                    DeferredTask {
+                        await record(body, in: sharingRecord)
+                        return response
+                    }
+                }
+            }
         .timeout(requestTimeout, clock: clock)
         .tryMap { response in
             let answer = try JSONDecoder().decode(FlagsResponse.self, from: response)
@@ -257,6 +279,22 @@ public final class PostHogVendor: Vendor {
         .catch { error in
             DeferredTask { Outcome.failed(try PostHogVendor.Failure(error)) }
         }
+    }
+
+    // Once PostHog answered, a 2xx whatever its body holds (a refusal throws before this), as the
+    // request reached it. In a task of its own, which the evaluation's cancellation
+    // doesn't reach: the request went, so the record keeps it. A failure is logged and changes
+    // nothing of the flags. Each item's identifier is drawn at random, as each request is its own.
+    /// Records the request sent as `json`, which PostHog answered, waiting for the record to keep it.
+    private static func record(_ json: Data, in sharingRecord: any SharingRecordStore) async {
+        let item = SharedItem(destination: .postHog, kind: .flagCheck, sentAt: Date(), json: json)
+        await Task {
+            do {
+                try await sharingRecord.record([item]).execute()
+            } catch {
+                logger.notice("Recording what PostHog answered failed: \(String(describing: error), privacy: .public)")
+            }
+        }.value
     }
 
     private func record(_ outcome: Outcome, sentIn generation: Int) throws(Failure) {

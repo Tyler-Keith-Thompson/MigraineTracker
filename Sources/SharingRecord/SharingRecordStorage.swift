@@ -2,7 +2,7 @@ import Foundation
 import os
 
 // One file, read once and written whole, atomically, after each change, as the hunches' is: the
-// record holds at most 2,000 items, each read back together, so a database would buy nothing, and an
+// record holds at most 5,200 items, each read back together, so a database would buy nothing, and an
 // atomic write cut short leaves the last one whole. Complete until the first unlock, as the other
 // stores' files, so a send in the background after it can record. Left out of backups: the key
 // stays on this device, so a backup restored to another would hold items no key opens, and the

@@ -10,8 +10,9 @@ import Mockable
 ///
 /// Each item is sealed with AES-256-GCM under the data key the person's records are sealed under,
 /// and the file is protected until the device's first unlock and left out of backups. Nothing syncs
-/// it to the person's other devices. It keeps the items sent in the last 30 days, at most 2,000, the
-/// oldest going first.
+/// it to the person's other devices. It keeps the items sent in the last 30 days, the oldest going
+/// first past each cap: 2,000 usage events and log lines together, the newest 200 sends of
+/// performance data and the newest 3,000 feature flag checks (`SharingRecordRetention`).
 ///
 /// Reading or deleting a record that holds nothing makes no key; recording the first item makes
 /// one when none is kept, as the app's own records do, waiting in memory while another of the
@@ -33,8 +34,8 @@ public protocol SharingRecordStore: Sendable {
     ///   when it was cancelled.
     func record(_ items: [SharedItem]) -> any AsynchronousUnitOfWork<Void>
 
-    /// Every item sent in the last 30 days, newest first, at most 2,000, as work that runs when it
-    /// is executed.
+    /// Every item sent in the last 30 days, newest first, each kind held to its cap, as work that
+    /// runs when it is executed.
     ///
     /// - Returns: Work that yields the items, and throws ``SharingRecordError/cannotRead`` when the
     ///   file couldn't be read, ``SharingRecordError/dataKeyUnavailable`` when the keys held

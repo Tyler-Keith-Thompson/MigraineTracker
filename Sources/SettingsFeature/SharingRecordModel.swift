@@ -117,6 +117,18 @@ enum SharingRecordFilter: CaseIterable, Hashable {
     case usageEvents
     /// The log lines sent to Axiom.
     case logLines
+    /// The performance data sent to Axiom.
+    case performanceData
+    /// The feature flag checks PostHog answered.
+    case flagChecks
+
+    /// The filters offered for `items`: everything, then one for each kind they hold, in this
+    /// type's order; none while they hold fewer than two kinds, where a chip would narrow nothing.
+    static func choices(among items: [SharedItem]) -> [SharingRecordFilter] {
+        let kinds = Set(items.map(\.kind))
+        guard kinds.count > 1 else { return [] }
+        return allCases.filter { filter in filter == .everything || kinds.contains { filter.includes(kind: $0) } }
+    }
 
     /// The chip's words.
     var title: String {
@@ -124,6 +136,8 @@ enum SharingRecordFilter: CaseIterable, Hashable {
         case .everything: "Everything"
         case .usageEvents: "Usage events"
         case .logLines: "What went wrong"
+        case .performanceData: "Performance data"
+        case .flagChecks: "Feature flag checks"
         }
     }
 
@@ -133,15 +147,24 @@ enum SharingRecordFilter: CaseIterable, Hashable {
         case .everything: "sharedFilterEverything"
         case .usageEvents: "sharedFilterUsageEvents"
         case .logLines: "sharedFilterLogLines"
+        case .performanceData: "sharedFilterPerformanceData"
+        case .flagChecks: "sharedFilterFlagChecks"
         }
     }
 
     /// Whether the list shows `item`.
     func includes(_ item: SharedItem) -> Bool {
+        includes(kind: item.kind)
+    }
+
+    /// Whether the list shows items of `kind`.
+    private func includes(kind: SharedItem.Kind) -> Bool {
         switch self {
         case .everything: true
-        case .usageEvents: item.kind == .usageEvent
-        case .logLines: item.kind == .logLine
+        case .usageEvents: kind == .usageEvent
+        case .logLines: kind == .logLine
+        case .performanceData: kind == .performanceData
+        case .flagChecks: kind == .flagCheck
         }
     }
 }

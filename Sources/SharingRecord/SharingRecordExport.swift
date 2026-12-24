@@ -17,8 +17,22 @@ public import Foundation
 /// }
 /// ```
 ///
+/// An item of a kind not sent as JSON (performance data, sent as OTLP protobuf; see
+/// ``SharedItem/Kind/isRecordedAsSent``) goes as `sentValues`, the values it was sent with as JSON,
+/// in place of `sentJSON`, with `sentAs` naming the encoding it went in:
+///
+/// ```json
+/// {
+///   "destination" : "Axiom",
+///   "kind" : "performanceData",
+///   "sent" : "2026-12-24T09:59:00.000Z",
+///   "sentAs" : "OTLP protobuf",
+///   "sentValues" : { "resource" : { ... }, "spans" : [ ... ] }
+/// }
+/// ```
+///
 /// An item whose bytes aren't a JSON object (none the app records) goes as `sentText`, the bytes
-/// as UTF-8 (in base64 when they aren't text), in place of `sentJSON`.
+/// as UTF-8 (in base64 when they aren't text), in place of `sentJSON` or `sentValues`.
 public enum SharingRecordExport {
     /// The document holding `items`, exported at `exportedAt`, pretty printed with sorted keys.
     ///
@@ -56,7 +70,12 @@ extension SharedItem {
             "sent": sentAt.exportTimestamp
         ]
         if let object = try? JSONSerialization.jsonObject(with: json), object is [String: Any] {
-            exported["sentJSON"] = object
+            if kind.isRecordedAsSent {
+                exported["sentJSON"] = object
+            } else {
+                exported["sentValues"] = object
+                exported["sentAs"] = "OTLP protobuf"
+            }
         } else {
             exported["sentText"] = String(bytes: json, encoding: .utf8) ?? json.base64EncodedString()
         }

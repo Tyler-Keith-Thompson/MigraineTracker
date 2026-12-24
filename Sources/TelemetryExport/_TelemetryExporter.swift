@@ -3,6 +3,7 @@ import Clocks
 import DependencyInjection
 import Foundation
 import os
+import SharingRecord
 import UsageAnalytics
 
 // The person's consent has no stream of changes, so it is asked every 10 seconds, as RemoteLogging
@@ -23,6 +24,8 @@ struct _TelemetryExporter: TelemetryExporter {
     @ConstructorInjected(Container.analyticsClient) private var analytics: any AnalyticsClient
     @ConstructorInjected(Container.axiomOTLPService) private var service: any AxiomOTLPService
     @ConstructorInjected(Container.telemetryExportClock) private var clock: AnyClock<Duration>
+    // Resolved as the exporter is made, so the app registers the record's file store first.
+    @ConstructorInjected(Container.sharingRecordStore) private var sharingRecord: SharingRecordStore
 
     func run(_ configuration: TelemetryExportConfiguration) async {
         guard let otlp = try? AxiomOTLP(
@@ -39,7 +42,7 @@ struct _TelemetryExporter: TelemetryExporter {
             questions += 1
             Self.follow(analytics, recorder: recorder)
             if questions.isMultiple(of: Self.questionsBetweenSends) {
-                await Self.send(recorder, through: service, to: otlp, resource: configuration.resource)
+                await Self.send(recorder, through: service, to: otlp, resource: configuration.resource, recordingIn: sharingRecord)
             }
         }
         recorder.stop()
@@ -56,17 +59,20 @@ struct _TelemetryExporter: TelemetryExporter {
     }
 
     /// Sends what `recorder` holds, the spans and the metrics apart, keeping what fails to go for the
-    /// next send; nothing while it isn't recording, as the person doesn't share.
+    /// next send and recording in `sharingRecord` each request Axiom took; nothing while it isn't
+    /// recording, as the person doesn't share.
     private static func send(
         _ recorder: TelemetryRecorder,
         through service: any AxiomOTLPService,
         to otlp: AxiomOTLP,
-        resource: TelemetryResource
+        resource: TelemetryResource,
+        recordingIn sharingRecord: any SharingRecordStore
     ) async {
         let batch = recorder.drain(at: .nanosecondsNow)
         if !batch.spans.isEmpty {
             do {
                 try await service.export(OTLPEncoding.traces(batch.spans, resource: resource), signal: .traces, to: otlp).execute()
+                await record(OTLPReadableJSON.traces(batch.spans, resource: resource), in: sharingRecord)
             } catch is CancellationError {
                 return
             } catch {
@@ -77,6 +83,7 @@ struct _TelemetryExporter: TelemetryExporter {
         if !batch.points.isEmpty {
             do {
                 try await service.export(OTLPEncoding.metrics(batch.points, resource: resource), signal: .metrics, to: otlp).execute()
+                await record(OTLPReadableJSON.metrics(batch.points, resource: resource), in: sharingRecord)
             } catch is CancellationError {
                 return
             } catch {
@@ -84,6 +91,24 @@ struct _TelemetryExporter: TelemetryExporter {
                 recorder.keep(points: batch.points)
             }
         }
+    }
+
+    // One item an export, rather than one a span or a point: a minute can hold a thousand spans,
+    // and the record keeps the newest 200 exports apart from the usage events and log lines
+    // (SharingRecordRetention), so a month of them pushes none of those out. In a task of its own,
+    // which the run's cancellation doesn't reach: Axiom took the request and the recorder let its
+    // spans or points go, so nothing would record them later. A failure is logged and sends nothing
+    // again. Each item's identifier is drawn at random, as a request Axiom took is never sent again.
+    /// Records an export Axiom took, its values written as JSON.
+    private static func record(_ json: Data, in sharingRecord: any SharingRecordStore) async {
+        let item = SharedItem(destination: .axiom, kind: .performanceData, sentAt: Date(), json: json)
+        await Task {
+            do {
+                try await sharingRecord.record([item]).execute()
+            } catch {
+                logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
+            }
+        }.value
     }
 }
 

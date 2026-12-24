@@ -19,7 +19,7 @@
 <body>
 <main>
 <h1>Headfront privacy policy</h1>
-<p class="updated">Last updated December 23, 2026</p>
+<p class="updated">Last updated December 24, 2026</p>
 
 <p>Headfront is an app for iPhone, iPad and Apple Watch for people whose migraines follow changes in the weather. This page says what it does with your information. Your health information stays on your devices and in your own iCloud, encrypted with keys only your devices hold. The developer can't read it. Nothing is sold.</p>
 
@@ -49,12 +49,14 @@
 <p>This is off unless you turn on "Share how you use Headfront", during setup or in Settings &gt; Help improve Headfront. While it is on:</p>
 <ul>
   <li>Usage goes to <a href="https://posthog.com/privacy">PostHog</a>: when you open the app, which screens you open, whether you finished the introduction, the units you pick, whether you change the quiet hours (not the times), and whether you turn on sync or let Headfront use your calendar, Health data or medications. It also carries the app's version and the system's name and version.</li>
+  <li>Feature flag checks go to <a href="https://posthog.com/privacy">PostHog</a>: about every 15 minutes while the app runs, Headfront asks which of its features should be on. Each check sends the random number your usage is grouped under, Headfront's project key, which every copy of the app shares, and a request not to look up where it came from. Nothing else about you goes with it.</li>
   <li>Crash reports go to <a href="https://sentry.io/privacy/">Sentry</a>: where in the app's code it crashed, the app's version, the system's version and the kind of device.</li>
   <li>Error logs go to <a href="https://axiom.co/privacy">Axiom</a>: the app's own notes about what went wrong, with the app's version, the system's version and the kind of device. Values the app marks private are left out.</li>
+  <li>Timings go to <a href="https://axiom.co/privacy">Axiom</a> about once a minute: how long the app's own work took and how often it failed, by the work's name in the app, with the app's version, the system's version and the kind of device.</li>
 </ul>
-<p>None of these ever includes your migraines or other pain, what came before them, the air pressure, your location, your Health data or your risk. There is no account, and Headfront sends no name, email, device name or advertising identifier. Usage is grouped under a random number that isn't linked to you. Headfront draws a new one each time you turn sharing on, and when you ask for one in Settings, and sends nothing that ties the new one to the old. Each service sees the network address its requests come from, and Headfront tells PostHog not to look up where that address is.</p>
-<p>Settings &gt; Help improve Headfront &gt; What Headfront has shared lists every usage event and error log sent from the device in the last 30 days, exactly as it was sent, with what each part means. That record stays on the device, encrypted, out of backups and out of iCloud; you can export it as a file or delete it there. Crash reports aren't listed. There you can also start a new random number, so what is shared next isn't linked to before.</p>
-<p>Turning it off stops all three at once. Headfront then drops what was waiting to be sent, deletes any crash reports it was keeping, and forgets the random number, so what you share if you turn it on again isn't linked to before.</p>
+<p>None of these ever includes your migraines or other pain, what came before them, the air pressure, your location, your Health data or your risk. There is no account, and Headfront sends no name, email, device name or advertising identifier. Usage and feature flag checks go under a random number that isn't linked to you. Headfront draws a new one each time you turn sharing on, and when you ask for one in Settings, and sends nothing that ties the new one to the old. Each service sees the network address its requests come from, and Headfront tells PostHog not to look up where that address is.</p>
+<p>Settings &gt; Help improve Headfront &gt; What Headfront has shared lists every usage event, feature flag check and error log sent from the device in the last 30 days, exactly as it was sent, and the latest 200 sends of timings, with the values they held (timings go in a binary format, so the page writes their values out rather than showing the bytes), with what each part means. That record stays on the device, encrypted, out of backups and out of iCloud; you can export it as a file or delete it there. Crash reports aren't listed. There you can also start a new random number, so what is shared next isn't linked to before.</p>
+<p>Turning it off stops all of them at once. Headfront then drops what was waiting to be sent, deletes any crash reports it was keeping, and forgets the random number, so what you share if you turn it on again isn't linked to before.</p>
 
 <h2>What Headfront never does</h2>
 <ul>

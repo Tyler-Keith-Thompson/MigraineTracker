@@ -10,7 +10,8 @@ struct FlagsRequest: Encodable, Sendable {
     /// Whether PostHog skips looking up where the request came from: always.
     let geoIPDisable = true
 
-    private enum CodingKeys: String, CodingKey {
+    // Package, so the tests read every member sent against the words Settings shows for each.
+    package enum CodingKeys: String, CodingKey, CaseIterable {
         case apiKey = "api_key"
         case distinctID = "distinct_id"
         case geoIPDisable = "geoip_disable"

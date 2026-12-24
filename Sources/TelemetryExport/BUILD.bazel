@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The backend that sends the app's traces and metrics to Axiom over OTLP/HTTP, only while the person shares how they use the app: spans and metrics recorded on the device, then sent once a minute in OpenTelemetry's protobuf encoding, with the app's version, the system's version and the kind of device, and only the attribute keys Telemetry lists; nothing recorded or kept before the person opts in or after they opt out, and what a failed send kept held to 1,000 spans and points.
+# The backend that sends the app's traces and metrics to Axiom over OTLP/HTTP, only while the person shares how they use the app: spans and metrics recorded on the device, then sent once a minute in OpenTelemetry's protobuf encoding, with the app's version, the system's version and the kind of device, and only the attribute keys Telemetry lists; nothing recorded or kept before the person opts in or after they opt out, and what a failed send kept held to 1,000 spans and points; each export Axiom took recorded on the device for Settings, its values written as JSON.
 swift_library(
     name = "TelemetryExport",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -13,6 +13,7 @@ swift_library(
     deps = [
         "//Sources/Telemetry",
         "//Sources/UsageAnalytics",
+        "//Sources/SharingRecord",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -34,6 +35,7 @@ docc_archive(
     deps = [
         "//Sources/Telemetry:TelemetryDocumentation",
         "//Sources/UsageAnalytics:UsageAnalyticsDocumentation",
+        "//Sources/SharingRecord:SharingRecordDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

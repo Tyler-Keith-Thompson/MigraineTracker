@@ -13,7 +13,9 @@ import Mockable
 /// keys `TelemetryAttribute` lists. Once a minute what they recorded goes to Axiom as OTLP over
 /// HTTP, the spans to one dataset and the metrics to another, with the app's version, the system's
 /// version and the kind of device. Turning sharing off drops what waits; a send that fails keeps it
-/// for the next, at most 1,000 spans and 1,000 metric points.
+/// for the next, at most 1,000 spans and 1,000 metric points. Each request Axiom takes is recorded in
+/// `Container.sharingRecordStore` as one item of performance data, its values written as JSON
+/// (``SentPerformanceData`` reads one back).
 @Mockable
 public protocol TelemetryExporter: Sendable {
     /// Records and sends the app's traces and metrics until the task running it is cancelled.

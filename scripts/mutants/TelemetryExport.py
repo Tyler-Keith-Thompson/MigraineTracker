@@ -34,6 +34,8 @@ E = "OTLPEncoding.swift"
 A = "AxiomOTLP.swift"
 S = "AxiomOTLPService.swift"
 X = "_TelemetryExporter.swift"
+J = "OTLPReadableJSON.swift"
+D = "SentPerformanceData.swift"
 
 RETRY = 1
 
@@ -89,7 +91,7 @@ MUTANTS = [
     Mutant("endasstart", E, "fixed64Field(8, span.end)", "fixed64Field(8, span.start)", mode="stmt"),
     Mutant("cumulative", E, "histogram.varintField(2, Self.deltaTemporality)", "histogram.varintField(2, 2)", mode="stmt"),
     Mutant("notmonotonic", E, "sum.varintField(3, 1)", "", mode="stmt"),
-    Mutant("timerinnanoseconds", E, "Double(sum) / Self.nanosecondsPerMillisecond", "Double(sum)"),
+    Mutant("timerinnanoseconds", E, "doubleField(5, Double(sum) / OTLPEncoding.nanosecondsPerMillisecond)", "doubleField(5, Double(sum))"),
     Mutant("timerunitone", E, 'metric.isTimer ? "ms" : "1"', '"1"'),
     Mutant("histogramnocount", E, "fixed64Field(4, count)", "", mode="stmt"),
     Mutant("maxasmin", E, "Double(max)", "Double(min)"),
@@ -113,4 +115,25 @@ MUTANTS = [
     Mutant("failedspansdropped", X, "recorder.keep(spans: batch.spans)", "", mode="stmt"),
     Mutant("failedpointsdropped", X, "recorder.keep(points: batch.points)", "", mode="stmt"),
     Mutant("emptysent", X, "!batch.spans.isEmpty", "true"),
+    # The record of what was shared: each export Axiom took, as performance data, its values the
+    # body's.
+    Mutant("tracesnotrecorded", X, "await record(OTLPReadableJSON.traces(batch.spans, resource: resource), in: sharingRecord)", "", mode="stmt"),
+    Mutant("metricsnotrecorded", X, "await record(OTLPReadableJSON.metrics(batch.points, resource: resource), in: sharingRecord)", "", mode="stmt"),
+    Mutant("recordedaslogline", X, "kind: .performanceData, sentAt", "kind: .logLine, sentAt"),
+    Mutant("recordedwhatfailed", X, "recorder.keep(spans: batch.spans)", "recorder.keep(spans: batch.spans)\n                await record(OTLPReadableJSON.traces(batch.spans, resource: resource), in: sharingRecord)", mode="stmt"),
+    Mutant("readablenoparent", J, "parentSpanId = span.parentSpanID?.hexadecimal", "parentSpanId = nil"),
+    Mutant("readableendisstart", J, "end = span.end.readableTime", "end = span.start.readableTime"),
+    Mutant("readableokunset", J, "case .ok: \"ok\"", "case .ok: \"unset\""),
+    Mutant("readablenoattributes", J, "attributes = span.attributes.readable", "attributes = [:]"),
+    Mutant("readablenodimensions", J, "dimensions = point.attributes.readable", "dimensions = [:]"),
+    Mutant("readablesuminnanoseconds", J, "self.sum = Double(sum) / OTLPEncoding.nanosecondsPerMillisecond", "self.sum = Double(sum)"),
+    Mutant("readableeverythingcounter", J, "kind = metric.isTimer ? \"timer\" : \"counter\"", "kind = \"counter\""),
+    Mutant("readablenanosunpadded", J, "String(repeating: \"0\", count: 9 - digits.count)", "\"\""),
+    Mutant("readablehexunpadded", J, "digits.count == 1 ? \"0\" + digits : digits", "digits"),
+    Mutant("readablenoresource", J, "ReadableTraces(resource: resource.readable,", "ReadableTraces(resource: [:],"),
+    # What Settings shows of it: each value by its path, with its words.
+    Mutant("nowords", D, "memberMeanings.first { $0.name == pattern }?.meaning ?? unexplained", "unexplained"),
+    Mutant("zerobased", D, "\"\\(path)[\\(offset + 1)]\"", "\"\\(path)[\\(offset)]\""),
+    Mutant("listedorderreversed", D, "case let (first?, second?): first < second", "case let (first?, second?): first > second"),
+    Mutant("onepieceplural", D, "spans.count == 1", "spans.count == 0"),
 ]

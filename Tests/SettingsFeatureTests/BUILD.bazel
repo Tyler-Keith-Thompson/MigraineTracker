@@ -17,6 +17,8 @@ swift_library(
     deps = [
         "//Sources/SharingRecord",
         "//Sources/RemoteLogging",
+        "//Sources/TelemetryExport",
+        "//Sources/PostHogFlags",
         "//Sources/CalendarService",
         "//Sources/HealthService",
         "//Sources/CloudSync",

@@ -39,6 +39,39 @@ struct SharingRecordExportTests {
         #expect(actual == expected)
     }
 
+    @Test func performanceDataGoesAsTheValuesSentNamingItsEncodingAndAFlagCheckAsItsJSON() throws {
+        let exportedAt = Date(timeIntervalSince1970: 1_798_000_000)
+        let traces = SharedItem(
+            destination: .axiom, kind: .performanceData, sentAt: exportedAt,
+            json: Data(#"{"scope":"Headfront","spans":[{"name":"Filling the weather"}]}"#.utf8)
+        )
+        let flags = SharedItem(
+            destination: .postHog, kind: .flagCheck, sentAt: exportedAt,
+            json: Data(#"{"api_key":"phc_test","distinct_id":"8B1E2D44","geoip_disable":true}"#.utf8)
+        )
+        let expected: [NSDictionary] = [
+            [
+                "destination": "Axiom",
+                "kind": "performanceData",
+                "sent": "2026-12-23T04:26:40.000Z",
+                "sentAs": "OTLP protobuf",
+                "sentValues": ["scope": "Headfront", "spans": [["name": "Filling the weather"]]]
+            ],
+            [
+                "destination": "PostHog",
+                "kind": "flagCheck",
+                "sent": "2026-12-23T04:26:40.000Z",
+                "sentJSON": ["api_key": "phc_test", "distinct_id": "8B1E2D44", "geoip_disable": true]
+            ]
+        ]
+
+        let json = SharingRecordExport.json(of: [traces, flags], exportedAt: exportedAt)
+
+        let document = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let actual = try #require(document["items"] as? [NSDictionary])
+        #expect(actual == expected)
+    }
+
     @Test func anEmptyRecordExportsNoItems() throws {
         let exportedAt = Date(timeIntervalSince1970: 1_798_000_000)
         let expected: NSDictionary = ["exported": "2026-12-23T04:26:40.000Z", "items": [Any]()]
