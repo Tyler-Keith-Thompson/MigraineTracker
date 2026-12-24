@@ -10,10 +10,16 @@ import SwiftUI
 // which broke a time over a letter a line. It may then reach below the chart, over what follows,
 // which × uncovers. Rejected: a sheet (it covers the chart the moment is on) and the callout in the
 // screen's column there (the layout jumping as the finger lifts, the very thing the callout ends).
-/// Lays the moment's callout over a chart: at the top of its plot, `gap` under its top, flush with
-/// the edge `CalloutPlacement` picks and as wide as it says, so it keeps one width and place while
-/// the rule moves within a half; or across the chart's whole width when it spans. It takes the whole
-/// space it is offered, as an overlay over the chart, and changes nothing around it.
+// Beside the rule, the gap gives way before the plot's bottom does: the date labels sit just under
+// the plot, how close depending on the system's Swift Charts (iOS 27 draws them about 4 points
+// higher than iOS 26), so a callout reaching past the plot's bottom covers them. Rejected: an
+// offset on the axis labels, which would move them on every chart to clear one overlay.
+/// Lays the moment's callout over a chart: at the top of its plot, `gap` under its top, or less where
+/// that would carry its bottom below the plot's, so it never covers the date labels under it, flush
+/// with the edge `CalloutPlacement` picks and as wide as it says, so it keeps one width and place
+/// while the rule moves within a half; or across the chart's whole width when it spans, `gap` under
+/// the plot's top. It takes the whole space it is offered, as an overlay over the chart, and changes
+/// nothing around it.
 struct CalloutLayout: Layout {
     /// The chart's plot and its rule, as Swift Charts last laid them out, or nil before it has.
     let plot: ChartPlot?
@@ -34,10 +40,13 @@ struct CalloutLayout: Layout {
         let placement = spansChart
             ? CalloutPlacement.spanning(0 ... bounds.width)
             : CalloutPlacement(selection: plot?.selection, plot: frame.minX ... frame.maxX, maxWidth: maxWidth)
+        let calloutProposal = ProposedViewSize(width: placement.width, height: nil)
+        let room = frame.height - callout.sizeThatFits(calloutProposal).height
+        let top = spansChart ? gap : min(gap, max(room, 0))
         callout.place(
-            at: CGPoint(x: bounds.minX + placement.leadingEdge, y: bounds.minY + frame.minY + gap),
+            at: CGPoint(x: bounds.minX + placement.leadingEdge, y: bounds.minY + frame.minY + top),
             anchor: .topLeading,
-            proposal: ProposedViewSize(width: placement.width, height: nil)
+            proposal: calloutProposal
         )
     }
 }

@@ -135,7 +135,7 @@ struct HomeViewIPhoneLandscapeSnapshotTests {
             // sides alike and the home indicator below.
             let size = CGSize(width: 932, height: 430)
             let config = ViewImageConfig(
-                safeArea: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59),
+                safeArea: .zero,
                 size: size,
                 traits: ViewImageConfig.iPhone13ProMax(.landscape).traits
             )
@@ -152,6 +152,11 @@ struct HomeViewIPhoneLandscapeSnapshotTests {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
+            // On the controller rather than the snapshot's window: a snapshot inset at the top or sides
+            // draws its view at the window's origin, where iOS 27 also insets it by the test host's
+            // portrait status bar (54 points), which an iPhone held sideways hides. With the snapshot's
+            // safe area zero the view draws off screen, clear of it, and takes the insets below alone.
+            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59)
             window.isHidden = false
             defer { window.isHidden = true }
             // The barometer's readings end before their first, so the figure is the weather's and

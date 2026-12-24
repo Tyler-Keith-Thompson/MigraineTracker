@@ -58,6 +58,11 @@ struct OnboardingIPhoneLandscapeSnapshotTests {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(x: 0, y: 0, width: 932, height: 430)
             window.rootViewController = controller
+            // On the controller rather than the snapshot's window: a snapshot inset at the top or sides
+            // draws its view at the window's origin, where iOS 27 also insets it by the test host's
+            // portrait status bar (54 points), which an iPhone held sideways hides. With the snapshot's
+            // safe area zero the view draws off screen, clear of it, and takes the insets below alone.
+            controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59)
             window.isHidden = false
             defer { window.isHidden = true }
             // Lays the view out now, which subscribes its inspection hook: ViewInspector sends its
@@ -71,7 +76,7 @@ struct OnboardingIPhoneLandscapeSnapshotTests {
                 of: controller,
                 as: .image(
                     on: ViewImageConfig(
-                        safeArea: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59),
+                        safeArea: .zero,
                         size: CGSize(width: 932, height: 430),
                         traits: ViewImageConfig.iPhone13ProMax(.landscape).traits
                     ),
