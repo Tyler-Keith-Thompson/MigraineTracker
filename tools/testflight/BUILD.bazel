@@ -1,6 +1,6 @@
-# `just testflight`'s scripts: the credentials it checks for first, the CloudKit Production schema it
-# checks before building, the build number each upload takes and the changelog TestFlight shows,
-# tested against stand-in tools and scratch repositories.
+# `just testflight`'s and the App Store listing's scripts: the credentials it checks for first, the
+# CloudKit Production schema it checks before building, the build number each upload takes and the
+# changelog TestFlight shows, tested against stand-in tools and scratch repositories.
 
 load("//tools:python_test.bzl", "python_test")
 
@@ -9,10 +9,12 @@ python_test(
     size = "small",
     src = "testflight_test.py",
     data = [
+        "app-store-metadata.sh",
         "build-number.sh",
         "changelog.py",
         "changelog.sh",
         "check-cloudkit-schema.py",
         "check-credentials.sh",
+        "check-listing.py",
     ],
 )

@@ -1,0 +1,1 @@
+headache,barometer,barometric,air pressure,diary,journal,tracker,trigger,forecast,log,pain,front

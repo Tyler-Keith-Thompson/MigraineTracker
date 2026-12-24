@@ -1,0 +1,26 @@
+Headfront is for people whose migraines seem to follow the weather. It keeps a history of the air pressure where you are, lets you log a migraine with one tap, and learns from your own history when the next one looks likely.
+
+THE PRESSURE NOW
+The home screen shows the sea-level pressure for your area in large type, the curve of the last day with the forecast for the next, and how far it moved in the last three hours. On an iPhone or iPad with a barometer, Headfront also records the pressure right where you are.
+
+ONE TAP TO LOG
+Tap "I have a migraine" when one starts. You have ten seconds to undo it. Then Headfront asks, if you like, what came before it: poor sleep, stress, a skipped meal and so on. You can also log headaches, joint pain, back pain, or pain you name yourself. Migraines and headaches can go to the Health app.
+
+YOUR OWN PATTERN
+Headfront trains a model on your device, from your log and your pressure history, to estimate your risk, and it tells you how sure it is. When your risk is high it can ask whether you have a migraine, and your answer helps it learn. Insights shows what the weather did around your latest migraines and how that compares with your ordinary days. You can also write down your own hunches, such as the pressure falling fast over a day, and see how often they came before a migraine.
+
+THE HISTORY
+Charts of pressure, temperature, humidity and air quality by day, week, month or all time, with each migraine marked. Forgot to log one? Tap the moment it started and add it there.
+
+APPLE WATCH
+See the pressure and its trend and log a migraine from your wrist. A complication keeps the trend on your watch face.
+
+YOUR DATA
+Your log, pressure history and hunches stay on your devices, encrypted with keys only your devices hold. Sync between your devices goes through your own iCloud, encrypted the same way. There's no account and there are no ads. Usage and crash reports are sent only if you turn them on. Health and calendar data are optional, read on your device, and never sent anywhere.
+
+EASY TO READ
+Text at the standard iOS sizes that grows with your text size setting, one main button on each screen, VoiceOver labels, and dark mode.
+
+Weather and air quality data come from Open-Meteo and the Copernicus Atmosphere Monitoring Service (CC BY 4.0).
+
+Headfront shows patterns in your own data, not causes. It is not a medical device and doesn't give medical advice. Talk to your doctor about your migraines and how to treat them.

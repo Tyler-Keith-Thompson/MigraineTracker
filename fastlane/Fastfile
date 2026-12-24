@@ -1,7 +1,9 @@
 # The App Store Connect half of `just testflight` (justfile): the distribution certificate and the App
 # Store profiles Bazel signs with, then the upload to TestFlight, the external group "Testers" with
 # its public link, and the submission for Beta App Review. Bazel builds and signs the app between the
-# two lanes. Every credential comes from the environment (the deploy workflow's secrets, each named
+# two lanes. Then the App Store listing kept beside this file: `just app-store-metadata` uploads its
+# text, age rating and screenshots (app_store_metadata), and `just app-store-privacy` its App Privacy
+# answers (app_privacy), neither ever submitting the app for review. Every credential comes from the environment (the deploy workflow's secrets, each named
 # by its Keychain service in capitals with underscores) or else the login Keychain (`just asc-key`,
 # `just beta-contact`), never the repository; tools/testflight/check-credentials.sh checks they are
 # there first.
@@ -36,6 +38,18 @@ BETA_APP_DESCRIPTION = <<~TEXT.strip
   Your history stays on your devices and in your own iCloud, encrypted with keys only your devices hold.
 TEXT
 
+# The App Store listing: metadata/ (deliver's text files, one folder a language), screenshots/
+# (`just app-store-screenshots`), the age rating and the App Privacy answers, which match
+# docs/privacy/index.html and Apps/MigraineTracker/Resources/PrivacyInfo.xcprivacy.
+LISTING_DIRECTORY = File.expand_path(__dir__)
+
+# The version the App Store version is named by: short_version_string in Apps/MigraineTracker/BUILD.bazel,
+# the one place it is set.
+def app_version
+  build = File.read(File.join(LISTING_DIRECTORY, "..", "Apps", "MigraineTracker", "BUILD.bazel"))
+  build[/short_version_string = "([^"]+)"/, 1] || UI.user_error!("No short_version_string in Apps/MigraineTracker/BUILD.bazel")
+end
+
 # Where cert keeps the certificate and its private key it makes: outside the repository, readable by
 # this user alone. The private key is in the login Keychain too, which is what signing uses.
 SIGNING_DIRECTORY = File.expand_path("~/Library/Application Support/Headfront/signing")
@@ -58,6 +72,13 @@ def api_key
     key_content: credential("headfront-asc-key-p8") || UI.user_error!(missing),
     is_key_content_base64: true
   )
+end
+
+# The Apple ID `just app-store-privacy` signs in with, which App Store Connect asks App Privacy
+# answers to come from.
+def apple_id
+  credential("headfront-apple-id") ||
+    UI.user_error!("No Apple ID: set FASTLANE_USER or HEADFRONT_APPLE_ID, or store it as the Keychain's headfront-apple-id.")
 end
 
 # The person Beta App Review calls (`just beta-contact`).
@@ -159,5 +180,50 @@ platform :ios do
 
     group = app.get_beta_groups(filter: { name: GROUP }).find { |candidate| candidate.name == GROUP }
     UI.success("#{GROUP}'s public link: #{group&.public_link || "(App Store Connect shows it once the build passes Beta App Review)"}")
+  end
+
+  desc "Uploads the App Store listing (text, categories, age rating, review contact, screenshots) to the app's App Store version; no build, no submission"
+  lane :app_store_metadata do
+    key = api_key
+    Spaceship::ConnectAPI::App.find(APP_IDENTIFIER) ||
+      UI.user_error!("No app #{APP_IDENTIFIER} in App Store Connect: make its record (My Apps, +, New App) once.")
+    # The App Store icon is not uploaded here: App Store Connect takes it from the build attached to
+    # the version, whose asset catalog Bazel compiles from Apps/MigraineTracker/AppIcon.icon.
+    upload_to_app_store(
+      api_key: key,
+      app_identifier: APP_IDENTIFIER,
+      app_version: app_version,
+      platform: "ios",
+      metadata_path: File.join(LISTING_DIRECTORY, "metadata"),
+      screenshots_path: File.join(LISTING_DIRECTORY, "screenshots"),
+      app_rating_config_path: File.join(LISTING_DIRECTORY, "age_rating.json"),
+      overwrite_screenshots: true,
+      app_review_information: {
+        first_name: contact("first-name"),
+        last_name: contact("last-name"),
+        email_address: contact("email"),
+        phone_number: contact("phone"),
+        notes: "Headfront needs no account. Its risk estimate needs a few days of logged migraines. Tap \"I have a migraine\" on the home screen to log one, with Undo and the question about what came before it. The debug drawer is not in this build. It works without Health, calendar, location or motion access."
+      },
+      skip_binary_upload: true,
+      skip_app_version_update: false,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      # No HTML preview to confirm: the owner approves the files in the repository instead.
+      force: true
+    )
+  end
+
+  # App Store Connect takes App Privacy answers only from a signed-in Apple ID, not the API key, so
+  # this lane asks for the Apple ID's password and its two-factor code. The Apple ID is the
+  # environment's FASTLANE_USER, else HEADFRONT_APPLE_ID or the Keychain's headfront-apple-id.
+  desc "Uploads and publishes the App Privacy answers in app_privacy_details.json; signs in with an Apple ID"
+  lane :app_privacy do
+    upload_app_privacy_details_to_app_store(
+      username: ENV["FASTLANE_USER"].to_s.strip.empty? ? apple_id : ENV["FASTLANE_USER"],
+      app_identifier: APP_IDENTIFIER,
+      json_path: File.join(LISTING_DIRECTORY, "app_privacy_details.json")
+    )
   end
 end

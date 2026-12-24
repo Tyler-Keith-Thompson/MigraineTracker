@@ -55,6 +55,30 @@ watch-smoke:
 record-snapshots:
     {{BAZEL}} test //... --allow_analysis_cache_discard --nocache_test_results --test_env=SNAPSHOT_TESTING_RECORD=all --test_env=SNAPSHOT_REFERENCE_ROOT="$PWD"
 
+# Where the App Store listing's screenshots go, which fastlane deliver uploads (`just
+# app-store-metadata`): one folder a language.
+APP_STORE_SCREENSHOTS := PROJECT_ROOT / "fastlane/screenshots/en-US"
+
+# Tests/RootFeatureTests/AppStoreScreenshots.swift draws each screen from sample data at the sizes
+# App Store Connect takes, as the snapshot tests draw them, into the directory the test environment
+# names; without it that suite is skipped. The configuration changes as recording's does, so the
+# analysis cache may be discarded, and the ordinary one is analysed again afterwards.
+[doc('Draw the App Store screenshots (6.9-inch iPhone, 13-inch iPad) from sample data into fastlane/screenshots/en-US')]
+app-store-screenshots:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{PROJECT_ROOT}}
+    rm -rf "{{APP_STORE_SCREENSHOTS}}"
+    mkdir -p "{{APP_STORE_SCREENSHOTS}}"
+    restore() { {{BAZEL}} build --nobuild --allow_analysis_cache_discard //Tests/RootFeatureTests >/dev/null 2>&1 || true; }
+    trap restore EXIT
+    {{BAZEL}} test //Tests/RootFeatureTests --allow_analysis_cache_discard --nocache_test_results \
+        --test_filter=AppStoreScreenshots --test_env=APP_STORE_SCREENSHOTS_DIR="{{APP_STORE_SCREENSHOTS}}" --test_output=errors
+    ls "{{APP_STORE_SCREENSHOTS}}"/*.png >/dev/null 2>&1 || { echo "No screenshots were drawn: see the test log above." >&2; exit 1; }
+    for image in "{{APP_STORE_SCREENSHOTS}}"/*.png; do
+        echo "$(basename "$image"): $(sips -g pixelWidth -g pixelHeight "$image" | awk '/pixel/ {printf "%s ", $2}')"
+    done
+
 # The app's bundle identifier, which names its provisioning profile: bundle_id in
 # Apps/MigraineTracker/BUILD.bazel. Without a capability it signs with the team's wildcard profile; an
 # app with a capability needs a prefix of your own (AGENTS.md, App).
@@ -226,6 +250,33 @@ testflight:
     {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms
     git tag -a -m "TestFlight build $build" "testflight/$build"
     echo "Build $build is in TestFlight, submitted for Beta App Review. Tagged testflight/$build here: git push origin testflight/$build"
+
+# The App Store listing lives in fastlane/: metadata/ (the text, categories and copyright),
+# screenshots/ (`just app-store-screenshots`), age_rating.json and app_privacy_details.json.
+# tools/testflight/check-listing.py checks it against App Store Connect's limits, uploading nothing.
+[doc('Check the App Store listing in fastlane/ (required fields, length limits, categories, screenshot sizes) without uploading anything')]
+app-store-check:
+    python3 {{PROJECT_ROOT}}/tools/testflight/check-listing.py {{PROJECT_ROOT}}/fastlane
+
+# Checks the credentials and the listing first (tools/testflight/app-store-metadata.sh), then fastlane
+# deliver uploads the text, the age rating, the review contact and the screenshots to the App Store
+# version named by the app's version. It uploads no build and never submits the app for review; the
+# icon comes from the build attached to the version.
+[doc('Upload the App Store listing (text, age rating, screenshots) from fastlane/ to App Store Connect, without a build or a submission for review; needs just asc-key and just beta-contact once')]
+app-store-metadata:
+    bash {{PROJECT_ROOT}}/tools/testflight/app-store-metadata.sh {{PROJECT_ROOT}}
+
+# App Store Connect takes App Privacy answers only from a signed-in Apple ID, so fastlane asks for the
+# password and a two-factor code: the Apple ID is FASTLANE_USER, HEADFRONT_APPLE_ID or the Keychain's
+# headfront-apple-id.
+[doc('Upload and publish the App Privacy answers in fastlane/app_privacy_details.json, signing in with an Apple ID')]
+app-store-privacy:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{PROJECT_ROOT}}
+    python3 tools/testflight/check-listing.py fastlane
+    bundle check >/dev/null 2>&1 || PATH="$(ruby -e 'print RbConfig::CONFIG["bindir"]'):/usr/bin:$PATH" bundle install
+    bundle exec fastlane app_privacy
 
 # Each value is read with the input hidden and handed to security's own command reader, so none
 # appears in a process's arguments. The .p8 is kept base64-encoded, on one line, which fastlane

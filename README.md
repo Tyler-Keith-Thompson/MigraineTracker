@@ -41,6 +41,16 @@ just beta-contact   # once: the name, email and phone Beta App Review calls
 just testflight     # build, sign, upload, give it to the group Testers, submit it for review
 ```
 
+The App Store listing is kept in `fastlane/`: the text, the age rating, the App Privacy answers and
+the screenshots, which are drawn from sample data. Uploading it never submits the app for review.
+
+```sh
+just app-store-screenshots   # draw the iPhone and iPad screenshots
+just app-store-check         # check the listing against App Store Connect's limits, uploading nothing
+just app-store-metadata      # upload the text, age rating and screenshots
+just app-store-privacy       # upload the App Privacy answers (signs in with an Apple ID)
+```
+
 The app uses HealthKit, so it signs only with its own profile, which has the HealthKit capability,
 never the team's wildcard one. A profile made before the app used HealthKit lacks it: run
 `just phone-provision` again to get a new one.

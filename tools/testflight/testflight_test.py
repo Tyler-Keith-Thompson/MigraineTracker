@@ -1,4 +1,4 @@
-"""Tests of `just testflight`'s scripts against a stand-in `security` and `date` and scratch git
+"""Tests of `just testflight`'s and `just app-store-metadata`'s scripts against a stand-in `security` and `date` and scratch git
 repositories. No Keychain, App Store Connect or real clock is involved.
 
 The stand-in `security` answers `find-generic-password -w -s <service> -a <account>` with the
@@ -11,6 +11,7 @@ answers `cktool export-schema ... --environment <env> --output-file <file>` by c
 `<work>/xcrun-calls`.
 """
 
+import json
 import os
 import pathlib
 import re
@@ -24,6 +25,8 @@ CHECK_CREDENTIALS = HERE / "check-credentials.sh"
 BUILD_NUMBER = HERE / "build-number.sh"
 CHANGELOG = HERE / "changelog.sh"
 CHECK_CLOUDKIT_SCHEMA = HERE / "check-cloudkit-schema.py"
+CHECK_LISTING = HERE / "check-listing.py"
+APP_STORE_METADATA = HERE / "app-store-metadata.sh"
 
 STAND_IN_SECURITY = """#!/usr/bin/env bash
 if [[ "$1 $2 $3" == "find-generic-password -w -s" && "$6" == "$(cat "{work}/keychain-account" 2>/dev/null)" && -f "{work}/keychain/$4" ]]; then
@@ -675,6 +678,266 @@ class CheckCloudKitSchemaTests(unittest.TestCase):
 
         self.assertEqual(actual.returncode, 2)
         self.assertIn("set DEVELOPMENT_TEAM", actual.stderr)
+
+
+STAND_IN_BUNDLE = """#!/usr/bin/env bash
+echo "$*" >>"{work}/bundle-calls"
+exit 0
+"""
+
+LISTING_TEXTS = {
+    "name.txt": "Headfront",
+    "subtitle.txt": "Your migraines and the weather",
+    "description.txt": "Headfront keeps a history of the air pressure where you are.",
+    "keywords.txt": "headache,barometer",
+    "promotional_text.txt": "Log a migraine with one tap.",
+    "support_url.txt": "https://example.com/support",
+    "marketing_url.txt": "https://example.com",
+    "privacy_url.txt": "https://example.com/privacy",
+}
+PRIVACY = [{"category": "CRASH_DATA", "purposes": ["ANALYTICS"], "data_protections": ["DATA_NOT_LINKED_TO_YOU"]}]
+
+
+def png(width, height):
+    return b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x06\x00\x00\x00"
+
+
+class Listing:
+    """A scratch fastlane directory holding a listing that passes, for a test to break one part of."""
+
+    def __init__(self, test):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        test.addCleanup(subprocess.run, ["rm", "-rf", str(self.root)])
+        self.fastlane = self.root / "fastlane"
+        self.language = self.fastlane / "metadata" / "en-US"
+        self.language.mkdir(parents=True)
+        for name, value in LISTING_TEXTS.items():
+            (self.language / name).write_text(value + "\n")
+        (self.fastlane / "metadata" / "primary_category.txt").write_text("HEALTH_AND_FITNESS\n")
+        (self.fastlane / "metadata" / "secondary_category.txt").write_text("WEATHER\n")
+        (self.fastlane / "metadata" / "copyright.txt").write_text("2026 Tester\n")
+        (self.fastlane / "age_rating.json").write_text(json.dumps({"healthOrWellnessTopics": True, "violenceRealistic": "NONE"}))
+        (self.fastlane / "app_privacy_details.json").write_text(json.dumps(PRIVACY))
+        self.screenshots = self.fastlane / "screenshots" / "en-US"
+        self.screenshots.mkdir(parents=True)
+        (self.screenshots / "iPhone-1-Home.png").write_bytes(png(1320, 2868))
+        (self.screenshots / "iPad-1-Home.png").write_bytes(png(2064, 2752))
+
+    def check(self):
+        return subprocess.run(["python3", str(CHECK_LISTING), str(self.fastlane)], capture_output=True, text=True, timeout=60)
+
+
+class CheckListingTests(unittest.TestCase):
+    def test_a_complete_listing_prints_nothing_and_passes(self):
+        listing = Listing(self)
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stdout, actual.stderr), (0, "", ""))
+
+    def test_each_required_text_missing_is_named(self):
+        for name in ["name.txt", "description.txt", "keywords.txt", "support_url.txt", "privacy_url.txt"]:
+            with self.subTest(name=name):
+                listing = Listing(self)
+                (listing.language / name).unlink()
+                expected = f"en-US/{name} is missing or empty.\n"
+
+                actual = listing.check()
+
+                self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_an_optional_text_left_out_passes(self):
+        for name in ["subtitle.txt", "promotional_text.txt", "marketing_url.txt", "release_notes.txt"]:
+            with self.subTest(name=name):
+                listing = Listing(self)
+                (listing.language / name).unlink(missing_ok=True)
+
+                actual = listing.check()
+
+                self.assertEqual((actual.returncode, actual.stderr), (0, ""))
+
+    def test_a_text_at_its_limit_passes_and_one_character_more_fails(self):
+        for name, limit in [("name.txt", 30), ("subtitle.txt", 30), ("promotional_text.txt", 170), ("description.txt", 4000), ("release_notes.txt", 4000)]:
+            with self.subTest(name=name):
+                listing = Listing(self)
+                (listing.language / name).write_text("x" * limit + "\n")
+                at_limit = listing.check()
+                (listing.language / name).write_text("x" * (limit + 1) + "\n")
+                expected = f"en-US/{name} has {limit + 1} characters; App Store Connect takes {limit}.\n"
+
+                actual = listing.check()
+
+                self.assertEqual(at_limit.returncode, 0, at_limit.stderr)
+                self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_keywords_are_held_to_one_hundred_bytes_not_characters(self):
+        listing = Listing(self)
+        (listing.language / "keywords.txt").write_text("\u00e9" * 60 + "\n")
+        expected = "en-US/keywords.txt has 120 bytes; App Store Connect takes 100.\n"
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_a_one_character_name_fails(self):
+        listing = Listing(self)
+        (listing.language / "name.txt").write_text("H\n")
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, "en-US/name.txt has 1 character; App Store Connect needs 2.\n"))
+
+    def test_a_url_that_is_not_https_fails(self):
+        listing = Listing(self)
+        (listing.language / "privacy_url.txt").write_text("http://example.com/privacy\n")
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, "en-US/privacy_url.txt isn't an https URL.\n"))
+
+    def test_an_unknown_or_missing_category_fails(self):
+        listing = Listing(self)
+        (listing.fastlane / "metadata" / "primary_category.txt").write_text("WELLNESS\n")
+        (listing.fastlane / "metadata" / "copyright.txt").unlink()
+        expected = "primary_category.txt names WELLNESS, which isn't an App Store category.\ncopyright.txt is missing or empty.\n"
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_a_secondary_category_the_same_as_the_primary_fails(self):
+        listing = Listing(self)
+        (listing.fastlane / "metadata" / "secondary_category.txt").write_text("HEALTH_AND_FITNESS\n")
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, "secondary_category.txt is the same as the primary category.\n"))
+
+    def test_an_age_rating_that_is_not_json_or_has_an_unknown_answer_fails(self):
+        listing = Listing(self)
+        (listing.fastlane / "age_rating.json").write_text("{")
+        broken = listing.check()
+        (listing.fastlane / "age_rating.json").write_text(json.dumps({"violenceRealistic": "SOMETIMES"}))
+
+        actual = listing.check()
+
+        self.assertEqual((broken.returncode, broken.stderr), (1, "age_rating.json is missing or isn't JSON.\n"))
+        self.assertEqual(actual.returncode, 1)
+        self.assertIn("violenceRealistic", actual.stderr)
+
+    def test_privacy_answers_with_an_unknown_type_purpose_or_protection_fail(self):
+        for usage, named in [
+            ({"category": "MOODS", "purposes": ["ANALYTICS"], "data_protections": ["DATA_NOT_LINKED_TO_YOU"]}, "MOODS"),
+            ({"category": "CRASH_DATA", "purposes": ["SELLING"], "data_protections": ["DATA_NOT_LINKED_TO_YOU"]}, "SELLING"),
+            ({"category": "CRASH_DATA", "purposes": ["ANALYTICS"], "data_protections": ["ENCRYPTED"]}, "ENCRYPTED"),
+            ({"category": "CRASH_DATA", "purposes": [], "data_protections": ["DATA_NOT_LINKED_TO_YOU"]}, "CRASH_DATA"),
+        ]:
+            with self.subTest(named=named):
+                listing = Listing(self)
+                (listing.fastlane / "app_privacy_details.json").write_text(json.dumps([usage]))
+
+                actual = listing.check()
+
+                self.assertEqual(actual.returncode, 1)
+                self.assertEqual(len(actual.stderr.splitlines()), 1)
+                self.assertIn(named, actual.stderr)
+
+    def test_data_not_collected_needs_no_type_or_purpose(self):
+        listing = Listing(self)
+        (listing.fastlane / "app_privacy_details.json").write_text(json.dumps([{"data_protections": ["DATA_NOT_COLLECTED"]}]))
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (0, ""))
+
+    def test_every_size_app_store_connect_takes_passes_upright_or_sideways(self):
+        for width, height in [(1320, 2868), (1290, 2796), (1260, 2736), (2868, 1320), (2064, 2752), (2048, 2732), (2752, 2064)]:
+            with self.subTest(size=(width, height)):
+                listing = Listing(self)
+                (listing.screenshots / "extra.png").write_bytes(png(width, height))
+
+                actual = listing.check()
+
+                self.assertEqual((actual.returncode, actual.stderr), (0, ""))
+
+    def test_a_screenshot_of_another_size_or_not_a_png_fails(self):
+        listing = Listing(self)
+        (listing.screenshots / "small.png").write_bytes(png(1179, 2556))
+        (listing.screenshots / "photo.jpg").write_bytes(b"\xff\xd8\xff")
+        expected = "screenshots/en-US/photo.jpg isn't a PNG.\nscreenshots/en-US/small.png is 1179 x 2556, a size App Store Connect doesn't take.\n"
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_a_display_without_a_screenshot_names_just_app_store_screenshots(self):
+        listing = Listing(self)
+        (listing.screenshots / "iPad-1-Home.png").unlink()
+        expected = "No 13-inch iPad screenshot in screenshots/en-US: run just app-store-screenshots.\n"
+
+        actual = listing.check()
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+    def test_ten_screenshots_of_a_display_pass_and_eleven_fail(self):
+        listing = Listing(self)
+        for number in range(2, 11):
+            (listing.screenshots / f"iPhone-{number}.png").write_bytes(png(1320, 2868))
+        ten = listing.check()
+        (listing.screenshots / "iPhone-11.png").write_bytes(png(1320, 2868))
+        expected = "11 6.9-inch iPhone screenshots in screenshots/en-US; App Store Connect takes 10.\n"
+
+        actual = listing.check()
+
+        self.assertEqual(ten.returncode, 0, ten.stderr)
+        self.assertEqual((actual.returncode, actual.stderr), (1, expected))
+
+
+class AppStoreMetadataTests(unittest.TestCase):
+    """`just app-store-metadata`'s script, with a stand-in `bundle` that records how it was called."""
+
+    def stand_ins(self):
+        stand_ins = StandIns(self)
+        path = stand_ins.work / "bin" / "bundle"
+        path.write_text(STAND_IN_BUNDLE.format(work=stand_ins.work))
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        return stand_ins
+
+    def bundle_calls(self, stand_ins):
+        calls = stand_ins.work / "bundle-calls"
+        return calls.read_text().splitlines() if calls.exists() else []
+
+    def test_with_no_key_it_names_just_asc_key_in_one_line_and_never_runs_fastlane(self):
+        stand_ins = self.stand_ins()
+        listing = Listing(self)
+        for field in CONTACT:
+            stand_ins.store(f"headfront-beta-contact-{field}")
+        expected = "No App Store Connect API key in the Keychain (headfront-asc-key-id is missing, and HEADFRONT_ASC_KEY_ID isn't set): run just asc-key first.\n"
+
+        actual = run([APP_STORE_METADATA, listing.root], stand_ins.environment())
+
+        self.assertEqual((actual.returncode, actual.stdout, actual.stderr), (1, "", expected))
+        self.assertEqual(self.bundle_calls(stand_ins), [])
+
+    def test_a_listing_that_fails_its_check_never_runs_fastlane(self):
+        stand_ins = self.stand_ins()
+        listing = Listing(self)
+        (listing.language / "description.txt").unlink()
+
+        actual = run([APP_STORE_METADATA, listing.root], stand_ins.environment(**ENVIRONMENT))
+
+        self.assertEqual((actual.returncode, actual.stderr), (1, "en-US/description.txt is missing or empty.\n"))
+        self.assertEqual(self.bundle_calls(stand_ins), [])
+
+    def test_with_the_credentials_and_a_listing_that_passes_it_runs_the_app_store_metadata_lane(self):
+        stand_ins = self.stand_ins()
+        listing = Listing(self)
+        expected = ["check", "exec fastlane app_store_metadata"]
+
+        actual = run([APP_STORE_METADATA, listing.root], stand_ins.environment(**ENVIRONMENT))
+
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertEqual(self.bundle_calls(stand_ins), expected)
 
 
 if __name__ == "__main__":
