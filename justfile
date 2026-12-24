@@ -120,7 +120,8 @@ phone-install-release udid="":
     ipa="$root/$(grep '\.ipa$' <<<"$outputs")"
     rm -rf "{{RELEASE_DSYMS}}"
     mkdir -p "{{RELEASE_DSYMS}}"
-    grep '\.dSYM$' <<<"$outputs" | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
+    # cquery lists the files inside each bundle's .dSYM, not the bundle itself.
+    { grep -o '^.*\.dSYM' <<<"$outputs" || true; } | sort -u | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
     restore
     trap - EXIT
     bash {{PROJECT_ROOT}}/tools/iphone/install-iphone-app.sh "$ipa" "$udid"
@@ -203,7 +204,8 @@ testflight:
     chmod u+w "$ipa"
     rm -rf "{{RELEASE_DSYMS}}"
     mkdir -p "{{RELEASE_DSYMS}}"
-    grep '\.dSYM$' <<<"$outputs" | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
+    # cquery lists the files inside each bundle's .dSYM, not the bundle itself.
+    { grep -o '^.*\.dSYM' <<<"$outputs" || true; } | sort -u | while read -r dsym; do cp -R "$root/$dsym" "{{RELEASE_DSYMS}}/"; done
     restore
     trap - EXIT
     changelog=$(mktemp)
