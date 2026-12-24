@@ -44,6 +44,8 @@ watchos_application(
         "@build_bazel_apple_support//constraints:device": "Device.entitlements",
         "//conditions:default": "Simulator.entitlements",
     }),
+    # The iPhone app's icon: App Store Connect refuses a watch app without one.
+    app_icons = ["//Apps/MigraineTracker:app_icon"],
     infoplists = ["Info.plist"],
     # Why it reads UserDefaults and the time since boot (the barometer's readings' age), which App
     # Store Connect asks every bundle that does to say.

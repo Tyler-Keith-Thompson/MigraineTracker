@@ -76,7 +76,7 @@ tools/iphone/                    The scripts `just phone-install` and `just phon
 tools/testflight/                The scripts `just testflight` runs (the Keychain check, the build number, the changelog), and their test
 fastlane/                        The Fastfile `just testflight` runs through Bundler (Gemfile): the certificate and App Store profiles, the upload, the group Testers and Beta App Review
 docs/privacy/                    The privacy policy, published on GitHub Pages; TestFlight's test information links it
-tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon: isobars closing in around a low, crowded on the side of a cold front sweeping out of it, in the front blue on the night slate (light), on transparency (dark) and in grays (tinted); the watch app has no icon of its own
+tools/app_icon/                  The script `just app-icon` runs to draw the app icon into Apps/MigraineTracker's AppIcon.icon: isobars closing in around a low, crowded on the side of a cold front sweeping out of it, in the front blue on the night slate (light), on transparency (dark) and in grays (tinted); the watch app takes the same icon (the app_icon filegroup)
 tools/lint.bzl                   `just lint`: SwiftLint (.swiftlint.yml) and a11y-check over first-party targets
 Tests/MigraineTrackerTestSupport/    Shared test fixtures (data only)
 scripts/modules.py               The module graph

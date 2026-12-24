@@ -124,7 +124,7 @@ ios_application(
     # Light, dark and tinted, drawn by tools/app_icon/draw-app-icon.swift (`just app-icon`): an Icon
     # Composer bundle of three layers, each shown in its own appearance alone (`hidden-specializations`
     # in its icon.json), as rules_apple refuses an .appiconset once the app's minimum is iOS 26.
-    app_icons = glob(["AppIcon.icon/**"]),
+    app_icons = [":app_icon"],
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
     # HealthKit, to write migraines to Health as headaches and read other apps' back
     # (Sources/HealthService), and CloudKit in the app's iCloud container, where the person's devices
@@ -266,4 +266,11 @@ python_test(
         "MigraineTrackerApp.swift",
         "Simulator.entitlements",
     ],
+)
+
+# The app icon, shared with the watch app, which App Store Connect refuses without one.
+filegroup(
+    name = "app_icon",
+    srcs = glob(["AppIcon.icon/**"]),
+    visibility = ["//Apps/MigraineTrackerWatch:__pkg__"],
 )
