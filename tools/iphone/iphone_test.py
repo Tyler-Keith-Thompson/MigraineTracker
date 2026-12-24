@@ -128,7 +128,7 @@ class AxiomFlagsTests(unittest.TestCase):
         stand_ins = StandIns(self)
         (stand_ins.work / "keychain-account").write_text("tester")
         (stand_ins.work / "keychain-token").write_text("xaat-stand-in\n")
-        expected = ["--define=axiom_ingest_token=xaat-stand-in", "--bes_backend=", "--remote_upload_local_results=false"]
+        expected = ["--define=axiom_ingest_token=xaat-stand-in"]
 
         actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester"))
 
@@ -140,7 +140,7 @@ class AxiomFlagsTests(unittest.TestCase):
         stand_ins = StandIns(self)
         (stand_ins.work / "keychain-account").write_text("tester")
         (stand_ins.work / "keychain-token").write_text("xaat-keychain\n")
-        expected = ["--define=axiom_ingest_token=xaat-environment", "--bes_backend=", "--remote_upload_local_results=false"]
+        expected = ["--define=axiom_ingest_token=xaat-environment"]
 
         actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester", HEADFRONT_AXIOM_INGEST_TOKEN="xaat-environment"))
 
@@ -152,7 +152,7 @@ class AxiomFlagsTests(unittest.TestCase):
         stand_ins = StandIns(self)
         (stand_ins.work / "keychain-account").write_text("tester")
         (stand_ins.work / "keychain-token").write_text("xaat-keychain\n")
-        expected = ["--define=axiom_ingest_token=xaat-keychain", "--bes_backend=", "--remote_upload_local_results=false"]
+        expected = ["--define=axiom_ingest_token=xaat-keychain"]
 
         actual = run([AXIOM_FLAGS], stand_ins.environment(USER="tester", HEADFRONT_AXIOM_INGEST_TOKEN=""))
 
