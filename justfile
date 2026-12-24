@@ -213,7 +213,7 @@ testflight:
     bash tools/testflight/changelog.sh . >"$changelog"
     bundle exec fastlane beta ipa:"$ipa" build:"$build" changelog:"$changelog"
     {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms
-    git tag "testflight/$build"
+    git tag -a -m "TestFlight build $build" "testflight/$build"
     echo "Build $build is in TestFlight, submitted for Beta App Review. Tagged testflight/$build here: git push origin testflight/$build"
 
 # Each value is read with the input hidden and handed to security's own command reader, so none
