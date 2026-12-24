@@ -64,6 +64,7 @@ def _apple_simulator_test_runner_impl(ctx):
             "%(platform_name)s": platform.name,
             "%(runtime_prefix)s": platform.runtime,
             "%(simulator_directory)s": platform.directory,
+            "%(supervisor)s": ctx.file._supervisor.short_path,
         },
     )
     return [
@@ -74,7 +75,9 @@ def _apple_simulator_test_runner_impl(ctx):
             execution_environment = {"XCODE_VERSION_OVERRIDE": xcode_version},
             execution_requirements = {"requires-darwin": ""},
         ),
-        DefaultInfo(),
+        # rules_apple puts the runner's runfiles in each test's, so the script finds the
+        # supervisor under the test's runfiles directory, where it runs.
+        DefaultInfo(runfiles = ctx.runfiles(files = [ctx.file._supervisor])),
     ]
 
 apple_simulator_test_runner = rule(
@@ -89,6 +92,10 @@ apple_simulator_test_runner = rule(
             mandatory = True,
             values = sorted(PLATFORMS),
             doc = "The platform the bundle is built for: `ios`, `watchos`, `tvos` or `visionos`.",
+        ),
+        "_supervisor": attr.label(
+            default = Label("//tools/apple_simulator:supervise.pl"),
+            allow_single_file = True,
         ),
         "_template": attr.label(
             default = Label("//tools/apple_simulator:test_runner.template.sh"),

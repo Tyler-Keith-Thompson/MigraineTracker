@@ -2,7 +2,21 @@
 # tools/test_host:runner for the iOS ones (SIMULATOR_TESTS and IOS_MODULES' tests in
 # scripts/modules.py) and tools/watchos, tools/tvos and tools/visionos for WATCH_SIMULATOR_TESTS,
 # TVOS_SIMULATOR_TESTS and VISIONOS_SIMULATOR_TESTS; the watchOS, tvOS and visionOS hosts' code
-# (test_host/); and the rule that builds the watchOS, tvOS and visionOS tests for devices
-# (device_build_test.bzl).
+# (test_host/); the rule that builds the watchOS, tvOS and visionOS tests for devices
+# (device_build_test.bzl); and the supervisor the runner runs xcodebuild under (supervise.pl).
 
-exports_files(["test_runner.template.sh"])
+load("//tools:python_test.bzl", "python_test")
+
+exports_files([
+    "supervise.pl",
+    "test_runner.template.sh",
+])
+
+# The supervisor the runner runs xcodebuild under (supervise.pl), against stand-in commands and
+# processes: no simulator or Xcode is involved.
+python_test(
+    name = "supervise_test",
+    size = "small",
+    src = "supervise_test.py",
+    data = ["supervise.pl"],
+)

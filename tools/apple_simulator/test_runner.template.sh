@@ -258,53 +258,21 @@ fi
 # once that line, "Test run with N tests ... passed|failed after", is out, xcodebuild has `grace`
 # seconds to exit before it is stopped, and the log decides the result, as it does below anyway.
 # It never exits on its own once that line is out, so the grace is what every target pays.
+# A run that prints nothing for 5 minutes, or whose host's footprint passes 2.5 GB, is stopped
+# (supervise.pl): on CI's runner a host that never ended took the VM down with it before Bazel's
+# timeout fired, leaving no log of where it hung. The longest a test here goes quiet is a snapshot
+# test's minute of waiting for SwiftUI to draw, and Home's host peaks near 500 MB.
 wait=$(( ${TEST_TIMEOUT:-300} > 120 ? ${TEST_TIMEOUT:-300} - 60 : ${TEST_TIMEOUT:-300} / 2 ))
 grace=15
+host_executable=xctest
+if [[ -n "$host" ]]; then
+  host_executable="$(plutil -extract CFBundleExecutable raw -o - "$host/Info.plist")"
+fi
 # pipefail: xcodebuild's status, not tee's.
-/usr/bin/perl -MFcntl=:flock -MIO::Select -MPOSIX=WNOHANG -e '
-  my ($lock, $wait, $grace, $udid, $host_bundle_id, @command) = @ARGV;
-  open(my $handle, ">>", $lock) or die "error: cannot open the simulator lock $lock: $!\n";
-  my $deadline = time + $wait;
-  until (flock($handle, LOCK_EX | LOCK_NB)) {
-    die "error: waited ${wait}s for $lock: another run holds the simulator\n" if time >= $deadline;
-    sleep 1;
-  }
-  if ($host_bundle_id ne "") {
-    system("xcrun", "simctl", "uninstall", $udid, $host_bundle_id) == 0
-      or die "error: could not uninstall the earlier test host $host_bundle_id from the simulator $udid\n";
-  }
-  # The command writes through a pipe this process reads, so it sees each line as it comes.
-  my $pid = open(my $output, "-|") // die "error: cannot start @command: $!\n";
-  if ($pid == 0) {
-    open(STDERR, ">&", \*STDOUT) or die "error: cannot send the standard error to the output: $!\n";
-    exec(@command) or die "error: cannot run @command: $!\n";
-  }
-  $| = 1;
-  my $select = IO::Select->new($output);
-  my ($ended, $line) = (undef, "");
-  while (1) {
-    my $timeout = defined($ended) ? $ended + $grace - time : undef;
-    if (defined($timeout) && $timeout <= 0) {
-      print STDERR "warning: xcodebuild was still running ${grace}s after the tests ended; stopping it\n";
-      kill("TERM", $pid);
-      for (1 .. 10) { last if waitpid($pid, WNOHANG) == $pid; sleep 1; }
-      kill("KILL", $pid);
-      waitpid($pid, 0);
-      exit(0);
-    }
-    next unless $select->can_read($timeout);
-    my $read = sysread($output, my $chunk, 65536);
-    last unless $read;
-    print $chunk;
-    $line .= $chunk;
-    for (split(/\n/, $line, -1)) {
-      $ended //= time if /Test run with \d+ tests?\b.* (?:passed|failed) after [\d.]+ seconds/;
-    }
-    $line = substr($line, rindex($line, "\n") + 1);
-  }
-  close($output);
-  exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
-' "/tmp/${name}.run.lock" "$wait" "$grace" "$udid" "$host_bundle_id" xcodebuild test-without-building "${arguments[@]}" 2>&1 | tee "$log" || status=$?
+/usr/bin/perl "%(supervisor)s" --lock "/tmp/${name}.run.lock" --lock-wait "$wait" --grace "$grace" \
+  --silence 300 --footprint-limit $(( 5 * 1024 * 1024 * 1024 / 2 )) --footprint-interval 10 \
+  --udid "$udid" --host-executable "$host_executable" --host-bundle-id "$host_bundle_id" \
+  -- xcodebuild test-without-building "${arguments[@]}" 2>&1 | tee "$log" || status=$?
 # One archive in place of the bundle's thousands of files: after the test exits, Bazel's
 # test-setup.sh runs `stat` and `file` once per undeclared output, which for a large bundle takes
 # longer than the test's timeout. tools/archive_result_bundle.sh does the same for the macOS
