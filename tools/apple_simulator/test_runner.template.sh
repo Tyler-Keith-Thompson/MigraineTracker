@@ -127,6 +127,13 @@ done
 # from 70 MB to over 500 MB and its CPU to 230% on a 20-core Mac, and on CI's 3-core runner the host
 # never ended. No test reads them; Swift Testing's own issues still fail a test.
 environment+=("XCTDisableRuntimeIssues=YES")
+# XCTDisableRuntimeIssues stops XCTest collecting those, but SwiftUI still logs each one at fault
+# level to the simulator's logd, with an activity line beside it: about 74,000 of each in a
+# HomeFeatureTests run. OS_ACTIVITY_MODE=disable turns off the host's os_log and os_activity, so none
+# reach logd: the host's CPU fell from about 56 s to 50 s and the run from about 62 s to 55 s on the
+# Mac. Swift Testing's issues reach xcodebuild through XCTest, not os_log, so a failing test still
+# fails and prints its issue.
+environment+=("OS_ACTIVITY_MODE=disable")
 
 # `--test_filter` (TESTBRIDGE_TEST_ONLY) and the test rule's `test_filter`: a comma-separated list of
 # `Suite`, `Suite/test()` or an XCTest `Class/test`, each optionally after `<Module>.`; in a hosted
