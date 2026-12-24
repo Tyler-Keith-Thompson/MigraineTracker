@@ -203,6 +203,9 @@ struct HistoryViewSyncedBarometerTests {
                 given(deviceModel).isIPad.willReturn(true)
                 Container.barometerDeviceModel.register { deviceModel }
                 Container.barometerService.useProduction()
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let expectedTimelineTitle = "Barometer, from your iPad and iPhone"
                 let expectedSegments: [[Double]] = [
