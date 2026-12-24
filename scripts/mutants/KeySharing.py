@@ -145,6 +145,7 @@ MUTANTS = [
     Mutant("othererrorwords", X, 'return "\\(error.domain) \\(error.code)"', "return error.localizedDescription", mode="stmt"),
     Mutant("itemasdomain", X, "(error as? CKError).map { codeAndName(of: $0.code) } ?? domainAndCode(of: error)", "domainAndCode(of: error)"),
     Mutant("codenamewrong", X, '15: "serverRejectedRequest"', '15: "failure"'),
-    Mutant("unknownunnamed", X, '?? "unknown"', '?? ""'),
+    # The fallback name alone, an expression of its own (the first "unknown"; the second is a comment).
+    Mutant("unknownunnamed", X, '"unknown"', '""', nth=0),
     Mutant("noitemsblank", X, 'errors.isEmpty ? "no errors"', 'errors.isEmpty ? ""'),
 ]

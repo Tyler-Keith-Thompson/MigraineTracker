@@ -61,7 +61,8 @@ MUTANTS = [
     Mutant("rangesofnone", R, "guard let first = buckets.first else { return [] }", "guard let first = buckets.last else { return [] }", mode="stmt"),
     Mutant("widthskipstwo", R, "[1, 2, 5, 10, 20, 50", "[1, 5, 10, 20, 50"),
     Mutant("limitexceeded", R, "lastIndex / $0 - firstIndex / $0 + 1 <= max(limit, 1)", "lastIndex / $0 - firstIndex / $0 <= max(limit, 1)"),
-    Mutant("limitofzero", R, "max(limit, 1)", "limit"),
+    # The second: limitexceeded, before it, wrote a copy into its mutant.
+    Mutant("limitofzero", R, "max(limit, 1)", "limit", nth=1),
     Mutant("lastindexoffbyone", R, "firstIndex + buckets.count - 1", "firstIndex + buckets.count"),
     Mutant("countslastwins", R, "uniquingKeysWith: +", "uniquingKeysWith: { _, last in last }"),
     Mutant("gapcountsone", R, "counts[range, default: 0]", "counts[range, default: 1]"),

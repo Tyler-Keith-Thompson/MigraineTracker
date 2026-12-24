@@ -82,7 +82,8 @@ MUTANTS = [
     Mutant("counterincrementsone", F, "recorder.increment(label, attributes: attributes, by: amount)", "recorder.increment(label, attributes: attributes, by: 1)", mode="stmt"),
     Mutant("timerdropped", F, "recorder.record(label, attributes: attributes, nanoseconds: duration)", "", mode="stmt"),
     # The OTLP bodies.
-    Mutant("noservicename", E, "OTLPEncoding.serviceName, resource.appVersion", "\"\", resource.appVersion"),
+    # The resource's service name alone, an expression of its own.
+    Mutant("noservicename", E, "OTLPEncoding.serviceName", "\"\""),
     Mutant("noparentfield", E, "bytesField(4, parent)", "", mode="stmt"),
     Mutant("kindunspecified", E, "varintField(6, Self.internalKind)", "varintField(6, 0)", mode="stmt"),
     Mutant("endasstart", E, "fixed64Field(8, span.end)", "fixed64Field(8, span.start)", mode="stmt"),

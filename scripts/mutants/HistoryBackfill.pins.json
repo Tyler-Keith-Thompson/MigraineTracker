@@ -410,8 +410,7 @@
   },
   "unreadestimateholds": {
     "//Tests/HistoryBackfillTests:HistoryBackfillTests": [
-      "WeatherFillProvisionalTests/anEndedEstimateInTheEarlierDaysGetsNoCopyCarryingItsAir()",
-      "WeatherFillProvisionalTests/onlyTheReadingThatHoldsAnEarlierHourGetsACopyCarryingItsAir()"
+      "WeatherFillProvisionalTests/anEndedEstimateInTheEarlierDaysGetsNoCopyCarryingItsAir()"
     ]
   },
   "endedestimaterefills": {

@@ -34,6 +34,9 @@ MUTANTS = [
     Mutant("trailingflush", C, "case .trailing: plot.upperBound - width", "case .trailing: plot.upperBound"),
     Mutant("leadingatupper", C, "case .leading: plot.lowerBound", "case .leading: plot.upperBound - width"),
     # Spanning the plot.
-    Mutant("spanningtrailing", C, "CalloutPlacement(side: .leading, width:", "CalloutPlacement(side: .trailing, width:"),
-    Mutant("spanningshare", C, "width: plot.upperBound - plot.lowerBound, plot: plot)", "width: (plot.upperBound - plot.lowerBound) * plotShare, plot: plot)"),
+    # Whole expressions, as an expr mutant's text must be. The spanning placement's width is the
+    # third `plot.upperBound - plot.lowerBound` once spanningtrailing has written its own copy: the
+    # first is the width's in init, the second spanningtrailing's mutant.
+    Mutant("spanningtrailing", C, "CalloutPlacement(side: .leading, width: plot.upperBound - plot.lowerBound, plot: plot)", "CalloutPlacement(side: .trailing, width: plot.upperBound - plot.lowerBound, plot: plot)"),
+    Mutant("spanningshare", C, "plot.upperBound - plot.lowerBound", "(plot.upperBound - plot.lowerBound) * plotShare", nth=2),
 ]

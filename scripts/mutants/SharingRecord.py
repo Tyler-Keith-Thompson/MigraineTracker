@@ -44,8 +44,9 @@ MUTANTS = [
            "do { pending.append(contentsOf: items); try writePending(now: now) } catch { pending = []; throw error }"),
     Mutant("pendingnotread", S, "written + Self.new(pending, besides: written)", "written"),
     Mutant("pendingkeptafterwrite", S, "        kept = updated\n        pending = []", "        kept = updated"),
-    Mutant("deletekeepspending", S, "        pending = []\n        try storage.remove()", "        try storage.remove()"),
-    Mutant("deletekeepsmemory", S, "        try storage.remove()\n        kept = []", "        try storage.remove()"),
+    # Statements of removeAll() alone; the first `pending = []` is removeAll's.
+    Mutant("deletekeepspending", S, "pending = []", "", mode="stmt", nth=0),
+    Mutant("deletekeepsmemory", S, "kept = []", "", mode="stmt"),
     Mutant("noprune", S, "updated = updated.filter { keptItems.contains($0.item.id) }", "", mode="stmt"),
     Mutant("recordingnothingwrites", S, "guard !items.isEmpty else { return }", "", mode="stmt"),
     Mutant("unopenedfails", S, "passedOver += 1\n                continue", "throw .cannotRead"),

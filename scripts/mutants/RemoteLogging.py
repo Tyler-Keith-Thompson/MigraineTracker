@@ -66,7 +66,7 @@ RECORDING_INLINE = r"""        do {
         } catch {
             Self.logger.notice("Recording what Axiom took failed: \(String(describing: error), privacy: .public)")
         }"""
-L = "RemoteLogLevel.swift"
+V = "RemoteLogLevel.swift"
 
 MUTANTS = [
     # What the driver queues.
@@ -85,9 +85,9 @@ MUTANTS = [
     Mutant("infosentatnotice", D, "return minimum() != .notice", "return true", mode="stmt"),
     Mutant("infodroppedatinfo", D, "return minimum() != .notice", "return minimum() == RemoteLogLevel.debug", mode="stmt"),
     # Whole statements, as an argument's label takes no switch; each an if expression, nested.
-    Mutant("unknownreadsinfo", L, "FeatureFlag(\"remote-log-level\", default: .notice)",
+    Mutant("unknownreadsinfo", V, "FeatureFlag(\"remote-log-level\", default: .notice)",
            "FeatureFlag(\"remote-log-level\", default: .info)", mode="stmt"),
-    Mutant("flagrenamed", L, "FeatureFlag(\"remote-log-level\", default: .notice)",
+    Mutant("flagrenamed", V, "FeatureFlag(\"remote-log-level\", default: .notice)",
            "FeatureFlag(\"remote-log-levels\", default: .notice)", mode="stmt"),
     Mutant("shipperignoresflag", R, "flags.value(of: .remoteLogLevel)", ".notice"),
     Mutant("startmomentdropped", D, "date >= since", "date > since"),

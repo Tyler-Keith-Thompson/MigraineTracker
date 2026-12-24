@@ -356,6 +356,7 @@ MUTANTS = [
     Mutant("notpairedunsorted", J, "(Self.watchConnectivityDomain, Self.deviceNotPairedCode),", "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode),"),
     Mutant("notinstalledunsorted", J, "(Self.watchConnectivityDomain, Self.watchAppNotInstalledCode):", "(Self.watchConnectivityDomain, Self.deviceNotPairedCode):"),
     Mutant("nowatchasrefusal", J, "self = .counterpartUnavailable", "self = .contextNotUpdated", mode="stmt"),
-    Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt"),
+    # The second: nowatchasrefusal, before it, writes the same statement into its if.
+    Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt", nth=1),
     Mutant("nowatchsentrecorded", O, "try await session.updateApplicationContext(report.applicationContext).execute()", "try? await session.updateApplicationContext(report.applicationContext).execute()"),
 ]

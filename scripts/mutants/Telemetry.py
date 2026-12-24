@@ -45,5 +45,6 @@ MUTANTS = [
     Mutant("descriptionshown", E, "!(reason is any CustomStringConvertible)", "true"),
     Mutant("debugdescriptionshown", E, "!(reason is any CustomDebugStringConvertible)", "true"),
     Mutant("structdescribed", E, "mirror.displayStyle == .enum", "true"),
-    Mutant("typealone", E, '"\\(typeName).\\(String(describing: reason))"', "typeName"),
+    # The second: payloadshown, before it and earlier in the file, writes the same text into its mutant.
+    Mutant("typealone", E, '"\\(typeName).\\(String(describing: reason))"', "typeName", nth=1),
 ]

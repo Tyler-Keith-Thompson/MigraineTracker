@@ -81,8 +81,9 @@ MUTANTS = [
     Mutant("synchronizedoesnotflush", C, "await tracker.flush()", "", mode="stmt"),
     # Each batch handed on to the app's destination, and stopped once the person opts out.
     Mutant("nothinghandedon", A, "try await destination.receive(batch).execute()", "", mode="stmt"),
+    # The watch before the mutant inside it, so each finds its text: a stmt mutant keeps the old text in its else.
+    Mutant("nodenialwatch", A, "for await status in statuses where status == .denied {\n                    return\n                }", "", mode="stmt"),
     Mutant("denialignored", A, "where status == .denied", "where status == .undecided"),
-    Mutant("nodenialwatch", A, "for await status in statuses where status == .denied {\n                    return\n                }", ""),
     # The server: PostHog, fanned out to beside the device's destination.
     Mutant("noserver", C, "AnalyticsDestinationAdapter(destination: _server.wrappedValue, consent: consent)", "AnalyticsDestinationAdapter(destination: _destination.wrappedValue, consent: consent)"),
     # The anonymous identifiers: a timeline kept beside the choice, an identifier while sharing is on.
