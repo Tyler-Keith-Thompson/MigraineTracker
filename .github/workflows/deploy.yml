@@ -155,6 +155,14 @@ jobs:
         id: pruned
         if: ${{ !cancelled() }}
         run: |
+          # Every Bazel server stops first: an idle server tidies the repo contents cache in the
+          # background, and a file changing under tar made the save below fail ("file changed as we
+          # read it"), which actions/cache reports only as a warning, so no run saved anything.
+          for output_base in "$HOME/Library/Caches/bazel/_bazel_$USER"/*/; do
+            if [[ -e "${output_base}server/server.pid.txt" ]]; then
+              bazel --output_base="${output_base%/}" shutdown || true
+            fi
+          done
           cache="$HOME/.cache/bazel-repo-contents"
           root="$HOME/Library/Caches/bazel/_bazel_$USER"
           # Each output base's external/<repo> is a link to <cache>/<hash>/<uuid>.
