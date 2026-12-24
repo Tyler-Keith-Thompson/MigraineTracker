@@ -257,7 +257,16 @@ jobs:
           HEADFRONT_SENTRY_AUTH_TOKEN: ${{ secrets.HEADFRONT_SENTRY_AUTH_TOKEN }}
         run: |
           if [[ -n "$HEADFRONT_SENTRY_AUTH_TOKEN" ]]; then
-            command -v sentry-cli >/dev/null || brew install getsentry/tools/sentry-cli
+            # Sentry's own release binary, not Homebrew: the tap renamed its formula to `sentry` and now
+            # refuses the old name until it is trusted, which failed run 51637132566 before the upload.
+            if ! command -v sentry-cli >/dev/null; then
+              mkdir -p "$RUNNER_TEMP/bin"
+              curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/sentry-cli" \
+                https://github.com/getsentry/sentry-cli/releases/latest/download/sentry-cli-Darwin-universal
+              chmod +x "$RUNNER_TEMP/bin/sentry-cli"
+              echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+              "$RUNNER_TEMP/bin/sentry-cli" --version
+            fi
           else
             echo "No HEADFRONT_SENTRY_AUTH_TOKEN secret: the dSYMs won't go to Sentry."
           fi
