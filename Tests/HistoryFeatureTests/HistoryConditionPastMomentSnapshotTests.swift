@@ -27,8 +27,11 @@ import WeatherHistory
 // beside ×, "All readings" and "Add a migraine here" under it with no band between. The forecast
 // goes on after now as in HistoryConditionForecastSnapshotTests, whose fixtures these copy. See
 // HistoryViewSnapshotTests.swift for the traits each sets and the gates.
+// Each wait polls until SwiftUI has drawn what it looks for, which no hook announces, so it is bounded
+// by a minute: a slow CI runner never runs out of it, and a fast Mac waits only as long as the
+// drawing takes. The time limit leaves room for the several waits a test makes.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(3)))
 struct HistoryConditionPastMomentSnapshotTests {
     @Test(arguments: [HistorySeries.temperature, .humidity], SnapshotLook.allCases)
     func conditionChartWithAMomentInThePastHeld(series: HistorySeries, look: SnapshotLook) async throws {
@@ -172,7 +175,7 @@ struct HistoryConditionPastMomentSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: series.title).tap()
@@ -190,7 +193,7 @@ struct HistoryConditionPastMomentSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "addMigraine")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
@@ -352,7 +355,7 @@ struct HistoryConditionPastMomentSnapshotTests {
                         throw InspectionError.notSupported("No forecast yet")
                     }
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
             try await inspection.inspect { view in
                 try view.find(button: series.title).tap()
@@ -370,7 +373,7 @@ struct HistoryConditionPastMomentSnapshotTests {
                     // locale and time zone, which the image is drawn with.
                     _ = try view.find(MomentCallout.self).find(viewWithAccessibilityIdentifier: "addMigraine")
                 }) != nil,
-                timeout: .seconds(5)
+                timeout: .seconds(60)
             )
 
             assertBazelSnapshot(
