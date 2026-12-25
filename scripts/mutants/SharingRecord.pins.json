@@ -29,6 +29,59 @@
       "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()"
     ]
   },
+  "capexclusive": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastThreeThousandFlagChecksTheOldestGo()",
+      "SharingRecordRetentionTests/pastTwoHundredSendsOfPerformanceDataTheOldestGo()",
+      "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()",
+      "SharingRecordRetentionTests/usageEventsAndLogLinesShareTheirCap()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()",
+      "SharingRecordStoreTests/pastTwoThousandItemsSentAtOneMomentTheFirstRecordedIsGoneForGood()"
+    ]
+  },
+  "onepool": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastThreeThousandFlagChecksTheOldestGo()",
+      "SharingRecordRetentionTests/pastTwoHundredSendsOfPerformanceDataTheOldestGo()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "performancesharescap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastTwoHundredSendsOfPerformanceDataTheOldestGo()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "flagssharecap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastThreeThousandFlagChecksTheOldestGo()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "logsapart": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastTwoThousandItemsTheOldestGo()",
+      "SharingRecordRetentionTests/usageEventsAndLogLinesShareTheirCap()",
+      "SharingRecordStoreTests/pastTwoThousandItemsSentAtOneMomentTheFirstRecordedIsGoneForGood()"
+    ]
+  },
+  "smallerperformancecap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/aMonthOfPerformanceDataAndFlagChecksPushesOutNoUsageEventOrLogLineUnder30DaysOld()",
+      "SharingRecordRetentionTests/pastTwoHundredSendsOfPerformanceDataTheOldestGo()",
+      "SharingRecordRetentionTests/whatTheRecordKeepsIsWhatAPlainFilterAndSortKeep()"
+    ]
+  },
+  "smallerflagcap": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordRetentionTests/pastThreeThousandFlagChecksTheOldestGo()"
+    ]
+  },
   "oldestfirst": {
     "//Tests/SharingRecordTests:SharingRecordTests": [
       "SharingRecordFileStoreTests/anItemRecordedAgainWhileItWaitsIsKeptOnce()",
@@ -125,6 +178,28 @@
       "SharingRecordExportTests/anItemThatIsntAJSONObjectGoesAsText()",
       "SharingRecordExportTests/theExportHoldsWhenItWasMadeAndEachItemAsItWasSent()",
       "SharingRecordExportTests/theExportIsPrettyPrintedWithSortedKeysAndUnescapedSlashes()"
+    ]
+  },
+  "valuesassentjson": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/performanceDataGoesAsTheValuesSentNamingItsEncodingAndAFlagCheckAsItsJSON()"
+    ]
+  },
+  "sentjsonasvalues": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/performanceDataGoesAsTheValuesSentNamingItsEncodingAndAFlagCheckAsItsJSON()",
+      "SharingRecordExportTests/theExportHoldsWhenItWasMadeAndEachItemAsItWasSent()",
+      "SharingRecordExportTests/theExportIsPrettyPrintedWithSortedKeysAndUnescapedSlashes()"
+    ]
+  },
+  "nosentas": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/performanceDataGoesAsTheValuesSentNamingItsEncodingAndAFlagCheckAsItsJSON()"
+    ]
+  },
+  "everythingassent": {
+    "//Tests/SharingRecordTests:SharingRecordTests": [
+      "SharingRecordExportTests/performanceDataGoesAsTheValuesSentNamingItsEncodingAndAFlagCheckAsItsJSON()"
     ]
   },
   "notexttfallback": {

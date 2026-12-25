@@ -377,5 +377,33 @@
       "PostHogVendorConsentTests/optingOutForgetsEveryFlagAndStopsAskingAndOptingInAgainAsksAtOnceUnderTheNewID()",
       "PostHogVendorConsentTests/whileThePersonSharesTheFlagsAreAskedForAtOnceUnderTheirIDAndAgainEachInterval()"
     ]
+  },
+  "checknotrecorded": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorSharingRecordTests/aCheckAnsweredAsOverQuotaIsRecordedToo()",
+      "PostHogVendorSharingRecordTests/aCheckPostHogAnsweredIsRecordedOnceAsTheBodySent()"
+    ]
+  },
+  "checkrecordedasusage": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorSharingRecordTests/aCheckAnsweredAsOverQuotaIsRecordedToo()",
+      "PostHogVendorSharingRecordTests/aCheckPostHogAnsweredIsRecordedOnceAsTheBodySent()"
+    ]
+  },
+  "checkrecordedreencoded": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "PostHogVendorSharingRecordTests/aCheckPostHogAnsweredIsRecordedOnceAsTheBodySent()"
+    ]
+  },
+  "geoipunexplained": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "SentFlagCheckTests/aCheckListsEachMemberSentWithItsValueAndMeaning()",
+      "SentFlagCheckTests/everyMemberACheckSendsHasItsWordsAndNoWordsNameAMemberItDoesnt()"
+    ]
+  },
+  "checkothersdropped": {
+    "//Tests/PostHogFlagsTests:PostHogFlagsTests": [
+      "SentFlagCheckTests/aMemberWithoutWordsSaysSoAndAnItemThatIsntAnObjectHasNoFields()"
+    ]
   }
 }

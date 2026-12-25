@@ -35,9 +35,10 @@ package enum SharingRecordRetention {
         let oldestKept = now.addingTimeInterval(-maximumAge)
         let recent = items.enumerated().filter { $0.element.sentAt >= oldestKept }
         let newestFirst = recent.sorted { first, second in
-            first.element.sentAt != second.element.sentAt
-                ? first.element.sentAt > second.element.sentAt
-                : first.offset > second.offset
+            if first.element.sentAt != second.element.sentAt {
+                return first.element.sentAt > second.element.sentAt
+            }
+            return first.offset > second.offset
         }
         var counts: [RetentionPool: Int] = [:]
         return newestFirst.map(\.element).filter { item in

@@ -116,9 +116,9 @@ MUTANTS = [
     Mutant("neverfirst", C, "return true", "return false", mode="stmt"),
     # The record of what was shared: each check PostHog answered, as the bytes sent, once.
     Mutant("checknotrecorded", V, "await record(body, in: sharingRecord)", "", mode="stmt"),
-    Mutant("checkrecordedasusage", V, "kind: .flagCheck, sentAt", "kind: .usageEvent, sentAt"),
-    Mutant("checkrecordedreencoded", V, "await record(body, in: sharingRecord)", "await record(Data(body.reversed()), in: sharingRecord)"),
+    Mutant("checkrecordedasusage", V, ".flagCheck", ".usageEvent"),
+    Mutant("checkrecordedreencoded", V, "await record(body, in: sharingRecord)", "await record(Data(body.reversed()), in: sharingRecord)", mode="stmt"),
     # What Settings shows of it: each member with its words.
-    Mutant("geoipunexplained", K, "(\"geoip_disable\", ", "(\"geoip\", "),
-    Mutant("checkothersdropped", K, "fields = (known + others).map", "fields = known.map"),
+    Mutant("geoipunexplained", K, "\"geoip_disable\"", "\"geoip\""),
+    Mutant("checkothersdropped", K, "(known + others)", "known"),
 ]

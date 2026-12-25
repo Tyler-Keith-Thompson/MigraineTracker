@@ -38,14 +38,18 @@ MUTANTS = [
     Mutant("noagelimit", R, "$0.element.sentAt >= oldestKept", "true"),
     Mutant("shorterage", R, "30 * 24 * 60 * 60", "29 * 24 * 60 * 60"),
     Mutant("smallercap", R, "2_000", "1_999"),
-    Mutant("nocap", R, "return count <= pool.maximumCount", "return true"),
+    Mutant("nocap", R, "return count <= pool.maximumCount", "return true", mode="stmt"),
     Mutant("capexclusive", R, "count <= pool.maximumCount", "count < pool.maximumCount"),
-    Mutant("onepool", R, "let pool = RetentionPool(item.kind)", "let pool = RetentionPool.usageAndLogs"),
-    Mutant("performancesharescap", R, "case .performanceData: self = .performanceData", "case .performanceData: self = .usageAndLogs"),
-    Mutant("flagssharecap", R, "case .flagCheck: self = .flagChecks", "case .flagCheck: self = .usageAndLogs"),
-    Mutant("logsapart", R, "case .usageEvent, .logLine: self = .usageAndLogs", "case .usageEvent: self = .usageAndLogs\n        case .logLine: self = .flagChecks"),
-    Mutant("smallerperformancecap", R, "maximumPerformanceDataCount = 200", "maximumPerformanceDataCount = 199"),
-    Mutant("smallerflagcap", R, "maximumFlagCheckCount = 3_000", "maximumFlagCheckCount = 2_999"),
+    Mutant("onepool", R, "RetentionPool(item.kind)", "RetentionPool.usageAndLogs"),
+    # Statements of RetentionPool.init, as a case label is no expression; logsapart's is the first
+    # `self = .usageAndLogs`, before the two the mutants above it write.
+    Mutant("performancesharescap", R, "self = .performanceData", "self = .usageAndLogs", mode="stmt"),
+    Mutant("flagssharecap", R, "self = .flagChecks", "self = .usageAndLogs", mode="stmt"),
+    Mutant("logsapart", R, "self = .usageAndLogs", "self = kind == .logLine ? .flagChecks : .usageAndLogs", mode="stmt",
+           nth=0),
+    # The literal alone; the first `200` is the comment's.
+    Mutant("smallerperformancecap", R, "200", "199", nth=1),
+    Mutant("smallerflagcap", R, "3_000", "2_999"),
     Mutant("oldestfirst", R, "first.element.sentAt > second.element.sentAt", "first.element.sentAt < second.element.sentAt"),
     Mutant("tieearlierfirst", R, "first.offset > second.offset", "first.offset < second.offset"),
     # The store: what waits for a key is kept, written once a key is there, and dropped on delete.
@@ -75,8 +79,8 @@ MUTANTS = [
     Mutant("nodestination", E, "destination.name", "kind.rawValue"),
     Mutant("nosenttime", E, "sentAt.exportTimestamp", "\"\""),
     # Performance data goes as its values, naming the encoding it went in; the rest as sent.
-    Mutant("valuesassentjson", E, "if kind.isRecordedAsSent {", "if true {"),
-    Mutant("sentjsonasvalues", E, "if kind.isRecordedAsSent {", "if false {"),
+    Mutant("valuesassentjson", E, "kind.isRecordedAsSent", "true"),
+    Mutant("sentjsonasvalues", E, "kind.isRecordedAsSent", "false"),
     Mutant("nosentas", E, "exported[\"sentAs\"] = \"OTLP protobuf\"", "", mode="stmt"),
     Mutant("everythingassent", I, "self != .performanceData", "true"),
     Mutant("notexttfallback", E, "exported[\"sentText\"] = String(bytes: json, encoding: .utf8) ?? json.base64EncodedString()", "", mode="stmt"),

@@ -380,5 +380,118 @@
     "//Tests/TelemetryExportTests:TelemetryExportTests": [
       "TelemetryExporterTests/whatFailedToGoIsSentAgainWithTheNextMinutes()"
     ]
+  },
+  "tracesnotrecorded": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterSharingRecordTests/eachExportAxiomTookIsRecordedOnceAsPerformanceDataAndOneThatFailedIsNot()"
+    ]
+  },
+  "metricsnotrecorded": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterSharingRecordTests/eachExportAxiomTookIsRecordedOnceAsPerformanceDataAndOneThatFailedIsNot()"
+    ]
+  },
+  "recordedaslogline": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterSharingRecordTests/eachExportAxiomTookIsRecordedOnceAsPerformanceDataAndOneThatFailedIsNot()"
+    ]
+  },
+  "recordedwhatfailed": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "TelemetryExporterSharingRecordTests/anExportAxiomRefusedIsNotRecorded()",
+      "TelemetryExporterSharingRecordTests/eachExportAxiomTookIsRecordedOnceAsPerformanceDataAndOneThatFailedIsNot()"
+    ]
+  },
+  "readablenoparent": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()",
+      "SentPerformanceDataTests/everyMeaningNamesAValueAnExportWrites()"
+    ]
+  },
+  "readableendisstart": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()"
+    ]
+  },
+  "readableokunset": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()"
+    ]
+  },
+  "readablenoattributes": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()",
+      "SentPerformanceDataTests/everyMeaningNamesAValueAnExportWrites()"
+    ]
+  },
+  "readablenodimensions": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aMetricsExportReadsAsEachMetricsKindUnitAndPointsInMilliseconds()",
+      "OTLPReadableJSONTests/whateverPointsAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/everyMeaningNamesAValueAnExportWrites()"
+    ]
+  },
+  "readablesuminnanoseconds": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aMetricsExportReadsAsEachMetricsKindUnitAndPointsInMilliseconds()",
+      "OTLPReadableJSONTests/whateverPointsAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aMetricsExportListsEachPointsValues()"
+    ]
+  },
+  "readableeverythingcounter": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aMetricsExportReadsAsEachMetricsKindUnitAndPointsInMilliseconds()",
+      "OTLPReadableJSONTests/whateverPointsAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aMetricsExportListsEachPointsValues()"
+    ]
+  },
+  "readablenanosunpadded": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aMetricsExportReadsAsEachMetricsKindUnitAndPointsInMilliseconds()",
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverPointsAreSentTheRecordsValuesAreTheBodys()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()"
+    ]
+  },
+  "readablehexunpadded": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()"
+    ]
+  },
+  "readablenoresource": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "OTLPReadableJSONTests/aTracesExportReadsAsTheResourceTheScopeAndEachSpansValues()",
+      "OTLPReadableJSONTests/whateverSpansAreSentTheRecordsValuesAreTheBodys()",
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()"
+    ]
+  },
+  "nowords": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "SentPerformanceDataTests/everyValueOfATracesOrMetricsExportHasItsWords()"
+    ]
+  },
+  "zerobased": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "SentPerformanceDataTests/aMetricsExportListsEachPointsValues()",
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()"
+    ]
+  },
+  "listedorderreversed": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "SentPerformanceDataTests/aTracesExportListsTheResourceThenEachSpansValuesByPathInTheOrderOfTheirWords()"
+    ]
+  },
+  "onepieceplural": {
+    "//Tests/TelemetryExportTests:TelemetryExportTests": [
+      "SentPerformanceDataTests/oneSpanIsOnePiece()"
+    ]
   }
 }
