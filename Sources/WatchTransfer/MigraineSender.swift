@@ -278,12 +278,14 @@ struct _MigraineSender: MigraineSender {
         }
     }
 
-    // The failed transfers are the watch's every kind, migraines, answers to a question and the
-    // recorder's batches of readings alike, so the words say which, and what becomes of it.
+    // The failed transfers are the watch's every kind, migraines, answers to a question, the
+    // recorder's batches of readings and the hours of movement alike, so the words say which, and what becomes of it.
     /// Logs that the transfer of `userInfo` is sent no more this launch.
     private static func logGivingUp(on userInfo: [String: Data]) {
         if PressureReadingBatch.isBatch(userInfo) {
             logger.notice("A transfer of barometer readings kept failing; the readings are dropped")
+        } else if MovementHourBatch.isBatch(userInfo) {
+            logger.notice("A transfer of the watch's records kept failing; the records are dropped")
         } else if RiskQuestionAnswer.isAnswer(userInfo) {
             logger.notice("A transfer of an answer to a question kept failing; the answer is dropped")
         } else {
@@ -315,6 +317,8 @@ extension [String: Data] {
     fileprivate var transferContents: String {
         if PressureReadingBatch.isBatch(self) {
             "barometer readings"
+        } else if MovementHourBatch.isBatch(self) {
+            "the watch's records"
         } else if RiskQuestionAnswer.isAnswer(self) {
             "an answer to a question"
         } else {

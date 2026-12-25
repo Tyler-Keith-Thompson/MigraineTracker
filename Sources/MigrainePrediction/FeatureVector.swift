@@ -48,7 +48,10 @@ import TrainingSetModule
 /// the VO2 max, the physical effort, the minutes standing, the active energy and the body mass's
 /// change over 30 days); the mind (the minutes of mindfulness, the State of Mind logs tense,
 /// irritable, low, relaxed, about work and about health, and the headphones' sound level); and last
-/// the day's highest UV index.
+/// the day's highest UV index. After Health comes the watch's movement, four numbers: the mean
+/// movement over the 24 hours before (thousandths of gravity) and the share of them the watch lay
+/// still (0 through 1), both `nil` under 3 hours worn that had reached the iPhone by the hour, then
+/// each one's change from the day before over the clock hours held on both, both `nil` under 3 of them.
 struct FeatureVector: Hashable, Sendable {
     /// How many numbers the pressure gives: each series' level and five changes.
     static let pressureCount = 2 * seriesCount
@@ -66,6 +69,9 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers Health gives: its five levels' two each, sixteen more, the doses', and its
     /// detail's.
     static let healthCount = 5 * healthLevelCount + healthOtherCount + medicationCount + healthDetailCount
+    /// How many numbers the watch's movement gives: the movement, the still share, and each one's
+    /// change over a day.
+    static let movementCount = 4
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
@@ -126,6 +132,7 @@ struct FeatureVector: Hashable, Sendable {
                 + features.travel.values
                 + [features.schedule.today, features.schedule.tomorrow].flatMap { $0?.values ?? Self.missing(Self.dayLoadCount) }
                 + features.health.values
+                + features.movement.values
         }
     }
 
@@ -277,6 +284,13 @@ extension TrainingExample.HealthMindFeatures {
     /// The mind's numbers, in the vector's order.
     fileprivate var values: [Double?] {
         [mindfulMinutes] + [tense, irritable, low, relaxed, aboutWork, aboutHealth].map { $0.map(Double.init) } + [headphoneAudioExposure]
+    }
+}
+
+extension TrainingExample.MovementFeatures {
+    /// The movement's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        [movement, stillShare, movementChange, stillShareChange]
     }
 }
 

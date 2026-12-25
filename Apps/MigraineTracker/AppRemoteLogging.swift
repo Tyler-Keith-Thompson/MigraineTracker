@@ -15,7 +15,8 @@ struct AppRemoteLogging {
         "BarometerService", "CalendarService", "CloudSync", "EnvelopeEncryption", "HealthService", "HistoryBackfill",
         "HistoryFeature", "HomeFeature", "Hunches", "InsightsFeature", "KeySharing", "LocationService", "MigraineLog",
         "MigraineLogging", "MigraineRiskService", "MigraineTrackerApp", "OnboardingFeature", "PostHogFlags",
-        "PressureHistory", "SampleDataDrawer", "SettingsFeature", "UsageAnalytics", "WatchTransfer"
+        "PressureHistory", "SampleDataDrawer", "SettingsFeature", "UsageAnalytics", "WatchMovement",
+        "WatchTransfer"
     ]
 
     @ConstructorInjected(Container.logShipper) var shipper: LogShipper

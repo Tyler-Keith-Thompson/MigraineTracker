@@ -14,6 +14,7 @@ import PressureHistory
 import PressureUnits
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -29,6 +30,7 @@ struct MigraineRiskServiceCalendarTests {
     @Test func withTheCalendarAllowedTheModelAndTheRiskLearnFromEachDaysLoad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -157,6 +159,7 @@ struct MigraineRiskServiceCalendarTests {
     @Test func refusingTheCalendarLeavesTheRiskWorkingAndReadsNoEvent() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -260,6 +263,7 @@ struct MigraineRiskServiceCalendarTests {
     @Test func inTheUSTheModelCountsInThePersonsTimeZoneWithTheHolidaysAndTheRiskSeesTheTrip() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

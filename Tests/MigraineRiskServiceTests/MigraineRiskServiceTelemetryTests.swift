@@ -19,6 +19,7 @@ import PressureUnits
 import Testing
 import Tracing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -36,6 +37,7 @@ struct MigraineRiskServiceTelemetryTests {
             try await withMetricsFactory(metrics) {
                 try await withTestContainer {
                     Container.migraineRiskService.useProduction()
+                    Container.movementHourStore.useProduction()
                     Container.calendarUsePreference.register {
                         let on = MockCalendarUsePreference()
                         given(on).isOn.willReturn(true)

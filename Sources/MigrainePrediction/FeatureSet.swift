@@ -15,8 +15,8 @@ public enum FeatureSet: String, CaseIterable, Hashable, Sendable, Codable {
     /// level and change over 24 hours, the context beyond the weather (the time of day and week and
     /// the holidays, the daylight, the travel and the calendar's load), and the Health data the person
     /// shares (sleep and its detail, heart, breathing, activity, noise, daylight, UV, cycle, diet,
-    /// drinks, mood and mindfulness, vitals, symptoms and the doses of the medications they share): a
-    /// hundred and eighty-four numbers.
+    /// drinks, mood and mindfulness, vitals, symptoms and the doses of the medications they share), and how
+    /// much their watch moved: a hundred and eighty-eight numbers.
     case pressureAndConditions
 
     /// How many numbers an hour's features give in this set.
@@ -26,7 +26,7 @@ public enum FeatureSet: String, CaseIterable, Hashable, Sendable, Codable {
         case .pressureAndConditions:
             FeatureVector.pressureCount + FeatureVector.forecastCount
                 + FeatureVector.conditionsCount + FeatureVector.airQualityCount
-                + FeatureVector.contextCount + FeatureVector.healthCount
+                + FeatureVector.contextCount + FeatureVector.healthCount + FeatureVector.movementCount
         }
     }
 }

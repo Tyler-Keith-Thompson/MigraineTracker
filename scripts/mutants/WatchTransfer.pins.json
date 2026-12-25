@@ -1204,5 +1204,151 @@
       "WatchSessionErrorContextRefusalTests/anyOtherWatchConnectivityCodeIsContextNotUpdated(code:)",
       "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()"
     ]
+  },
+  "hourskeyasreadings": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/anHourTravelsAsFiveNumbersUnderTheMovementsOwnKey()",
+      "MovementHourBatchTests/onlyUserInfoWithTheMovementsKeyIsMeantAsABatch()",
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()",
+      "WatchInboxTests/hoursOfMovementGoToTheMovementReceiverAlone()",
+      "WatchInboxTests/movementThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn()"
+    ]
+  },
+  "hoursoffaccepted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()"
+    ]
+  },
+  "hourssecondsunbounded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()"
+    ]
+  },
+  "hoursmovementbelownone": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()"
+    ]
+  },
+  "hoursstillunbounded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()"
+    ]
+  },
+  "hoursanywornmark": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/userInfoThatHoldsNoHourIsMalformed()"
+    ]
+  },
+  "hoursworninverted": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourBatchTests/aBatchArrivesAsItWasSentToTheBit()",
+      "MovementHourBatchTests/anHourTravelsAsFiveNumbersUnderTheMovementsOwnKey()",
+      "WatchInboxTests/hoursOfMovementGoToTheMovementReceiverAlone()"
+    ]
+  },
+  "inboxmovementdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchInboxTests/hoursOfMovementGoToTheMovementReceiverAlone()"
+    ]
+  },
+  "movementnotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourReceiverTests/aStoreThatFailsEndsTheReceiptWithoutAnotherTry(failure:)",
+      "MovementHourReceiverTests/theSameHoursSentTwiceAreKeptOnceAsFirstReceived()"
+    ]
+  },
+  "arrivalasthehours": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementHourReceiverTests/aStoreThatFailsEndsTheReceiptWithoutAnotherTry(failure:)",
+      "MovementHourReceiverTests/theSameHoursSentTwiceAreKeptOnceAsFirstReceived()"
+    ]
+  },
+  "bookmarknotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementBookmarkTests/theHourIsNoneUntilItIsMovedAndThenReadBackByTheNextLaunch()"
+    ]
+  },
+  "notrecording": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItWaitsHasStillStartedTheRecording()",
+      "MovementRecorderTests/anHourThatEndedUnderThreeMinutesAgoWaitsForTheNextCall()",
+      "MovementRecorderTests/callsAtOnceRunOneAfterTheOther()",
+      "MovementRecorderTests/eachFinishedHourIsSentOldestFirstAndOneWithNothingRecordedIsPassedOver()",
+      "MovementRecorderTests/withoutABookmarkThatCanBeRightTheHoursStartWithTheOneNowFallsIn(keptHour:)"
+    ]
+  },
+  "recordingshorter": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItWaitsHasStillStartedTheRecording()",
+      "MovementRecorderTests/eachFinishedHourIsSentOldestFirstAndOneWithNothingRecordedIsPassedOver()",
+      "MovementRecorderTests/withoutABookmarkThatCanBeRightTheHoursStartWithTheOneNowFallsIn(keptHour:)"
+    ]
+  },
+  "readoldhours": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/hoursOlderThanThreeDaysArePassedOverUnread(secondsPastMidnight:firstHour:)"
+    ]
+  },
+  "readparthour": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/hoursOlderThanThreeDaysArePassedOverUnread(secondsPastMidnight:firstHour:)"
+    ]
+  },
+  "skipwholehour": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/hoursOlderThanThreeDaysArePassedOverUnread(secondsPastMidnight:firstHour:)"
+    ]
+  },
+  "futurebookmarkkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/withoutABookmarkThatCanBeRightTheHoursStartWithTheOneNowFallsIn(keptHour:)"
+    ]
+  },
+  "firstlaunchnobookmark": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/withoutABookmarkThatCanBeRightTheHoursStartWithTheOneNowFallsIn(keptHour:)"
+    ]
+  },
+  "cancellationunheard": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItReadsLeavesTheNextOneOnlyTheSlicesLeft(slice:isRecorded:)",
+      "MovementRecorderTests/aCallCancelledWhileItWaitsHasStillStartedTheRecording()"
+    ]
+  },
+  "systemstimenotheld": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/theSystemsTimeIsHeldUntilThePassEnds()"
+    ]
+  },
+  "slicestartover": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItReadsLeavesTheNextOneOnlyTheSlicesLeft(slice:isRecorded:)",
+      "MovementRecorderTests/aTransferThatFailsEndsTheCallAndTheNextOneStartsFromItsHour()"
+    ]
+  },
+  "anotherhoursreading": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aTransferThatFailsEndsTheCallAndTheNextOneStartsFromItsHour()",
+      "MovementRecorderTests/eachFinishedHourIsSentOldestFirstAndOneWithNothingRecordedIsPassedOver()"
+    ]
+  },
+  "cancelledslicelost": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItReadsLeavesTheNextOneOnlyTheSlicesLeft(slice:isRecorded:)"
+    ]
+  },
+  "bookmarkstays": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/aCallCancelledWhileItReadsLeavesTheNextOneOnlyTheSlicesLeft(slice:isRecorded:)",
+      "MovementRecorderTests/aCallCancelledWhileItWaitsHasStillStartedTheRecording()",
+      "MovementRecorderTests/aTransferThatFailsEndsTheCallAndTheNextOneStartsFromItsHour()",
+      "MovementRecorderTests/callsAtOnceRunOneAfterTheOther()",
+      "MovementRecorderTests/eachFinishedHourIsSentOldestFirstAndOneWithNothingRecordedIsPassedOver()"
+    ]
+  },
+  "passestogether": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MovementRecorderTests/callsAtOnceRunOneAfterTheOther()"
+    ]
   }
 }

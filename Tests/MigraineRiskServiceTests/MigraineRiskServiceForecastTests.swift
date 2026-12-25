@@ -15,6 +15,7 @@ import PressureHistory
 import PressureUnits
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -27,6 +28,7 @@ struct MigraineRiskServiceForecastTests {
     @Test func theForecastAtTheLastKnownPlaceIsReadIntoTheRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -156,6 +158,7 @@ struct MigraineRiskServiceForecastTests {
     func aForecastThatFailsIsLeftOutAndTheRiskIsStillTold(error: WeatherHistoryError) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -268,6 +271,7 @@ struct MigraineRiskServiceForecastTests {
     @Test func aForecastThatNeverAnswersIsLeftOutAfterTenSecondsAndTheRiskIsStillTold() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -387,6 +391,7 @@ struct MigraineRiskServiceForecastTests {
     @Test func withNoPlaceKnownTheForecastIsNotAskedForAndTheRiskIsStillTold() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -494,6 +499,7 @@ struct MigraineRiskServiceForecastTests {
     @Test func aCancelledForecastStopsTheRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -602,6 +608,7 @@ struct MigraineRiskServiceForecastTests {
     @Test func oneMigraineLoggedIsEnoughForARisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

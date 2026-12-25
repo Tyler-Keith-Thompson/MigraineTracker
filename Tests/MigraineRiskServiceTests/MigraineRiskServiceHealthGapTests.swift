@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -32,6 +33,7 @@ struct MigraineRiskServiceHealthGapTests {
     @Test func aKindThatFailsTwiceInARowKeepsTheModelTheSecondTimeAndTheThirdRiskReadsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -133,6 +135,7 @@ struct MigraineRiskServiceHealthGapTests {
     @Test func aDifferentKindFailingEachTimeKeepsNoModel() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -238,6 +241,7 @@ struct MigraineRiskServiceHealthGapTests {
     @Test func medicationDosesHealthKitCannotReadKeepNoModelUntilTheSameGapComesAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

@@ -29,6 +29,7 @@ extension _MigraineRiskService {
             dataUse: dataUseSwitches.now,
             tellsOfMatches: matchNotification.isOn,
             hunchRevision: hunchNotification.isOn ? hunchStore.revision : nil,
+            movementRevision: movementStore.revision,
             isQuiet: isQuiet(at: now)
         )
     }
@@ -39,6 +40,7 @@ extension _MigraineRiskService {
             history: history,
             calendarService: calendarService,
             healthService: healthService,
+            movementStore: movementStore,
             locationService: locationService,
             forecastService: forecastService,
             clock: waitClock,
@@ -71,7 +73,7 @@ extension _MigraineRiskService {
     /// `stored` when it holds a predictor fitted to the hours and the entries in `log` of the time
     /// `reads` are for, under the switches `reads` began with, and the model fitted to them and the hours
     /// since the log's start otherwise, with `alert` as its alert record (`stored` kept without
-    /// Health).
+    /// Health or movement).
     func currentModel(
         stored: StoredMigraineModel?,
         alert: HighRiskAlert,
@@ -96,10 +98,10 @@ extension _MigraineRiskService {
             let fitting = timing.begin("Fitting the model")
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
             timing.end(fitting)
-            // Health that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
+            // Health or movement that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
             // A switch flipped during the pass leaves the data read under either value, so the model
             // isn't kept; the next pass's inputs differ and fit it again.
-            guard !reads.fittedWithoutHealth, dataUseSwitches.now == dataUse else {
+            guard !reads.fittedWithoutHealth, !reads.fittedWithoutMovement, dataUseSwitches.now == dataUse else {
                 return CurrentModel(predictor: predictor, stored: stored?.with(alert)
                     ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: log.entries.count, alert: alert))
             }

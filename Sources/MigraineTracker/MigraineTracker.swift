@@ -13,6 +13,7 @@
 @_exported import PressureTimelineModule
 @_exported import CalloutPlacementModule
 @_exported import CalendarService
+@_exported import WatchMovement
 @_exported import TrainingSetModule
 @_exported import MigrainePrediction
 @_exported import MigraineLog

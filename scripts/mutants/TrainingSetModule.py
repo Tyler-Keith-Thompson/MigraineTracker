@@ -78,6 +78,7 @@ def swapped(text, first, second):
 STARTS = "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.contains).sorted()"
 
 FH = "ForecastHour.swift"
+MF = "MovementFeatures.swift"
 HV = "HourlyValues.swift"
 
 MUTANTS = [
@@ -601,4 +602,36 @@ MUTANTS = [
     Mutant("forecasthourlate", FH, "HourlyLevels.time(ofHour: hour)", "HourlyLevels.time(ofHour: hour + 1)"),
     Mutant("aheadchangereversed", HV, "now - then", "then - now"),
     Mutant("conditionlevelmissing", CF, "self.level = level", "self.level = nil", mode="stmt"),
+    # The watch's movement: the day before, weighed by its time, worn, arrived by the hour and never one to
+    # come, and the clock hours held on both days. In day(before:) first, then in change(before:).
+    Mutant("movementdaylonger", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours - 1 ..< hour", nth=0),
+    Mutant("movementdayshorter", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours + 1 ..< hour", nth=0),
+    Mutant("movementhouraheadread", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours ..< hour + 1", nth=0),
+    # movementhouraheadread's own text holds the range once more, so change(before:)'s is the third.
+    Mutant("movementpairslonger", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours - 1 ..< hour", nth=2),
+    Mutant("movementpairsshorter", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours + 1 ..< hour", nth=2),
+    Mutant("movementpairaheadread", MF, "hour - Self.spanInHours ..< hour", "hour - Self.spanInHours ..< hour + 1", nth=2),
+    Mutant("movementarrivalignored", MF, "received.receivedAt.timeIntervalSince1970 <= Double(hour) * HourlyLevels.secondsPerHour", "true"),
+    Mutant("movementarrivalstrict", MF, "received.receivedAt.timeIntervalSince1970 <= Double(hour) * HourlyLevels.secondsPerHour",
+           "received.receivedAt.timeIntervalSince1970 < Double(hour) * HourlyLevels.secondsPerHour"),
+    Mutant("movementpairarrivalignored", MF, "known(index - 24, by: hour)", "known(index - 24, by: hour + 1)"),
+    Mutant("movementunworncounts", MF, "hour.isWorn", "true"),
+    Mutant("movementnotfinite", MF, "hour.meanMovement.isFinite", "true"),
+    Mutant("movementbelownone", MF, "hour.meanMovement >= 0", "true"),
+    Mutant("movementsecondsunbounded", MF, "(1 ... 3_600).contains(hour.recordedSeconds)", "true"),
+    Mutant("movementstillunbounded", MF, "(0 ... 60).contains(hour.stillMinutes)", "true"),
+    Mutant("movementshorterstands", MF, "kept.hour.recordedSeconds >= hour.recordedSeconds", "false"),
+    Mutant("movementfirststands", MF, "kept.hour.recordedSeconds >= hour.recordedSeconds", "true"),
+    Mutant("movementthreehoursshort", MF, "hours.count >= Self.fewestHours", "hours.count > Self.fewestHours"),
+    Mutant("movementtwohoursenough", MF, "hours.count >= Self.fewestHours", "hours.count >= Self.fewestHours - 1"),
+    Mutant("movementthreepairsshort", MF, "pairs.count >= Self.fewestHours", "pairs.count > Self.fewestHours"),
+    Mutant("movementtwopairsenough", MF, "pairs.count >= Self.fewestHours", "pairs.count >= Self.fewestHours - 1"),
+    Mutant("movementunweighed", MF, "$1.meanMovement * Double($1.recordedSeconds)", "$1.meanMovement * 3_600"),
+    Mutant("stillsharepastone", MF, "min(still, 1)", "still"),
+    Mutant("stillhourpastone", MF, "min(Double(stillMinutes * 60) / Double(recordedSeconds), 1)", "Double(stillMinutes * 60) / Double(recordedSeconds)"),
+    Mutant("movementpairsbythelonger", MF, "min(now.recordedSeconds, dayBefore.recordedSeconds)", "max(now.recordedSeconds, dayBefore.recordedSeconds)"),
+    Mutant("movementchangereversed", MF, "now.meanMovement - dayBefore.meanMovement", "dayBefore.meanMovement - now.meanMovement"),
+    Mutant("stillchangereversed", MF, "now.stillShare - dayBefore.stillShare", "dayBefore.stillShare - now.stillShare"),
+    Mutant("movementdaybeforelate", MF, "known(index - 24, by: hour)", "known(index - 23, by: hour)"),
+    Mutant("movementlookbackshort", T, "48 * 60 * 60", "24 * 60 * 60"),
 ]

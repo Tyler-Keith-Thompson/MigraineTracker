@@ -10,7 +10,8 @@ import RiskQuestionModule
 public protocol WatchInbox: Sendable {
     /// Activates the watch session, then hands each user info the watch sends to the receiver for
     /// it, one at a time and in the order it arrived, until the session's deliveries end: a batch of
-    /// readings to ``PressureReadingReceiver``, an answer to a question about the risk to the
+    /// readings to ``PressureReadingReceiver``, hours of movement to
+    /// ``MovementHourReceiver``, an answer to a question about the risk to the
     /// ``/RiskQuestionModule/RiskQuestionAnswerHandler`` the app registers
     /// (`Container.watchRiskQuestionAnswerHandler`), as a No tapped on the iPhone is, anything else
     /// to ``MigraineReceiver``.
@@ -23,16 +24,17 @@ public protocol WatchInbox: Sendable {
 }
 
 // One reader, as the session's deliveries can have only one, routing by the key each kind of user
-// info holds; a migraine and a receipt have keys of their own, so whatever isn't a batch or an answer
-// goes to the migraine receiver, which drops what holds no migraine. An answer the handler couldn't
-// keep is dropped rather than asked for again: the watch can't tell, as no receipt goes back, and a
-// lost No costs the model one hour of training. One delivery at a time, so two copies of a
+// info holds; a migraine and a receipt have keys of their own, so whatever isn't a batch of either
+// kind or an answer goes to the migraine receiver, which drops what holds no migraine. An answer the
+// handler couldn't keep is dropped rather than asked for again: the watch can't tell, as no receipt
+// goes back, and a lost No costs the model one hour of training. One delivery at a time, so two copies of a
 // migraine that arrive together can't both find the log without it (MigraineReceiver).
 struct _WatchInbox: WatchInbox {
     private static let logger = Logger(subsystem: "WatchTransfer", category: "WatchInbox")
     @ConstructorInjected(Container.watchSession) private var session: WatchSession
     @ConstructorInjected(Container.migraineReceiver) private var migraines: MigraineReceiver
     @ConstructorInjected(Container.pressureReadingReceiver) private var readings: PressureReadingReceiver
+    @ConstructorInjected(Container.movementHourReceiver) private var movements: MovementHourReceiver
     @ConstructorInjected(Container.watchRiskQuestionAnswerHandler) private var answers: RiskQuestionAnswerHandler
 
     func run() async {
@@ -40,6 +42,8 @@ struct _WatchInbox: WatchInbox {
         for await userInfo in session.receivedUserInfo {
             if PressureReadingBatch.isBatch(userInfo) {
                 await receiveReadings(userInfo)
+            } else if MovementHourBatch.isBatch(userInfo) {
+                await receiveMovement(userInfo)
             } else if RiskQuestionAnswer.isAnswer(userInfo) {
                 await receiveAnswer(userInfo)
             } else {
@@ -55,6 +59,16 @@ struct _WatchInbox: WatchInbox {
         } catch {
             // Nothing of what arrived is logged: it may hold readings.
             Self.logger.error("Dropped readings from the watch that don't read as a batch")
+        }
+    }
+
+    /// Hands the hours `userInfo` holds to the movement receiver, or drops them when it holds none.
+    private func receiveMovement(_ userInfo: [String: Data]) async {
+        do {
+            await movements.receive(try MovementHourBatch(userInfo: userInfo))
+        } catch {
+            // Nothing of what arrived is logged: it may hold what the watch recorded.
+            Self.logger.error("Dropped records from the watch that don't read as a batch")
         }
     }
 

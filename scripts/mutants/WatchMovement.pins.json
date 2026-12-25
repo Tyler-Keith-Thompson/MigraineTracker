@@ -1,0 +1,248 @@
+{
+  "hourtowardzero": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourTests/anHourStartsAtTheWholeHourOfUTCItsTimeFallsIn(time:start:)"
+    ]
+  },
+  "oneaxisdropped": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()",
+      "MovementAccumulatorTests/theMovementIsTheMeanOfHowFarTheSizeStandsAboveGravityAndNeverBelowNone()"
+    ]
+  },
+  "belowgravitycounts": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/theMovementIsTheMeanOfHowFarTheSizeStandsAboveGravityAndNeverBelowNone()"
+    ]
+  },
+  "gravitycounts": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/aWholeHourWithoutMovementLooksUnworn()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()",
+      "MovementAccumulatorTests/oneSampleIsOneSecondOfAStillMinuteWithTheWatchUnworn()",
+      "MovementAccumulatorTests/theMovementIsTheMeanOfHowFarTheSizeStandsAboveGravityAndNeverBelowNone()"
+    ]
+  },
+  "notfinitecounted": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)"
+    ]
+  },
+  "beforethehourcounted": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()"
+    ]
+  },
+  "hoursendcounted": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aWholeHourWithoutMovementLooksUnworn()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()"
+    ]
+  },
+  "ingravities": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()",
+      "MovementAccumulatorTests/oneSampleIsOneSecondOfAStillMinuteWithTheWatchUnworn()",
+      "MovementAccumulatorTests/theMovementIsTheMeanOfHowFarTheSizeStandsAboveGravityAndNeverBelowNone()"
+    ]
+  },
+  "lowerthreshold": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)"
+    ]
+  },
+  "higherthreshold": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)"
+    ]
+  },
+  "emptyminutesstill": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/oneSampleIsOneSecondOfAStillMinuteWithTheWatchUnworn()",
+      "MovementAccumulatorTests/theMovementIsTheMeanOfHowFarTheSizeStandsAboveGravityAndNeverBelowNone()"
+    ]
+  },
+  "alwaysworn": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/aWholeHourWithoutMovementLooksUnworn()",
+      "MovementAccumulatorTests/oneSampleIsOneSecondOfAStillMinuteWithTheWatchUnworn()"
+    ]
+  },
+  "wornwhenallmove": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()"
+    ]
+  },
+  "samplesnotseconds": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()"
+    ]
+  },
+  "spreadnotrunning": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aMinuteIsStillWhenItsSizeVariesByUnderThirteenThousandths(distance:stillMinutes:isWorn:)",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aSampleWhoseSizeIsntFiniteIsPassedOver(east:north:up:)",
+      "MovementAccumulatorTests/aWholeHourWithoutMovementLooksUnworn()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()",
+      "MovementAccumulatorTests/oneSampleIsOneSecondOfAStillMinuteWithTheWatchUnworn()"
+    ]
+  },
+  "onehourminute": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementAccumulatorPropertyTests/anySamplesGiveTheFiguresOfAReferenceThatKeepsThemAll()",
+      "MovementAccumulatorTests/aSampleAtAMinutesEndBelongsToTheNext()",
+      "MovementAccumulatorTests/aSampleBeforeTheHourOrAtItsEndIsPassedOver()",
+      "MovementAccumulatorTests/aWholeHourWithoutMovementLooksUnworn()",
+      "MovementAccumulatorTests/oneMinuteOfMovementMakesTheHourWornAndTheOthersStill()"
+    ]
+  },
+  "agestrict": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourStoreTests/anHourIsKeptForFourHundredDays()"
+    ]
+  },
+  "shorterage": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aKeepTakesTheHoursPastTheirFourHundredDaysOutOfTheFile()",
+      "MovementHourFileStoreTests/aReadThatCantWriteTheRestBackGivesThemAndTheNextOneTriesAgain()",
+      "MovementHourFileStoreTests/hoursPastTheirFourHundredDaysAreNeverReadAndLeaveTheFileWithNoLaterKeep()",
+      "MovementHourStoreTests/anHourIsKeptForFourHundredDays()"
+    ]
+  },
+  "noprune": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aKeepTakesTheHoursPastTheirFourHundredDaysOutOfTheFile()"
+    ]
+  },
+  "tielater": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourStoreTests/anHourKeptTwiceIsKeptOnceTheOneWithMoreRecordedStanding(together:)"
+    ]
+  },
+  "lesserstands": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourStoreTests/anHourKeptTwiceIsKeptOnceTheOneWithMoreRecordedStanding(together:)"
+    ]
+  },
+  "expiredread": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aReadThatCantWriteTheRestBackGivesThemAndTheNextOneTriesAgain()",
+      "MovementHourFileStoreTests/hoursPastTheirFourHundredDaysAreNeverReadAndLeaveTheFileWithNoLaterKeep()"
+    ]
+  },
+  "expiredleftinfile": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aReadThatCantWriteTheRestBackGivesThemAndTheNextOneTriesAgain()",
+      "MovementHourFileStoreTests/hoursPastTheirFourHundredDaysAreNeverReadAndLeaveTheFileWithNoLaterKeep()"
+    ]
+  },
+  "failedpruneforgotten": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aReadThatCantWriteTheRestBackGivesThemAndTheNextOneTriesAgain()"
+    ]
+  },
+  "expiredwaitingread": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourWaitingInMemoryIsNeverReadPastItsFourHundredDays()"
+    ]
+  },
+  "pendingnotread": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aFileThatCantBeWrittenThrowsCannotSaveAndTheHourWaits()",
+      "MovementHourFileStoreTests/anHourKeptWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime(failure:)"
+    ]
+  },
+  "unopenedfails": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourThatDoesntOpenIsPassedOverAndTheRestAreRead()"
+    ]
+  },
+  "latestfirst": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourKeptWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime(failure:)",
+      "MovementHourFileStoreTests/hoursKeptAreReadBackByTheStoreOpenedAgain()",
+      "MovementHourStoreTests/aReadGivesTheHoursThatStartInItsIntervalItsEndLeftOut()",
+      "MovementHourStoreTests/hoursKeptAreReadBackEarliestFirst()"
+    ]
+  },
+  "endincluded": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourStoreTests/aReadGivesTheHoursThatStartInItsIntervalItsEndLeftOut()"
+    ]
+  },
+  "startleftout": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourStoreTests/aReadGivesTheHoursThatStartInItsIntervalItsEndLeftOut()"
+    ]
+  },
+  "anotherslabel": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourThatDoesntOpenIsPassedOverAndTheRestAreRead()"
+    ]
+  },
+  "racefails": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aKeyAnotherStoreMadeFirstIsTheOneUsed()"
+    ]
+  },
+  "missingkeyfails": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourThatDoesntOpenIsPassedOverAndTheRestAreRead()"
+    ]
+  },
+  "lockedpassedover": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/hoursWhoseKeyCantBeReadForNowFailTheReadAndAreThereOnceItCan()"
+    ]
+  },
+  "backedup": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/theFileHoldsNoHourInTheClearAndIsLeftOutOfBackups()"
+    ]
+  },
+  "unreadableasempty": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/aFileThatCantBeReadThrowsCannotRead()"
+    ]
+  },
+  "revisionnotcounted": {
+    "//Tests/WatchMovementTests:WatchMovementTests": [
+      "MovementHourFileStoreTests/anHourKeptWhileTheKeyCantBeHadWaitsAndIsWrittenNextTime(failure:)",
+      "MovementHourFileStoreTests/hoursPastTheirFourHundredDaysAreNeverReadAndLeaveTheFileWithNoLaterKeep()",
+      "MovementHourStoreTests/theRevisionCountsTheKeepsFinishedAndNoRead()"
+    ]
+  }
+}

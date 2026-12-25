@@ -7,6 +7,7 @@ import Mockable
 import PressureHistory
 import RiskQuestionModule
 import Testing
+import WatchMovement
 import WatchTransfer
 
 // The iPhone's one reader of the watch's deliveries, with the session and both receivers mocked, or
@@ -26,6 +27,7 @@ struct WatchInboxTests {
             Container.watchSession.register { session }
             Container.migraineReceiver.register { MockMigraineReceiver() }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -57,6 +59,7 @@ struct WatchInboxTests {
             given(readings).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -64,6 +67,72 @@ struct WatchInboxTests {
 
             verify(readings).receive(.value(batch)).called(.once)
             verify(migraines).receive(.any).called(.never)
+        }
+    }
+
+    @Test func hoursOfMovementGoToTheMovementReceiverAlone() async {
+        await withTestContainer {
+            Container.watchInbox.useProduction()
+            let batch = MovementHourBatch(hours: [
+                MovementHour(
+                    start: Date(timeIntervalSince1970: 1_797_346_800),
+                    recordedSeconds: 3_600,
+                    meanMovement: 24.5,
+                    stillMinutes: 12,
+                    isWorn: true
+                )
+            ])
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(batch.userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            let readings = MockPressureReadingReceiver()
+            let movements = MockMovementHourReceiver()
+            given(movements).receive(.any).willReturn()
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { movements }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(movements).receive(.value(batch)).called(.once)
+            verify(migraines).receive(.any).called(.never)
+            verify(readings).receive(.any).called(.never)
+        }
+    }
+
+    @Test func movementThatDoesntReadIsDroppedAndTheNextDeliveryStillGoesOn() async {
+        await withTestContainer {
+            Container.watchInbox.useProduction()
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_700_000_000))
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(["movementHours": Data([1, 2, 3])])
+            delivery.yield(entry.userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            Container.watchSession.register { session }
+            let migraines = MockMigraineReceiver()
+            given(migraines).receive(.any).willReturn()
+            let movements = MockMovementHourReceiver()
+            Container.migraineReceiver.register { migraines }
+            Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.movementHourReceiver.register { movements }
+            Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
+
+            let sut = Container.watchInbox()
+            await sut.run()
+
+            verify(movements).receive(.any).called(.never)
+            verify(migraines).receive(.any).called(.once)
+            verify(migraines).receive(.value(entry.userInfo)).called(.once)
         }
     }
 
@@ -83,6 +152,7 @@ struct WatchInboxTests {
             let readings = MockPressureReadingReceiver()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -109,6 +179,7 @@ struct WatchInboxTests {
             given(migraines).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -135,6 +206,7 @@ struct WatchInboxTests {
             let readings = MockPressureReadingReceiver()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -176,6 +248,7 @@ struct WatchInboxTests {
             given(readings).receive(.any).willProduce { _ in hand.yield("batch") }
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
             let expected = ["first", "batch", "last"]
 
@@ -228,6 +301,7 @@ struct WatchInboxTests {
             let migraines = MockMigraineReceiver()
             given(migraines).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { MockRiskQuestionAnswerHandler() }
 
             let sut = Container.watchInbox()
@@ -265,6 +339,7 @@ struct WatchInboxTests {
             given(answers).handle(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { readings }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { answers }
 
             let sut = Container.watchInbox()
@@ -293,6 +368,7 @@ struct WatchInboxTests {
             let answers = MockRiskQuestionAnswerHandler()
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { answers }
 
             let sut = Container.watchInbox()
@@ -327,6 +403,7 @@ struct WatchInboxTests {
             given(answers).handle(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
             Container.migraineReceiver.register { migraines }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.watchRiskQuestionAnswerHandler.register { answers }
 
             let sut = Container.watchInbox()
@@ -360,6 +437,7 @@ struct WatchInboxTests {
             let migraines = MockMigraineReceiver()
             given(migraines).receive(.any).willReturn()
             Container.migraineReceiver.register { migraines }
+            Container.movementHourReceiver.register { MockMovementHourReceiver() }
             Container.pressureReadingReceiver.register { MockPressureReadingReceiver() }
 
             let sut = Container.watchInbox()

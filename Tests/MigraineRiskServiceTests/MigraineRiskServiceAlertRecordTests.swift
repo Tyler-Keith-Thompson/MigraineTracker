@@ -13,6 +13,7 @@ import Mockable
 import PressureHistory
 import PressureUnits
 import Testing
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -26,6 +27,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func aStoreThatCannotKeepTheRecordStillAsksOnceWhileTheRiskStaysHigh() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -144,6 +146,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func aRecordThatCannotBeReadForNowAndNoneRememberedNotifiesNothingAndKeepsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -242,6 +245,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func aRecordThatCannotBeReadForNowIsNotReplacedWhenThereIsNoRiskToTell() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -336,6 +340,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func aRecordThatCannotBeReadForNowIsNotReplacedWhileNoModelFits() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -417,6 +422,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func twoRisksAskedForAtOnceNotifyOnce() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -542,6 +548,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func aStreamsFirstRiskIsItsOwnNotOneQueuedBeforeIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -645,6 +652,7 @@ struct MigraineRiskServiceAlertRecordTests {
     @Test func anAssessmentGivesWhatItCameToAndTellsEveryStream() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

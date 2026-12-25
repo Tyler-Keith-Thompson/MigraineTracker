@@ -468,4 +468,8 @@ MUTANTS = [
         mode="stmt",
     ),
     Mutant("matchesofcomparisondropped", MM, "comparison.matches", "[EpisodeMatch]()"),
+    # The watch's movement, last in the widest set.
+    Mutant("movementleftout", V, "features.movement.values", "Self.missing(Self.movementCount)"),
+    Mutant("movementreordered", V, "[movement, stillShare, movementChange, stillShareChange]", "[movement, movementChange, stillShare, stillShareChange]"),
+    Mutant("movementwidthnotcounted", "FeatureSet.swift", "FeatureVector.movementCount", "0"),
 ]

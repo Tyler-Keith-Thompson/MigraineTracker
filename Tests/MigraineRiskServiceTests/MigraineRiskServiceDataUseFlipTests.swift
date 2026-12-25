@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -31,6 +32,7 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func healthTurnedOffDuringTheFirstKindsReadKeepsNeitherKindsModelUntilTheNextRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)
@@ -127,6 +129,7 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func aModelFittedWhileASwitchWasFlippedAndFlippedBackIsNotKept() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)
@@ -213,6 +216,7 @@ struct MigraineRiskServiceDataUseFlipTests {
     @Test func aModelFittedWithNoFlipIsKeptUnderTheSwitchesTheRiskBeganWith() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)

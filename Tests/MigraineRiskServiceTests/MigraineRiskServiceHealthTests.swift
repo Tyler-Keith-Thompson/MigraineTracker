@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -30,6 +31,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func withHealthSharedTheModelAndTheRiskLearnFromItReadOverEachSpanAndTheLookBack() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -162,6 +164,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func everyKindsModelAndRiskShareOneHealthReadEach() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -255,6 +258,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func aHealthReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -373,6 +377,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func onceHealthReadsAgainTheNextRiskFitsTheModelWithItAndKeepsIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -479,6 +484,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func aHealthReadMissingAKindKeepsNoModelAndTheNextWholeReadFitsAndKeepsIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -584,6 +590,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func aModelFittedWithoutHealthIsFittedAgainThoughTheRecentHoursReadIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -692,6 +699,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func aHealthReadCancelledStopsTheRiskAndKeepsNoModel() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -788,6 +796,7 @@ struct MigraineRiskServiceHealthTests {
     @Test func beforeThePersonIsAskedForHealthNoKindIsReadAndTheRiskWorksAsWithout() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

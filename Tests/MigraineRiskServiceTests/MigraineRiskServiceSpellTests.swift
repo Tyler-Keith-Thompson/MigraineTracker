@@ -13,6 +13,7 @@ import Mockable
 import PressureHistory
 import PressureUnits
 import Testing
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -31,6 +32,7 @@ struct MigraineRiskServiceSpellTests {
             let alert = HighRiskAlert(lastLevel: .high, sentThisSpell: false)
             let laterEntries = [now.addingTimeInterval(-12.5 * 3_600)]
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -149,6 +151,7 @@ struct MigraineRiskServiceSpellTests {
             let alert = HighRiskAlert(predictions: DayAheadPredictions(hours: earned))
             let laterEntries = (6 ... 10).map { midnight.addingTimeInterval(Double(-$0) * 24 * 3_600) } + [now.addingTimeInterval(-20 * 3_600)]
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

@@ -107,18 +107,18 @@ struct MigraineModelStoreTests {
         let url = directory.appending(path: "MigraineRisk.model")
         let weight = -2.75
         let mean = 1_013.25
-        var weights = [Double](repeating: 0.5, count: 369)
+        var weights = [Double](repeating: 0.5, count: 377)
         weights[2] = weight
         let model = StoredMigraineModel(
             predictor: .bayesianLogisticRegression(try JSONDecoder().decode(
                 BayesianLogisticRegression.self,
                 from: JSONSerialization.data(withJSONObject: [
                     "featureSet": "pressureAndConditions",
-                    "means": [mean] + [Double](repeating: 0.25, count: 183),
-                    "deviations": [Double](repeating: 1.5, count: 184),
-                    "varies": [Bool](repeating: true, count: 368),
+                    "means": [mean] + [Double](repeating: 0.25, count: 187),
+                    "deviations": [Double](repeating: 1.5, count: 188),
+                    "varies": [Bool](repeating: true, count: 376),
                     "weights": weights,
-                    "precision": (0 ..< 369).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+                    "precision": (0 ..< 377).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
                     "usualProbability": 0.125
                 ])
             )),

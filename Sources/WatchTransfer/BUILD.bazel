@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# What travels between the iPhone and the Apple Watch, over WatchConnectivity behind a mocked seam. Migraines logged on the watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back. The watch barometer's first reading of each minute, sent in batches to the iPhone's pressure history, where each is kept once. And the weather's newest sea-level pressure, its three-hour change, the person's unit, the risk of their main kind of pain and that kind, sent from the iPhone after each fill, each pick of a unit or a main kind and each new risk for the watch to show, then kept on the watch for its complications, which are asked to draw it again. The answer to a question about the risk, given on the watch: a Yes kept and sent as a migraine is, named by the question, and a No sent for the iPhone to keep as it keeps one given there.
+# What travels between the iPhone and the Apple Watch, over WatchConnectivity behind a mocked seam. Migraines logged on the watch, carried to the iPhone's migraine log: on the watch, kept in its own sealed log, sent once Undo's time runs out and again when a transfer fails, and removed once the iPhone's receipt says it kept them; on the iPhone, each one kept once however often it arrives, even after it was deleted, and a receipt sent back. The watch barometer's first reading of each minute, sent in batches to the iPhone's pressure history, where each is kept once. How much the watch moved in each whole hour it recorded, sent when the watch app comes to the front and kept once on the iPhone. And the weather's newest sea-level pressure, its three-hour change, the person's unit, the risk of their main kind of pain and that kind, sent from the iPhone after each fill, each pick of a unit or a main kind and each new risk for the watch to show, then kept on the watch for its complications, which are asked to draw it again. The answer to a question about the risk, given on the watch: a Yes kept and sent as a migraine is, named by the question, and a No sent for the iPhone to keep as it keeps one given there.
 swift_library(
     name = "WatchTransfer",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -18,6 +18,7 @@ swift_library(
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",
         "//Sources/PressureUnits",
+        "//Sources/WatchMovement",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
@@ -40,6 +41,7 @@ docc_archive(
         "//Sources/PressureHistory:PressureHistoryDocumentation",
         "//Sources/PressureTrend:PressureTrendDocumentation",
         "//Sources/PressureUnits:PressureUnitsDocumentation",
+        "//Sources/WatchMovement:WatchMovementDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

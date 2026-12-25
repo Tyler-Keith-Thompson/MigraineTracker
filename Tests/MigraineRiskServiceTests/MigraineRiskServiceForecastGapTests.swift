@@ -15,6 +15,7 @@ import PressureHistory
 import PressureUnits
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -28,6 +29,7 @@ struct MigraineRiskServiceForecastGapTests {
     func theHoursBetweenAnOlderReadingAndNowAreReadFromTheForecastSoTheLowAheadIsKnown(minutesOld: Int) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -186,6 +188,7 @@ struct MigraineRiskServiceForecastGapTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

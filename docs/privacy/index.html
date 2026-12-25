@@ -19,7 +19,7 @@
 <body>
 <main>
 <h1>Headfront privacy policy</h1>
-<p class="updated">Last updated December 24, 2026</p>
+<p class="updated">Last updated December 25, 2026</p>
 
 <p>Headfront is an app for iPhone, iPad and Apple Watch for people whose migraines follow changes in the weather. This page says what it does with your information. Your health information stays on your devices and in your own iCloud, encrypted with keys only your devices hold. The developer can't read it. Nothing is sold.</p>
 
@@ -28,11 +28,13 @@
 <ul>
   <li>the migraines and other pain you log, and what you say came before them;</li>
   <li>the air pressure history, from your device's barometer and from the weather, with roughly where you were;</li>
+  <li>an hourly summary of how much you moved, from your Apple Watch;</li>
   <li>the hunches you write, and the model Headfront trains on your device to estimate your risk.</li>
 </ul>
 <p>Each record is encrypted (AES-256-GCM) before it is stored. The keys are in your device's Keychain and never leave your devices unencrypted.</p>
 <p>If you leave sync on, your log, pressure history and hunches go to your own private iCloud database, encrypted the same way, so your other devices can show them. A device passes its keys to your other devices through iCloud, encrypted to each of them (X-Wing). Apple stores the records but can't read them: it sees each record's random name, its padded size, which key sealed it and iCloud's own timestamps, and the public keys your devices encrypt to each other with. The risk model never leaves the device it was trained on. You can turn sync off in Settings &gt; Sync.</p>
 <p>The Apple Watch app sends the migraines you log on the watch, and its barometer readings, to your iPhone over the paired devices' own encrypted connection. The iPhone sends the watch the latest pressure, its trend and your risk.</p>
+<p>If you allow the watch app to read motion, the watch also records your movement with its accelerometer, for up to 12 hours each time you open the app, while the app is closed too. When you next open it, the app turns the recording into a summary of each hour: how much of the hour was recorded, how much you moved on average, how many minutes you were still and whether the watch was worn. Only those summaries go to your iPhone, over the same connection. watchOS deletes the recording itself after three days. The iPhone keeps the summaries encrypted for up to 400 days, each with the time it arrived, and uses them to estimate your risk. They don't go to iCloud, the developer or anyone else. You can turn this off under Privacy &amp; Security &gt; Motion &amp; Fitness in the watch's Settings.</p>
 
 <h2>Apple Health and your calendar</h2>
 <p>Both are optional, and you choose in Settings.</p>

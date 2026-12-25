@@ -15,6 +15,7 @@ import PressureHistory
 import PressureUnits
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -30,6 +31,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -139,6 +141,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutAForecastThatTimedOutIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -258,6 +261,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithoutRecentHealthThatFailedIsWorkedOutAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -370,6 +374,7 @@ struct MigraineRiskServiceLeftOutReadsTests {
     @Test func aRiskWorkedOutWithNoPlaceKnownIsGivenAgainWithoutReadingAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

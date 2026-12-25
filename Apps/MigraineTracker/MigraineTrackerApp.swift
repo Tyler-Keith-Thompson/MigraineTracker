@@ -26,6 +26,7 @@ import Trackers
 import URLMacro
 import UsageAnalytics
 import UserNotifications
+import WatchMovement
 import WatchTransfer
 
 // Debug builds alone link them (BUILD.bazel), so a release binary holds none of the sample data
@@ -220,6 +221,11 @@ struct MigraineTrackerApp: App {
         // their pain is health data too.
         Container.hunchStore.register {
             Container.hunchFileStore(.applicationSupportDirectory.appending(path: "Hunches.store"))
+        }
+        // How much the person's watch moved, hour by hour, beside them, sealed under the same data
+        // key. Registered before the watch's inbox and the risk service are made, which resolve it.
+        Container.movementHourStore.register {
+            Container.movementHourFileStore(.applicationSupportDirectory.appending(path: "MovementHours.store"))
         }
 
         // The migraine model fitted to the person's history, beside the log, sealed under the same

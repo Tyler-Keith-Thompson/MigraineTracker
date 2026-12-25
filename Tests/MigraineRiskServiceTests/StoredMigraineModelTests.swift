@@ -22,11 +22,11 @@ struct StoredMigraineModelTests {
                 BayesianLogisticRegression.self,
                 from: JSONSerialization.data(withJSONObject: [
                     "featureSet": "pressureAndConditions",
-                    "means": [Double](repeating: 0.25, count: 184),
-                    "deviations": [Double](repeating: 1.5, count: 184),
-                    "varies": [Bool](repeating: true, count: 368),
-                    "weights": [Double](repeating: 0.5, count: 369),
-                    "precision": (0 ..< 369).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+                    "means": [Double](repeating: 0.25, count: 188),
+                    "deviations": [Double](repeating: 1.5, count: 188),
+                    "varies": [Bool](repeating: true, count: 376),
+                    "weights": [Double](repeating: 0.5, count: 377),
+                    "precision": (0 ..< 377).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
                     "usualProbability": 0.125
                 ])
             )),

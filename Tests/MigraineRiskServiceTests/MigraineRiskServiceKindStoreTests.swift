@@ -14,6 +14,7 @@ import PressureHistory
 import PressureUnits
 import Synchronization
 import Testing
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -29,6 +30,7 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindIsNeverAssessedWithAnotherKindsModel() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -146,6 +148,7 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func theHistoryIsReadOnceForEveryKindsFitAndOnceForEveryKindsFeatures() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -269,6 +272,7 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseHistoryCannotBeReadKeepsTheModelItHad() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -363,6 +367,7 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordUnknownKeepsNoModelOfAnyKind() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -514,6 +519,7 @@ struct MigraineRiskServiceKindStoreTests {
     @Test func aKindWhoseFitFailsWithItsRecordRememberedKeepsItsRecord() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -674,6 +680,7 @@ struct MigraineRiskServiceKindStoreTests {
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let quietHours = try QuietHours(start: 22 * 60, end: 8 * 60)
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

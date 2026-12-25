@@ -11,7 +11,7 @@ swift_library(
     deps = [
         # The watch's own migraine log on disk, registered in MigraineTrackerWatchApp.swift.
         "//Sources/MigraineLog",
-        # The migraine sender, the report receiver and the report keeper, started in
+        # The migraine sender, the report receiver, the report keeper and the movement's recorder, run in
         # MigraineTrackerWatchApp.swift, and the report's Keychain store registered there.
         "//Sources/WatchTransfer",
         # The one screen: the pressure, and the log button with Undo; and the risk questions'

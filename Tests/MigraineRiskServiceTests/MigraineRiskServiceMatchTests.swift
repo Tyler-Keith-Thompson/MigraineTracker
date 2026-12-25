@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -32,6 +33,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func theRiskCarriesAMatchWithBothEpisodesWhenTheFrontAroundNowIsTheirs() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -166,6 +168,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func anOrdinaryDayAroundNowComparesBothEpisodesAndMatchesNeither() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -296,6 +299,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func withTheMatchNotificationOffAMatchSendsNone() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -425,6 +429,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func withTheMatchNotificationOnAMatchSendsOneAndRecordsIt() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -557,6 +562,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func inTheQuietHoursAMatchSendsNoneAndRecordsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -691,6 +697,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func turningTheMatchNotificationOffAndOnTellsOfAMatchAlreadyShowing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -832,6 +839,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func aSecondMatchTheSameDaySendsNone() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -964,6 +972,7 @@ struct MigraineRiskServiceMatchTests {
     @Test func aPersonWhoRefusedNotificationsGetsTheMatchAndNoNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

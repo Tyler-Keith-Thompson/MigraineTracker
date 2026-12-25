@@ -11,6 +11,11 @@ import WatchTransfer
 struct MigraineTrackerWatchApp: App {
     // Kept here, as the notification center holds its delegate weakly.
     private let riskQuestionResponder: WatchRiskQuestionResponder
+    // Resolved before init()'s body runs, which registers nothing the recorder reads.
+    /// The wearer's movement, recorded while the app is closed and sent by the hour as the app comes to
+    /// the front.
+    @ConstructorInjected(Container.movementRecorder) private var movementRecorder: MovementRecorder
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // The watch's own migraine log, where a migraine waits until the iPhone has it: sealed as the
@@ -55,6 +60,13 @@ struct MigraineTrackerWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchHomeView()
+                // In a task of its own rather than the view's, which would cancel it as the wrist drops:
+                // the recorder asks the system for time to finish and stops itself when that runs out.
+                .onChange(of: scenePhase, initial: true) {
+                    guard scenePhase == .active else { return }
+                    let movementRecorder = movementRecorder
+                    Task { await movementRecorder.run() }
+                }
         }
     }
 }

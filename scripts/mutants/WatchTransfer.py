@@ -83,6 +83,11 @@ Z = "SharedKeychainError.swift"
 AU = "RiskQuestionAnswer+UserInfo.swift"
 AS = "RiskQuestionAnswerSender.swift"
 J = "WatchSessionError+ContextRefusal.swift"
+MB = "MovementHourBatch.swift"
+MV = "MovementHourReceiver.swift"
+BM = "MovementBookmark.swift"
+MR = "MovementRecorder.swift"
+RE = "MovementHourReader.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -361,4 +366,44 @@ MUTANTS = [
     # The second: nowatchasrefusal, before it, writes the same statement into its if.
     Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt", nth=1),
     Mutant("nowatchsentrecorded", O, "try await session.updateApplicationContext(report.applicationContext).execute()", "try? await session.updateApplicationContext(report.applicationContext).execute()"),
+    # The hours of movement as they travel, and their way in.
+    Mutant("hourskeyasreadings", MB, "\"movementHours\"", "\"barometerReadings\""),
+    Mutant("hourshortaccepted", MB, "data.count.isMultiple(of: Self.hourByteCount)", "true"),
+    Mutant("hoursoffaccepted", MB, "MovementHour.start(holding: start) == start", "true"),
+    Mutant("hourssecondsunbounded", MB, "(1 ... 3_600).contains(recordedSeconds)", "true"),
+    Mutant("hoursmovementbelownone", MB, "numbers[2] >= 0", "true"),
+    Mutant("hoursstillunbounded", MB, "(0 ... 60).contains(stillMinutes)", "true"),
+    Mutant("hoursanywornmark", MB, "numbers[4] == 0 || numbers[4] == 1", "true"),
+    Mutant("hoursworninverted", MB, "isWorn ? 1 : 0", "isWorn ? 0 : 1"),
+    Mutant("inboxmovementasmigraine", N, "MovementHourBatch.isBatch(userInfo)", "false"),
+    Mutant("inboxmovementdropped", N, "await movements.receive(try MovementHourBatch(userInfo: userInfo))", "_ = try MovementHourBatch(userInfo: userInfo)", mode="stmt"),
+    Mutant("movementnotkept", MV, "try await store.keep(batch.hours.map { ReceivedMovementHour(hour: $0, receivedAt: now) }).execute()", "", mode="stmt"),
+    Mutant("arrivalasthehours", MV, "ReceivedMovementHour(hour: $0, receivedAt: now)", "ReceivedMovementHour(hour: $0, receivedAt: $0.start)"),
+    # The recorder: when it records, which hours it takes, and the bookmark.
+    Mutant("bookmarknotread", BM, "(defaults.object(forKey: Self.key) as? Double).map(Date.init(timeIntervalSince1970:))", "Date?.none"),
+    Mutant("movementunavailable", MR, "sensor.isAvailable", "true"),
+    Mutant("movementrefused", MR, "sensor.authorizationStatus.allowsRecording", "true"),
+    Mutant("notrecording", MR, "sensor.startRecording(for: Self.recordingDuration)", "", mode="stmt"),
+    Mutant("recordingshorter", MR, "12 * 60 * 60", "11 * 60 * 60"),
+    Mutant("readtoolate", MR, "hour.addingTimeInterval(MovementHour.duration + _MovementRecorder.recordingDelay) <= now",
+           "hour.addingTimeInterval(MovementHour.duration + _MovementRecorder.recordingDelay) < now"),
+    Mutant("readtoosoon", MR, "MovementHour.duration + _MovementRecorder.recordingDelay", "MovementHour.duration", nth=1),
+    Mutant("readoldhours", MR, "3 * 24 * 60 * 60", "4 * 24 * 60 * 60"),
+    Mutant("readparthour", MR, "start == date ? start : start.addingTimeInterval(MovementHour.duration)", "start"),
+    Mutant("skipwholehour", MR, "start == date ? start : start.addingTimeInterval(MovementHour.duration)", "start.addingTimeInterval(MovementHour.duration)"),
+    Mutant("futurebookmarkkept", MR, "kept <= hourOfNow", "true"),
+    Mutant("firstlaunchnobookmark", MR, "bookmark.move(to: hourOfNow)", "", mode="stmt"),
+    Mutant("expiryunheard", MR, "work.cancel()", "", mode="stmt", nth=0),
+    Mutant("cancellationunheard", MR, "work.cancel()", "", mode="stmt", nth=1),
+    Mutant("systemstimenotheld", MR, "ended.wait()", "", mode="stmt"),
+    # The reader: five minutes at a time, each slice once, none after a cancellation, and none again.
+    Mutant("slicestartover", RE, "self.reading = reading", "", mode="stmt"),
+    Mutant("anotherhoursreading", RE, "kept.accumulator.start == start", "true"),
+    Mutant("cancelledreadson", RE, "try Task.checkCancellation()", "", mode="stmt"),
+    Mutant("cancelledslicelost", RE, "try await Task { try await samples.execute() }.value", "try await samples.execute()"),
+    Mutant("tenminuteslices", RE, "5 * 60", "10 * 60"),
+    Mutant("hournotsent", MR, "try await session.transferUserInfo(MovementHourBatch(hours: [movement]).userInfo).execute()", "", mode="stmt"),
+    Mutant("failedtransferpassedover", MR, "try await session.transferUserInfo(MovementHourBatch(hours: [movement]).userInfo).execute()", "try? await session.transferUserInfo(MovementHourBatch(hours: [movement]).userInfo).execute()", mode="stmt"),
+    Mutant("bookmarkstays", MR, "bookmark.move(to: hour)", "", mode="stmt", nth=0),
+    Mutant("passestogether", MR, "try await passes.enqueue { try await work.execute() }", "try await work.execute()", mode="stmt"),
 ]

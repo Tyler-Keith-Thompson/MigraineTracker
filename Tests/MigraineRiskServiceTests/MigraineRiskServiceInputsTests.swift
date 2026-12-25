@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -28,6 +29,7 @@ struct MigraineRiskServiceInputsTests {
     @Test func aRiskAskedForAgainWithNothingChangedIsTheLastOneGivenWithoutReadingAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -109,13 +111,14 @@ struct MigraineRiskServiceInputsTests {
 
     /// Each of what a risk is worked out from, changed between two risks.
     enum Change: CaseIterable {
-        case historyRevision, entryLogged, hour, calendarAccess, healthAccess, medicationAccess, matchNotifications
+        case historyRevision, entryLogged, hour, calendarAccess, healthAccess, medicationAccess, matchNotifications, movementArrived
     }
 
     @Test(arguments: Change.allCases)
     func aChangeOfAnythingTheRiskIsWorkedOutFromWorksItOutAgain(change: Change) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -208,6 +211,15 @@ struct MigraineRiskServiceInputsTests {
                 medicationAccess.withLock { $0 = .shared(count: 2) }
             case .matchNotifications:
                 matchesOn.withLock { $0 = true }
+            case .movementArrived:
+                let hour = MovementHour(
+                    start: midnight.addingTimeInterval(-3_600),
+                    recordedSeconds: 3_600,
+                    meanMovement: 20,
+                    stillMinutes: 5,
+                    isWorn: true
+                )
+                try await Container.movementHourStore().keep([ReceivedMovementHour(hour: hour, receivedAt: midnight)]).execute()
             }
             _ = try await sut.assessment().execute()
 
@@ -220,6 +232,7 @@ struct MigraineRiskServiceInputsTests {
     @Test func aRiskThatFailedInPartIsWorkedOutAgainThoughNothingChanged() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

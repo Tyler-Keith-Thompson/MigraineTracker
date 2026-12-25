@@ -15,6 +15,7 @@ import PressureUnits
 import RiskQuestionModule
 import Synchronization
 import Testing
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -33,6 +34,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -145,6 +147,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -272,6 +275,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -385,6 +389,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -498,6 +503,7 @@ struct MigraineRiskServiceQuestionTests {
             )
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -624,6 +630,7 @@ struct MigraineRiskServiceQuestionTests {
             )
             let laterEntries = [midnight.addingTimeInterval(23 * 3_600 + 30 * 60)]
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -736,6 +743,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert()
             let laterEntries: [Date] = []
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -853,6 +861,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert(predictions: DayAheadPredictions(hours: earned))
             let laterEntries = (6 ... 10).map { midnight.addingTimeInterval(Double(-$0) * 24 * 3_600) }
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -971,6 +980,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert(predictions: DayAheadPredictions(hours: earned))
             let laterEntries = (6 ... 10).map { midnight.addingTimeInterval(Double(-$0) * 24 * 3_600) }
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -1111,6 +1121,7 @@ struct MigraineRiskServiceQuestionTests {
             let alert = HighRiskAlert(predictions: DayAheadPredictions(hours: earned + wrong))
             let laterEntries = (6 ... 10).map { midnight.addingTimeInterval(Double(-$0) * 24 * 3_600) }
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

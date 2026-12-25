@@ -2795,5 +2795,210 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetConditionsTests/eachConditionCarriesItsValueAtTheHour()"
     ]
+  },
+  "movementdaylonger": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementdayshorter": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()"
+    ]
+  },
+  "movementhouraheadread": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()"
+    ]
+  },
+  "movementpairslonger": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()"
+    ]
+  },
+  "movementpairsshorter": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()"
+    ]
+  },
+  "movementpairaheadread": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()"
+    ]
+  },
+  "movementarrivalignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/hoursThatArrivedAfterTheExamplesHourGiveItNothingAndALaterExampleTheirMovement()",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)"
+    ]
+  },
+  "movementarrivalstrict": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/hoursTheWatchWasntWornGiveNothingAndAChangeNeedsBothDays(wornNow:)",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)",
+      "TrainingSetMovementTests/theChangeComparesOnlyTheClockHoursHeldOnBothDays()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementpairarrivalignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)"
+    ]
+  },
+  "movementunworncounts": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/hoursTheWatchWasntWornGiveNothingAndAChangeNeedsBothDays(wornNow:)"
+    ]
+  },
+  "movementnotfinite": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)"
+    ]
+  },
+  "movementbelownone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)"
+    ]
+  },
+  "movementsecondsunbounded": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)"
+    ]
+  },
+  "movementstillunbounded": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)"
+    ]
+  },
+  "movementshorterstands": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)"
+    ]
+  },
+  "movementfirststands": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)"
+    ]
+  },
+  "movementthreehoursshort": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/aDamagedHourCountsForNothing(offset:seconds:mean:still:)",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/hoursThatArrivedAfterTheExamplesHourGiveItNothingAndALaterExampleTheirMovement()",
+      "TrainingSetMovementTests/hoursTheWatchWasntWornGiveNothingAndAChangeNeedsBothDays(wornNow:)",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementtwohoursenough": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/ofTwoOfTheSameHourTheOneWithMoreRecordedCountsFromItsOwnArrival(longerFirst:longerInTime:)",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)"
+    ]
+  },
+  "movementthreepairsshort": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/hoursThatArrivedAfterTheExamplesHourGiveItNothingAndALaterExampleTheirMovement()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theChangeComparesOnlyTheClockHoursHeldOnBothDays()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementtwopairsenough": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)"
+    ]
+  },
+  "movementunweighed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()"
+    ]
+  },
+  "stillsharepastone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "stillhourpastone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementpairsbythelonger": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()"
+    ]
+  },
+  "movementchangereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/hoursThatArrivedAfterTheExamplesHourGiveItNothingAndALaterExampleTheirMovement()",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()"
+    ]
+  },
+  "stillchangereversed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementdaybeforelate": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementPropertyTests/anyMovementMatchesTheReferenceInAnyOrder()",
+      "TrainingSetMovementTests/anHourThatArrivedJustAtTheExamplesHourCounts(late:secondsAfter:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/hoursThatArrivedAfterTheExamplesHourGiveItNothingAndALaterExampleTheirMovement()",
+      "TrainingSetMovementTests/noHourThatEndsAfterTheExamplesOrStartsBeforeTheTwoDaysCounts()",
+      "TrainingSetMovementTests/theChangeComparesOnlyTheClockHoursHeldOnBothDays()",
+      "TrainingSetMovementTests/theLevelsNeedThreeHoursAndTheChangesThreePairs(now:dayBefore:hasLevels:hasChanges:)",
+      "TrainingSetMovementTests/theMovementIsTheDayBeforeWeighedByItsTimeAndItsChangeThatOfTheSameClockHours()",
+      "TrainingSetMovementTests/theStillShareNeverPassesOne()"
+    ]
+  },
+  "movementlookbackshort": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetMovementTests/theLookBackReachesTheFirstHourTheChangeReads()"
+    ]
   }
 }

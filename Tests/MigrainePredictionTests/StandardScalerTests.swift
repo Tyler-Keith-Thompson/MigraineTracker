@@ -53,9 +53,9 @@ struct StandardScalerTests {
     }
 
     @Test func aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries() {
-        let expectedMeans = [Double](repeating: 0, count: 184)
-        let expectedDeviations = [Double](repeating: 1, count: 184)
-        let expectedVaries = [Bool](repeating: false, count: 368)
+        let expectedMeans = [Double](repeating: 0, count: 188)
+        let expectedDeviations = [Double](repeating: 1, count: 188)
+        let expectedVaries = [Bool](repeating: false, count: 376)
 
         let sut = StandardScaler(fitting: [], count: FeatureSet.pressureAndConditions.count)
 

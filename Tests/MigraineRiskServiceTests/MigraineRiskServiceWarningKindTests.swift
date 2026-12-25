@@ -15,6 +15,7 @@ import PressureUnits
 import RiskQuestionModule
 import Synchronization
 import Testing
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -38,6 +39,7 @@ struct MigraineRiskServiceWarningKindTests {
             let alert = HighRiskAlert(predictions: DayAheadPredictions(hours: earned))
             let laterEntries = (6 ... 10).map { midnight.addingTimeInterval(Double(-$0) * 24 * 3_600) }
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

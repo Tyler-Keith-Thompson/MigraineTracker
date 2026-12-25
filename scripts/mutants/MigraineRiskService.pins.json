@@ -1314,5 +1314,41 @@
       "QuietHoursPreferenceTests/aPickIsReadBack()",
       "QuietHoursPreferenceTests/noQuietHoursPickedReadBackAsNone()"
     ]
+  },
+  "trainingmovementdropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMovementTests/aMovementReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()",
+      "MigraineRiskServiceMovementTests/theModelLearnsFromTheWatchsMovementAndTheRiskIsReadWithIt()"
+    ]
+  },
+  "recentmovementdropped": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMovementTests/theModelLearnsFromTheWatchsMovementAndTheRiskIsReadWithIt()"
+    ]
+  },
+  "movementnolookback": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMovementTests/theModelLearnsFromTheWatchsMovementAndTheRiskIsReadWithIt()"
+    ]
+  },
+  "trainingmovementfailuresettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMovementTests/aMovementReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()"
+    ]
+  },
+  "recentmovementfailuresettles": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceRecentMovementTests/aRiskWorkedOutWithoutTheRecentMovementIsWorkedOutAgainThoughItsModelIsKept()"
+    ]
+  },
+  "fittedwithoutmovementkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceMovementTests/aMovementReadThatFailsIsLeftOutOfTheRiskAndTheModelFittedWithoutItIsNotKept()"
+    ]
+  },
+  "movementnotcompared": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceInputsTests/aChangeOfAnythingTheRiskIsWorkedOutFromWorksItOutAgain(change:)"
+    ]
   }
 }

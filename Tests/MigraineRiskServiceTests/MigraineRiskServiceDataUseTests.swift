@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -35,6 +36,7 @@ struct MigraineRiskServiceDataUseTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)
@@ -148,6 +150,7 @@ struct MigraineRiskServiceDataUseTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)
@@ -231,6 +234,7 @@ struct MigraineRiskServiceDataUseTests {
     @Test func withEverySwitchOffTheRiskReadsNothingOfTheCalendarHealthOrTheMedications() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.quietHoursPreference.register {
                 let noQuietHours = MockQuietHoursPreference()
                 given(noQuietHours).quietHours.willReturn(QuietHours.none)

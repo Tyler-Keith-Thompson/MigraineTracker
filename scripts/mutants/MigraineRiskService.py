@@ -40,6 +40,7 @@ RN = "_MigraineRiskService+Notifications.swift"
 RD = "_MigraineRiskService+Reads.swift"
 H = "HistoryReads.swift"
 HF = "HistoryReads+Forecast.swift"
+HH = "HistoryReads+Health.swift"
 SR = "StoredModelsRead.swift"
 L = "LastAlertRecords.swift"
 N = "LocalNotification+RiskQuestion.swift"
@@ -63,7 +64,8 @@ TRAINING_SET = """        return try TrainingSet(
             calendar: calendar,
             holidays: holidays,
             calendarLoad: calendarLoad,
-            health: health
+            health: health,
+            movement: movement
         )"""
 
 MUTANTS = [
@@ -241,10 +243,10 @@ MUTANTS = [
     # A failed read left out of the risk, and the model fitted without it not kept; a cancelled one
     # stops the risk. The record a model left unkept carries is not planted: the risk replaces it
     # with the one it records (current.stored.with(recorded)) before anything is kept.
-    Mutant("healthfailurefails", H, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt", nth=0),
-    Mutant("healthcancellationleftout", H, "            throw CancellationError()", "            return nil", mode="stmt", nth=0),
+    Mutant("healthfailurefails", HH, "            return nil", "            throw HealthServiceError.cannotRead", mode="stmt", nth=0),
+    Mutant("healthcancellationleftout", HH, "            throw CancellationError()", "            return nil", mode="stmt", nth=0),
     Mutant("fittedwithouthealthkept", RD, "!reads.fittedWithoutHealth", "true"),
-    Mutant("healthnolookback", H, "hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack)", "hours.lowerBound"),
+    Mutant("healthnolookback", HH, "hours.lowerBound.addingTimeInterval(-TrainingSet.healthLookBack)", "hours.lowerBound"),
     # The forecast read into the hour now, and left out when it can't be read.
     Mutant(
         "forecastleftout", H,
@@ -325,9 +327,9 @@ MUTANTS = [
     # A Health read that failed whole, or left something out: settled at once, never, or by any
     # gap rather than the same one; the doses' gap not counted.
     # The statement inside the guard's else, as a guard let's binding can't sit in an else branch.
-    Mutant("failedhealthreadsettles", H, "return true", "return false", mode="stmt"),
-    Mutant("gapsettlesatonce", H, "        return !lastHealthReadGaps.repeats(gaps)", "        return false", mode="stmt"),
-    Mutant("gapneversettles", H, "        return !lastHealthReadGaps.repeats(gaps)", "        return true", mode="stmt"),
+    Mutant("failedhealthreadsettles", HH, "return true", "return false", mode="stmt"),
+    Mutant("gapsettlesatonce", HH, "        return !lastHealthReadGaps.repeats(gaps)", "        return false", mode="stmt"),
+    Mutant("gapneversettles", HH, "        return !lastHealthReadGaps.repeats(gaps)", "        return true", mode="stmt"),
     Mutant("anygapsettles", "LastHealthReadGaps.swift", "return last == gaps", "return last != nil", mode="stmt"),
     Mutant("dosesgapignored", "LastHealthReadGaps.swift", "!samples.unreadKinds.isEmpty || samples.medicationDosesUnread", "!samples.unreadKinds.isEmpty"),
     Mutant("forecastfailuresettles", H, "recentWithoutForecast = forecast == nil", "recentWithoutForecast = false"),
@@ -411,4 +413,14 @@ MUTANTS = [
     # The quiet hours' preference.
     Mutant("quietdefaultnone", QP, "return .standard", "return .none", mode="stmt"),
     Mutant("quietpickhalf", QP, "defaults.set(quietHours.end, forKey: Self.endKey)", "", mode="stmt"),
+    # The watch's movement: read for the fit and the risk, left out when it can't be, and then neither
+    # the model nor the risk kept. Not planted: trainingMovement's reuse, as a second read gives the same
+    # hours and only costs time.
+    Mutant("trainingmovementdropped", H, "trainingMovementHours(hours: hours) ?? []", "[ReceivedMovementHour]()"),
+    Mutant("recentmovementdropped", H, "movement ?? []", "[ReceivedMovementHour]()"),
+    Mutant("movementnolookback", HH, "hours.lowerBound.addingTimeInterval(-TrainingSet.movementLookBack)", "hours.lowerBound"),
+    Mutant("trainingmovementfailuresettles", H, "trainingWithoutMovement = movement == nil", "trainingWithoutMovement = false"),
+    Mutant("recentmovementfailuresettles", H, "recentWithoutMovement = movement == nil", "recentWithoutMovement = false"),
+    Mutant("fittedwithoutmovementkept", RD, "!reads.fittedWithoutMovement", "true"),
+    Mutant("movementnotcompared", RD, "movementStore.revision", "0"),
 ]

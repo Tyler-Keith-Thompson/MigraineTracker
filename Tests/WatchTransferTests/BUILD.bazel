@@ -19,6 +19,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/WatchMovement",
         "//Sources/RiskQuestionModule",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
@@ -75,6 +76,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:watchos"],
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/WatchMovement",
         "//Sources/RiskQuestionModule",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",

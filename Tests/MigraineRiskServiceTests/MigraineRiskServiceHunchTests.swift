@@ -15,6 +15,7 @@ import PressureUnits
 import Synchronization
 import Testing
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 @testable import MigraineRiskService
 
@@ -28,6 +29,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatHoldsNowSendsOneNotificationAndKeepsWhenItWent() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -131,6 +133,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func inTheQuietHoursAHunchThatHoldsSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -238,6 +241,7 @@ struct MigraineRiskServiceHunchTests {
     func aHunchKeptWithOtherConditionsIsToldOfAgainWithinTheDay(thresholdInHg: Double, expected: Int) async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -345,6 +349,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatStillHoldsAnHourLaterSendsNoSecondNotification() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -444,6 +449,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchKeptWithinTheHourIsToldOfAtTheNextRisk() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -541,6 +547,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatStillHoldsADayLaterSendsAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -646,6 +653,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func withTheHunchNotificationOffAHunchThatHoldsSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -743,6 +751,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatDoesntHoldSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -839,6 +848,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchThatHoldsInTheForecastSendsOneSayingSo() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)
@@ -952,6 +962,7 @@ struct MigraineRiskServiceHunchTests {
     @Test func aHunchAlertRecordThatCantBeReadSendsNothing() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
+            Container.movementHourStore.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
                 given(on).isOn.willReturn(true)

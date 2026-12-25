@@ -15,6 +15,7 @@ import PressureHistory
 import PressureUnits
 import Synchronization
 import TrainingSetModule
+import WatchMovement
 import WeatherHistory
 
 /// The risk of each kind of pain the person logs for the next 24 hours, worked out on the device from
@@ -92,7 +93,7 @@ public protocol MigraineRiskService: Sendable {
     ///
     /// Each call works out the risks again unless nothing they are worked out from has changed since
     /// the last: the log, the history, the whole hour, the time zone and region the days are counted
-    /// in, what the person lets the app read and whether they asked to be told of a match. Then the
+    /// in, the watch's hours of movement, what the person lets the app read and whether they asked to be told of a match. Then the
     /// last risks are given at once. So a screen that calls it when it appears, and when the person
     /// logs or removes an entry, shows the risks of what the log holds then. Its first value is the
     /// one given for the call, after every one asked for before it; one given before it, perhaps for
@@ -155,6 +156,7 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineRiskNotifications) var notifications: LocalNotifications
     @ConstructorInjected(Container.calendarService) var calendarService: CalendarService
     @ConstructorInjected(Container.healthService) var healthService: HealthService
+    @ConstructorInjected(Container.movementHourStore) var movementStore: MovementHourStore
     let dataUseSwitches = DataUseSwitches()
     @ConstructorInjected(Container.locationService) var locationService: LocationService
     @ConstructorInjected(Container.weatherForecastService) var forecastService: WeatherForecastService
@@ -243,8 +245,8 @@ struct _MigraineRiskService: MigraineRiskService {
     // Given again while nothing they were worked out from has changed (RiskInputs), as Home asks
     // each time it appears: working them out reads a year of the history for the match, which on a
     // phone takes seconds. Kept only when every kind's risk was worked out and every model kept, so
-    // a failure, a record that couldn't be read, a fit without Health, or a recent example without
-    // Health or a forecast that failed or timed out is tried again next time, as before. No place
+    // a failure, a record that couldn't be read, a fit without Health or movement, or a recent example
+    // without either or a forecast that failed or timed out is tried again next time, as before. No place
     // known for the forecast still counts as settled: only a located reading, which changes the
     // history's revision, could change that. Rejected: keeping a risk for a fixed time (a new entry
     // or reading would wait it out), and comparing what the stores hold (reading them is the cost).
@@ -320,7 +322,7 @@ struct _MigraineRiskService: MigraineRiskService {
         }
         // After the models are kept, which the hunches' record is sealed beside but never waits on.
         let isSettled = await notifyOfHunches(at: now, reads: &reads) && keptAll && !reads.fittedWithoutHealth
-            && !reads.recentLeftOutAFailedRead && !assessments.values.contains(.unavailable)
+            && !reads.fittedWithoutMovement && !reads.recentLeftOutAFailedRead && !assessments.values.contains(.unavailable)
             // A switch flipped during the pass leaves what it read under either value.
             && dataUseSwitches.now == reads.dataUse
         return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
