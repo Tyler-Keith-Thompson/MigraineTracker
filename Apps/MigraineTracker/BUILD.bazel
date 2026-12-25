@@ -251,9 +251,12 @@ config_setting(
 # symbol or name of SampleData, SampleDataDrawer, UsageAnalyticsDrawer, MedicationEventsDrawer or
 # CrashReportingDrawer,
 # and a debug build does, which shows the check finds them. `just test-release` runs it optimized, `just test` in debug.
+#
+# Medium for its limit alone: the search takes a second, but CI's 3 cores can stall it past a small
+# test's minute while the watch app first launches in its simulator (deploy run 51752296379).
 python_test(
     name = "release_binary_test",
-    size = "small",
+    size = "medium",
     src = "release_binary_test.py",
     args = select({
         ":optimized": ["--absent"],
