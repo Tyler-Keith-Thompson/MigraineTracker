@@ -21,7 +21,7 @@ import Mockable
 public protocol MigraineLogStore: Sendable {
     /// A number that changes each time a call that can change what a read returns finishes, read
     /// without waiting: ``append(_:)``, ``remove(_:)``, ``updateTriggers(of:to:)``,
-    /// ``updateStart(of:to:)``, ``removeAll()``,
+    /// ``updateStart(of:to:)``, ``updateKind(of:to:)``, ``removeAll()``,
     /// ``receive(_:)`` and ``removeRecordsUnderMissingKeys()``. A reader that keeps what it read
     /// with the revision it read first knows it is current while the revision is the same. It counts
     /// from the store's making, in this process alone, and never changes on a read or on marking
@@ -105,6 +105,22 @@ public protocol MigraineLogStore: Sendable {
     ///   throws, for the same reasons. Nothing changes when it throws one of the store's errors; a
     ///   `CancellationError` can arrive after the start changed.
     func updateStart(of entry: MigraineEntry, to start: Date) -> any AsynchronousUnitOfWork<Void>
+
+    // The entry rather than its identifier, for the reason `remove` gives.
+    /// Puts `kind` in place of the kept entry's kind, as work that runs when it is executed.
+    ///
+    /// The kept entry with the identifier of `entry` keeps everything else it holds, every copy of it
+    /// when it was appended more than once; it is looked for among the entries that started in the
+    /// same hour as `entry`, so pass the entry as it was appended or read back. The change reaches the
+    /// person's other devices as one, the last change winning there.
+    ///
+    /// - Parameters:
+    ///   - entry: The entry to change.
+    ///   - kind: What kind of pain the person says it was.
+    /// - Returns: Work that changes the entry's kind, and throws what ``updateTriggers(of:to:)``
+    ///   throws, for the same reasons. Nothing changes when it throws one of the store's errors; a
+    ///   `CancellationError` can arrive after the kind changed.
+    func updateKind(of entry: MigraineEntry, to kind: PainKind) -> any AsynchronousUnitOfWork<Void>
 
     /// Removes every entry kept, as work that runs when it is executed.
     ///
@@ -331,6 +347,17 @@ struct _MigraineLogStore: MigraineLogStore {
         return DeferredTask {
             defer { changes.advance() }
             try await handle.removeRecordsUnderMissingKeys()
+        }
+    }
+
+    // Last, so the planted bugs that count occurrences in this file (scripts/mutants) keep theirs.
+    func updateKind(of entry: MigraineEntry, to kind: PainKind) -> any AsynchronousUnitOfWork<Void> {
+        let handle = handle
+        let changes = changes
+        return DeferredTask {
+            defer { changes.advance() }
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.updateKind(of: entry, to: kind)
         }
     }
 }

@@ -205,4 +205,45 @@ public enum HealthSync {
             logger.notice("Health didn't get \(what, privacy: .public): \(String(describing: error), privacy: .private)")
         }
     }
+
+    // Last in the type, so the planted bugs that count occurrences in this file keep theirs. One
+    // job, the removal then the save, so nothing on the queue can land between them. Removed
+    // first, as HealthKit drops a save of a sync identifier it already holds at the same version,
+    // which a change of start or kind leaves as it was. While `unkept` holds the entry, whatever holds
+    // it (Undo, or a kept write still to run) writes it; the screen that changed it gives that holder
+    // the changed copy. It never asks for access, as `save` doesn't: the next catch-up writes it once
+    // the person has said yes.
+    /// Puts `changed` in Health in place of `original`, the same migraine kept with another start or
+    /// kind, once the job runs: `original` is removed when it is a migraine or a headache, and `changed`
+    /// written when it is one, unless `unkept` holds it then or the person hasn't been asked for
+    /// access yet.
+    ///
+    /// - Parameters:
+    ///   - original: The migraine as Health may hold it.
+    ///   - changed: The same migraine, its identifier included, as the log now holds it.
+    ///   - health: Apple Health.
+    ///   - unkept: The migraines not kept yet, read when the job runs.
+    ///   - queue: The shared queue every write to Health runs on, in order.
+    public nonisolated static func replace(
+        _ original: MigraineEntry,
+        with changed: MigraineEntry,
+        health: HealthService,
+        unkept: UnkeptMigraines,
+        on queue: SerialTaskQueue
+    ) {
+        queue.enqueueWithoutWaiting {
+            if original.kind.isHeadache {
+                await run(writing: "a migraine's removal") {
+                    health.delete(original)
+                }
+            }
+            guard changed.kind.isHeadache, !unkept.contains(changed.id) else { return }
+            await run(writing: "a migraine") {
+                health.needsAuthorization()
+                    .flatMap { needsAuthorization in
+                        needsAuthorization ? nothing() : health.save(changed).eraseToAnyUnitOfWork()
+                    }
+            }
+        }
+    }
 }

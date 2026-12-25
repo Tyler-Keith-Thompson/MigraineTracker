@@ -9,6 +9,7 @@ import LocationService
 import MigraineLog
 import MigraineLogging
 import MigraineRiskService
+import PainKindFeature
 import PressureHistory
 import PressureTrend
 import PressureUnits

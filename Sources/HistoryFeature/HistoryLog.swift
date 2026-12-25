@@ -13,16 +13,18 @@ import SwiftUI
 /// Each entry is a row parted from the next by a hairline (a card while its toggles are open) that
 /// shows its kind ("Migraine", "Joint pain in the knees"), beside its symbol once the log holds
 /// another kind than migraine, the day and the time it started, and what came before it once the
-/// person says ("Before it: poor sleep, stress"), over an "Add what came before it" button ("Edit
-/// what came before it" once it has some), which opens the same toggles as Home's in the row and
-/// reads "Done" while they show, and a "Delete" button. One set of toggles shows at a time, and
-/// those open in a row close as the screen goes back.
+/// person says ("Before it: poor sleep, stress"); then "Change time", which opens a wheel of the day,
+/// hour and minute it started, any time up to now, and "Change kind", which opens the kinds of pain
+/// Home logs, its own shown chosen, each saved once picked, Apple Health's copy following; then an
+/// "Add what came before it" button ("Edit what came before it" once it has some), which opens the
+/// same toggles as Home's in the row and reads "Done" while they show, and a "Delete" button. One set
+/// of toggles shows at a time, and those open in a row close as the screen goes back.
 ///
 /// Delete asks "Delete this migraine?", naming the entry's kind, before it deletes anything; once
 /// the person confirms, the entry is removed from the log and the list is read again. A migraine
 /// just added can't be deleted while it is still being saved; its button comes on once the save
 /// ends. With nothing logged yet, the screen says how to log a migraine; when the log can't be read,
-/// or an entry couldn't be deleted, it says so in plain words.
+/// or an entry couldn't be deleted or changed, it says so in plain words.
 struct HistoryLog: View {
     /// The log as History last read it.
     @Binding var state: HistoryView.ViewState
@@ -43,6 +45,8 @@ struct HistoryLog: View {
     @Binding var addition: MigraineLogState
     /// What came before each entry, with History's log.
     let triggers: TriggerEditor
+    /// When each entry started and its kind, with History's log.
+    let changes: EntryEditor
     /// How the list writes when an entry started.
     let dates: EntryDateStyles
     // Where VoiceOver goes when the dialog closes: back to the Delete button it came from after
@@ -73,6 +77,9 @@ struct HistoryLog: View {
         }
         .background(Color.surface)
         .toolbar(.visible, for: .navigationBar)
+        .sheet(isPresented: changes.sheetIsPresented) {
+            changes.sheet
+        }
         .onDisappear {
             triggers.closeListed()
         }
@@ -117,6 +124,8 @@ struct HistoryLog: View {
                 timeOfDay: dates.timeOfDay,
                 showsSymbol: state.holdsOtherKinds
             )
+            changes.failure(for: entry)
+            changes.buttons(for: entry, dayAndTime: dayAndTime, isOff: deletion.isDeleting || addition.isBusy)
             LoggedEntryActions {
                 triggers.button(for: entry, dayAndTime: dayAndTime, isUnsaved: addition.isSaving(entry))
                 // Off while the migraine just added is still being saved (the list is read again
@@ -127,7 +136,7 @@ struct HistoryLog: View {
                 DeleteEntryButton(
                     label: "Delete the \(entry.kind.name) of \(dayAndTime)",
                     hint: addition.isSaving(entry) ? "It can be deleted once it's saved." : "",
-                    isOff: deletion.isDeleting || addition.isSaving(entry)
+                    isOff: deletion.isDeleting || addition.isSaving(entry) || changes.isSaving
                 ) {
                     // Asking again puts the last failure's words away, as the person is trying again.
                     if deletion.failed != nil {

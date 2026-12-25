@@ -64,4 +64,12 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     public func replacingStart(with newStart: Date) -> MigraineEntry {
         MigraineEntry(id: id, start: newStart, end: end, severity: severity, kind: kind, triggers: triggers)
     }
+
+    /// This entry with `kind` in place of its own, and every other field as it is.
+    ///
+    /// - Parameter newKind: What kind of pain it was.
+    /// - Returns: The same entry, its identifier included, of that kind.
+    public func replacingKind(with newKind: PainKind) -> MigraineEntry {
+        MigraineEntry(id: id, start: start, end: end, severity: severity, kind: newKind, triggers: triggers)
+    }
 }

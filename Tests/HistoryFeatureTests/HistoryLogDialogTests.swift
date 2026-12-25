@@ -1,6 +1,8 @@
+import Afluent
 import AfluentTesting
 import ConcurrencyExtras
 import Foundation
+import HealthService
 import MigraineLog
 import MigraineLogging
 import SwiftUI
@@ -63,6 +65,20 @@ private struct DialogHost: View {
                 log: MockMigraineLogStore(),
                 reload: { },
                 reloadLater: { }
+            ),
+            changes: EntryEditor(
+                change: .constant(.closed),
+                addition: .constant(.ready),
+                log: MockMigraineLogStore(),
+                health: MockHealthService(),
+                unkept: UnkeptMigraines(),
+                queue: SerialTaskQueue(),
+                now: Date(timeIntervalSince1970: 1_797_349_920),
+                reload: { },
+                triggers: TriggerEditor(
+                    editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, reloadLater: { }
+                ),
+                dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
             ),
             dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
         )

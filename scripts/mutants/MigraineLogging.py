@@ -139,4 +139,13 @@ MUTANTS = [
     Mutant("triggersshownnotchosen", T, "chosen", "Triggers()", nth=1),
     Mutant("taggableinothers", G, "            return nil", "            return MigraineEntry(start: .distantPast)", mode="stmt"),
     Mutant("taggablenever", G, "return entry", "return nil", mode="stmt"),
+    # Replacing a changed entry's copy (MT-141), last in HealthSync.swift, under names of its own, so
+    # no `old` above gains an occurrence.
+    Mutant("replacekeepsoriginal", H, "health.delete(original)", "nothing() as any AsynchronousUnitOfWork<Void>"),
+    Mutant("replaceremovesotherkinds", H, "original.kind.isHeadache", "true"),
+    Mutant("replacewritesotherkinds", H, "changed.kind.isHeadache", "true"),
+    Mutant("replacewritesunkept", H, "!unkept.contains(changed.id)", "0 == 0"),
+    Mutant("replacewritesunasked", H, "needsAuthorization ? nothing() : health.save(changed).eraseToAnyUnitOfWork()", "health.save(changed).eraseToAnyUnitOfWork()"),
+    # The mutant before this one writes the save into its new text, so this one's is the second.
+    Mutant("replacewritesoriginal", H, "health.save(changed)", "health.save(original)", nth=1),
 ]

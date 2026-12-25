@@ -26,6 +26,7 @@ swift_library(
         "//Sources/Hunches",
         "//Sources/DesignSystem",
         "//Sources/TriggerFeature",
+        "//Sources/PainKindFeature",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_swift_clocks//:Clocks",

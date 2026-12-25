@@ -4,6 +4,7 @@
 IOS_PACKAGES = [
     "Sources/DesignSystem",
     "Sources/TriggerFeature",
+    "Sources/PainKindFeature",
     "Sources/HomeFeature",
     "Sources/HistoryFeature",
     "Sources/InsightsFeature",

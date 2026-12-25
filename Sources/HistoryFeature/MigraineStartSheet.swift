@@ -7,9 +7,10 @@ import SwiftUI
 // nothing, and the system's wheels move a day, an hour and a minute each in one turn. Rejected: the
 // day, hour and five-minute steppers the screen had before, and the compact picker, which opens a
 // calendar and a clock in popovers of its own.
-/// The sheet that moves when a migraine just added started: a wheel of the day, the hour and the
-/// minute, held between the start of the charts' period and now (``BackdatedStart``), with Save and
-/// Cancel.
+/// The sheet that moves when an entry started: a wheel of the day, the hour and the minute, held to
+/// the range it is given, with Save and Cancel. For a migraine just added at a moment, that is from
+/// the start of the charts' period to now (``BackdatedStart``); for an entry in "Your log", any time
+/// up to now.
 struct MigraineStartSheet: View {
     /// The migraine whose start moves.
     let entry: MigraineEntry

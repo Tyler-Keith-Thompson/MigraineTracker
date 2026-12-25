@@ -16,6 +16,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/HistoryFeature",
+        "//Sources/PainKindFeature",
         "//Sources/DesignSystem",
         "//Sources/MigraineLog",
         "//Sources/HealthService",

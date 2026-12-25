@@ -63,8 +63,9 @@ import WeatherHistory
 /// read, one sentence replaces the charts.
 ///
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
-/// says what came before it, offers the toggles for it, and can be deleted after asking, from Apple
-/// Health too. A deletion the person confirmed runs to the end even when they go back meanwhile.
+/// says what came before it, offers the toggles for it, can have when it started and its kind
+/// changed, and can be deleted after asking, from Apple Health too. A deletion the person confirmed,
+/// and a change saved, run to the end even when they go back meanwhile.
 public struct HistoryView: View {
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
@@ -108,6 +109,9 @@ public struct HistoryView: View {
     // Apart from `addition`: the triggers change over an entry already kept, while its Undo shows and
     // after, and a change of them must not restart the wait Undo is keyed by.
     @State private var triggerEditing = TriggerEditing.closed
+    // Apart from `deletion` and `triggerEditing`, for theirs: a change of an entry's start or kind
+    // runs over any list, and its sheet over the log.
+    @State private var entryChange = EntryChange.closed
     // An input to which chart shows, like the period, and kept across periods; the pressure to start
     // with, as it is what the screen is for.
     @State private var series = HistorySeries.pressure
@@ -128,8 +132,6 @@ public struct HistoryView: View {
     // The gaps grow with the text; the side margin stays fixed (Spacing.margin).
     @ScaledSpacing(.betweenSections) private var sectionSpacing
     @ScaledSpacing(.betweenItems) private var itemSpacing
-    // A row's target, as tall as a button's at the least.
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -190,7 +192,9 @@ public struct HistoryView: View {
                     // covers them rather than showing through.
                     .zIndex(1)
                     // As wide as the chart and the histograms' heading over it, so the chevrons line up.
-                    logRow
+                    YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, failedDeletion: deletion.failed) {
+                        showsLog = true
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Spacing.margin)
@@ -201,7 +205,8 @@ public struct HistoryView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showsLog) {
                 HistoryLog(
-                    state: $state, filter: $filter, asking: $asking, deletion: $deletion, addition: $addition, triggers: triggers, dates: dates
+                    state: $state, filter: $filter, asking: $asking, deletion: $deletion, addition: $addition,
+                    triggers: triggers, changes: changes, dates: dates
                 )
             }
         }
@@ -239,6 +244,8 @@ public struct HistoryView: View {
         .sensoryFeedback(.success, trigger: addition, condition: MigraineAddition.saved(from:to:))
         // Started by a toggle through the editing, as Add starts the migraine's save.
         .task(id: triggerEditing) { await triggers.advance(from: triggerEditing) }
+        // Started by a sheet's Save or a kind picked through the change, which the log shows.
+        .task(id: entryChange) { await changes.advance(from: entryChange) }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it.
         .onDisappear {
@@ -246,49 +253,6 @@ public struct HistoryView: View {
             triggers.closeAll()
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
-    }
-
-    // A row rather than the list itself, so the screen holds the charts alone and doesn't scroll
-    // through a long log to reach them.
-    /// The row that opens the log: "Your log (3)", counting the entries the filter shows, or "Your
-    /// log" while they aren't known; under it, once a deletion failed, that it did, as the log says,
-    /// so the failure still shows once the person has gone back from the log.
-    private var logRow: some View {
-        let count = state.knownEntries?.filter(shownFilter.includes).count
-        let title = count.map { "Your log (\($0))" } ?? "Your log"
-        return VStack(alignment: .leading, spacing: 0) {
-            Hairline()
-            Button {
-                showsLog = true
-            } label: {
-                HStack(spacing: itemSpacing) {
-                    Text(title)
-                        .font(.sectionHeading)
-                        .foregroundStyle(Color.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.bodyEmphasized)
-                        .foregroundStyle(Color.inkMuted)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: rowHeight)
-                .padding(.vertical, .betweenItems)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .accessibilityHint("Shows every entry you logged, newest first")
-            .accessibilityIdentifier("yourLog")
-            if let entry = deletion.failed {
-                Text("That \(entry.kind.name) wasn't deleted. Try again.")
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.signal)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, .betweenItems)
-                    .accessibilityIdentifier("logDeleteFailure")
-            }
-        }
     }
 
     /// How the screen writes when an entry started, in its locale, calendar and time zone.
@@ -383,6 +347,14 @@ public struct HistoryView: View {
     private var triggers: TriggerEditor {
         TriggerEditor(
             editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, reloadLater: { listReadRequests += 1 }
+        )
+    }
+
+    /// Changing when an entry started and its kind, with the screen's log and services.
+    private var changes: EntryEditor {
+        EntryEditor(
+            change: $entryChange, addition: $addition, log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue,
+            now: clock.now, reload: { await load() }, triggers: triggers, dates: dates
         )
     }
 

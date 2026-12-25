@@ -110,6 +110,7 @@ X = "Trigger+Words.swift"
 B = "SealedMigraineEntry+Triggers.swift"
 U = "MigraineLogModelActor+Triggers.swift"
 ST = "MigraineLogModelActor+Start.swift"
+KD = "MigraineLogModelActor+Kind.swift"
 PK = "SealedMigraineEntry+PainKind.swift"
 J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
@@ -133,6 +134,11 @@ START_WORK = """DeferredTask {
             defer { changes.advance() }
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.updateStart(of: entry, to: start)
+        }"""
+KIND_WORK = """DeferredTask {
+            defer { changes.advance() }
+            guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
+            try await modelActor.updateKind(of: entry, to: kind)
         }"""
 TRIGGERS_WORK = """DeferredTask {
             defer { changes.advance() }
@@ -610,4 +616,23 @@ MUTANTS = [
     Mutant("updatestartdatedepoch", ST, "Date()", "Date(timeIntervalSinceReferenceDate: 0)"),
     Mutant("updatestartnotsaved", ST, "            try save()", None, mode="stmt"),
     Mutant("updatestartresealedundercurrent", ST, "key(of: record)", "dataKey", nth=1),
+
+    # Changing an entry's kind (MT-141), last in the store's file and here, so no index above moves.
+    # Not planted: the rollback, equivalent as the trigger update's is.
+    Mutant("replacingkindkeepsold", E, "MigraineEntry(id: id, start: start, end: end, severity: severity, kind: newKind, triggers: triggers)", "self"),
+    Mutant("updatekindeager", S, "return " + KIND_WORK, "let work = " + KIND_WORK + "\nwork.run()\nreturn work", mode="stmt"),
+    # The eager copy before this one writes the call into its new text, so this one's is the second.
+    Mutant("updatekindskipped", S, "try await modelActor.updateKind(of: entry, to: kind)", "_ = modelActor", mode="stmt", nth=1),
+    # The guard's throw: by now the removal's, the trigger update's and the start update's, each with
+    # its eager copy (0 to 5), then the kind update's copy and original (6, 7).
+    Mutant("emptykindquiet", S, "throw MigraineLogError.entryNotFound", "return", mode="stmt", nth=7),
+    # The kind update's original is the last `changes.advance()` (13), after its eager copy (12).
+    Mutant("kindrevisionkept", S, "changes.advance()", "", mode="stmt", nth=13),
+    Mutant("updatekindotherhour", KD, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) + 1"),
+    Mutant("updatekindanyid", KD, "opened.id == entry.id", "true"),
+    Mutant("updatekindnotfoundquiet", KD, "        guard !kept.isEmpty else { throw .entryNotFound }", None, mode="stmt"),
+    Mutant("updatekindnotresealed", KD, "                try record.reseal(opened.replacingKind(with: kind), modified: changed, with: key(of: record))", None, mode="stmt"),
+    Mutant("updatekinddatedepoch", KD, "Date()", "Date(timeIntervalSinceReferenceDate: 0)"),
+    Mutant("updatekindnotsaved", KD, "            try save()", None, mode="stmt"),
+    Mutant("updatekindresealedundercurrent", KD, "key(of: record)", "dataKey", nth=1),
 ]
