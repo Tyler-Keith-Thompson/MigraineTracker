@@ -1,8 +1,8 @@
 import MigraineLog
 import SwiftUI
 
-/// The question before the home screen logs a kind of pain that probably repeats the entry just
-/// logged: "You logged a migraine at 3:44 PM. Log another?", with "Log another" and "Cancel".
+/// The question before the home screen logs a kind of pain that probably repeats an entry the log
+/// holds: "You logged a migraine at 3:44 PM. Log another?", with "Log another" and "Cancel".
 ///
 /// It goes on the button that logs, so where the dialog is a popover it points at it, and VoiceOver
 /// is back on that button once the question is answered.

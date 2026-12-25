@@ -67,10 +67,14 @@ import WeatherHistory
 /// so on. Above the pressure, the screen then says when it was logged, or that it
 /// wasn't saved, naming its kind, and VoiceOver says the same. The button is off while an entry is
 /// being saved, and until Undo's time runs out it says "Logged at 3:44 PM" itself, where the finger
-/// is, and logs nothing more. After that, or in the panel below at any time, logging the kind the
-/// words are about again within two hours of when it started asks first: "You logged a migraine at
-/// 3:44 PM. Log another?" Another kind is logged at once. An entry tapped for is kept even when the
-/// person leaves the screen before it is saved.
+/// is, and logs nothing more.
+///
+/// Logging a kind the log already holds within two hours, from the large button or the panel below,
+/// wherever that entry was logged, asks first: "You logged a migraine at 3:44 PM. Log another?" It
+/// asks about the entry the words are about when that is one, or else the newest in the log (see
+/// `RepeatCheck`). With none, or when the log can't be read within a second, the entry is saved at
+/// once, starting when the button was tapped. An entry tapped for is kept even when the person leaves
+/// the screen before it is saved, without the question when the log was still being read.
 ///
 /// Under it, a "Log another kind of pain" text button opens a panel at the top of what
 /// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
@@ -105,7 +109,8 @@ public struct HomeView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
-    // The screen's clock: how long Undo shows, and how long the forecast is waited for.
+    // The screen's clock: how long Undo shows, and how long the log, read before a save, and the forecast
+    // are waited for.
     @ConstructorInjected(Container.homeClock) private var homeClock: AnyClock<Duration>
     @ConstructorInjected(Container.weatherForecastService) private var forecastService: WeatherForecastService
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
@@ -129,8 +134,8 @@ public struct HomeView: View {
     // The panel for logging another kind, open while there is one; apart from `logState`, since it
     // opens and closes over any state of the log, and an enum of both would need every pair.
     @State private var picking: PainKindPicker.Choice?
-    // The entry a tap probably repeats, while the screen asks; Undo's time in `logState` runs on under it.
-    @State private var askingToRepeat: MigraineEntry?
+    // Whether a tap repeats an entry, before it is saved; Undo's time in `logState` runs on under it.
+    @State private var repeatCheck = RepeatCheck.idle
     // What came before the entry just logged, apart from `logState`: a change of it must not restart
     // the wait Undo is keyed by. Shown while `logState` offers it for the same entry.
     @State private var triggers: TriggerSelection?
@@ -192,23 +197,7 @@ public struct HomeView: View {
                     .overlay(alignment: .top) { Color.clear.frame(height: 0).id(Self.topID) }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                // The words appear at the top of what scrolls; a person who had scrolled down to the
-                // time of the reading is brought back up to them, margin and all, and to Undo below
-                // them, and a screen already at its top stays put. Not when Undo's time runs out,
-                // which changes nothing the person reads.
-                .onChange(of: logState) {
-                    guard logState.answersATap else { return }
-                    withAnimation(reduceMotion ? nil : .smooth) {
-                        scroller.scrollTo(Self.topID, anchor: .top)
-                    }
-                }
-                // The panel opens at the top of what scrolls, out of sight of a person scrolled down.
-                .onChange(of: picking == nil) {
-                    guard picking != nil else { return }
-                    withAnimation(reduceMotion ? nil : .smooth) {
-                        scroller.scrollTo(Self.painKindPickerID, anchor: .top)
-                    }
-                }
+                .scrollingToAnswers(of: logState, isPicking: picking != nil, with: scroller, reduceMotion: reduceMotion)
             }
         }
         // Pinned below what scrolls rather than in it, so the button is on screen at every text size
@@ -230,6 +219,7 @@ public struct HomeView: View {
         .sensoryFeedback(trigger: logState) { _, new in new.feedback }
         .animation(reduceMotion ? nil : .smooth, value: state)
         .animation(reduceMotion ? nil : .smooth, value: logState)
+        .animation(reduceMotion ? nil : .smooth, value: repeatCheck)
         .task {
             unit = unitPreference.unit
             mainKind = kindPreference.kind
@@ -239,10 +229,12 @@ public struct HomeView: View {
         // Started by the tap through the state, as OnboardingView asks for each permission, so a
         // tap while it runs finds the button off. The writes themselves run apart from this task
         // (`append`, `remove`). A new state ends the last one's wait, so Undo's time stops when it is
-        // tapped.
+        // tapped. A save is started by `save` itself.
         .task(id: logState) {
+            if case .saving = logState { return }
             await advance(from: logState)
         }
+        .followingRepeatCheck($repeatCheck, in: migraineLog, clock: homeClock, save: save)
         // Read again for each newer weather reading the fill stores (every 15 minutes at most),
         // rather than on a timer of its own; never kept in the history, which holds what was.
         .task(id: state.weather) {
@@ -250,12 +242,15 @@ public struct HomeView: View {
             await model.readForecast(for: latest, from: forecastService, clock: homeClock)
         }
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
-        // now, and the screen comes back without it.
+        // now, and the screen comes back without it. An entry still looked for in the log is saved
+        // without asking, as nothing is left to ask on. A question already asked, or about to show, goes
+        // unanswered and its entry isn't saved, as it probably repeats one the log holds.
         .onDisappear {
+            if case .looking(let entry) = repeatCheck { save(entry) }
+            repeatCheck = .idle
             logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
             triggers = nil
             triggerNaming = nil
-            askingToRepeat = nil
             startOver.screenLeft()
         }
         .followingMigraineRisk(model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults), clock: homeClock)
@@ -272,31 +267,27 @@ public struct HomeView: View {
     }
 
     private var mainButton: some View {
-        MainKindButton(mainKind: mainKind, confirmation: logState.confirmation(of: mainKind, timeOfDay), isBusy: logState.isBusy) {
+        MainKindButton(mainKind: mainKind, confirmation: logState.confirmation(of: mainKind, timeOfDay), isBusy: isBusy) {
             log(mainKind)
         }
-        .modifier(RepeatQuestion(entry: $askingToRepeat, timeOfDay: timeOfDay) { save($0, startingAt: clock.now) })
+        .modifier(RepeatQuestion(entry: $repeatCheck.asked, timeOfDay: timeOfDay) { save(MigraineEntry(start: clock.now, kind: $0)) })
     }
-
-    /// The identifier of the top of what scrolls, which the words after a tap open.
-    private static let topID = "top"
 
     @ViewBuilder private var migraineLogAnswer: some View {
         if let words = logState.homeWords(timeOfDay) {
-            LogAnswerCard(words: words, isLogged: logState.isLogged, undoable: logState.undoable, isBusy: logState.isBusy) { entry in
+            LogAnswerCard(words: words, isLogged: logState.isLogged, undoable: logState.undoable, isBusy: isBusy) { entry in
+                // A tap can come before Undo turns off, and the save to come would take the removal's place.
+                guard !isBusy else { return }
                 logState = .removing(entry)
             }
         }
     }
 
-    /// The identifier the panel for another kind scrolls into sight by.
-    private static let painKindPickerID = "painKindPicker"
-
     @ViewBuilder private var painKindPicker: some View {
         if let choice = picking {
-            PainKindPicker(choice: Binding { choice } set: { picking = $0 }, isBusy: logState.isBusy) { kind in
+            PainKindPicker(choice: Binding { choice } set: { picking = $0 }, isBusy: isBusy) { kind in
                 // A tap can come before the buttons turn off: the panel stays open, as nothing is logged.
-                guard !logState.isBusy else { return }
+                guard !isBusy else { return }
                 picking = nil
                 log(kind)
             } cancel: {
@@ -307,7 +298,7 @@ public struct HomeView: View {
     }
 
     private var otherKindButton: some View {
-        OtherKindButton(isBusy: logState.isBusy) {
+        OtherKindButton(isBusy: isBusy) {
             picking = PainKindPicker.Choice()
         }
     }
@@ -370,24 +361,33 @@ public struct HomeView: View {
         }
     }
 
+    /// Whether an entry is being looked for in the log, saved or removed, which turns the buttons off.
+    private var isBusy: Bool { logState.isBusy || repeatCheck.isLooking }
+
     // The one guard for both buttons: a person who can't tell that a tap was recorded taps again.
-    /// Logs pain of `kind` starting now, or asks first when it probably repeats the entry the words are about.
+    /// Logs pain of `kind` starting now, or asks first when it probably repeats an entry: the one the
+    /// words are about at once, or else one the log holds, looked for before the entry is saved.
     private func log(_ kind: PainKind) {
-        guard !logState.isBusy else { return }
-        let now = clock.now
-        if let entry = logState.loggedEntry, entry.isProbablyRepeated(by: kind, at: now) {
-            askingToRepeat = entry
+        guard !isBusy else { return }
+        let entry = MigraineEntry(start: clock.now, kind: kind)
+        if let logged = logState.loggedEntry, logged.isProbablyRepeated(by: kind, at: entry.start) {
+            repeatCheck = .asking(about: logged)
         } else {
-            save(kind, startingAt: now)
+            repeatCheck = .looking(for: entry)
         }
     }
 
-    /// Logs pain of `kind` starting at `start`, keeping the entry Undo was offered for as this one replaces it.
-    private func save(_ kind: PainKind, startingAt start: Date) {
-        if case .logged(let previous) = logState {
+    // Started here rather than by the task keyed by `logState`, which SwiftUI starts on the screen's
+    // next update: a screen going away before that update would lose the entry.
+    /// Saves `entry`, keeping the one logged before it as this one replaces it.
+    private func save(_ entry: MigraineEntry) {
+        // One whose Undo time ran out too: its copy starts on the next update, which may show this one instead.
+        // Once copied it is out of `unkept`, so this does nothing. Never `keep`, whose sheet would cover Undo.
+        if let previous = logState.taggable {
             HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
         }
-        logState = .saving(MigraineEntry(start: start, kind: kind))
+        logState = .saving(entry)
+        Task { await advance(from: .saving(entry)) }
     }
 
     /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.

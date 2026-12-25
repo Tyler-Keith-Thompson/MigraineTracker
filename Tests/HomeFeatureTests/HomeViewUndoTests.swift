@@ -925,8 +925,8 @@ struct HomeViewUndoTests {
     }
 
     // A migraine logged as a headache's Undo time runs out: the tap and the advance that ends Undo's time
-    // in one step, and the migraine is still saved and shown. As above, MigraineLogStateTests
-    // pins the compare-exchange behind it.
+    // in one step, and the migraine is still saved and shown, and both are copied to Health once. As above,
+    // MigraineLogStateTests pins the compare-exchange behind it.
     @Test func aMigraineLoggedAsAHeadachesUndoTimeRunsOutIsSavedAndShown() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -938,19 +938,23 @@ struct HomeViewUndoTests {
                     .now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                     .now.willReturn(Date(timeIntervalSince1970: 1_797_349_380))
                 let undoClock = TestClock()
+                let copied = LockIsolated<[MigraineEntry]>([])
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register { MockPressureHistoryStore() }
                 Container.locationService.register { MockLocationService() }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
-                // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
-                // screen reads no time to write the migraines before it with, and the clock's first time is the
-                // first migraine's.
+                // Health is a copy the screen never waits for. It says the person wasn't asked as the screen
+                // loads, so loading it reads no time to write the migraines before it with, and the clock's
+                // first time is the headache's; from then on, that they were.
                 let healthService = MockHealthService()
                 given(healthService)
                     .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
                     .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
-                    .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                    .save(.any).willProduce { entry in
+                        DeferredTask { copied.withValue { $0.append(entry) } }.eraseToAnyUnitOfWork()
+                    }
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
@@ -1007,13 +1011,20 @@ struct HomeViewUndoTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(text: expectedWords) }) != nil,
                         timeout: .seconds(5)
                     )
+                    try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
+                    await undoClock.advance(by: MigraineLogState.undoTime)
+                    try await wait(until: copied.value.contains { $0.kind == .migraine }, timeout: .seconds(5))
                 }
-                let actualStarts = try await Container.migraineLogStore()
+                // A write to Health asked for before this job would have run by the time it does.
+                try await Container.healthWriteQueue().enqueue { }
+                let actualEntries = try await Container.migraineLogStore()
                     .entries(in: DateInterval(start: .distantPast, end: .distantFuture))
                     .execute()
-                    .map(\.start)
+                let actualUnkept = actualEntries.filter { Container.unkeptMigraines().contains($0.id) }
 
-                #expect(actualStarts == expectedStarts)
+                #expect(actualEntries.map(\.start) == expectedStarts)
+                #expect(copied.value.map(\.start) == expectedStarts)
+                #expect(actualUnkept.isEmpty)
             }
         }
     }
@@ -1099,8 +1110,9 @@ struct HomeViewUndoTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(text: secondWords) }) != nil,
                         timeout: .seconds(5)
                     )
-                    // The first timer's sleep left the clock when the save cancelled it, so this one
-                    // is the second migraine's.
+                    // SwiftUI cancels the first timer no later than the update that shows these words, and
+                    // `checkSuspension()` lets its sleep leave the clock before it looks, so this one is
+                    // the second migraine's.
                     try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
 
                     await undoClock.advance(by: .seconds(6))
