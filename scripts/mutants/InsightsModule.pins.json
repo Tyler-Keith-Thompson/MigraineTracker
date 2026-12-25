@@ -1826,7 +1826,6 @@
   },
   "hunchfewestdaysstrict": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
-      "HunchCheckPropertyTests/anyHistoryMatchesTheReference()",
       "HunchCheckTests/ordinaryDaysAreReadFromAWeekOfThem(firstOffset:expected:)"
     ]
   },
@@ -1895,6 +1894,100 @@
   "hunchairdaylevel": {
     "//Tests/InsightsModuleTests:InsightsModuleTests": [
       "HunchCheckTests/theAirsChangeOverHoursIsReadFromItsLevels()"
+    ]
+  },
+  "episodehealthstressnosleep": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/stressGivesTheHeartRateVariabilityTheRestingHeartRateAndTheSleepBesideTheirUsual()"
+    ]
+  },
+  "episodehealthpoorsleepnoawake": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/bothNotedGiveEveryFigureOnceInOneOrder()",
+      "EpisodeHealthTests/poorSleepGivesTheNightInDetailTheDeepSleepOfTheNightItsUsualIsComparedWith()"
+    ]
+  },
+  "episodehealthanytrigger": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/noFigureWithoutStressOrPoorSleepNoted()",
+      "EpisodeHealthTests/stressGivesTheHeartRateVariabilityTheRestingHeartRateAndTheSleepBesideTheirUsual()"
+    ]
+  },
+  "episodehealthnotedunfiltered": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/stressGivesTheHeartRateVariabilityTheRestingHeartRateAndTheSleepBesideTheirUsual()"
+    ]
+  },
+  "episodehealthemptykept": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/noFigureWhenHealthHoldsNoneOfThem()",
+      "EpisodeHealthTests/noFigureWithoutStressOrPoorSleepNoted()",
+      "EpisodeHealthTests/noHealthSharedGivesNoFiguresAroundAnyEpisode()",
+      "EpisodeHealthTests/theUsualIsWorkedOutFromTheDaysBeforeTheEpisodeAlone()"
+    ]
+  },
+  "episodehealthhrvnousual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/stressGivesTheHeartRateVariabilityTheRestingHeartRateAndTheSleepBesideTheirUsual()",
+      "EpisodeHealthTests/theUsualIsWorkedOutFromTheDaysBeforeTheEpisodeAlone()"
+    ]
+  },
+  "episodehealthrestingusualswapped": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/aMissingFigureIsLeftOutAndAMissingUsualStaysMissing()",
+      "EpisodeHealthTests/stressGivesTheHeartRateVariabilityTheRestingHeartRateAndTheSleepBesideTheirUsual()"
+    ]
+  },
+  "episodehealthmissingaszero": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/aBedtimeAtTheUsualTimeIsKept()",
+      "EpisodeHealthTests/aMissingFigureIsLeftOutAndAMissingUsualStaysMissing()",
+      "EpisodeHealthTests/deepSleepWithoutItsUsualIsTheMainSleepsAlone()",
+      "EpisodeHealthTests/noFigureWhenHealthHoldsNoneOfThem()",
+      "EpisodeHealthTests/noHealthSharedGivesNoFiguresAroundAnyEpisode()",
+      "EpisodeHealthTests/theUsualIsWorkedOutFromTheDaysBeforeTheEpisodeAlone()"
+    ]
+  },
+  "episodehealthnonfiniteusual": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthTests/aValueThatIsNotFiniteIsLeftOutAndSoIsSuchAUsual()"
+    ]
+  },
+  "episodehealthdeepsleepmainnight": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/poorSleepGivesTheNightInDetailTheDeepSleepOfTheNightItsUsualIsComparedWith()"
+    ]
+  },
+  "episodehealthdeepsleepusualmissing": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/deepSleepWithoutItsUsualIsTheMainSleepsAlone()"
+    ]
+  },
+  "episodehealthbedtimewake": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthPropertyTests/anyValuesMatchTheReference()",
+      "EpisodeHealthTests/aBedtimeAtTheUsualTimeIsKept()",
+      "EpisodeHealthTests/poorSleepGivesTheNightInDetailTheDeepSleepOfTheNightItsUsualIsComparedWith()"
+    ]
+  },
+  "episodehealthnotriggersread": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthTests/theUsualIsWorkedOutFromTheDaysBeforeTheEpisodeAlone()"
+    ]
+  },
+  "episodehealthotherhour": {
+    "//Tests/InsightsModuleTests:InsightsModuleTests": [
+      "EpisodeHealthTests/theUsualIsWorkedOutFromTheDaysBeforeTheEpisodeAlone()"
     ]
   }
 }
