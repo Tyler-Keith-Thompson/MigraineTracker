@@ -150,13 +150,11 @@ jobs:
       # the tests run in, by the runner's own names (tools/apple_simulator/boot-test-simulator.sh),
       # boot here, side by side, and stay booted for them: the iPhone .bazelrc names and the watch
       # tools/watchos:runner names, on Xcode's watchOS SDK.
-      # A first boot migrates the runtime's data and saturates the runner's disk for about 4
-      # minutes, slowing every step that reads the disk alongside it: the repository cache's
-      # restore went from 50 s to 3.5 minutes and Homebrew stalled (runs 51645572237, 51646466946,
-      # 51647214905), and lint took 740 s against 165 s (51649855005). So the boot starts after
-      # lint, in the background, and the Test step waits for it before running a test. Each boot's
-      # exit status lands in $RUNNER_TEMP/boot-<platform>.status.
-      - name: Start booting the test simulators
+      # A first boot saturates the runner's disk for about 4 minutes and slows every step that reads
+      # it meanwhile (the caches' restore, Homebrew, lint), so nothing runs alongside: the step comes
+      # after lint and ends only once both simulators are up, failing when either isn't.
+      - name: Boot the test simulators
+        timeout-minutes: 20
         run: |
           iphone=$(sed -nE 's/^build --ios_simulator_device="([^"]+)"$/\1/p' .bazelrc)
           ios_version=$(sed -nE 's/^build --ios_simulator_version=(.+)$/\1/p' .bazelrc)
@@ -164,12 +162,15 @@ jobs:
           watchos_version=$(xcrun --sdk watchsimulator --show-sdk-version)
           : "${iphone:?no --ios_simulator_device in .bazelrc}" "${ios_version:?no --ios_simulator_version in .bazelrc}"
           : "${watch:?no device_type in tools/watchos/BUILD.bazel}"
-          # Each boot outlives this step (the runner ends a job's leftover processes only when the job
-          # ends), and holds none of its output, which would keep the step from finishing.
-          (tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" >"$RUNNER_TEMP/boot-ios.log" 2>&1
-            echo $? >"$RUNNER_TEMP/boot-ios.status") </dev/null >/dev/null 2>&1 &
-          (tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" >"$RUNNER_TEMP/boot-watchos.log" 2>&1
-            echo $? >"$RUNNER_TEMP/boot-watchos.status") </dev/null >/dev/null 2>&1 &
+          tools/apple_simulator/boot-test-simulator.sh ios "$iphone" "$ios_version" &
+          ios=$!
+          tools/apple_simulator/boot-test-simulator.sh watchos "$watch" "$watchos_version" &
+          watchos=$!
+          SECONDS=0
+          wait "$ios"
+          echo "iOS booted after ${SECONDS}s"
+          wait "$watchos"
+          echo "watchOS booted after ${SECONDS}s"
 
       # The optimized tests (`just test-release`) don't run here: the performance tests bound
       # wall-clock time, which means little on a shared runner, and the TestFlight build catches a
@@ -177,28 +178,7 @@ jobs:
       - name: Test
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        run: |
-          SECONDS=0
-          for platform in ios watchos; do
-            until [[ -s "$RUNNER_TEMP/boot-$platform.status" ]]; do
-              if (( SECONDS > 1200 )); then
-                echo "::error::The $platform simulator didn't boot in 20 minutes."
-                cat "$RUNNER_TEMP/boot-$platform.log" || true
-                exit 1
-              fi
-              sleep 5
-            done
-            echo "::group::$platform simulator boot"
-            cat "$RUNNER_TEMP/boot-$platform.log"
-            echo "::endgroup::"
-            status=$(<"$RUNNER_TEMP/boot-$platform.status")
-            if [[ "$status" != 0 ]]; then
-              echo "::error::Booting the $platform simulator failed (exit $status)."
-              exit "$status"
-            fi
-          done
-          echo "Waited ${SECONDS}s for the simulators."
-          just --no-deps test
+        run: just --no-deps test
 
       # Whatever the tests did, the repositories fetched are kept for the next run. Entries no output
       # base links to (a package's earlier version, restored from an older cache) are dropped first,
