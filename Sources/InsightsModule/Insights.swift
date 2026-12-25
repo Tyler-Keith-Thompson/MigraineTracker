@@ -49,6 +49,10 @@ import TrainingSetModule
 /// falling to, and the nearest ordinary day that matched in part. No hour before the person began
 /// logging (``loggingStart(of:)``) is ordinary.
 ///
+/// **The Health data around them** (``EpisodeHealth``): for each of those episodes whose entry noted
+/// stress or poor sleep, the Health figures before it that bear on what was noted, from the example
+/// at its hour, beside the person's usual where there is one.
+///
 /// **The triggers noted** are counted plainly, with no statistic: how many episodes the person noted
 /// each before, most first, then in the order of `Trigger.allCases`, the ones they
 /// named last, a name counted once whatever its case.
@@ -78,6 +82,9 @@ public struct Insights: Hashable, Sendable {
     /// The weather around the episodes the early look looks at, against the person's ordinary days at
     /// the same clock hour, and what they had in common; `nil` without an early look.
     public let weatherAround: WeatherAround?
+    /// The Health figures before each episode of ``weatherAround`` whose entry noted stress or poor
+    /// sleep, by its start; an episode with none of the figures left out.
+    public let episodeHealth: [Date: EpisodeHealth]
     /// How many episodes the person noted each trigger before, most first; none noted, none listed.
     public let triggers: [TriggerCount]
 
@@ -119,6 +126,7 @@ public struct Insights: Hashable, Sendable {
             try HourMatching(features: design.features, starts: starts, calendar: calendar, loggingStart: loggingStart)
                 .around(look.starts, checkedExposures: ordinary.baseRates(before: look.starts).count)
         }
+        episodeHealth = Self.health(around: weatherAround?.episodes.map(\.start) ?? [], of: episodes, features: design.features)
         guard enough else {
             search = .needsMoreEpisodes(counts)
             return
@@ -166,6 +174,24 @@ public struct Insights: Hashable, Sendable {
     /// - Complexity: O(*n*) for *n* entries.
     public static func loggingStart(of entries: [MigraineEntry]) -> Date? {
         entries.map(\.start).min()
+    }
+
+    // Every entry starting at the moment counts, so a migraine logged twice at once keeps what either
+    // noted.
+    /// The Health figures before each of `starts` whose entries among `episodes` noted stress or poor
+    /// sleep, read from the features of its hour.
+    private static func health(
+        around starts: [Date],
+        of episodes: [MigraineEntry],
+        features: [Int: TrainingExample.Features]
+    ) -> [Date: EpisodeHealth] {
+        var health: [Date: EpisodeHealth] = [:]
+        for start in starts {
+            let noted = episodes.filter { $0.start == start }.reduce(into: Set<Trigger>()) { $0.formUnion($1.triggers.common) }
+            guard let hour = CaseCrossover.hour(of: start), let example = features[hour] else { continue }
+            health[start] = EpisodeHealth(noted: noted, health: example.health)
+        }
+        return health
     }
 
     /// How many of `episodes` the person noted each trigger before.

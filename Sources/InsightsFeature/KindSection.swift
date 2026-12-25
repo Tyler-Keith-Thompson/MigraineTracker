@@ -70,7 +70,12 @@ struct KindSection: View {
                     if let around = kind.insights.weatherAround, !around.episodes.isEmpty {
                         cardLayout {
                             ForEach(around.episodes, id: \.start) { weather in
-                                EpisodeCard(weather: weather, units: units, isOpen: $opened.isOpen(.episode(kind.category, weather.start)))
+                                EpisodeCard(
+                                    weather: weather,
+                                    units: units,
+                                    isOpen: $opened.isOpen(.episode(kind.category, weather.start)),
+                                    health: kind.insights.episodeHealth[weather.start]
+                                )
                             }
                         }
                     }

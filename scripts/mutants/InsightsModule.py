@@ -58,6 +58,7 @@ W = "HourMatching.swift"
 L = "LowAhead.swift"
 Y = "WeatherSummary.swift"
 Z = "WeatherChange.swift"
+EH = "EpisodeHealth.swift"
 Q = "WeatherQuantity.swift"
 
 HC = "HunchCheck.swift"
@@ -397,4 +398,24 @@ MUTANTS = [
     Mutant("hunchairchangereversed", HC, "air.level - then.level", "then.level - air.level"),
     Mutant("hunchairchangeahead", HC, "features[hour - hours]", "features[hour + hours]"),
     Mutant("hunchairdaylevel", HC, "return air.twentyFourHourChange", "return air.level", mode="stmt"),
+    # MT-143: the Health figures before an episode whose entry noted stress or poor sleep.
+    Mutant("episodehealthstressnosleep", EH, "case .stress: [.heartRateVariability, .restingHeartRate, .sleep]",
+           "case .stress: [.heartRateVariability, .restingHeartRate]"),
+    Mutant("episodehealthpoorsleepnoawake", EH, "case .poorSleep: [.sleep, .deepSleep, .awake, .bedtime, .wakeTime]",
+           "case .poorSleep: [.sleep, .deepSleep, .bedtime, .wakeTime]"),
+    Mutant("episodehealthanytrigger", EH, "default: []", "default: [.sleep]"),
+    Mutant("episodehealthnotedunfiltered", EH, " && !HealthFigure.Measure.measures(for: $0).isEmpty", ""),
+    Mutant("episodehealthemptykept", EH, "        guard !figures.isEmpty else { return nil }\n", "", mode="stmt"),
+    Mutant("episodehealthhrvnousual", EH, "health.heartRateVariability?.level, health.baselines.heartRateVariability",
+           "health.heartRateVariability?.level, nil"),
+    Mutant("episodehealthrestingusualswapped", EH, "health.restingHeartRate?.level, health.baselines.restingHeartRate",
+           "health.restingHeartRate?.level, health.baselines.heartRateVariability"),
+    Mutant("episodehealthmissingaszero", EH, "guard let value, value.isFinite else { return nil }",
+           "let value = value ?? 0"),
+    Mutant("episodehealthnonfiniteusual", EH, "usual.flatMap { $0.isFinite ? $0 : nil }", "usual"),
+    Mutant("episodehealthdeepsleepmainnight", EH, "return (usual + fromUsual, usual)", "return (sleep.deepSleepHours, usual)"),
+    Mutant("episodehealthdeepsleepusualmissing", EH, "return (sleep.deepSleepHours, nil)", "return (sleep.deepSleepHours, sleep.usualDeepSleepHours)"),
+    Mutant("episodehealthbedtimewake", EH, "case .bedtime: (health.sleep.bedtimeFromUsual, nil)", "case .bedtime: (health.sleep.wakeTimeFromUsual, nil)"),
+    Mutant("episodehealthnotriggersread", I, ".reduce(into: Set<Trigger>()) { $0.formUnion($1.triggers.common) }", ".map { _ in Set<Trigger>() }.first ?? []"),
+    Mutant("episodehealthotherhour", I, "let example = features[hour]", "let example = features[hour + 24]"),
 ]

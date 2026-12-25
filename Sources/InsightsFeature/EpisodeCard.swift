@@ -11,7 +11,9 @@ import SwiftUI
 /// The weather around one of the latest episodes, in a card of short lines: the day and time it was
 /// logged, the pressure then and which way it went, and each part of the weather's largest change up
 /// to 8 hours after the logged time; tapped open, where the pressure bottomed out in the day after
-/// and, when one of those changes was rare at that hour on the person's ordinary days, how rare.
+/// and, when one of those changes was rare at that hour on the person's ordinary days, how rare;
+/// and, for an episode whose entry noted stress or poor sleep, the Health figures before it beside the
+/// person's usual.
 ///
 /// VoiceOver reads the closed card as one button naming its lines, their signs and abbreviations
 /// spelled out ("minus", "hours"), and each line under it on its own once open.
@@ -20,8 +22,11 @@ struct EpisodeCard: View {
     let weather: EpisodeWeather
     /// The units and the calendar the card is written in.
     let units: InsightUnits
-    /// Whether the day after and the rarity show.
+    /// Whether the day after, the rarity and the Health figures show.
     @Binding var isOpen: Bool
+    /// The Health figures before the episode, or `nil` when the person noted neither stress nor poor
+    /// sleep or Health holds none of them.
+    var health: EpisodeHealth?
     @ScaledSpacing(.withinItem) private var spacing
 
     var body: some View {
@@ -31,7 +36,7 @@ struct EpisodeCard: View {
         Card {
             Disclosure(
                 isExpanded: $isOpen,
-                hint: isOpen ? InsightsCopy.episodeCloseHint : InsightsCopy.episodeOpenHint,
+                hint: hint,
                 identifier: "episodeCard",
                 stacksAtAccessibilitySizes: true
             ) {
@@ -42,6 +47,9 @@ struct EpisodeCard: View {
                             .font(.bodyRegular)
                             .foregroundStyle(Color.inkMuted)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let health {
+                        healthFigures(health)
                     }
                 }
                 .padding(.top, .withinItem)
@@ -62,6 +70,33 @@ struct EpisodeCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// What VoiceOver says tapping the card does.
+    private var hint: String {
+        switch (isOpen, health != nil) {
+        case (false, false): InsightsCopy.episodeOpenHint
+        case (true, false): InsightsCopy.episodeCloseHint
+        case (false, true): InsightsCopy.episodeWithHealthOpenHint
+        case (true, true): InsightsCopy.episodeWithHealthCloseHint
+        }
+    }
+
+    // The gap between items above, so the Health figures read as a part of the card of their own,
+    // apart from the weather.
+    /// What the person noted, then each Health figure on its own line.
+    private func healthFigures(_ health: EpisodeHealth) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            Text(InsightsCopy.episodeHealthHeading(health))
+                .font(.bodyRegular)
+                .foregroundStyle(Color.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(InsightsCopy.healthLines(health, units: units), id: \.self) { figure in
+                line(figure)
+            }
+        }
+        .padding(.top, .betweenItems)
+        .accessibilityIdentifier("episodeHealth")
     }
 
     // Monospaced digits, so the figures of one card line up with the next card's in a column.
