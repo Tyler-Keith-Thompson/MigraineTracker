@@ -95,16 +95,16 @@ extension HealthStore {
 }
 
 extension [StoredMedicationDose] {
-    // HealthKit's header says an undo "clears the prior status" without saying whether it changes
-    // the earlier event or adds one. If it adds one, the earlier event logged as taken stays, and
-    // only the dose's scheduled time and medication tie the two together, so of the events for one
-    // scheduled dose only the latest is kept, a tie going to the one not taken. A dose taken as
-    // needed has no scheduled time or any other identifier tying an undo to it, so each of its
-    // events stands alone. Rejected: matching an undo to the taken event nearest in time (a guess
-    // the SDK gives nothing for). Not yet seen on a device (MT-95): HealthKit's samples are
-    // immutable, so an undo can only delete the taken event, which no read then returns, or save
-    // another, which this rule settles for a scheduled dose. The debug drawer's Medication events
-    // entry lists the raw events, each with its sample's identifier, for whoever first checks.
+    // Apple says dose events are "deleted and re-persisted when editing" (WWDC25 session 321), so
+    // the event a change replaces is gone, for a dose on a schedule or taken as needed, and no read
+    // returns it. The session names edits, not undos, and the header says only that an undo "clears
+    // the prior status"; no undo has been watched on a device (MT-95). Should an undo add an event
+    // and keep the one taken, only the dose's scheduled time and medication tie the two together, so
+    // of the events for one scheduled dose only the latest is kept, a tie going to the one not taken.
+    // A dose taken as needed has nothing tying an undo to it, so each of its events stands alone.
+    // Rejected: matching an undo to the taken event nearest in time (a guess the SDK gives nothing
+    // for). The debug drawer's Medication events entry lists the raw events, each with its sample's
+    // identifier, for whoever first checks.
     /// The events, with all but the latest of each scheduled dose's (same medication and scheduled
     /// time) left out, in the order given.
     ///
