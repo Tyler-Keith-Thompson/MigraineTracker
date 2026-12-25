@@ -329,6 +329,15 @@ jobs:
             echo "No HEADFRONT_SENTRY_AUTH_TOKEN secret: the dSYMs won't go to Sentry."
           fi
 
+      # The simulators the tests booted stay up otherwise, holding memory the release build's Bazel
+      # server needs on a 7 GB runner. The lines before and after show what shutting them down frees.
+      - name: Shut down the test simulators
+        timeout-minutes: 3
+        run: |
+          memory_pressure | tail -1
+          xcrun simctl shutdown all || true
+          memory_pressure | tail -1
+
       - name: Upload to TestFlight
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
