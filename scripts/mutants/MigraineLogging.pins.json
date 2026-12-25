@@ -410,5 +410,31 @@
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "TriggerSelectionTests/onlyAnEntryLoggedOrKeptOffersItsTriggers(state:offers:)"
     ]
+  },
+  "replacekeepsoriginal": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncReplaceTests/aChangedMigraineTheRecordHoldsIsRemovedAndLeftToItsHolder()",
+      "HealthSyncReplaceTests/aMigraineThatBecomesAHeadacheIsWrittenAsTheHeadache()",
+      "HealthSyncReplaceTests/aMigraineThatBecomesAnotherKindIsRemovedAndNotWritten(kind:)",
+      "HealthSyncReplaceTests/aMigraineWhoseStartMovedIsRemovedThenWrittenAtTheNewStart()"
+    ]
+  },
+  "replacewritesunkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncReplaceTests/aChangedMigraineTheRecordHoldsIsRemovedAndLeftToItsHolder()"
+    ]
+  },
+  "replacewritesunasked": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncReplaceTests/aChangeBeforeThePersonWasAskedWritesNothingAndNeverAsks()"
+    ]
+  },
+  "replacewritesoriginal": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncReplaceTests/aMigraineThatBecomesAHeadacheIsWrittenAsTheHeadache()",
+      "HealthSyncReplaceTests/aMigraineWhoseStartMovedIsRemovedThenWrittenAtTheNewStart()",
+      "HealthSyncReplaceTests/aRemovalThatFailsStillWritesTheChange()",
+      "HealthSyncReplaceTests/anotherKindThatBecomesAMigraineIsWrittenWithNothingRemoved()"
+    ]
   }
 }

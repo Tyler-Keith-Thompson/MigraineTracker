@@ -97,7 +97,7 @@ struct MigraineLogCreationGateTests {
                 items[account] = data
             }
         let gate = DataKeyCreationGate(held: true)
-        let expectedErrors: [MigraineLogError?] = [.entryNotFound, .entryNotFound, .entryNotFound]
+        let expectedErrors: [MigraineLogError?] = [.entryNotFound, .entryNotFound, .entryNotFound, .entryNotFound]
         let expectedRecords: [MigraineLogRecord] = []
         var actualErrors: [MigraineLogError?] = []
         var actualRecords: [MigraineLogRecord] = []
@@ -121,6 +121,11 @@ struct MigraineLogCreationGateTests {
                 }
                 do {
                     try await sut.updateStart(of: entry, to: Date(timeIntervalSince1970: 7_200)).execute()
+                } catch {
+                    actualErrors.append(error as? MigraineLogError)
+                }
+                do {
+                    try await sut.updateKind(of: entry, to: .headache).execute()
                 } catch {
                     actualErrors.append(error as? MigraineLogError)
                 }

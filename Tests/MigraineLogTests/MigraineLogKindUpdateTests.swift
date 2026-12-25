@@ -331,6 +331,28 @@ struct MigraineLogKindUpdateTests {
 
     // propertyCheck supplies only the seed; every value is drawn from a SwiftPRNG generator through
     // its platform-stable draws, so a failure replays from the seed in its message.
+    // An eager update would change the entry as soon as the work was made.
+    @Test func nothingChangesUntilTheWorkIsExecuted() async throws {
+        try await withTestContainer {
+            Container.migraineLogStore.useProduction()
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+            let kind = PainKind.headache
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+            let expectedBefore = [entry]
+            let expectedAfter = [entry.replacingKind(with: kind)]
+
+            let sut = Container.migraineLogStore()
+            try await sut.append(entry).execute()
+            let work = sut.updateKind(of: entry, to: kind)
+            let actualBefore = try await sut.entries(in: interval).execute()
+            try await work.execute()
+            let actualAfter = try await sut.entries(in: interval).execute()
+
+            #expect(actualBefore == expectedBefore)
+            #expect(actualAfter == expectedAfter)
+        }
+    }
+
     @Test("Changing the kind of any of several entries keeps what an array would", .tags(.randomized))
     func changingTheKindOfAnyOfSeveralEntriesKeepsWhatAnArrayWould() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })

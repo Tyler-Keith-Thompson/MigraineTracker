@@ -2686,5 +2686,103 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogStartFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsStartChangedUnderThatKey()"
     ]
+  },
+  "replacingkindkeepsold": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()",
+      "MigraineLogKindUpdateTests/anEntrysKindIsChangedAndEverythingElseItHoldsIsKept()"
+    ]
+  },
+  "updatekindeager": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindUpdateTests/nothingChangesUntilTheWorkIsExecuted()"
+    ]
+  },
+  "updatekindskipped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()",
+      "MigraineLogKindUpdateTests/aChangeOfKindReachesTheOtherDeviceAsTheSameEntryAndTheLaterChangeWins()",
+      "MigraineLogKindUpdateTests/aChangedKindIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogKindUpdateTests/aNamedKindIsKeptWithItsName()",
+      "MigraineLogKindUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
+      "MigraineLogKindUpdateTests/anEntryChangedTwiceTakesTheLastKind()",
+      "MigraineLogKindUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogKindUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/anEntryRemovedThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/anEntrysKindIsChangedAndEverythingElseItHoldsIsKept()",
+      "MigraineLogKindUpdateTests/changingAnEntryInAnEmptyLogThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogKindUpdateTests/changingTheKindOfAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "emptykindquiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogCreationGateTests/everyCallButKeepingOnANewLogWhileTheGateIsHeldAnswersAsAnEmptyLogAndMakesNoKey()"
+    ]
+  },
+  "kindrevisionkept": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindUpdateTests/aChangeOfKindThatFailsStillChangesTheRevision()",
+      "MigraineLogKindUpdateTests/changingAnEntrysKindChangesTheRevision()"
+    ]
+  },
+  "updatekindotherhour": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()",
+      "MigraineLogKindUpdateTests/aChangeOfKindReachesTheOtherDeviceAsTheSameEntryAndTheLaterChangeWins()",
+      "MigraineLogKindUpdateTests/aChangedKindIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogKindUpdateTests/aNamedKindIsKeptWithItsName()",
+      "MigraineLogKindUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
+      "MigraineLogKindUpdateTests/anEntryChangedTwiceTakesTheLastKind()",
+      "MigraineLogKindUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/anEntrysKindIsChangedAndEverythingElseItHoldsIsKept()",
+      "MigraineLogKindUpdateTests/changingAnEntrysKindChangesTheRevision()",
+      "MigraineLogKindUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogKindUpdateTests/changingTheKindOfAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatekindanyid": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogKindUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogKindUpdateTests/changingTheKindOfAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatekindnotfoundquiet": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindUpdateTests/anEntryNeverKeptThrowsEntryNotFoundAndChangesNothing()",
+      "MigraineLogKindUpdateTests/anEntryPassedWithAStartInAnotherHourThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/anEntryRemovedThrowsEntryNotFound()",
+      "MigraineLogKindUpdateTests/changingAnEntryInAnEmptyLogThrowsEntryNotFound()"
+    ]
+  },
+  "updatekindnotresealed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()",
+      "MigraineLogKindUpdateTests/aChangeOfKindReachesTheOtherDeviceAsTheSameEntryAndTheLaterChangeWins()",
+      "MigraineLogKindUpdateTests/aChangedKindIsKeptWhenTheStoreIsReopened()",
+      "MigraineLogKindUpdateTests/aNamedKindIsKeptWithItsName()",
+      "MigraineLogKindUpdateTests/anEntryAppendedTwiceHasBothCopiesChanged()",
+      "MigraineLogKindUpdateTests/anEntryChangedTwiceTakesTheLastKind()",
+      "MigraineLogKindUpdateTests/anEntrysKindIsChangedAndEverythingElseItHoldsIsKept()",
+      "MigraineLogKindUpdateTests/changingOneOfSeveralEntriesInTheSameHourLeavesTheRest()",
+      "MigraineLogKindUpdateTests/changingTheKindOfAnyOfSeveralEntriesKeepsWhatAnArrayWould()"
+    ]
+  },
+  "updatekinddatedepoch": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindUpdateTests/aChangeOfKindReachesTheOtherDeviceAsTheSameEntryAndTheLaterChangeWins()"
+    ]
+  },
+  "updatekindnotsaved": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()",
+      "MigraineLogKindUpdateTests/aChangedKindIsKeptWhenTheStoreIsReopened()"
+    ]
+  },
+  "updatekindresealedundercurrent": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()"
+    ]
   }
 }
