@@ -249,6 +249,7 @@ class InfoPlistTest(unittest.TestCase):
             [
                 ("NSPrivacyCollectedDataTypeCrashData", False, False),
                 ("NSPrivacyCollectedDataTypeOtherDiagnosticData", False, False),
+                ("NSPrivacyCollectedDataTypePerformanceData", False, False),
                 ("NSPrivacyCollectedDataTypeProductInteraction", False, False),
             ],
         ))
