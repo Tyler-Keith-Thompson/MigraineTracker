@@ -50,16 +50,34 @@ struct RootViewScreenTrackingTests {
         defer { analyticsDefaults.removePersistentDomain(forName: suiteName) }
         try await withMainSerialExecutor {
             try await withTestContainer {
+                let expected = ["Home", "History", "Insights", "Settings", "Home"]
                 let onDevice = Mutex<[String]>([])
                 let server = Mutex<[String]>([])
+                // Sent once a destination holds as many screen views as the test taps through. The
+                // client hands each record on alone, so the last tab's view reaching both
+                // destinations says it was tracked, which a view of the tree alone can't.
+                let onDeviceHoldsEveryScreen = SingleValueSubject<Void>()
+                let serverHoldsEveryScreen = SingleValueSubject<Void>()
                 let deviceDestination = MockAnalyticsDestination()
                 given(deviceDestination).receive(.any).willProduce { batch in
-                    onDevice.withLock { $0 += batch.compactMap { ($0.event as? ScreenViewed)?.screen } }
+                    let count = onDevice.withLock { screens in
+                        screens += batch.compactMap { ($0.event as? ScreenViewed)?.screen }
+                        return screens.count
+                    }
+                    if count == expected.count {
+                        try? onDeviceHoldsEveryScreen.send()
+                    }
                     return DeferredTask {}
                 }
                 let serverDestination = MockAnalyticsDestination()
                 given(serverDestination).receive(.any).willProduce { batch in
-                    server.withLock { $0 += batch.compactMap { ($0.event as? ScreenViewed)?.screen } }
+                    let count = server.withLock { screens in
+                        screens += batch.compactMap { ($0.event as? ScreenViewed)?.screen }
+                        return screens.count
+                    }
+                    if count == expected.count {
+                        try? serverHoldsEveryScreen.send()
+                    }
                     return DeferredTask {}
                 }
                 analyticsDefaults.set(true, forKey: "usageAnalyticsGranted")
@@ -177,7 +195,6 @@ struct RootViewScreenTrackingTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
-                let expected = ["Home", "History", "Insights", "Settings", "Home"]
 
                 let sut = RootView()
                 // A window of the test host's scene, as the app's own window is: a window made
@@ -207,7 +224,11 @@ struct RootViewScreenTrackingTests {
                 try await sut.inspection.inspect { view in
                     try view.find(button: "Home").tap()
                 }
-                try await sut.inspection.inspect { _ in }
+                // trackScreen(_:) tracks Home once the view behind it joins the window, which can
+                // come in a layout pass after the update the inspection waits for, and finish()
+                // drops whatever is tracked after it, so the test waits for that view itself.
+                _ = try await onDeviceHoldsEveryScreen.execute()
+                _ = try await serverHoldsEveryScreen.execute()
                 await analytics.finish()
 
                 let actualOnDevice = onDevice.withLock { $0 }
