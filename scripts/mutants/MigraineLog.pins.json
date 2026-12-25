@@ -2784,5 +2784,39 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineLogKindFileStoreTests/anEntrySealedUnderAnEarlierKeyHasItsKindChangedUnderThatKey()"
     ]
+  },
+  "repeatanykind": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryRepeatTests/aTapForAnotherKindOrAnotherPlaceRepeatsNothing(kinds:expected:)",
+      "MigraineEntryRepeatTests/aTapRepeatsAnEntryOfItsKindUpTo7200SecondsAway()"
+    ]
+  },
+  "repeatanytime": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryRepeatTests/aTapForTheSameKindRepeatsAnEntryWithinTwoHoursOfItsStart(seconds:expected:)",
+      "MigraineEntryRepeatTests/aTapRepeatsAnEntryOfItsKindUpTo7200SecondsAway()"
+    ]
+  },
+  "repeatwindowopen": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryRepeatTests/aTapForTheSameKindRepeatsAnEntryWithinTwoHoursOfItsStart(seconds:expected:)"
+    ]
+  },
+  "repeataheadonly": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryRepeatTests/aTapForTheSameKindRepeatsAnEntryWithinTwoHoursOfItsStart(seconds:expected:)",
+      "MigraineEntryRepeatTests/aTapRepeatsAnEntryOfItsKindUpTo7200SecondsAway()"
+    ]
+  },
+  "repeatwindowhour": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryRepeatTests/aTapForTheSameKindRepeatsAnEntryWithinTwoHoursOfItsStart(seconds:expected:)",
+      "MigraineEntryRepeatTests/aTapRepeatsAnEntryOfItsKindUpTo7200SecondsAway()"
+    ]
+  },
+  "nounphrasebare": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "PainKindTests/aKindTakesItsArticleAsTheObjectOfASentence(kind:expected:)"
+    ]
   }
 }

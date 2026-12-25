@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -109,6 +110,7 @@ struct HomeViewForecastSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             // At the accessibility sizes the day ahead sits below an iPhone's screen, under the
             // reading and the trend, so the window there is as tall as what scrolls.
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_000 : 844

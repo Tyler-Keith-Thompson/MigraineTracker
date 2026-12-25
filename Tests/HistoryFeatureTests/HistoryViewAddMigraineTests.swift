@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -87,6 +88,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "Migraine added at 2:00\u{202F}PM"
@@ -204,6 +206,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 // The screen opens on the week up to now, 3:52 PM.
@@ -316,6 +319,9 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let picked = twoPM.addingTimeInterval(45 * 60)
@@ -384,6 +390,135 @@ struct HistoryViewAddMigraineTests {
                 #expect(actualMarks == [picked, Date(timeIntervalSince1970: 1_797_348_600)])
                 verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
                 verify(migraineLog).updateStart(of: .matching { $0.start == twoPM }, to: .value(picked)).called(.once)
+                verify(announcements).announce(.value(expectedWords)).called(.once)
+            }
+        }
+    }
+
+    @Test func aTimeTheLogCantSaveLeavesTheMigraineJustAddedWhereItWasAndSaysSoToVoiceOverToo() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let now = Date(timeIntervalSince1970: 1_797_349_920)
+                let weather = (1 ... 6).map { hour in
+                    PressureReading(
+                        pressure: Measurement(value: 1_009 + Double(hour), unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-hour) * 3_600),
+                        source: .weather
+                    )
+                }
+                let barometer = (1 ... 30).map { minute in
+                    PressureReading(
+                        pressure: Measurement(value: 1_001, unit: .hectopascals),
+                        timestamp: now.addingTimeInterval(Double(-minute) * 60),
+                        source: .barometer
+                    )
+                }
+                let logged = Mutex([MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))])
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .entries(in: .any).willProduce { _ in DeferredTask { logged.withLock { $0 } }.eraseToAnyUnitOfWork() }
+                    .append(.any).willProduce { entry in
+                        DeferredTask { logged.withLock { $0 = ($0 + [entry]).sorted { $0.start < $1.start } } }.eraseToAnyUnitOfWork()
+                    }
+                    .updateStart(of: .any, to: .any).willProduce { _, _ in
+                        DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork()
+                    }
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.hectopascals)
+                let clock = MockWallClock()
+                given(clock).now.willReturn(now)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.migraineLogStore.register { migraineLog }
+                // Not asked yet, so the screen showing writes nothing to Health.
+                let healthService = MockHealthService()
+                given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                // Migraine, the kind "Add a migraine here" adds.
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
+                try await Container.pressureHistoryStore().append(weather + barometer).execute()
+                let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
+                let picked = twoPM.addingTimeInterval(45 * 60)
+                let expectedWords = "Migraine added at 2:00\u{202F}PM"
+                let expectedFailure = "That time wasn't saved. Try again."
+                var actualWords: String?
+                var actualMarks: [Date]?
+                let sut = HistoryView()
+                // The poll below runs off the main actor, so it holds the inspection rather than the view.
+                let inspection = sut.inspection
+                let hosted = sut
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                    .environment(\.timeZone, calendar.timeZone)
+                    .environment(\.calendar, calendar)
+                try await ViewHosting.host(hosted) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        let panels = view.findAll(PressureTimelinePanel.self)
+                        let panel = try #require(panels.first { try $0.actualView().timeline.source == .weather })
+                        try panel.actualView().scrub(.drag(twoPM.addingTimeInterval(1_200)))
+                        try panel.actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "migraineStartPicker").datePicker().select(date: picked)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "saveMigraineStart").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(text: expectedFailure)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualWords = try view.find(text: expectedWords).string()
+                        actualMarks = try view.find(TimelineChart.self).actualView().marks.marked.map(\.start).sorted()
+                    }
+                }
+
+                #expect(actualWords == expectedWords)
+                #expect(actualMarks == [twoPM, Date(timeIntervalSince1970: 1_797_348_600)])
+                verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
+                verify(migraineLog).updateStart(of: .matching { $0.start == twoPM }, to: .value(picked)).called(.once)
+                verify(announcements).announce(.value(expectedFailure)).called(.once)
             }
         }
     }
@@ -450,6 +585,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "Migraine added at 2:00\u{202F}PM"
@@ -556,6 +692,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 // The first moment, 9:00 AM, which the reading at 9:52 AM stands in: a step forward
                 // from nothing selected lands on it.
@@ -662,6 +799,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let addedWords = "Migraine added at 2:00\u{202F}PM"
@@ -791,6 +929,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added at 2:00\u{202F}PM"
                 var actualUndoAtNineSeconds: Bool?
@@ -910,6 +1049,9 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let expectedWords = "That migraine wasn't saved. Try again."
@@ -969,6 +1111,7 @@ struct HistoryViewAddMigraineTests {
                 #expect(actualAddAgain == true)
                 verify(migraineLog).append(.matching { $0.start == twoPM }).called(.once)
                 verify(healthService).save(.any).called(.never)
+                verify(announcements).announce(.value(expectedWords)).called(.once)
             }
         }
     }
@@ -1021,6 +1164,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let addedWords = "Migraine added at 2:00\u{202F}PM"
@@ -1155,6 +1299,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let firstWords = "Migraine added at 2:00\u{202F}PM"
                 let secondWords = "Migraine added at 1:00\u{202F}PM"
@@ -1274,6 +1419,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let words = "Migraine added at 2:00\u{202F}PM"
@@ -1427,6 +1573,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let label = "Delete the migraine of Tuesday, December 15, 2026 at 2:00\u{202F}PM"
                 let failure = "That migraine wasn't deleted. Try again."
@@ -1580,6 +1727,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
                 let earlierLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:30\u{202F}PM"
@@ -1778,6 +1926,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let expectedStarts = [twoPM, Date(timeIntervalSince1970: 1_797_348_600)]
                 let presence = Presence()
@@ -1912,6 +2061,7 @@ struct HistoryViewAddMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added at 2:00\u{202F}PM"
                 let presence = Presence()

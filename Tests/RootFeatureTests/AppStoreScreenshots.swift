@@ -1,5 +1,6 @@
 import Afluent
 import AirQualityHistory
+import Announcements
 import BarometerService
 import CalendarService
 import Clocks
@@ -264,6 +265,7 @@ struct AppStoreScreenshots {
             }
             Container.insightsClock.register { AnyClock(TestClock()) }
             Container.insightsCalendar.register { calendar }
+            Container.announcementService.useProduction()
             let config = device.config
             let safeArea = config.safeArea
 
@@ -385,6 +387,7 @@ struct AppStoreScreenshots {
             given(mainKind).kind.willReturn(.migraine)
             given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let config = device.config
             let traits = UITraitCollection { traits in
                 traits.preferredContentSizeCategory = .large

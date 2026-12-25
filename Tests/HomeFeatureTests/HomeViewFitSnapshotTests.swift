@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -152,6 +153,7 @@ struct HomeViewFitSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -92,6 +93,7 @@ struct HomeViewTriggerSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let words = "Migraine logged at 3:44\u{202F}PM"
             // At the accessibility sizes the toggles run on below the screen, so the window is as tall
             // as what scrolls and the image holds every one of them.

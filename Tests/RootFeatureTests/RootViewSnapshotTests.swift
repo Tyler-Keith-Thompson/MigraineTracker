@@ -1,5 +1,6 @@
 import Afluent
 import AirQualityHistory
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
@@ -128,6 +129,7 @@ struct RootViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -270,6 +272,7 @@ struct RootViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -417,6 +420,7 @@ struct RootViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
@@ -596,6 +600,7 @@ struct RootViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
 
             let sut = RootView()
             let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })

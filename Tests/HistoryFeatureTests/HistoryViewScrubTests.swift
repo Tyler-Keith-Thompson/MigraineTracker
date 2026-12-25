@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -82,6 +83,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -182,6 +184,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -285,6 +288,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -391,6 +395,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let expectedHeader = ["1010 hPa", "Latest: Dec 15, 2026, 2:00\u{2009}–\u{2009}3:00\u{202F}PM"]
@@ -485,6 +490,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -625,6 +631,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -727,6 +734,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -825,6 +833,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)
@@ -929,6 +938,7 @@ struct HistoryViewScrubTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let twoPM = Date(timeIntervalSince1970: 1_797_343_200)

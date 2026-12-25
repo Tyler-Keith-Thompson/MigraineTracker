@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -93,6 +94,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "falling 0.20 by 11:00\u{202F}AM tomorrow"
                 let expectedLabel = "Forecast: pressure falling 0.20 inches of mercury by 11:00\u{202F}AM tomorrow"
                 let sut = HomeView()
@@ -186,6 +188,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "falling 0.20 by 3:00\u{202F}AM today"
                 let expectedLabel = "Forecast: pressure falling 0.20 inches of mercury by 3:00\u{202F}AM today"
                 let sut = HomeView()
@@ -279,6 +282,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "falling 0.20 by 5:00\u{202F}AM today"
                 let expectedLabel = "Forecast: pressure falling 0.20 inches of mercury by 5:00\u{202F}AM today"
                 let sut = HomeView()
@@ -371,6 +375,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "steady for the next day"
                 let expectedLabel = "Forecast: pressure steady for the next day"
                 let sut = HomeView()
@@ -461,6 +466,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var outlooks: Int?
@@ -557,6 +563,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var outlooks: Int?
@@ -635,6 +642,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 let inspection = sut.inspection
                 var outlooks: Int?
@@ -735,6 +743,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "falling 0.20 by 11:00\u{202F}AM tomorrow"
                 let sut = HomeView()
                 let inspection = sut.inspection
@@ -841,6 +850,7 @@ struct HomeViewForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let saved = SingleValueSubject<Void>()
                 given(historyStore).append(.any).willProduce { _ in DeferredTask { try? saved.send() }.eraseToAnyUnitOfWork() }
                 let barometer = PressureReading(

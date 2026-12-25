@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -105,6 +106,7 @@ struct HistoryViewAirQualityForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedTimes = (1 ... 72).map { threePM.addingTimeInterval(Double($0) * 3_600) }
@@ -236,6 +238,7 @@ struct HistoryViewAirQualityForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedWords = "No air quality data for this period yet."
@@ -348,6 +351,7 @@ struct HistoryViewAirQualityForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedTimes = (1 ... 72).map { threePM.addingTimeInterval(Double($0) * 3_600) }
@@ -498,6 +502,7 @@ struct HistoryViewAirQualityForecastTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedForecastPoints = 0

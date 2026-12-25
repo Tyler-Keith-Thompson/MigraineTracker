@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -61,6 +62,7 @@ struct HistoryViewHealthTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let emptyLog = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 let expected = entry
@@ -154,6 +156,7 @@ struct HistoryViewHealthTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let queue = Container.healthWriteQueue()
                 queue.enqueueWithoutWaiting {
@@ -244,6 +247,7 @@ struct HistoryViewHealthTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 let expectedEntries: [MigraineEntry] = []
@@ -321,6 +325,7 @@ struct HistoryViewHealthTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let expected = "That migraine wasn't deleted. Try again."
 
                 let sut = HistoryView()

@@ -47,6 +47,20 @@ struct PainKindTests {
     }
 
     @Test(arguments: [
+        (PainKind.migraine, "a migraine"),
+        (.headache, "a headache"),
+        (.jointPain(nil), "joint pain"),
+        (.jointPain(.knees), "joint pain in the knees"),
+        (.backPain, "back pain"),
+        (.other(name: try PainName("sinus pain")), "sinus pain")
+    ] as [(PainKind, String)])
+    func aKindTakesItsArticleAsTheObjectOfASentence(kind: PainKind, expected: String) {
+        let actual = kind.nounPhrase
+
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
         ((PainKind.migraine, 1), "1 migraine"),
         ((.migraine, 3), "3 migraines"),
         ((.headache, 1), "1 headache"),

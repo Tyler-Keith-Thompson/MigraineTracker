@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -100,6 +101,7 @@ struct HistoryViewCatchUpTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
@@ -240,6 +242,7 @@ struct HistoryViewCatchUpTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
@@ -381,6 +384,7 @@ struct HistoryViewCatchUpTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added at 2:00\u{202F}PM"
                 let presence = Presence()

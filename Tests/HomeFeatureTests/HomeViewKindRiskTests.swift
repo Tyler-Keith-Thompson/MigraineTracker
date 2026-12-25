@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -86,6 +87,7 @@ struct HomeViewKindRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedMain = "High joint pain risk for the next 24 hours. "
                     + "Headfront needs a few more days of logging to compare the forecast with your joint pain days. "
                     + "How sure: strong pattern, from 9 episodes of joint pain."
@@ -171,6 +173,7 @@ struct HomeViewKindRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedMain = "Log your first episode of back pain and Headfront will start estimating your risk."
                 let expectedOthers: [String] = ["Low migraine risk for the next 24 hours."]
                 var actualMain: String?
@@ -250,6 +253,7 @@ struct HomeViewKindRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedMain = "Moderate migraine risk for the next 24 hours. "
                     + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
                     + "How sure: strong pattern, from 6 migraines."

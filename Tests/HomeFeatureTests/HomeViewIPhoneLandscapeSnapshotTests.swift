@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -131,6 +132,7 @@ struct HomeViewIPhoneLandscapeSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             // A 6.7-inch iPhone held sideways, its Dynamic Island on the left: the system insets both
             // sides alike and the home indicator below.
             let size = CGSize(width: 932, height: 430)

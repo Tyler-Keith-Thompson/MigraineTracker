@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import CalendarService
 import Clocks
@@ -195,6 +196,7 @@ struct RootViewScreenTrackingTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
 
                 let sut = RootView()
                 // A window of the test host's scene, as the app's own window is: a window made

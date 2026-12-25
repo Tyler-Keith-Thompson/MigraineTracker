@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -78,6 +79,7 @@ struct HistoryViewMonthAddTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 // 6:30 PM on Monday, December 14, in the moment from 6:00 to 8:00 PM, whose middle is 7:00 PM.
                 let sixThirtyPM = Date(timeIntervalSince1970: 1_797_273_000)

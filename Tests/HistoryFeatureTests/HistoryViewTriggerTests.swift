@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -61,6 +62,7 @@ struct HistoryViewTriggerTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(tagged).execute()
                 try await Container.migraineLogStore().append(untagged).execute()
                 try await Container.migraineLogStore()
@@ -142,6 +144,7 @@ struct HistoryViewTriggerTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 try await Container.migraineLogStore().append(other).execute()
                 let addLabel = "Add what came before the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
@@ -250,6 +253,7 @@ struct HistoryViewTriggerTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let addLabel = "Add what came before the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
                 let deleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
@@ -340,6 +344,7 @@ struct HistoryViewTriggerTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let addLabel = "Add what came before the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
                 let expectedTriggers = [Triggers([.stress, .poorSleep])]
@@ -452,6 +457,7 @@ struct HistoryViewTriggerTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let addLabel = "Add what came before the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
                 let deleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
                 let expectedLine = "Before it: stress"

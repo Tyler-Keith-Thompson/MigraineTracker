@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -89,6 +90,7 @@ struct HomeViewDetailsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedClosedValue = "Hidden"
                 let expectedOpenValue = "Shown"
                 let expectedLocal = "Here, by your phone's barometer: 1010 hPa"
@@ -179,6 +181,7 @@ struct HomeViewDetailsTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualOffers = -1
                 var actualShowsRisk = false
@@ -262,6 +265,7 @@ struct HomeViewDetailsTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 var actualOffers = -1
 
                 let sut = HomeView()

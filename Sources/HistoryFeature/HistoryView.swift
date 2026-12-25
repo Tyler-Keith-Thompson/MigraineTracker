@@ -1,5 +1,6 @@
 import Afluent
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import DependencyInjection
@@ -88,6 +89,7 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     // The kind "Add a migraine here" adds, as Home's one-tap button logs it.
     @ConstructorInjected(Container.mainPainKindPreference) private var mainKindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     @State private var state = ViewState.loading
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
@@ -199,7 +201,7 @@ public struct HistoryView: View {
                     .zIndex(1)
                     VStack(alignment: .leading, spacing: itemSpacing) {
                         // As wide as the chart and the histograms' heading over it, so the chevrons line up.
-                        YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, failedDeletion: deletion.failed) {
+                        YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, deletionFailure: deletion.failureWords) {
                             showsLog = true
                         }
                         PastMigraineSection(
@@ -357,7 +359,7 @@ public struct HistoryView: View {
             addition: $addition, added: $added, showsCallout: $showsCallout, startChange: $startChange, entries: state.knownEntries,
             kind: mainKindPreference.kind, now: clock.now,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock,
-            reload: { await load() }, triggers: triggers, dates: dates
+            reload: { await load() }, triggers: triggers, dates: dates, announcements: announcements
         )
     }
 
@@ -372,7 +374,7 @@ public struct HistoryView: View {
     private var changes: EntryEditor {
         EntryEditor(
             change: $entryChange, addition: $addition, log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue,
-            now: clock.now, reload: { await load() }, triggers: triggers, dates: dates
+            now: clock.now, reload: { await load() }, triggers: triggers, dates: dates, announcements: announcements
         )
     }
 
@@ -386,5 +388,10 @@ public struct HistoryView: View {
         await load(removing: result == .idle ? entry : nil)
         guard !Task.isCancelled else { return }
         self.deletion = result
+        // The words are over the list, away from the row VoiceOver was on. A deletion that lands says
+        // nothing of its own: the entry leaves the list and the focus goes to its title.
+        if let failure = result.failureWords {
+            announcements.announce(failure)
+        }
     }
 }

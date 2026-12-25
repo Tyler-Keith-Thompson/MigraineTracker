@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import AfluentTesting
 import ConcurrencyExtras
 import Foundation
@@ -89,7 +90,8 @@ private struct SnapshotDeletionHost: View {
                 triggers: TriggerEditor(
                     editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, reloadLater: { }
                 ),
-                dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
+                dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt),
+                announcements: MockAnnouncementService()
             ),
             dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
         )

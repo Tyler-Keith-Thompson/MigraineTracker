@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import Foundation
 import HealthService
 import MigraineLog
@@ -35,6 +36,8 @@ struct EntryEditor {
     let triggers: TriggerEditor
     /// How the screen writes a start, in its locale, calendar and time zone.
     let dates: EntryDateStyles
+    /// What has VoiceOver say what became of a change.
+    let announcements: AnnouncementService
 
     /// Whether a change is being saved, which turns off the row's other buttons.
     var isSaving: Bool {
@@ -74,12 +77,17 @@ struct EntryEditor {
     /// What the row of `entry` says when its change wasn't saved, or nothing.
     @ViewBuilder func failure(for entry: MigraineEntry) -> some View {
         if change.failed?.id == entry.id {
-            Text("That change to the \(entry.kind.name) wasn't saved. Try again.")
+            Text(failureWords(for: entry))
                 .font(.bodyRegular)
                 .foregroundStyle(Color.signal)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("entryChangeFailure")
         }
+    }
+
+    /// What the row of `entry` and VoiceOver say when its change wasn't saved.
+    private func failureWords(for entry: MigraineEntry) -> String {
+        "That change to the \(entry.kind.name) wasn't saved. Try again."
     }
 
     /// The sheet that shows, while it does.
@@ -169,11 +177,12 @@ struct EntryEditor {
         guard !Task.isCancelled, change == started else { return }
         guard case .success = result else {
             change = .failed(sheet.entry)
+            announcements.announce(failureWords(for: sheet.entry))
             return
         }
         change = .closed
         handOver(changed)
-        AccessibilityNotification.Announcement(words(for: changed, from: sheet)).post()
+        announcements.announce(words(for: changed, from: sheet))
     }
 
     // While Undo shows, Health doesn't hold the migraine yet: Undo's time starts again over the

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -97,6 +98,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "Your earlier history can't be opened on this iPhone"
                 let expectedDetails = [
                     "This iPhone no longer has the key to your pressure readings and pain log.",
@@ -204,6 +206,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 var actualWhileRunning: Bool?
                 let expectedReading = "29.92"
 
@@ -300,6 +303,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 var actual: Bool?
 
                 let sut = HomeView()
@@ -388,6 +392,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 var actual: Bool?
 
                 let sut = HomeView()
@@ -469,6 +474,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 var actual: Bool?
 
                 let sut = HomeView()
@@ -541,6 +547,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -621,6 +628,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -705,6 +713,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedQuestion = "Start a new history?"
                 let expectedDetails = [
                     "Your earlier readings and pain log will be removed from this iPhone. You can't undo this.",
@@ -821,6 +830,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "A new history has started"
                 let expectedDetail = "New readings and the pain you log are saved from now on."
                 let expectedRemovals = ["history", "log", "hunches"]
@@ -936,6 +946,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
 
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -1024,6 +1035,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -1121,6 +1133,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "The new history didn't start"
                 let expectedDetail = "Unlock your iPhone and try again."
 
@@ -1229,6 +1242,7 @@ struct HomeViewStartOverTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTitle = "The new history didn't start"
                 var actualStarted: Bool?
 

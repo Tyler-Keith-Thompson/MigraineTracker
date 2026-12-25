@@ -22,6 +22,12 @@ extension HistoryView {
             if case .failed(let entry) = self { entry } else { nil }
         }
 
+        /// What the log, its row on History and VoiceOver say once an entry couldn't be removed, or nil
+        /// while none failed.
+        var failureWords: String? {
+            failed.map { "That \($0.kind.name) wasn't deleted. Try again." }
+        }
+
         /// Whether an entry is being removed.
         var isDeleting: Bool {
             if case .deleting = self { true } else { false }

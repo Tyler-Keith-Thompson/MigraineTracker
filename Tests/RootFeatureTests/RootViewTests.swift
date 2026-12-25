@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import CalendarService
 import Clocks
@@ -130,6 +131,7 @@ struct RootViewTests {
                 given(onboardingSync).status.willReturn(nil)
                 given(onboardingSync).isUntouched.willReturn(true)
                 Container.deviceSync.register { onboardingSync }
+                Container.announcementService.useProduction()
 
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
@@ -224,6 +226,7 @@ struct RootViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let onboarding = "Weather is a common migraine trigger"
                 let home = "Reading the air pressure"
                 var onboardingShown: Bool?
@@ -345,6 +348,7 @@ struct RootViewTests {
                 given(onboardingSync).status.willReturn(nil)
                 given(onboardingSync).isUntouched.willReturn(true)
                 Container.deviceSync.register { onboardingSync }
+                Container.announcementService.useProduction()
 
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
@@ -485,6 +489,7 @@ struct RootViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let home = "Reading the air pressure"
                 let history = "History"
                 let insights = "Insights"

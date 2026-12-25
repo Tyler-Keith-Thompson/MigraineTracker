@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -66,6 +67,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 for start in starts {
                     try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: start))).execute()
                 }
@@ -136,6 +138,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 let expectedDay = "Tuesday, December 15, 2026"
                 let expectedTime = "3:42\u{202F}PM"
@@ -204,6 +207,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_321))).execute()
                 let expected = 1
@@ -263,6 +267,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 var actualButtons: Int?
 
@@ -323,6 +328,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let expected = "Your migraines can't be shown right now. Try again later."
 
                 let sut = HistoryView()
@@ -378,6 +384,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(kept).execute()
                 try await Container.migraineLogStore().append(deleted).execute()
                 let deleteLabel = "Delete the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM"
@@ -470,6 +477,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
 
@@ -541,6 +549,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let emptyLog = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 let expectedRowLabel = "Your log (0)"
@@ -618,6 +627,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let expectedEntries = [entry]
                 var actualDialogAfter: Bool?
@@ -662,7 +672,7 @@ struct HistoryViewTests {
     }
 
     @Test(arguments: [MigraineLogError.cannotOpenStore, .cannotFetch, .cannotSave, .dataKeyUnavailable, .damagedEntry])
-    func aFailedDeletionSaysSoInPlainWordsAndKeepsTheMigraineListed(_ failure: MigraineLogError) async throws {
+    func aFailedDeletionSaysSoInPlainWordsToVoiceOverTooAndKeepsTheMigraineListed(_ failure: MigraineLogError) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
@@ -700,6 +710,9 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let expected = "That migraine wasn't deleted. Try again."
                 var actualButton: Bool?
 
@@ -736,6 +749,7 @@ struct HistoryViewTests {
 
                 #expect(actualButton == true)
                 verify(migraineLog).remove(.value(entry)).called(.once)
+                verify(announcements).announce(.value(expected)).called(.once)
             }
         }
     }
@@ -780,6 +794,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let expected = "That migraine wasn't deleted. Try again."
                 var actualLogShown: Bool?
                 var actual: String?
@@ -891,6 +906,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let presence = Presence()
 
                 let sut = HistoryView()
@@ -971,6 +987,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let expected = "No migraines logged yet. Tap \"I have a migraine\" on Home when one starts."
                 var actualFailure: Bool?
 
@@ -1043,6 +1060,7 @@ struct HistoryViewTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 var actual: AccessibilityTraits?
 
                 let sut = HistoryView()

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -120,6 +121,7 @@ struct HomeViewRegularWidthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedDayChange = "Pressure -0.20 inHg in 24 hours"
                 let expectedCertainty = "How sure: strong pattern, from 9 migraines."
                 let sut = HomeView()
@@ -256,6 +258,7 @@ struct HomeViewRegularWidthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedStart = "Mon 3:42\u{202F}PM"
                 let expectedNow = "Now"
                 let expectedLow = "Low 29.72 inHg at 3:42\u{202F}AM"

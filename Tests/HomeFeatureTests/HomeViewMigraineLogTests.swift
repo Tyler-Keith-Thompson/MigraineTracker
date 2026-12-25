@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -73,6 +74,7 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 // The en_US short time puts a narrow no-break space before the AM/PM marker.
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStarts = [now]
@@ -105,7 +107,7 @@ struct HomeViewMigraineLogTests {
         }
     }
 
-    @Test func aSecondTapWhileTheFirstIsSavingFindsTheButtonOffAndLogsNothingMore() async throws {
+    @Test func tapsWhileTheFirstIsSavingAndRightAfterItIsSavedLogNothingMore() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_320)
@@ -156,10 +158,14 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
+                let expectedButton = "Logged at 3:42\u{202F}PM"
                 var actualDisabledWhileSaving: Bool?
                 var actualSecondTapRefused: Bool?
-                var actualDisabledAfter: Bool?
+                var actualButtonAfter: String?
+                var actualLabelAfter: String?
+                var actualTapAfterRefused: Bool?
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -185,19 +191,24 @@ struct HomeViewMigraineLogTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualDisabledAfter = try view.find(button: "I have a migraine").isDisabled()
+                        let button = try view.find(viewWithAccessibilityIdentifier: "logMigraine").button()
+                        actualButtonAfter = try button.find(ViewType.Text.self).string()
+                        actualLabelAfter = try button.accessibilityLabel().string()
+                        actualTapAfterRefused = (try? button.tap()) == nil
                     }
                 }
 
                 #expect(actualDisabledWhileSaving == true)
                 #expect(actualSecondTapRefused == true)
-                #expect(actualDisabledAfter == false)
+                #expect(actualButtonAfter == expectedButton)
+                #expect(actualLabelAfter == expectedWords)
+                #expect(actualTapAfterRefused == true)
                 verify(migraineLog).append(.any).called(.once)
             }
         }
     }
 
-    @Test func aTapAfterTheConfirmationLogsAnotherMigraineAndSaysItsTime() async throws {
+    @Test func aTapWhileAnotherKindsConfirmationShowsLogsTheMainKindAtOnceAndSaysItsTime() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let first = Date(timeIntervalSince1970: 1_797_349_320)
@@ -212,10 +223,13 @@ struct HomeViewMigraineLogTests {
                 Container.locationService.register { MockLocationService() }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
                 Container.migraineLogStore.useProduction()
-                // Health is a copy the screen never waits for: it says the person was asked, and takes every write.
+                // Health is a copy the screen never waits for. It says the person wasn't asked, so loading the
+                // screen reads no time to write the migraines before it with, and the clock's first time is the
+                // headache's.
                 let healthService = MockHealthService()
                 given(healthService)
-                    .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+                    .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                    .requestAuthorization().willProduce { DeferredTask { }.eraseToAnyUnitOfWork() }
                     .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                     .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
                 Container.healthService.register { healthService }
@@ -239,9 +253,11 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let firstWords = "Migraine logged at 3:42\u{202F}PM"
+                Container.announcementService.useProduction()
+                let firstWords = "Headache logged at 3:42\u{202F}PM"
                 let secondWords = "Migraine logged at 4:45\u{202F}PM"
                 let expectedStarts = [first, second]
+                let expectedKinds: [PainKind] = [.headache, .migraine]
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -253,7 +269,10 @@ struct HomeViewMigraineLogTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: firstWords) }) != nil,
@@ -272,6 +291,7 @@ struct HomeViewMigraineLogTests {
                     .execute()
 
                 #expect(actual.map(\.start) == expectedStarts)
+                #expect(actual.map(\.kind) == expectedKinds)
             }
         }
     }
@@ -350,6 +370,7 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let presence = Presence()
                 let expectedStart = now
 
@@ -383,7 +404,7 @@ struct HomeViewMigraineLogTests {
     }
 
     @Test(arguments: [MigraineLogError.cannotOpenStore, .cannotSave, .dataKeyUnavailable, .missingDataKey])
-    func aFailedSaveSaysSoInPlainWordsAndTheButtonCanBeTappedAgain(_ failure: MigraineLogError) async throws {
+    func aFailedSaveSaysSoInPlainWordsToVoiceOverTooAndTheButtonCanBeTappedAgain(_ failure: MigraineLogError) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -433,6 +454,9 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let expectedWords = "Your migraine wasn't saved. Tap the button to try again."
                 var actualDisabled: Bool?
 
@@ -454,6 +478,7 @@ struct HomeViewMigraineLogTests {
                 }
 
                 #expect(actualDisabled == false)
+                verify(announcements).announce(.value(expectedWords)).called(.once)
             }
         }
     }
@@ -500,6 +525,7 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 var actualWords: Bool?
 
                 let sut = HomeView()
@@ -559,6 +585,7 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "I have a migraine"
                 let expectedHint = "Logs it, starting now."
                 var actualLabel: String?
@@ -628,6 +655,7 @@ struct HomeViewMigraineLogTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
 
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {

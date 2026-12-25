@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -72,6 +73,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedTitle = "Log 3 more migraines and Headfront will start estimating your risk."
                 var actualLabel: String?
                 var actualShowsSymbol = true
@@ -151,6 +153,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedTitle = "Moderate migraine risk"
                 let expectedBasis = "How sure: strong pattern, from 6 migraines."
 
@@ -234,6 +237,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedTitle = "High migraine risk"
                 let expectedMatch = "The forecast looks like the days of your 2 migraines: pressure falling 0.35 inHg to a low within a day, "
                     + "temperature dropping over the next 6 hours, pressure falling 0.21 inHg over the next 12 hours."
@@ -304,6 +308,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expected = "High migraine risk for the next 24 hours. "
                     + "Headfront needs a few more days of logging to compare the forecast with your migraine days. "
                     + "How sure: strong pattern, from 6 migraines."
@@ -377,6 +382,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedSummary = "Your migraines come too close together to compare with other days."
                 let expected = "High migraine risk for the next 24 hours. "
                     + "Your migraines come too close together for Headfront to find enough days without one to compare the forecast with. "
@@ -446,6 +452,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expected = "It shows once weather data for the last 3 hours is in."
                 var actualOffers = 0
 
@@ -510,6 +517,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expected = "The risk couldn't be worked out. It tries again when new weather data comes in."
 
                 let sut = HomeView()
@@ -572,6 +580,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualLabel: String?
 
@@ -643,6 +652,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 var actualOffers = -1
 
                 let sut = HomeView()
@@ -716,6 +726,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedReason = "Let Headfront ask how you are when your risk is high, once a day at most."
                 var actualOffers = -1
 
@@ -794,6 +805,7 @@ struct HomeViewRiskTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let expectedWords = "Migraine logged at 3:42\u{202F}PM"
 
                 let sut = HomeView()

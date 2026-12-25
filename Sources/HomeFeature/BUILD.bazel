@@ -10,6 +10,7 @@ swift_library(
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "HomeFeature",
     deps = [
+        "//Sources/Announcements",
         "//Sources/BarometerService",
         "//Sources/PressureHistory",
         "//Sources/PressureTrend",

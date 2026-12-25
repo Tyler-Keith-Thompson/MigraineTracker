@@ -1,5 +1,4 @@
 import DesignSystem
-import MigraineLog
 import SwiftUI
 
 // A row rather than the list itself, so the screen holds the charts alone and doesn't scroll
@@ -10,8 +9,8 @@ import SwiftUI
 struct YourLogRow: View {
     /// How many entries the filter shows, or nil while they aren't known.
     let count: Int?
-    /// The entry the last deletion couldn't remove, or nil.
-    let failedDeletion: MigraineEntry?
+    /// What the row says when the last deletion failed, or nil.
+    let deletionFailure: String?
     /// Opens the log.
     let open: () -> Void
     @ScaledSpacing(.betweenItems) private var itemSpacing
@@ -19,9 +18,9 @@ struct YourLogRow: View {
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
 
     // Spelled out, as the private spacings would make the memberwise one private.
-    init(count: Int?, failedDeletion: MigraineEntry?, open: @escaping () -> Void) {
+    init(count: Int?, deletionFailure: String?, open: @escaping () -> Void) {
         self.count = count
-        self.failedDeletion = failedDeletion
+        self.deletionFailure = deletionFailure
         self.open = open
     }
 
@@ -49,8 +48,8 @@ struct YourLogRow: View {
             .accessibilityLabel(title)
             .accessibilityHint("Shows every entry you logged, newest first")
             .accessibilityIdentifier("yourLog")
-            if let failedDeletion {
-                Text("That \(failedDeletion.kind.name) wasn't deleted. Try again.")
+            if let deletionFailure {
+                Text(deletionFailure)
                     .font(.bodyRegular)
                     .foregroundStyle(Color.signal)
                     .fixedSize(horizontal: false, vertical: true)

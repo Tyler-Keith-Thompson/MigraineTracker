@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -87,6 +88,7 @@ struct HomeViewWeatherSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(
@@ -166,6 +168,7 @@ struct HomeViewWeatherSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(
@@ -250,6 +253,7 @@ struct HomeViewWeatherSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let inspection = sut.inspection
             let controller = UIHostingController(

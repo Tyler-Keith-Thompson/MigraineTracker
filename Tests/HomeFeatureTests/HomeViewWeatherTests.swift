@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -91,6 +92,7 @@ struct HomeViewWeatherTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedLocal = "Here, by your \(expectedDevice)'s barometer: 24.91 inHg"
                 let expectedLocalLabel = "Here, by your \(expectedDevice)'s barometer, 24.91 inches of mercury"
@@ -169,6 +171,7 @@ struct HomeViewWeatherTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedSpan = DateInterval(start: hour.addingTimeInterval(-25 * 3_600), end: hour)
                 let sut = HomeView()
@@ -267,6 +270,7 @@ struct HomeViewWeatherTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedBefore = "1020"
                 let expectedAfter = "1018"
                 let expectedTrendBefore = "No trend yet"

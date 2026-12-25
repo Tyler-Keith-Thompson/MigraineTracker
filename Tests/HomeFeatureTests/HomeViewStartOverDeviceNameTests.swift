@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -91,6 +92,7 @@ struct HomeViewStartOverDeviceNameTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedOfferTitle = "Your earlier history can't be opened on this iPad"
                 let expectedOfferDetails = [
                     "This iPad no longer has the key to your pressure readings and pain log.",

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -131,6 +132,7 @@ struct HomeViewStartOverFileStoreTests {
                     let mainKind = MockMainPainKindPreference()
                     given(mainKind).kind.willReturn(.migraine)
                     Container.mainPainKindPreference.register { mainKind }
+                    Container.announcementService.useProduction()
 
                     let sut = HomeView()
                     // The poll below runs off the main actor, so it holds the inspection rather than the view.

@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import Clocks
 import HealthService
 import MigraineLog
@@ -46,6 +47,11 @@ struct MigraineAddition {
     let triggers: TriggerEditor
     /// How the screen writes a start, in its locale, calendar and time zone.
     let dates: EntryDateStyles
+    /// What has VoiceOver say what became of a tap.
+    let announcements: AnnouncementService
+
+    /// What the callout and VoiceOver say when a change of start wasn't saved.
+    private static let startNotSaved = "That time wasn't saved. Try again."
 
     /// Whether a migraine can be added now: none is being saved or removed, no triggers are being
     /// saved, and no change of start is.
@@ -98,7 +104,7 @@ struct MigraineAddition {
         }
         var changeFailure: String?
         if let entry, startChange.failed?.id == entry.id {
-            changeFailure = "That time wasn't saved. Try again."
+            changeFailure = Self.startNotSaved
         }
         return AddedMigraineCallout(
             words: words,
@@ -219,7 +225,7 @@ struct MigraineAddition {
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for.
         if result.answersATap, let words = result.additionWords(dates, now: now) {
-            AccessibilityNotification.Announcement(words).post()
+            announcements.announce(words)
         }
     }
 
@@ -236,6 +242,7 @@ struct MigraineAddition {
         guard !Task.isCancelled, self.startChange == startChange else { return }
         guard case .success = result else {
             self.startChange = .failed(entry)
+            announcements.announce(Self.startNotSaved)
             return
         }
         // From the toggles' copy when they hold this entry, which carries the triggers saved since.
@@ -245,7 +252,7 @@ struct MigraineAddition {
         self.startChange = .closed
         move(entry, to: moved)
         if let words = self.addition.additionWords(dates, now: now) {
-            AccessibilityNotification.Announcement(words).post()
+            announcements.announce(words)
         }
     }
 

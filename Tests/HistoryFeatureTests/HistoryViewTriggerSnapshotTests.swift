@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -78,6 +79,7 @@ struct HistoryViewTriggerSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let addLabel = "Add what came before the migraine of Monday, December 14, 2026 at 3:42\u{202F}PM"
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6_000 : 1_200
 

@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -110,6 +111,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_000 : 1_100
 
             let sut = HistoryView()
@@ -231,6 +233,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_000 : 844
 
             let sut = HistoryView()
@@ -383,6 +386,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let size = CGSize(width: 375, height: 667)
 
             let sut = HistoryView()
@@ -514,6 +518,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let size = CGSize(width: 390, height: 1_500)
 
             let sut = HistoryView()
@@ -649,6 +654,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_000 : 1_100
 
             let sut = HistoryView()
@@ -790,6 +796,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5_600 : 1_500
 
             let sut = HistoryView()
@@ -938,6 +945,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = 1_100
 
             let sut = HistoryView()
@@ -1030,6 +1038,7 @@ struct HistoryViewSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_600 : 844
 
             let sut = HistoryView()

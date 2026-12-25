@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -74,6 +75,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
                     _ = try await started.execute()
@@ -145,6 +147,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(
                     sut
@@ -218,6 +221,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actual: String?
                 try await ViewHosting.host(
@@ -298,6 +302,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -385,6 +390,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
 
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -475,6 +481,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -559,6 +566,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -638,6 +646,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut) {
                     let continuation = try await started.execute()
@@ -695,6 +704,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actualWords: [String] = []
                 try await ViewHosting.host(sut) {
@@ -766,6 +776,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(
                     sut.environment(\.openURL, OpenURLAction { url in
@@ -837,6 +848,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actual: String?
                 try await ViewHosting.host(sut) {
@@ -910,6 +922,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -985,6 +998,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut) {
@@ -1054,6 +1068,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut) {
@@ -1128,6 +1143,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var actual: [PressureReading]?
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -1202,6 +1218,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedPressure = "29.92"
                 let expectedUnit = "inHg"
 
@@ -1269,6 +1286,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedPressure = "1013"
                 let expectedUnit = "hPa"
                 let expectedLabel = "Air pressure 1013 hectopascals, from your phone's barometer, updated 3:42\u{202F}PM"
@@ -1371,6 +1389,7 @@ struct HomeViewTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let presence = Presence()
                 var before: Bool?
                 var after: Bool?

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -97,6 +98,7 @@ struct HomeViewProvisionalTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedFigure = "30.06"
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let sut = HomeView()
@@ -198,6 +200,7 @@ struct HomeViewProvisionalTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 29.94 inches of mercury, updated 3:00\u{202F}PM"
                 let sut = HomeView()
                 let inspection = sut.inspection

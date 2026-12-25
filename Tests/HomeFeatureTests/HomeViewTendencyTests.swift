@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -87,6 +88,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -173,6 +175,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -253,6 +256,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -325,6 +329,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 var imageCount: Int?
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
@@ -399,6 +404,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -480,6 +486,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -562,6 +569,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -640,6 +648,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()
@@ -728,6 +737,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -829,6 +839,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -936,6 +947,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
                 let inspection = sut.inspection
@@ -1018,6 +1030,7 @@ struct HomeViewTendencyTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let sut = HomeView()
                 try await ViewHosting.host(sut.environment(\.locale, Locale(identifier: "en_US"))) {
                     let continuation = try await started.execute()

@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -83,6 +84,7 @@ struct HistoryViewSyncedBarometerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let expectedTimelineTitle = expectedTitle
                 let expectedChartLabel = "\(expectedSpokenName) over time, past week"
@@ -206,6 +208,7 @@ struct HistoryViewSyncedBarometerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(readings).execute()
                 let expectedTimelineTitle = "Barometer, from your iPad and iPhone"
                 let expectedSegments: [[Double]] = [

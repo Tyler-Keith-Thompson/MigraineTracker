@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -109,6 +110,7 @@ struct HistoryLogIPadSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_000 : 834
 
             let sut = HistoryView()

@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -62,6 +63,9 @@ struct HistoryLogEntryChangeTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 // Six hours of weather, so the chart draws and marks the entries.
                 let weather = (1 ... 6).map { hour in
                     PressureReading(
@@ -125,6 +129,7 @@ struct HistoryLogEntryChangeTests {
                 #expect(actualMarks == expectedEntries)
                 #expect(!actualSheetAfter)
                 #expect(actualEntries == expectedEntries)
+                verify(announcements).announce(.value("Migraine moved to Tuesday, December 15, 2026 at 12:00\u{202F}PM")).called(.once)
             }
         }
     }
@@ -161,6 +166,9 @@ struct HistoryLogEntryChangeTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 // Six hours of weather, so the chart draws and marks the entries.
                 let weather = (1 ... 6).map { hour in
                     PressureReading(
@@ -224,6 +232,7 @@ struct HistoryLogEntryChangeTests {
                 verify(healthService)
                     .delete(.value(entry)).called(.once)
                     .save(.matching { $0.kind == .jointPain(.knees) }).called(.never)
+                verify(announcements).announce(.value("Changed to joint pain in the knees")).called(.once)
             }
         }
     }
@@ -260,6 +269,7 @@ struct HistoryLogEntryChangeTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore().append(entry).execute()
                 let changeLabel = "Change what kind of pain the headache of Tuesday, December 15, 2026 at 3:42\u{202F}PM was"
                 let expectedTitle = "Sinus pain"
@@ -347,6 +357,7 @@ struct HistoryLogEntryChangeTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let changeLabel = "Change when the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM started"
                 let expectedTime = "3:42\u{202F}PM"
                 var actualSheetAfter = true
@@ -389,7 +400,100 @@ struct HistoryLogEntryChangeTests {
         }
     }
 
-    @Test func aKindChangeThatIsntSavedSaysSoAndLeavesTheEntryAsItWas() async throws {
+    @Test func aTimeChangeThatIsntSavedSaysSoToVoiceOverTooAndLeavesTheEntryAsItWas() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
+                let migraineLog = MockMigraineLogStore()
+                given(migraineLog)
+                    .revision.willReturn(0)
+                    .entries(in: .any).willProduce { _ in DeferredTask { [entry] }.eraseToAnyUnitOfWork() }
+                    .updateStart(of: .any, to: .any).willProduce { _, _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
+                Container.migraineLogStore.register { migraineLog }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_920))
+                let healthService = MockHealthService()
+                given(healthService)
+                    .needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                    .delete(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
+                Container.healthService.register { healthService }
+                Container.healthWriteQueue.useProduction()
+                Container.unkeptMigraines.useProduction()
+                Container.migraineLogClock.register { clock }
+                Container.historyClock.register { AnyClock(TestClock()) }
+                Container.weatherForecastService.register { MockWeatherForecastService() }
+                Container.airQualityForecastService.register { MockAirQualityForecastService() }
+                let barometerService = MockBarometerService()
+                given(barometerService).isAvailable.willReturn(true)
+                Container.barometerService.register { barometerService }
+                let mainKind = MockMainPainKindPreference()
+                given(mainKind).kind.willReturn(.migraine)
+                Container.mainPainKindPreference.register { mainKind }
+                let unitPreference = MockPressureUnitPreference()
+                given(unitPreference).unit.willReturn(.inchesOfMercury)
+                Container.pressureHistoryStore.useProduction()
+                Container.pressureUnitPreference.register { unitPreference }
+                let temperaturePreference = MockTemperatureUnitPreference()
+                given(temperaturePreference).unit.willReturn(.fahrenheit)
+                Container.temperatureUnitPreference.register { temperaturePreference }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
+                let changeLabel = "Change when the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM started"
+                let moved = Date(timeIntervalSince1970: 1_797_336_000)
+                let expectedFailure = "That change to the migraine wasn't saved. Try again."
+                let expectedTitle = "Migraine"
+                var actualFailure: String?
+                var actualTitle: String?
+                var actualSheetAfter = true
+
+                let sut = HistoryView()
+                let inspection = sut.inspection
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                            _ = try view.find(viewWithAccessibilityLabel: changeLabel)
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityLabel: changeLabel).button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "migraineStartPicker").datePicker().select(date: moved)
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "saveMigraineStart").button().tap()
+                    }
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(viewWithAccessibilityIdentifier: "entryChangeFailure")
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualFailure = try view.find(viewWithAccessibilityIdentifier: "entryChangeFailure").text().string()
+                        actualTitle = try view.find(LoggedEntrySummary.self).find(text: expectedTitle).string()
+                        actualSheetAfter = (try? view.find(MigraineStartSheet.self)) != nil
+                    }
+                }
+                try await Container.healthWriteQueue().enqueue { }
+
+                #expect(actualFailure == expectedFailure)
+                #expect(actualTitle == expectedTitle)
+                #expect(!actualSheetAfter)
+                verify(healthService).delete(.any).called(.never)
+                verify(announcements).announce(.value(expectedFailure)).called(.once)
+            }
+        }
+    }
+
+    @Test func aKindChangeThatIsntSavedSaysSoToVoiceOverTooAndLeavesTheEntryAsItWas() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
@@ -425,6 +529,9 @@ struct HistoryLogEntryChangeTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let changeLabel = "Change what kind of pain the migraine of Tuesday, December 15, 2026 at 3:42\u{202F}PM was"
                 let expectedFailure = "That change to the migraine wasn't saved. Try again."
                 let expectedTitle = "Migraine"
@@ -470,6 +577,7 @@ struct HistoryLogEntryChangeTests {
                 #expect(actualTitle == expectedTitle)
                 #expect(!actualSheetAfter)
                 verify(healthService).delete(.any).called(.never)
+                verify(announcements).announce(.value(expectedFailure)).called(.once)
             }
         }
     }

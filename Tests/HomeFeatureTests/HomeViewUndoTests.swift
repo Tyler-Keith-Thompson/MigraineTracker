@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -71,6 +72,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let loggedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine removed"
                 let expectedEntries: [MigraineEntry] = []
@@ -154,6 +156,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedEntries = 1
                 var actualUndoAtFirst: Bool?
@@ -264,6 +267,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine removed"
 
                 let sut = HomeView()
@@ -341,6 +345,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedWords = "Your migraine wasn't removed. You can delete it in History."
                 var actualUndo: Bool?
                 var actualLogDisabled: Bool?
@@ -422,6 +427,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedWords = "Migraine removed"
 
                 let sut = HomeView()
@@ -500,6 +506,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine removed"
                 var actualUndoDisabled: Bool?
                 var actualLogDisabled: Bool?
@@ -522,7 +529,7 @@ struct HomeViewUndoTests {
                     try await asked.execute()
                     try await sut.inspection.inspect { view in
                         actualUndoDisabled = try view.find(button: "Undo").isDisabled()
-                        actualLogDisabled = try view.find(button: "I have a migraine").isDisabled()
+                        actualLogDisabled = try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().isDisabled()
                     }
                     try release.send()
                     try await wait(
@@ -609,6 +616,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let presence = Presence()
 
                 let sut = HomeView()
@@ -710,6 +718,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let selection = Selection()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 var actualUndo: Bool?
@@ -799,6 +808,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expected = "Undo the migraine just logged"
                 var actual: String?
 
@@ -869,6 +879,7 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let loggedWords = "Migraine logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine removed"
                 let expectedEntries: [MigraineEntry] = []
@@ -913,10 +924,10 @@ struct HomeViewUndoTests {
         }
     }
 
-    // Another migraine logged as Undo's time runs out: the tap and the advance that ends Undo's time
-    // in one step, and the second migraine is still saved and shown. As above, MigraineLogStateTests
+    // A migraine logged as a headache's Undo time runs out: the tap and the advance that ends Undo's time
+    // in one step, and the migraine is still saved and shown. As above, MigraineLogStateTests
     // pins the compare-exchange behind it.
-    @Test func aMigraineLoggedAsUndosTimeRunsOutIsSavedAndShown() async throws {
+    @Test func aMigraineLoggedAsAHeadachesUndoTimeRunsOutIsSavedAndShown() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -962,7 +973,8 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let firstWords = "Migraine logged at 3:42\u{202F}PM"
+                Container.announcementService.useProduction()
+                let firstWords = "Headache logged at 3:42\u{202F}PM"
                 let expectedWords = "Migraine logged at 3:43\u{202F}PM"
                 let expectedStarts = [Date(timeIntervalSince1970: 1_797_349_320), Date(timeIntervalSince1970: 1_797_349_380)]
 
@@ -976,7 +988,10 @@ struct HomeViewUndoTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: firstWords) }) != nil,
@@ -1003,7 +1018,7 @@ struct HomeViewUndoTests {
         }
     }
 
-    @Test func aSecondMigraineLoggedStartsUndosTenSecondsAgain() async throws {
+    @Test func aMigraineLoggedDuringAHeadachesUndoTimeStartsUndosTenSecondsAgain() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -1049,7 +1064,8 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let firstWords = "Migraine logged at 3:42\u{202F}PM"
+                Container.announcementService.useProduction()
+                let firstWords = "Headache logged at 3:42\u{202F}PM"
                 let secondWords = "Migraine logged at 3:43\u{202F}PM"
                 var actualStillSleepingAtSixSeconds: Bool?
                 var actualUndoAtSixSeconds: Bool?
@@ -1065,7 +1081,10 @@ struct HomeViewUndoTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: firstWords) }) != nil,
@@ -1086,7 +1105,7 @@ struct HomeViewUndoTests {
 
                     await undoClock.advance(by: .seconds(6))
                     // The advance resumes every sleep that is due before it returns, so a timer that
-                    // ran from the first migraine would no longer be on the clock.
+                    // ran from the headache would no longer be on the clock.
                     actualStillSleepingAtSixSeconds = (try? await undoClock.checkSuspension()) == nil
                     try await sut.inspection.inspect { view in
                         actualUndoAtSixSeconds = (try? view.find(button: "Undo")) != nil

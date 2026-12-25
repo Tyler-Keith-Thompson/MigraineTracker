@@ -72,4 +72,23 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     public func replacingKind(with newKind: PainKind) -> MigraineEntry {
         MigraineEntry(id: id, start: start, end: end, severity: severity, kind: newKind, triggers: triggers)
     }
+
+    // The span RiskQuestionAnswer.duplicateWindow has, written again rather than depended on: that
+    // module is built on this one.
+    /// How far from this entry's start, either side, a tap for the same kind of pain is taken to
+    /// repeat it: 2 hours.
+    package static let repeatWindow: TimeInterval = 2 * 60 * 60
+
+    // The kind in full rather than its category, as pain in the knees and pain in the hands are
+    // two pains a person may well log one after the other.
+    /// Whether a tap that logs `kind` at `now` probably repeats this entry, so a screen asks before it
+    /// logs another: the same kind, a joint pain's place and another kind's name included, no more
+    /// than 2 hours from this entry's start, either side.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of pain the tap logs.
+    ///   - now: When the person tapped.
+    package func isProbablyRepeated(by kind: PainKind, at now: Date) -> Bool {
+        kind == self.kind && abs(now.timeIntervalSince(start)) <= Self.repeatWindow
+    }
 }

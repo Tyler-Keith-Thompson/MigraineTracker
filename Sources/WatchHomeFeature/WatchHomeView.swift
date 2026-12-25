@@ -1,3 +1,4 @@
+import Announcements
 import BarometerService
 import DependencyInjection
 import MigraineLog
@@ -28,18 +29,32 @@ import WatchTransfer
 /// The button logs the main kind the person picked in the iPhone's Settings, which comes with the
 /// iPhone's report: "I have a migraine" until a report says otherwise, then "I have joint pain", and
 /// so on. What it logs goes to the iPhone once Undo's time runs out, never before.
+///
+/// Once a tap logged an entry, the button itself says so, where the person is looking: a check mark
+/// and "Migraine logged at 3:44 PM", with Undo under it, and it logs nothing more until Undo's time
+/// runs out. Then it offers to log again, over the same words, and asks first when that would
+/// probably repeat the entry: "You logged a migraine at 3:44 PM. Log another?" An entry that wasn't
+/// saved, or was removed or couldn't be, says so under the button. Either way the answer comes into
+/// view without the Digital Crown, VoiceOver says it, and a tap that saved or failed to save is felt.
 public struct WatchHomeView: View {
     @ConstructorInjected(Container.migraineSender) private var sender: MigraineSender
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureReportReceiver) private var reportReceiver: PressureReportReceiver
     @ConstructorInjected(Container.barometerRecorder) private var recorder: BarometerRecorder
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the pressure shows, so the screen shows one
     // of each, and one enum of both would need a case for every pair.
     @State private var logState = WatchLogState.ready
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title3) private var logButtonHeight: CGFloat = 52
+    // The entry another tap probably repeats, while the screen asks whether to log another. Apart from
+    // `logState`, whose Undo time runs on under the question.
+    @State private var askingToRepeat: MigraineEntry?
+    // Whether VoiceOver is on the log button, where it returns once the question is answered.
+    @AccessibilityFocusState private var isLogButtonFocused: Bool
+    // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
+    @State private var scrollPosition = ScrollPosition(idType: Part.self)
+    // The 44-point minimum target at the default text size, growing with the text.
     @ScaledMetric(relativeTo: .title3) private var undoButtonHeight: CGFloat = 44
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -50,7 +65,8 @@ public struct WatchHomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving its migraine sender, barometer, report receiver, recorder and clock.
+    /// The screen, resolving its migraine sender, barometer, report receiver, recorder, clock
+    /// and announcement service.
     public init() {}
 
     // The glance first, on the first screen: the figure with the trend's arrow and change, the risk
@@ -64,15 +80,28 @@ public struct WatchHomeView: View {
                 if let risk {
                     riskBadge(risk)
                 }
-                logButton
+                logButton.id(Part.logButton)
                 logAnswer
                 source(label)
             }
+            .scrollTargetLayout()
             .multilineTextAlignment(.center)
         }
+        .scrollPosition($scrollPosition)
+        // To the nearest place that shows the whole answer, so a screen that shows it already stays
+        // put, and the buttons move from under the finger no further than they must. The answer itself
+        // comes in without an animation: while the content's height animates, a scroll goes no further
+        // than the old height, which cuts off words added at the end.
+        .onChange(of: logState) {
+            guard logState.answersATap else { return }
+            withAnimation(reduceMotion ? nil : .smooth) {
+                scrollPosition.scrollTo(id: logState.undoable == nil ? Part.logWords : .logButton, anchor: nil)
+            }
+        }
+        // What became of a tap is felt as well as seen; Undo's time running out isn't a tap's answer.
+        .sensoryFeedback(trigger: logState) { _, new in new.feedback }
         // watchOS draws every app dark; this keeps previews and any future light context the same.
         .preferredColorScheme(.dark)
-        .animation(reduceMotion ? nil : .smooth, value: logState)
         // While the app is in front: leaving it ends the reading, and the recording with it, which
         // sends what it gathered.
         .task(id: scenePhase) {
@@ -87,7 +116,10 @@ public struct WatchHomeView: View {
             guard let next = await sender.next(after: started), !Task.isCancelled else { return }
             // A tap can change the state after the work ends and before SwiftUI cancels this task,
             // so the work ends only the state it was started for, never a newer one.
-            logState.compareExchange(expected: started, desired: next)
+            guard logState.compareExchange(expected: started, desired: next) else { return }
+            if next.answersATap, let words = next.words(timeOfDay) {
+                announcements.announce(words)
+            }
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
@@ -191,29 +223,73 @@ public struct WatchHomeView: View {
         return report.mainKind
     }
 
+    // One button whose words and look change, rather than a button or a label: VoiceOver's focus is on
+    // it when the tap is answered, and would be lost with a button that went away.
     private var logButton: some View {
-        Button {
-            logState = sender.log(after: logState, kind: mainKind)
+        let confirmation = logState.undoable == nil ? nil : logState.words(timeOfDay)
+        return Button {
+            log(mainKind)
         } label: {
-            Text(mainKind.firstPerson)
-                .font(.watchAction)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: logButtonHeight)
+            HStack(spacing: WatchSpacing.betweenItems) {
+                if confirmation != nil {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+                Text(confirmation ?? mainKind.firstPerson)
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.watchAction)
-        .disabled(logState.isBusy)
-        .accessibilityLabel(mainKind.firstPerson)
-        .accessibilityHint("Logs it, starting now, and sends it to your iPhone.")
+        .buttonStyle(WatchLogButtonStyle(isConfirming: confirmation != nil))
+        .disabled(logState.isBusy || confirmation != nil)
+        .accessibilityLabel(confirmation ?? mainKind.firstPerson)
+        .accessibilityHint(confirmation == nil ? "Logs it, starting now, and sends it to your iPhone." : "")
         .accessibilityIdentifier("logMigraine")
+        .accessibilityFocused($isLogButtonFocused)
+        .confirmationDialog(repeatQuestion, isPresented: isAskingToRepeat, titleVisibility: .visible, presenting: askingToRepeat) { entry in
+            Button("Log another") {
+                askingToRepeat = nil
+                isLogButtonFocused = true
+                logState = sender.log(after: logState, kind: entry.kind)
+            }
+            Button("Cancel", role: .cancel) {
+                askingToRepeat = nil
+                isLogButtonFocused = true
+            }
+        }
     }
 
+    /// Logs pain of `kind`, starting now, or asks first when it probably repeats the entry the words
+    /// are about.
+    private func log(_ kind: PainKind) {
+        if let entry = logState.loggedEntry, entry.isProbablyRepeated(by: kind, at: clock.now) {
+            askingToRepeat = entry
+        } else {
+            logState = sender.log(after: logState, kind: kind)
+        }
+    }
+
+    /// What the screen asks before it logs a kind of pain that probably repeats the entry just logged.
+    private var repeatQuestion: String {
+        askingToRepeat.map { "You logged \($0.kind.nounPhrase) at \($0.start.formatted(timeOfDay)). Log another?" } ?? ""
+    }
+
+    private var isAskingToRepeat: Binding<Bool> {
+        Binding {
+            askingToRepeat != nil
+        } set: { isPresented in
+            if !isPresented {
+                askingToRepeat = nil
+            }
+        }
+    }
+
+    // While Undo shows, the button above says what was logged, so the words aren't said twice.
     @ViewBuilder private var logAnswer: some View {
-        if let words = words(for: logState) {
+        if logState.undoable == nil, let words = logState.words(timeOfDay) {
             Text(words)
                 .font(.watchWords)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("migraineLog")
+                .id(Part.logWords)
         }
         if let entry = logState.undoable {
             Button {
@@ -249,21 +325,15 @@ public struct WatchHomeView: View {
     private var timeOfDay: Date.FormatStyle {
         Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
     }
+}
 
-    /// What the screen says under the button in `logState`, or nil when it says nothing.
-    private func words(for logState: WatchLogState) -> String? {
-        switch logState {
-        case .ready, .saving:
-            nil
-        case .logged(let entry), .kept(let entry), .removing(let entry):
-            "\(entry.kind.title) logged at \(entry.start.formatted(timeOfDay))"
-        case .failed(let entry):
-            "Your \(entry.kind.name) wasn't saved. Tap the button to try again."
-        case .removed(let entry):
-            "\(entry.kind.title) removed"
-        case .notRemoved(let entry):
-            "Your \(entry.kind.name) wasn't removed. You can delete it in History on your iPhone."
-        }
+extension WatchHomeView {
+    /// The parts of the screen a tap's answer scrolls to.
+    enum Part: Hashable {
+        /// The log button, which says when an entry was logged while Undo can take it back.
+        case logButton
+        /// The words under the button.
+        case logWords
     }
 }
 

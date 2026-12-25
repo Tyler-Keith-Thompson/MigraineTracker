@@ -3,6 +3,7 @@
 #if os(watchOS)
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -45,6 +46,7 @@ struct WatchHomeViewTests {
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.announcementService.useProduction()
                 let expectedFigure = "--"
                 let expectedLabel = "Pressure not read yet"
                 let sut = WatchHomeView()
@@ -88,6 +90,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_346_800))
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 24.91 inches of mercury, by your watch's barometer"
                 let expectedNote = "Sea-level pressure shows once your iPhone sends it."
                 let sut = WatchHomeView()
@@ -143,6 +146,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(hour.addingTimeInterval(1_200))
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
                 let expectedLabel = "Sea-level pressure 1018 hectopascals, at 3:00\u{202F}PM"
@@ -209,6 +213,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(hour.addingTimeInterval(5 * 3_600))
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
                 let expectedCaption = "Sea level, 5 hours ago"
@@ -263,6 +268,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(hour.addingTimeInterval(1_200))
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
                 let expectedTitle = "High headache risk"
@@ -322,6 +328,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(minute)
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let lastShown = "Air pressure 25.01 inches of mercury, by your watch's barometer"
                 let expected = [PressureReadingBatch(readings: [readings[0], readings[2]])]
                 let sut = WatchHomeView()
@@ -369,6 +376,7 @@ struct WatchHomeViewTests {
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 Container.migraineLogClock.register { MockWallClock() }
+                Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
                 var kept = receiver.reports().makeAsyncIterator()
@@ -410,6 +418,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(hour)
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let expectedWords = "Migraine logged at 3:00\u{202F}PM"
                 let expectedStarts = [hour]
                 let sut = WatchHomeView()
@@ -466,6 +475,7 @@ struct WatchHomeViewTests {
                 let clock = MockWallClock()
                 given(clock).now.willReturn(hour)
                 Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
                 let expectedButton = "I have joint pain in my knees"

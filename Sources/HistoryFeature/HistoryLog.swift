@@ -65,8 +65,8 @@ struct HistoryLog: View {
                     .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($focus, equals: .header)
-                if let entry = deletion.failed {
-                    ScreenSentence("That \(entry.kind.name) wasn't deleted. Try again.")
+                if let failure = deletion.failureWords {
+                    ScreenSentence(failure)
                 }
                 content
             }

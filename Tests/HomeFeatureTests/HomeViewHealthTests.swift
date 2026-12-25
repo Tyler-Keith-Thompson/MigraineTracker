@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -73,6 +74,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStart = now
                 var actualBefore: Bool?
@@ -159,6 +161,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStart = now
                 var actual: MigraineEntry?
@@ -242,6 +245,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStart = now
                 var actual: MigraineEntry?
@@ -275,8 +279,9 @@ struct HomeViewHealthTests {
         }
     }
 
-    // The second takes Undo from the first, which is kept then; the second once its own time runs out.
-    @Test func aMigraineLoggedDuringAnEarliersUndoTimeLeavesBothWrittenToHealth() async throws {
+    // The second, of another kind so the button is on, takes Undo from the first, which is kept then;
+    // the second once its own time runs out.
+    @Test func aMigraineLoggedDuringAHeadachesUndoTimeLeavesBothWrittenToHealth() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -327,7 +332,8 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let words = "Migraine logged at 3:42\u{202F}PM"
+                Container.announcementService.useProduction()
+                let words = "Headache logged at 3:42\u{202F}PM"
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -339,7 +345,10 @@ struct HomeViewHealthTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
@@ -380,8 +389,9 @@ struct HomeViewHealthTests {
     }
 
     // The first is kept while the person hasn't been asked, so it waits; when the second's time runs
-    // out the person is asked, and their answer writes every migraine logged.
-    @Test func twoMigrainesLoggedBeforeThePersonWasAskedAreBothWrittenOnceTheyAnswer() async throws {
+    // out the person is asked, and their answer writes everything logged. A headache, then a migraine,
+    // as the button is off for a second of its own kind while Undo shows.
+    @Test func aHeadacheAndAMigraineLoggedBeforeThePersonWasAskedAreBothWrittenOnceTheyAnswer() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let started = SingleValueSubject<PressureReadings.Continuation>()
@@ -433,7 +443,8 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                let words = "Migraine logged at 3:42\u{202F}PM"
+                Container.announcementService.useProduction()
+                let words = "Headache logged at 3:42\u{202F}PM"
 
                 let sut = HomeView()
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -445,7 +456,10 @@ struct HomeViewHealthTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: words) }) != nil,
@@ -539,6 +553,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let logged = [
                     MigraineEntry(start: Date(timeIntervalSince1970: 1_797_090_120)),
                     MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920)),
@@ -608,6 +623,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.migraineLogStore()
                     .append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920)))
                     .execute()
@@ -680,6 +696,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedStarts = [now]
                 var actualWords: Bool?
@@ -768,6 +785,7 @@ struct HomeViewHealthTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedWords = "Your migraine wasn't saved. Tap the button to try again."
 
                 let sut = HomeView()

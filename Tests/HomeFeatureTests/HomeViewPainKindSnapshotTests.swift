@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -91,6 +92,7 @@ struct HomeViewPainKindSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let words = "What kind of pain?"
 
             let sut = HomeView()
@@ -198,6 +200,7 @@ struct HomeViewPainKindSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let words = "Where is the joint pain?"
 
             let sut = HomeView()
@@ -308,6 +311,7 @@ struct HomeViewPainKindSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.jointPain(.knees))
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let words = "Joint pain in the knees logged at 3:44\u{202F}PM"
 
             let sut = HomeView()

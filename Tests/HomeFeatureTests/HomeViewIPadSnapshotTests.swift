@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
@@ -119,6 +120,7 @@ struct HomeViewIPadSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut
@@ -257,6 +259,7 @@ struct HomeViewIPadSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             // At the accessibility sizes the day ahead sits below an iPad's screen, under the reading
             // and the trend, so the window there is as tall as what scrolls.
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_600 : 834
@@ -378,6 +381,7 @@ struct HomeViewIPadSnapshotTests {
             let mainKind = MockMainPainKindPreference()
             given(mainKind).kind.willReturn(.migraine)
             Container.mainPainKindPreference.register { mainKind }
+            Container.announcementService.useProduction()
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut

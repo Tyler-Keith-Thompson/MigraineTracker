@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -76,6 +77,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLine = "Your phone's barometer reading isn't available: Motion access is off."
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
@@ -167,6 +169,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedSpan = DateInterval(start: now.addingTimeInterval(-25 * 3_600), end: now)
                 let sut = HomeView()
@@ -268,6 +271,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLocal = "Here, by your iPad's barometer: 29.53 inHg"
                 let expectedFamilies: [DeviceFamily?] = [.iPad]
                 let sut = HomeView()
@@ -347,6 +351,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedDetail = "The pressure from the weather service shows here shortly."
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let sut = HomeView()
@@ -438,6 +443,7 @@ struct HomeViewBarometerOffTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedLabel = "Air pressure 30.06 inches of mercury, updated 3:00\u{202F}PM"
                 let expectedLine = "Your phone's barometer reading isn't available: Motion access is off."
                 let sut = HomeView()

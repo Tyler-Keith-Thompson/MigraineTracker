@@ -15,6 +15,15 @@ extension PainKind {
         }
     }
 
+    /// The kind as the object of a sentence, with the article it takes: "a migraine", "a headache",
+    /// "joint pain in the knees", "sinus pain".
+    public var nounPhrase: String {
+        switch self {
+        case .migraine, .headache: "a \(name)"
+        case .jointPain, .backPain, .other: name
+        }
+    }
+
     /// The kind at the start of a sentence or as a title: "Migraine", "Joint pain in the knees",
     /// "Sinus pain".
     public var title: String {

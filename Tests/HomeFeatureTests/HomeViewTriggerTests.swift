@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -69,6 +70,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let question = "Anything that came before it?"
                 var shownBefore = true
                 var shownAfterUndo = true
@@ -148,6 +150,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let expectedTriggers = [Triggers([.stress, .poorSleep])]
                 var stressSelected = false
                 var alcoholSelected = true
@@ -252,6 +255,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let failure = "That wasn't saved. Try again."
                 var stressSelected = true
                 var stressEnabled = false
@@ -332,6 +336,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let tooLong = String(repeating: "a", count: 65)
                 let expectedEmptyProblem = "Type a name first."
                 let expectedLongProblem = "That name is too long. Try a shorter one."
@@ -397,7 +402,7 @@ struct HomeViewTriggerTests {
         }
     }
 
-    @Test func theBigButtonStillLogsWithOneTapWhileTheTogglesShow() async throws {
+    @Test func theBigButtonStillLogsItsKindWithOneTapWhileAnotherKindsTogglesShow() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let first = Date(timeIntervalSince1970: 1_797_349_320)
@@ -444,6 +449,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let secondWords = "Migraine logged at 3:43\u{202F}PM"
                 let expectedStarts = [first, second]
                 var stressSelected = true
@@ -458,7 +464,10 @@ struct HomeViewTriggerTests {
                 ) {
                     _ = try await started.execute()
                     try await sut.inspection.inspect { view in
-                        try view.find(button: "I have a migraine").tap()
+                        try view.find(button: "Log another kind of pain").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        try view.find(button: "Headache").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(button: "Stress") }) != nil,
@@ -550,6 +559,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let question = "Anything that came before it?"
                 var shownAfterRelease = true
                 var stressSelectedNext = true
@@ -662,6 +672,7 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let question = "Anything that came before it?"
                 var shownOnReturn = true
 

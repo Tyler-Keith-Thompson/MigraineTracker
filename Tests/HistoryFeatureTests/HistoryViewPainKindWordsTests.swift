@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -85,6 +86,7 @@ struct HistoryViewPainKindWordsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 for (index, kind) in kinds.enumerated() {
                     try await Container.migraineLogStore().append(MigraineEntry(start: now - Double(index + 1) * 3_600, kind: kind)).execute()
@@ -218,6 +220,7 @@ struct HistoryViewPainKindWordsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let elevenThirty = Date(timeIntervalSince1970: 1_797_334_200)
                 var actualValuesNoMoment: [String]?
@@ -353,6 +356,7 @@ struct HistoryViewPainKindWordsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let elevenThirty = Date(timeIntervalSince1970: 1_797_334_200)
                 var actualList: Bool?
@@ -495,6 +499,7 @@ struct HistoryViewPainKindWordsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 var actualChoices: Int?
                 var actualValue: String?
@@ -603,6 +608,7 @@ struct HistoryViewPainKindWordsTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 let oldMigraine = now - 10 * 86_400
                 try await Container.migraineLogStore().append(MigraineEntry(start: oldMigraine)).execute()

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -99,6 +100,7 @@ struct HomeViewKeptPressureTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let barometer = PressureReading(
                     pressure: Measurement(value: 1_010, unit: .hectopascals),
                     timestamp: hour + 3_900,
@@ -197,6 +199,7 @@ struct HomeViewKeptPressureTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let barometer = PressureReading(
                     pressure: Measurement(value: 1_010, unit: .hectopascals),
                     timestamp: hour + 3_900,

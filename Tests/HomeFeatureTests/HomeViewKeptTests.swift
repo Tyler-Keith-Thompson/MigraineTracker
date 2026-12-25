@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -77,6 +78,7 @@ struct HomeViewKeptTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let risk = "Log 3 more migraines and Headfront will start estimating your risk."
                 let newRisk = "Log 2 more migraines and Headfront will start estimating your risk."
                 let updating = "Updating…"
@@ -181,6 +183,7 @@ struct HomeViewKeptTests {
                 Container.migraineRiskService.register { riskService }
                 Container.dataKeySharing.register { MockDataKeySharing() }
                 Container.hunchStore.useProduction()
+                Container.announcementService.useProduction()
                 let risk = "Log 3 more migraines and Headfront will start estimating your risk."
                 var actualSleeping = true
                 var actualShowsUpdating = true
@@ -288,6 +291,7 @@ struct HomeViewKeptTests {
                     // one's reading and read its forecast too.
                     let feed = StoredWeatherReadings()
                     Container.storedWeatherReadings.register { feed }
+                    Container.announcementService.useProduction()
                     let sut = HomeView()
                     let inspection = sut.inspection
                     try await ViewHosting.host(
@@ -386,6 +390,7 @@ struct HomeViewKeptTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let timeZone = try #require(TimeZone(identifier: "UTC"))
                 let first = HomeView()
                 let firstInspection = first.inspection

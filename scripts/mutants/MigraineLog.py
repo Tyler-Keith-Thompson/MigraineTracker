@@ -635,4 +635,13 @@ MUTANTS = [
     Mutant("updatekinddatedepoch", KD, "Date()", "Date(timeIntervalSinceReferenceDate: 0)"),
     Mutant("updatekindnotsaved", KD, "            try save()", None, mode="stmt"),
     Mutant("updatekindresealedundercurrent", KD, "key(of: record)", "dataKey", nth=1),
+
+    # Whether a tap probably repeats an entry (MT-150), and the words that ask about it.
+    Mutant("repeatanykind", E, "kind == self.kind", "true"),
+    Mutant("repeatanytime", E, "abs(now.timeIntervalSince(start)) <= Self.repeatWindow", "true"),
+    Mutant("repeatwindowopen", E, "abs(now.timeIntervalSince(start)) <= Self.repeatWindow", "abs(now.timeIntervalSince(start)) < Self.repeatWindow"),
+    # The open window's copy comes first, so the original is the second.
+    Mutant("repeataheadonly", E, "abs(now.timeIntervalSince(start))", "now.timeIntervalSince(start)", nth=1),
+    Mutant("repeatwindowhour", E, "2 * 60 * 60", "60 * 60"),
+    Mutant("nounphrasebare", D, '"a \\(name)"', "name"),
 ]

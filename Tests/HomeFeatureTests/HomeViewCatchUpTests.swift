@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -89,6 +90,7 @@ struct HomeViewCatchUpTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let queue = Container.healthWriteQueue()
                 let record = Container.unkeptMigraines()
                 // Kept on another screen, which recorded it as not kept before it saved it.
@@ -180,6 +182,7 @@ struct HomeViewCatchUpTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 let queue = Container.healthWriteQueue()
                 let record = Container.unkeptMigraines()
                 let words = "Migraine logged at 3:42\u{202F}PM"

@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -149,6 +150,7 @@ struct HistoryAirQualityForecastSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = look.dynamicTypeSize.isAccessibilitySize ? 4_400 : 1_400
 
             let sut = HistoryView()
@@ -340,6 +342,7 @@ struct HistoryAirQualityForecastSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = look.dynamicTypeSize.isAccessibilitySize ? 4_400 : 1_100
 
             let sut = HistoryView()

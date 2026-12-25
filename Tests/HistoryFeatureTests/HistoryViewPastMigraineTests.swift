@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -78,6 +79,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 // 1:17 PM, inside no moment the test selects: none is selected.
                 let picked = Date(timeIntervalSince1970: 1_797_340_620)
@@ -184,6 +186,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let picked = Date(timeIntervalSince1970: 1_792_141_500)
                 let weekStart = now.addingTimeInterval(-7 * 86_400)
@@ -295,6 +298,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let picked = now.addingTimeInterval(2 * 3_600)
                 let expectedStart = now
@@ -384,6 +388,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let picked = Date(timeIntervalSince1970: 1_797_340_620)
                 var actualSheetAfter: Bool?
@@ -481,6 +486,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let picked = Date(timeIntervalSince1970: 1_797_340_620)
                 let addedWords = "Migraine added at 1:17\u{202F}PM"
@@ -607,6 +613,7 @@ struct HistoryViewPastMigraineTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 let words = "Migraine added at 1:17\u{202F}PM"
                 var actualUndoAtNineSeconds: Bool?

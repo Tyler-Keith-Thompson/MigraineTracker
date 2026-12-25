@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -106,6 +107,7 @@ struct HistoryViewIPhoneLandscapeSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             // As tall as what scrolls, so the image holds the chart, the histograms' heading and the log's
             // row; as wide as a 6.7-inch iPhone held sideways, inset as the system insets it there.
             let size = CGSize(width: 932, height: 1_100)

@@ -1,6 +1,7 @@
 import Foundation
 import MigraineLog
 import MigraineLogging
+import SwiftUI
 
 extension MigraineLogState {
     /// What the home screen says above its buttons in this state, naming the entry's kind, its time
@@ -22,6 +23,13 @@ extension MigraineLogState {
 }
 
 extension MigraineLogState {
+    /// What the button that logs `kind` says in place of its offer: when the entry of that kind Undo
+    /// can still take back was logged, or `nil` when there is none, one of another kind included.
+    func confirmation(of kind: PainKind, _ timeOfDay: Date.FormatStyle) -> MainKindButton.Confirmation? {
+        guard let entry = undoable, entry.kind == kind, let words = homeWords(timeOfDay) else { return nil }
+        return MainKindButton.Confirmation(words: "Logged at \(entry.start.formatted(timeOfDay))", accessibilityLabel: words)
+    }
+
     /// Whether the home screen's words say an entry was logged, which a check mark marks.
     var isLogged: Bool {
         switch self {
@@ -30,8 +38,22 @@ extension MigraineLogState {
         }
     }
 
-    /// Whether this is the answer to a tap that logged an entry, which the screen marks with a haptic.
-    var isJustLogged: Bool {
-        if case .logged = self { true } else { false }
+    /// What a tap that ends in this state feels like: success once an entry is logged, an error when
+    /// it wasn't saved, and nothing otherwise, Undo's time running out included.
+    var feedback: SensoryFeedback? {
+        switch self {
+        case .logged: .success
+        case .failed: .error
+        case .ready, .saving, .kept, .removing, .removed, .notRemoved: nil
+        }
+    }
+
+    // Not one being removed, which the log is about to let go of and while which the buttons are off.
+    /// The entry the words are about while the log holds it, which another tap may repeat, or `nil`.
+    var loggedEntry: MigraineEntry? {
+        switch self {
+        case .logged(let entry), .kept(let entry), .notRemoved(let entry): entry
+        case .ready, .saving, .removing, .removed, .failed: nil
+        }
     }
 }

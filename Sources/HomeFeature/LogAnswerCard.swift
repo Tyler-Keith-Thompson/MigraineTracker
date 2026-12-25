@@ -3,8 +3,9 @@ import MigraineLog
 import SwiftUI
 
 /// What the home screen says after a tap that logs or takes back an entry, in a card at the top of
-/// what scrolls: the words, with a check mark once an entry is logged, and Undo under them while it
-/// can take the entry back.
+/// what scrolls: the words, with a check mark once an entry is logged (beside them, or over them at
+/// the accessibility text sizes, where they need the card's whole width), and Undo under them while
+/// it can take the entry back.
 struct LogAnswerCard: View {
     /// What the screen says: "Migraine logged at 3:44 PM".
     let words: String
@@ -18,11 +19,15 @@ struct LogAnswerCard: View {
     let undo: (MigraineEntry) -> Void
     @ScaledSpacing(.betweenItems) private var itemSpacing
     @ScaledSpacing(.withinItem) private var lineSpacing
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: itemSpacing) {
-                HStack(alignment: .firstTextBaseline, spacing: lineSpacing) {
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: lineSpacing))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: lineSpacing))
+                layout {
                     if isLogged {
                         LoggedCheckMark()
                     }

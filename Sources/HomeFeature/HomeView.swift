@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import BarometerService
 import Clocks
 import DependencyInjection
@@ -64,8 +65,11 @@ import WeatherHistory
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
 /// "I have a migraine" until they pick another, then "I have joint pain", "I have a headache", and
 /// so on. Above the pressure, the screen then says when it was logged, or that it
-/// wasn't saved, naming its kind. The button is off while an entry is being saved, so a double tap
-/// logs one; each tap after the confirmation logs another. An entry tapped for is kept even when the
+/// wasn't saved, naming its kind, and VoiceOver says the same. The button is off while an entry is
+/// being saved, and until Undo's time runs out it says "Logged at 3:44 PM" itself, where the finger
+/// is, and logs nothing more. After that, or in the panel below at any time, logging the kind the
+/// words are about again within two hours of when it started asks first: "You logged a migraine at
+/// 3:44 PM. Log another?" Another kind is logged at once. An entry tapped for is kept even when the
 /// person leaves the screen before it is saved.
 ///
 /// Under it, a "Log another kind of pain" text button opens a panel at the top of what
@@ -76,7 +80,7 @@ import WeatherHistory
 /// picked is logged as the large button logs, with the same words and Undo.
 ///
 /// Under the words, while Undo shows and after, the screen asks what came before the entry
-/// (`LoggedEntryTriggers`); nothing there is required, and the large button still logs with one tap.
+/// (`LoggedEntryTriggers`); nothing there is required.
 ///
 /// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
 /// shows under the words. Tapping it removes that migraine from the log, and the words then say it
@@ -107,6 +111,7 @@ public struct HomeView: View {
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
     @ConstructorInjected(Container.homeDefaults) private var homeDefaults: UserDefaults
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     private let startOverServices = StartOverServices()
     @State private var state: ViewState
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
@@ -124,14 +129,13 @@ public struct HomeView: View {
     // The panel for logging another kind, open while there is one; apart from `logState`, since it
     // opens and closes over any state of the log, and an enum of both would need every pair.
     @State private var picking: PainKindPicker.Choice?
+    // The entry a tap probably repeats, while the screen asks; Undo's time in `logState` runs on under it.
+    @State private var askingToRepeat: MigraineEntry?
     // What came before the entry just logged, apart from `logState`: a change of it must not restart
     // the wait Undo is keyed by. Shown while `logState` offers it for the same entry.
     @State private var triggers: TriggerSelection?
     // The name being typed for Other among the triggers, while its field shows.
     @State private var triggerNaming: TriggerPicker.Naming?
-    // The gap between the pinned buttons grows with the text; the side margin stays fixed (Spacing.margin).
-    @ScaledSpacing(.withinItem) private var lineSpacing
-    @ScaledSpacing(.betweenGroups) private var gutter
     // The words' environment is read here and handed to the views that write it, rather than read
     // again in a child view: see PressureSection.
     @Environment(\.locale) private var locale
@@ -141,7 +145,6 @@ public struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -149,8 +152,8 @@ public struct HomeView: View {
     /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
     /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
     /// kept yet, home clock, migraine risk service, main kind preference, key sharing, weather
-    /// forecast and the model it keeps its pressure, risks and forecast in, starting from the pressure
-    /// the model kept.
+    /// forecast, announcement service and the model it keeps its pressure, risks and forecast in,
+    /// starting from the pressure the model kept.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -217,14 +220,14 @@ public struct HomeView: View {
         // Undo at the scroll's edge, so there the rarer "Log another kind of pain" goes to the end
         // of what scrolls, and one-tap logging stays pinned.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            pinnedActions
+            PinnedActions(mainButton: mainButton, otherKindButton: otherKindButton)
                 .padding(.horizontal, Spacing.margin)
             .padding(.vertical, .betweenItems)
             .background(Color.surface)
         }
         .background(Color.surface)
-        // A tap that logs is felt as well as seen; Undo's time running out isn't a tap's answer.
-        .sensoryFeedback(.success, trigger: logState) { _, new in new.isJustLogged }
+        // What became of a tap is felt as well as seen; Undo's time running out isn't a tap's answer.
+        .sensoryFeedback(trigger: logState) { _, new in new.feedback }
         .animation(reduceMotion ? nil : .smooth, value: state)
         .animation(reduceMotion ? nil : .smooth, value: logState)
         .task {
@@ -252,6 +255,7 @@ public struct HomeView: View {
             logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
             triggers = nil
             triggerNaming = nil
+            askingToRepeat = nil
             startOver.screenLeft()
         }
         .followingMigraineRisk(model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults), clock: homeClock)
@@ -267,28 +271,11 @@ public struct HomeView: View {
         LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
     }
 
-    // The width between the margins, or in a regular width the readable width, centered, the text
-    // button centered under its capsule. In a compact height (an iPhone held sideways) two rows of
-    // buttons would take a third of the screen, so the text button goes beside the capsule, on the
-    // trailing side, as wide as its words.
-    @ViewBuilder private var pinnedActions: some View {
-        let mainButton = MainKindButton(mainKind: mainKind, isBusy: logState.isBusy) {
+    private var mainButton: some View {
+        MainKindButton(mainKind: mainKind, confirmation: logState.confirmation(of: mainKind, timeOfDay), isBusy: logState.isBusy) {
             log(mainKind)
         }
-        if dynamicTypeSize.isAccessibilitySize {
-            mainButton.pinnedActionWidth()
-        } else if verticalSizeClass == .compact {
-            HStack(spacing: gutter) {
-                mainButton.pinnedActionWidth()
-                otherKindButton.fixedSize()
-            }
-        } else {
-            VStack(spacing: lineSpacing) {
-                mainButton
-                otherKindButton
-            }
-            .pinnedActionWidth()
-        }
+        .modifier(RepeatQuestion(entry: $askingToRepeat, timeOfDay: timeOfDay) { save($0, startingAt: clock.now) })
     }
 
     /// The identifier of the top of what scrolls, which the words after a tap open.
@@ -307,7 +294,9 @@ public struct HomeView: View {
 
     @ViewBuilder private var painKindPicker: some View {
         if let choice = picking {
-            PainKindPicker(choice: Binding { choice } set: { picking = $0 }) { kind in
+            PainKindPicker(choice: Binding { choice } set: { picking = $0 }, isBusy: logState.isBusy) { kind in
+                // A tap can come before the buttons turn off: the panel stays open, as nothing is logged.
+                guard !logState.isBusy else { return }
                 picking = nil
                 log(kind)
             } cancel: {
@@ -377,16 +366,28 @@ public struct HomeView: View {
         // VoiceOver says the words that appear after a tap, which a person who can't see them would
         // otherwise have to go looking for. Not when Undo's time runs out, which changes no words.
         if result.answersATap, let words = result.homeWords(timeOfDay) {
-            AccessibilityNotification.Announcement(words).post()
+            announcements.announce(words)
         }
     }
 
-    /// Logs pain of `kind` starting now, keeping the entry Undo was offered for as this one replaces it.
+    // The one guard for both buttons: a person who can't tell that a tap was recorded taps again.
+    /// Logs pain of `kind` starting now, or asks first when it probably repeats the entry the words are about.
     private func log(_ kind: PainKind) {
+        guard !logState.isBusy else { return }
+        let now = clock.now
+        if let entry = logState.loggedEntry, entry.isProbablyRepeated(by: kind, at: now) {
+            askingToRepeat = entry
+        } else {
+            save(kind, startingAt: now)
+        }
+    }
+
+    /// Logs pain of `kind` starting at `start`, keeping the entry Undo was offered for as this one replaces it.
+    private func save(_ kind: PainKind, startingAt start: Date) {
         if case .logged(let previous) = logState {
             HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
         }
-        logState = .saving(MigraineEntry(start: clock.now, kind: kind))
+        logState = .saving(MigraineEntry(start: start, kind: kind))
     }
 
     /// The time of day a migraine was logged at, in the screen's locale, calendar and time zone.

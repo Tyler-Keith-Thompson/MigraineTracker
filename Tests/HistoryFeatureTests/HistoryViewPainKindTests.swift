@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import ConcurrencyExtras
@@ -54,6 +55,7 @@ struct HistoryViewPainKindTests {
                 let temperaturePreference = MockTemperatureUnitPreference()
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
+                Container.announcementService.useProduction()
                 let entries = [
                     MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320), kind: .jointPain(.knees)),
                     MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920), kind: .other(name: try PainName("Sinus pain"))),
@@ -163,6 +165,7 @@ struct HistoryViewPainKindTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
+                Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather + barometer).execute()
                 for (start, kind) in starts {
                     try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: start), kind: kind)).execute()

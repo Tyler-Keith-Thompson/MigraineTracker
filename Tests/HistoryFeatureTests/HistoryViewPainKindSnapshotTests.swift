@@ -1,6 +1,7 @@
 import Afluent
 import AfluentTesting
 import AirQualityHistory
+import Announcements
 import BarometerService
 import Clocks
 import BazelSnapshotTesting
@@ -108,6 +109,7 @@ struct HistoryViewPainKindSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 4_000 : 1_100
 
             let sut = HistoryView()
@@ -233,6 +235,7 @@ struct HistoryViewPainKindSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             // Headaches alone: its button picked, its one mark on each line, its one row.
             let height: CGFloat = 1_100
 
@@ -362,6 +365,7 @@ struct HistoryViewPainKindSnapshotTests {
             let temperaturePreference = MockTemperatureUnitPreference()
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
+            Container.announcementService.useProduction()
             let threePM = Date(timeIntervalSince1970: 1_797_346_800)
             let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_200 : 820
             var callout: MomentCallout?

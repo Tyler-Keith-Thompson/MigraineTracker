@@ -13,6 +13,9 @@ struct CapsuleButton: View {
     enum Look {
         /// A fill of `Color.front` with its label in `Color.onFront`.
         case filled
+        /// A fill of `Color.frontTint` with its label in `Color.front`, as clear while the button is off:
+        /// it says what the last tap did rather than offering another.
+        case confirming
         /// An outline in `color`, with its label in the same color.
         case outlined(Color)
     }
@@ -58,8 +61,10 @@ struct CapsuleButton: View {
             .padding(.vertical, verticalPadding)
             .frame(minWidth: minimumHeight, maxWidth: width == .full ? .infinity : nil, minHeight: minimumHeight)
             .background {
-                if case .filled = look {
-                    shape.fill(Color.front)
+                switch look {
+                case .filled: shape.fill(Color.front)
+                case .confirming: shape.fill(Color.frontTint)
+                case .outlined: EmptyView()
                 }
             }
             .overlay {
@@ -74,12 +79,15 @@ struct CapsuleButton: View {
     private var foreground: Color {
         switch look {
         case .filled: .onFront
+        case .confirming: .front
         case .outlined(let color): color
         }
     }
 
     // WCAG exempts a control that is off from its contrast, and the faded look says it is off.
+    // A confirming one is off too, but is there to be read.
     private var opacity: Double {
+        if case .confirming = look { return 1 }
         if !isEnabled { return 0.45 }
         return configuration.isPressed ? 0.75 : 1
     }
