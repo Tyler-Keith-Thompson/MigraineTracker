@@ -7,7 +7,10 @@ BAZEL := "bazel"
 # lock or overwrite each other's outputs. It sits in Bazel's output user root under a 32-digit hex
 # name like the debug base's, where tools/sweep-output-bases deletes it once its checkout is gone.
 BAZEL_RELEASE_OUTPUT_BASE := cache_directory() / "bazel" / ("_bazel_" + env("USER", "root")) / replace_regex(sha256(PROJECT_ROOT + ":release"), '^(.{32}).*$', '$1')
-BAZEL_RELEASE := "bazel --output_base=" + BAZEL_RELEASE_OUTPUT_BASE
+# CI sets HEADFRONT_SHARED_OUTPUT_BASE=1: there the release build runs once, after the tests, with no
+# debug analysis left to keep, and a second output base would start a second server and set up
+# every external repository again on a 3-core runner.
+BAZEL_RELEASE := if env("HEADFRONT_SHARED_OUTPUT_BASE", "") == "1" { "bazel" } else { "bazel --output_base=" + BAZEL_RELEASE_OUTPUT_BASE }
 
 # `just resolve` runs SwiftPM through Xcode's default toolchain. A development snapshot selected
 # through TOOLCHAINS (or first on PATH via swiftly) can fail to read the SDK.
@@ -234,7 +237,8 @@ testflight:
     # The Axiom token from the Keychain, when `just axiom-token` stored one; none sends nothing.
     while IFS= read -r flag; do release+=("$flag"); done < <(bash tools/iphone/axiom-flags.sh)
     restore() { {{BAZEL_RELEASE}} build --config=release --nobuild --allow_analysis_cache_discard //Apps/MigraineTracker >/dev/null 2>&1 || true; }
-    trap restore EXIT
+    # With the output base shared on CI, nothing builds after this, so there is no analysis to restore.
+    [[ "${HEADFRONT_SHARED_OUTPUT_BASE:-}" == 1 ]] || trap restore EXIT
     {{BAZEL_RELEASE}} build "${release[@]}" //Apps/MigraineTracker
     root="$({{BAZEL_RELEASE}} info "${release[@]}" execution_root 2>/dev/null)"
     outputs="$({{BAZEL_RELEASE}} cquery "${release[@]}" --output=files //Apps/MigraineTracker 2>/dev/null)"

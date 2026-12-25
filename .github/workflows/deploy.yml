@@ -342,6 +342,8 @@ jobs:
           HEADFRONT_AXIOM_INGEST_TOKEN: ${{ secrets.HEADFRONT_AXIOM_INGEST_TOKEN }}
           HEADFRONT_SENTRY_AUTH_TOKEN: ${{ secrets.HEADFRONT_SENTRY_AUTH_TOKEN }}
           HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.HEADFRONT_CLOUDKIT_MANAGEMENT_TOKEN }}
+          # The release build reuses the tests' output base (the justfile says why).
+          HEADFRONT_SHARED_OUTPUT_BASE: "1"
         run: just testflight 2>&1 | tee "$RUNNER_TEMP/testflight.log"
 
       - name: Push the build's tag
