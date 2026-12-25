@@ -10,17 +10,21 @@ import SwiftUI
 // resolving its own: the screen resolves them once, from the container it was made in, where a
 // value made again with each body would resolve from whichever container is current then. On the
 // main actor, as the screen is: it reads and writes the screen's state.
-/// Adding a migraine at a moment on the History charts with one tap: the save, Undo's time, the
-/// removal and the copy to Health that `addition` waits on, the same as Home's button; the callout
-/// that says it was added, over the chart where the moment's callout was; the sheet that moves its
-/// start, and the change `startChange` waits on; and the toggles for what came before it, under the
-/// chart.
+/// Adding a migraine on the History screen, at a moment on its charts with one tap or at a date and
+/// time given in a sheet: the save, Undo's time, the removal and the copy to Health that `addition`
+/// waits on, the same as Home's button; the callout that says it was added, over the chart where the
+/// moment's callout was or under "Add a past migraine"; the sheet that gives or moves its start, and
+/// the change `startChange` waits on; and the toggles for what came before it, under its callout.
 @MainActor
 struct MigraineAddition {
     /// Where adding the migraine stands, which the callout shows.
     @Binding var addition: MigraineLogState
-    /// The start of the migraine added and the range it can move in, or nil before one is added.
-    @Binding var added: BackdatedStart?
+    /// The start of the migraine added, the range it can move in and where it was added from, or nil
+    /// before one is added.
+    @Binding var added: AddedMigraine?
+    /// Whether the callout of the moment selected shows over the chart: false once a migraine is
+    /// added, so the callout about it shows instead, until the person scrubs or closes it.
+    @Binding var showsCallout: Bool
     /// Where a change to the start of the migraine added stands.
     @Binding var startChange: StartChange
     /// Every entry the list holds, or nil while the log isn't read.
@@ -50,30 +54,42 @@ struct MigraineAddition {
     }
 
     // The moment's start up to an hour long, its middle past that (BackdatedStart), so a tap adds
-    // what the person most likely meant, and Change time moves it when it isn't.
+    // what the person most likely meant, which the button says before the tap, and Change time moves
+    // it when it isn't.
     /// Adds a migraine of the main kind at `moment`, starting no earlier than `earliest` and no later
     /// than `now`, unless one can't be added now.
     func add(at moment: PressureMoment, notBefore earliest: Date) {
         guard canAdd else { return }
+        add(AddedMigraine(start: backdate(at: moment, notBefore: earliest), origin: .chartMoment))
+    }
+
+    // By the same `now` as the add, so the start the button says is the start a tap logs.
+    /// The start a migraine added at `moment` takes, no earlier than `earliest` and no later than now.
+    func backdate(at moment: PressureMoment, notBefore earliest: Date) -> BackdatedStart {
+        BackdatedStart(in: moment.interval, notBefore: earliest, now: now)
+    }
+
+    /// Adds a migraine of the main kind at the start `added` holds.
+    func add(_ added: AddedMigraine) {
         // The migraine Undo was offered for is kept once another takes its place, as on Home.
         if case .logged(let previous) = addition {
             HealthSync.save(previous, to: health, unkept: unkept, on: queue)
         }
-        let backdate = BackdatedStart(in: moment.interval, notBefore: earliest, now: now)
-        added = backdate
+        self.added = added
+        showsCallout = false
         startChange = .closed
-        addition = .saving(MigraineEntry(start: backdate.start, kind: kind))
+        addition = .saving(MigraineEntry(start: added.start.start, kind: kind))
     }
 
-    /// The callout that says what became of the migraine added, closed by `close`, or nil while it
-    /// says nothing.
-    func callout(close: @escaping () -> Void) -> AddedMigraineCallout? {
-        guard let words = addition.additionWords(dates, now: now) else { return nil }
+    /// The callout that says what became of the migraine added from `origin`, closed by `close`, or
+    /// nil while it says nothing or the migraine added came from elsewhere.
+    func callout(from origin: AddedMigraine.Origin, close: @escaping () -> Void) -> AddedMigraineCallout? {
+        guard added?.origin == origin, let words = addition.additionWords(dates, now: now) else { return nil }
         let entry: MigraineEntry? = addition.taggable ?? addition.undoable
         let nearbyStart: Date? = entry.flatMap(nearby(to:))
         let nearbyWords: String? = nearbyStart.map { start in "You logged one at \(start.formatted(dates.timeOfDay))." }
         var changeTime: (() -> Void)?
-        if let taggable = addition.taggable, let backdate = added {
+        if let taggable = addition.taggable, let backdate = added?.start {
             changeTime = { openSheet(taggable, backdate) }
         }
         var undoAction: (() -> Void)?
@@ -95,17 +111,23 @@ struct MigraineAddition {
         )
     }
 
-    /// The toggles for what came before the migraine added, under the chart.
-    @ViewBuilder var panel: some View {
-        triggers.added(addition)
+    /// The toggles for what came before the migraine added from `origin`, under its callout, or
+    /// nothing when it came from elsewhere.
+    @ViewBuilder func panel(for origin: AddedMigraine.Origin) -> some View {
+        if added?.origin == origin {
+            triggers.added(addition)
+        }
     }
 
-    /// The sheet that moves the start, while it shows.
+    /// The sheet that gives or moves the start, while it shows.
     @ViewBuilder var sheet: some View {
         switch startChange {
+        case .adding(let backdate):
+            pastMigraineSheet(backdate)
         case .choosing(let entry, let backdate), .saving(let entry, let backdate):
             MigraineStartSheet(
-                entry: entry,
+                kind: entry.kind,
+                purpose: .change,
                 range: backdate.range,
                 start: Binding {
                     backdate.start
@@ -130,8 +152,10 @@ struct MigraineAddition {
         return Binding {
             startChange.wrappedValue.showsSheet
         } set: { shows in
-            if !shows, case .choosing = startChange.wrappedValue {
-                startChange.wrappedValue = .closed
+            guard !shows else { return }
+            switch startChange.wrappedValue {
+            case .adding, .choosing: startChange.wrappedValue = .closed
+            case .closed, .saving, .failed: break
             }
         }
     }
@@ -168,7 +192,7 @@ struct MigraineAddition {
     private func nearby(to entry: MigraineEntry) -> Date? {
         let others = (entries ?? []).filter { $0.id != entry.id && $0.kind.category == entry.kind.category }
         guard let added else { return nil }
-        return added.moved(to: entry.start).nearestMigraine(among: others.map(\.start))
+        return added.start.moved(to: entry.start).nearestMigraine(among: others.map(\.start))
     }
 
     // The work each state waits on is Home's too (MigraineLogState.outcome). The list, and with it
@@ -217,7 +241,7 @@ struct MigraineAddition {
         // From the toggles' copy when they hold this entry, which carries the triggers saved since.
         let current = triggers.offered(entry.id) ?? entry
         let moved = current.replacingStart(with: start)
-        added = backdate
+        added?.start = backdate
         self.startChange = .closed
         move(entry, to: moved)
         if let words = self.addition.additionWords(dates, now: now) {

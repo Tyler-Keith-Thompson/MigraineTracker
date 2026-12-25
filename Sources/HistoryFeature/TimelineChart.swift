@@ -48,7 +48,7 @@ struct TimelineChart: View {
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
     /// Adds a migraine at a moment, or nil while none can be added.
-    let addMigraine: ((PressureMoment) -> Void)?
+    let addMigraine: MomentAdder?
     /// The callout of the moment selected, or of the migraine just added there, drawn over the top of
     /// the plot, or nil while there is neither.
     let callout: ChartCallout?
@@ -200,8 +200,8 @@ struct TimelineChart: View {
         // first finding the callout's button; offered only while a moment is selected.
         .accessibilityActions {
             if let selected, !selected.isForecast, let addMigraine {
-                Button("Add a migraine here") {
-                    addMigraine(selected)
+                Button(addMigraine.words(at: selected)) {
+                    addMigraine.add(selected)
                 }
             }
         }

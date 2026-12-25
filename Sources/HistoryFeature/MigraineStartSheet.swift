@@ -7,13 +7,24 @@ import SwiftUI
 // nothing, and the system's wheels move a day, an hour and a minute each in one turn. Rejected: the
 // day, hour and five-minute steppers the screen had before, and the compact picker, which opens a
 // calendar and a clock in popovers of its own.
-/// The sheet that moves when an entry started: a wheel of the day, the hour and the minute, held to
-/// the range it is given, with Save and Cancel. For a migraine just added at a moment, that is from
-/// the start of the charts' period to now (``BackdatedStart``); for an entry in "Your log", any time
-/// up to now.
+/// The sheet that says when an entry started: a wheel of the day, the hour and the minute, held to
+/// the range it is given, with Save and Cancel. It moves the start of a migraine just added at a
+/// moment, from the start of the charts' period to now (``BackdatedStart``), or of an entry in "Your
+/// log", any time up to now; or it gives the start of a past migraine before it is added, as far back
+/// as the person likes.
 struct MigraineStartSheet: View {
-    /// The migraine whose start moves.
-    let entry: MigraineEntry
+    /// What Save does with the start.
+    enum Purpose {
+        /// Moves the start of a migraine already added.
+        case change
+        /// Adds a migraine that started then.
+        case addition
+    }
+
+    /// The kind of pain whose start the wheel shows.
+    let kind: PainKind
+    /// What Save does with the start.
+    let purpose: Purpose
     /// The starts allowed.
     let range: ClosedRange<Date>
     /// The start the wheel shows.
@@ -31,7 +42,8 @@ struct MigraineStartSheet: View {
 
     // Spelled out, as the private spacings would make the memberwise one private.
     init(
-        entry: MigraineEntry,
+        kind: PainKind,
+        purpose: Purpose,
         range: ClosedRange<Date>,
         start: Binding<Date>,
         isSaving: Bool,
@@ -39,7 +51,8 @@ struct MigraineStartSheet: View {
         save: @escaping () -> Void,
         cancel: @escaping () -> Void
     ) {
-        self.entry = entry
+        self.kind = kind
+        self.purpose = purpose
         self.range = range
         _start = start
         self.isSaving = isSaving
@@ -57,7 +70,7 @@ struct MigraineStartSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 DatePicker(
-                    "\(entry.kind.title) started",
+                    "\(kind.title) started",
                     selection: $start,
                     in: range,
                     displayedComponents: [.date, .hourAndMinute]
@@ -68,7 +81,7 @@ struct MigraineStartSheet: View {
                 .environment(\.locale, dates.locale)
                 .environment(\.calendar, dates.calendar)
                 .environment(\.timeZone, dates.timeZone)
-                .accessibilityLabel("When the \(entry.kind.name) started")
+                .accessibilityLabel("When the \(kind.name) started")
                 .accessibilityIdentifier("migraineStartPicker")
                 VStack(spacing: itemSpacing) {
                     Button(action: save) {
@@ -77,7 +90,7 @@ struct MigraineStartSheet: View {
                     .buttonStyle(.primary)
                     .disabled(isSaving)
                     .accessibilityLabel("Save")
-                    .accessibilityHint("Changes when the \(entry.kind.name) started to the time shown")
+                    .accessibilityHint(saveHint)
                     .accessibilityIdentifier("saveMigraineStart")
                     Button(action: cancel) {
                         Text("Cancel")
@@ -95,5 +108,13 @@ struct MigraineStartSheet: View {
         .presentationDetents([.medium, .large])
         // Swiping it away cancels, but not while the change is being saved.
         .interactiveDismissDisabled(isSaving)
+    }
+
+    /// What VoiceOver says Save does.
+    private var saveHint: String {
+        switch purpose {
+        case .change: "Changes when the \(kind.name) started to the time shown"
+        case .addition: "Adds it, starting at the time shown"
+        }
     }
 }

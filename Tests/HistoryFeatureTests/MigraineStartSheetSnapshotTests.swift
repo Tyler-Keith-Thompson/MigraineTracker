@@ -29,7 +29,8 @@ struct MigraineStartSheetSnapshotTests {
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_000 : 700
 
         let sut = MigraineStartSheet(
-            entry: MigraineEntry(start: twoPM),
+            kind: .migraine,
+            purpose: .change,
             range: backdate.range,
             start: .constant(backdate.start),
             isSaving: false,
@@ -90,7 +91,8 @@ struct MigraineStartSheetSnapshotTests {
         let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 620 : 620
 
         let sut = MigraineStartSheet(
-            entry: MigraineEntry(start: twoPM),
+            kind: .migraine,
+            purpose: .change,
             range: backdate.range,
             start: .constant(backdate.start),
             isSaving: false,

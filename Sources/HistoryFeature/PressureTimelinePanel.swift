@@ -56,7 +56,7 @@ struct PressureTimelinePanel: View {
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
     /// Adds a migraine at a moment, or nil while none can be added.
-    let addMigraine: ((PressureMoment) -> Void)?
+    let addMigraine: MomentAdder?
     /// The callout of the moment selected, or of the migraine just added there, over the chart, or nil
     /// while there is neither.
     let callout: ChartCallout?

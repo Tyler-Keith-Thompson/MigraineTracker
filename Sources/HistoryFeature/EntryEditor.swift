@@ -87,7 +87,8 @@ struct EntryEditor {
         switch change.sheet {
         case .start(let entry, let start):
             MigraineStartSheet(
-                entry: entry,
+                kind: entry.kind,
+                purpose: .change,
                 // Any time up to now: the entry may have been logged from Home or the watch, long
                 // after it started, and a start still to come isn't one.
                 range: Date.distantPast ... max(now, entry.start),

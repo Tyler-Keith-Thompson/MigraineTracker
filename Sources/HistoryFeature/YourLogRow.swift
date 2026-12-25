@@ -4,7 +4,7 @@ import SwiftUI
 
 // A row rather than the list itself, so the screen holds the charts alone and doesn't scroll
 // through a long log to reach them.
-/// The row at the foot of History that opens the log: "Your log (3)", counting the entries the filter
+/// The row near the foot of History that opens the log: "Your log (3)", counting the entries the filter
 /// shows, or "Your log" while they aren't known; under it, once a deletion failed, that it did, as
 /// the log says, so the failure still shows once the person has gone back from the log.
 struct YourLogRow: View {

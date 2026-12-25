@@ -15,14 +15,15 @@ import SwiftUI
 ///
 /// While a finger scrubs, that is all it shows. Once the moment is held, it adds × to clear the
 /// selection, "All readings", which opens every other series' value at the moment inside the
-/// callout, and "Add a migraine here", which adds one at once (never at a moment still to come). Compact, over a plot too
-/// narrow for it at full width or at the accessibility text sizes, it leaves out the time and the
-/// value, which the chart's header shows over it, keeping a pressure's change beside ×. Only its
+/// callout, and "Add a migraine here", which adds one at once (never at a moment still to come), or,
+/// where the start it adds at isn't the moment's, names it: "Add a migraine at 8:00 PM". Compact,
+/// over a plot too narrow for it at full width or at the accessibility text sizes, it leaves out the
+/// time and the value, which the chart's header shows over it, keeping a pressure's change beside ×. Only its
 /// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
 /// moment moves.
 ///
 /// Its buttons are VoiceOver's, Voice Control's and Full Keyboard Access's to reach: "Clear", "All
-/// readings" with whether they're shown, and "Add a migraine here". Its words are hidden from
+/// readings" with whether they're shown, and the add, by its words. Its words are hidden from
 /// VoiceOver, which hears the moment as the chart's value.
 struct MomentCallout: View {
     /// The moment selected.
@@ -41,6 +42,9 @@ struct MomentCallout: View {
     /// Adds a migraine at the moment, or nil while none can be added: a migraine
     /// is being saved or removed.
     let addMigraine: (() -> Void)?
+    /// What the button that adds says: "Add a migraine here", or the start it logs when that isn't the
+    /// moment's start, "Add a migraine at 8:00 PM".
+    let addWords: String
     /// Whether "All readings" is open, showing every other series' value at the moment.
     @Binding var showsAll: Bool
     /// Clears the selection.
@@ -304,12 +308,12 @@ struct MomentCallout: View {
             Button {
                 addMigraine?()
             } label: {
-                Text("Add a migraine here")
+                Text(addWords)
                     .font(.footnoteRegular.weight(.semibold))
             }
             .buttonStyle(.leadingText)
             .disabled(addMigraine == nil)
-            .accessibilityLabel("Add a migraine here")
+            .accessibilityLabel(addWords)
             .accessibilityHint("Adds a migraine starting at the time selected")
             .accessibilityIdentifier("addMigraine")
         }

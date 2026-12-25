@@ -54,7 +54,9 @@ import WeatherHistory
 /// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
 /// chart, adds the person's main kind of pain there at once (``MigraineAddition``): marked and
 /// counted as soon as it is saved, a callout in the moment's callout's place says so, with Undo for
-/// ten seconds and Change time, which opens a sheet with a wheel of the day, hour and minute.
+/// ten seconds and Change time, which opens a sheet with a wheel of the day, hour and minute. Where
+/// the start it adds at isn't the moment's own, as at a moment longer than an hour, which adds at its
+/// middle, the button says that start: "Add a migraine at 8:00 PM".
 ///
 /// Under the chart, "Time at each pressure", closed until opened, holds a histogram of each source in
 /// horizontal bars (``PressureHistogramPanel``). A series with no readings in the period says so in
@@ -66,6 +68,10 @@ import WeatherHistory
 /// says what came before it, offers the toggles for it, can have when it started and its kind
 /// changed, and can be deleted after asking, from Apple Health too. A deletion the person confirmed,
 /// and a change saved, run to the end even when they go back meanwhile.
+///
+/// Under it, "Add a past migraine" opens the same sheet for a migraine not on the charts, from any
+/// day before up to now; Save adds it the same way, its callout, Undo, Change time and toggles under
+/// the button.
 public struct HistoryView: View {
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
@@ -102,8 +108,8 @@ public struct HistoryView: View {
     // Apart from `state` and `deletion`: a migraine is added, offered for Undo and kept over any list
     // and any deletion, so one enum of them all would need a case for every combination.
     @State private var addition = MigraineLogState.ready
-    // The migraine added's start and the range Change time moves it in, which `addition` lacks.
-    @State private var added: BackdatedStart?
+    // The migraine added's start, the range Change time moves it in and where it came from, which `addition` lacks.
+    @State private var added: AddedMigraine?
     // Apart from `addition`, so a change of start doesn't restart Undo's wait until it lands.
     @State private var startChange = StartChange.closed
     // Apart from `addition`: the triggers change over an entry already kept, while its Undo shows and
@@ -174,7 +180,7 @@ public struct HistoryView: View {
                         showsHistograms: $showsHistograms,
                         showsAllReadings: $showsAllReadings,
                         showsCallout: showsCallout,
-                        added: adding.callout {
+                        added: adding.callout(from: .chartMoment) {
                             showsCallout = true
                             scrub(.clear)
                         },
@@ -186,14 +192,23 @@ public struct HistoryView: View {
                         barometerIsOnThisDevice: barometerService.isAvailable,
                         deviceName: deviceName
                     ) {
-                        adding.panel
+                        adding.panel(for: .chartMoment)
                     }
                     // Over the rows after it, so a held moment's callout that grows past the chart
                     // covers them rather than showing through.
                     .zIndex(1)
-                    // As wide as the chart and the histograms' heading over it, so the chevrons line up.
-                    YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, failedDeletion: deletion.failed) {
-                        showsLog = true
+                    VStack(alignment: .leading, spacing: itemSpacing) {
+                        // As wide as the chart and the histograms' heading over it, so the chevrons line up.
+                        YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, failedDeletion: deletion.failed) {
+                            showsLog = true
+                        }
+                        PastMigraineSection(
+                            callout: showsCallout ? nil : adding.callout(from: .dateAndTime) { showsCallout = true },
+                            canAdd: adding.canAdd,
+                            open: adding.openPastMigraine
+                        ) {
+                            adding.panel(for: .dateAndTime)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -325,18 +340,21 @@ public struct HistoryView: View {
 
     // The period's start as the charts were read, so the start reaches no further than the lines do.
     /// Adds a migraine at a moment, or nil while none can be added or the charts aren't read.
-    private var migraineAdder: ((PressureMoment) -> Void)? {
+    private var migraineAdder: MomentAdder? {
         guard adding.canAdd, case .loaded(let charts, _) = pressure else { return nil }
-        return { moment in
-            showsCallout = false
-            adding.add(at: moment, notBefore: charts.interval.start)
-        }
+        // One addition, and so one `now`, for the words and the add, so a tap logs the start shown.
+        let adding = adding
+        return MomentAdder(
+            start: { adding.backdate(at: $0, notBefore: charts.interval.start).start },
+            add: { adding.add(at: $0, notBefore: charts.interval.start) },
+            dates: dates
+        )
     }
 
     /// Adding a migraine at a moment, with the screen's services and settings.
     private var adding: MigraineAddition {
         MigraineAddition(
-            addition: $addition, added: $added, startChange: $startChange, entries: state.knownEntries,
+            addition: $addition, added: $added, showsCallout: $showsCallout, startChange: $startChange, entries: state.knownEntries,
             kind: mainKindPreference.kind, now: clock.now,
             log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock,
             reload: { await load() }, triggers: triggers, dates: dates

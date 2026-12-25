@@ -56,7 +56,7 @@ struct PressureChartsSection<Adding: View>: View {
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
     /// Adds a migraine at a moment, or nil while none can be added.
-    let addMigraine: ((PressureMoment) -> Void)?
+    let addMigraine: MomentAdder?
     // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
     // outside SwiftUI and leaves an @Environment property at the simulator's value, so a view test
     // would read the callout's times in the Mac's time zone rather than the one it hosts the screen in.
@@ -248,7 +248,8 @@ struct PressureChartsSection<Adding: View>: View {
             formatter: lines.formatter,
             isHeld: isHeld,
             // Never at a moment still to come.
-            addMigraine: moment.isForecast ? nil : addMigraine.map { add in { add(moment) } },
+            addMigraine: moment.isForecast ? nil : addMigraine.map { adder in { adder.add(moment) } },
+            addWords: addMigraine?.words(at: moment) ?? "Add a migraine here",
             showsAll: $showsAllReadings
         ) {
             scrub(.clear)

@@ -53,7 +53,7 @@ struct MomentCalloutHeightTests {
         let pressure = UIHostingController(
             rootView: MomentCallout(
                 moment: moment, series: .pressure, sources: [.weather], conditions: [.temperature(.celsius)],
-                formatter: formatter, isHeld: true, addMigraine: {}, showsAll: .constant(false), clear: {}
+                formatter: formatter, isHeld: true, addMigraine: {}, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
             )
             .compact(true)
             .environment(\.dynamicTypeSize, .large)
@@ -61,7 +61,7 @@ struct MomentCalloutHeightTests {
         let temperature = UIHostingController(
             rootView: MomentCallout(
                 moment: moment, series: .temperature, sources: [.weather], conditions: [.temperature(.celsius)],
-                formatter: formatter, isHeld: true, addMigraine: {}, showsAll: .constant(false), clear: {}
+                formatter: formatter, isHeld: true, addMigraine: {}, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
             )
             .compact(true)
             .environment(\.dynamicTypeSize, .large)
@@ -127,7 +127,7 @@ struct MomentCalloutHeightTests {
         let pressure = UIHostingController(
             rootView: MomentCallout(
                 moment: moment, series: .pressure, sources: [.weather], conditions: [.temperature(.celsius)],
-                formatter: formatter, isHeld: true, addMigraine: nil, showsAll: .constant(false), clear: {}
+                formatter: formatter, isHeld: true, addMigraine: nil, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
             )
             .compact(true)
             .environment(\.dynamicTypeSize, .large)
@@ -135,7 +135,7 @@ struct MomentCalloutHeightTests {
         let temperature = UIHostingController(
             rootView: MomentCallout(
                 moment: moment, series: .temperature, sources: [.weather], conditions: [.temperature(.celsius)],
-                formatter: formatter, isHeld: true, addMigraine: nil, showsAll: .constant(false), clear: {}
+                formatter: formatter, isHeld: true, addMigraine: nil, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
             )
             .compact(true)
             .environment(\.dynamicTypeSize, .large)
