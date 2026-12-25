@@ -339,6 +339,7 @@ jobs:
           memory_pressure | tail -1
 
       - name: Upload to TestFlight
+        timeout-minutes: 45
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
           HEADFRONT_ASC_KEY_ID: ${{ secrets.HEADFRONT_ASC_KEY_ID }}

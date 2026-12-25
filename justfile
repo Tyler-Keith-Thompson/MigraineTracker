@@ -256,7 +256,9 @@ testflight:
     changelog="{{TESTFLIGHT_IPAS}}/Headfront-$build.txt"
     bash tools/testflight/changelog.sh . >"$changelog"
     bundle exec fastlane beta ipa:"$ipa" build:"$build" changelog:"$changelog"
-    {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms
+    # The dSYMs are best effort: Sentry sometimes holds an upload open while it assembles the files, and a
+    # build already in TestFlight shouldn't wait on it, so it gets 10 minutes and a warning past them.
+    perl -e '$pid = fork // die; if (!$pid) { setpgrp; exec @ARGV } $SIG{ALRM} = sub { kill "TERM", -$pid }; alarm 600; waitpid $pid, 0; exit($? ? 1 : 0)' {{just_executable()}} --justfile {{justfile()}} sentry-upload-dsyms || echo "warning: the dSYM upload to Sentry failed or ran past 10 minutes; run just sentry-upload-dsyms to try again."
     git tag -a -m "TestFlight build $build" "testflight/$build"
     echo "Build $build is in TestFlight, submitted for Beta App Review. Tagged testflight/$build here: git push origin testflight/$build"
 
