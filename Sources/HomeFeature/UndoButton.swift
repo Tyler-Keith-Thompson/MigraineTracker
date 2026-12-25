@@ -5,7 +5,7 @@ import SwiftUI
 /// The home screen's Undo button, which removes the entry just logged.
 ///
 /// Outlined and as wide as its word rather than filled, so it reads as lesser than the button that
-/// logs with one tap, pinned below it.
+/// logs with one tap, pinned to the bottom of the screen.
 struct UndoButton: View {
     /// The kind of pain the entry Undo removes is, which VoiceOver names.
     let kind: PainKind

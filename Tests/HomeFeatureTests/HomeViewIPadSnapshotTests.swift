@@ -263,7 +263,7 @@ struct HomeViewIPadSnapshotTests {
             Container.announcementService.useProduction()
             // At the accessibility sizes the day ahead sits below an iPad's screen, under the reading
             // and the trend, so the window there is as tall as what scrolls.
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 2_600 : 834
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 3_000 : 834
             let sut = HomeView()
             let controller = UIHostingController(
                 rootView: sut

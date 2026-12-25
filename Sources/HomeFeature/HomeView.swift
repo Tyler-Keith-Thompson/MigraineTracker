@@ -78,8 +78,8 @@ import WeatherHistory
 ///
 /// Under it, a "Log another kind of pain" text button opens a panel at the top of what
 /// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
-/// At the accessibility text sizes that button is at the end of what scrolls instead, so the large
-/// button and the words above it keep the room.
+/// At the accessibility text sizes it keeps to one line, "Other pain" where the words don't fit, and
+/// is at the end of what scrolls while Undo takes its place, and always on an iPhone held sideways.
 /// Joint pain then asks where, which the person may skip, and Other asks for a short name; the kind
 /// picked is logged as the large button logs, with the same words and Undo.
 ///
@@ -87,9 +87,10 @@ import WeatherHistory
 /// (`LoggedEntryTriggers`); nothing there is required.
 ///
 /// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
-/// shows under the words. Tapping it removes that migraine from the log, and the words then say it
-/// was removed, or that it wasn't. Once the time is up the button goes and the words stay. Like the
-/// save, a removal tapped for runs to the end when the person leaves the screen meanwhile.
+/// shows under the words, or pinned at the accessibility text sizes on a screen held upright. Tapping
+/// it removes that migraine from the log, and the words then say it was removed, or that it wasn't.
+/// Once the time is up the button goes and the words stay. A removal, like the save, runs to its end
+/// when the person leaves the screen meanwhile.
 ///
 /// A migraine goes to Apple Health once Undo can't take it back, the first time after HealthKit's
 /// sheet asks the person, and each time the screen loads, the migraines logged before it go there
@@ -150,6 +151,7 @@ public struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -184,7 +186,7 @@ public struct HomeView: View {
                         clock: clock,
                         dismissal: NotificationOfferDismissal(defaults: homeDefaults),
                         isRegular: horizontalSizeClass == .regular,
-                        isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
+                        showsOtherKindButton: companion.leavesOtherKindToScroll,
                         height: geometry.size.height - 2 * Spacing.margin.points
                     ) {
                         panels
@@ -200,19 +202,14 @@ public struct HomeView: View {
                 .scrollingToAnswers(of: logState, isPicking: picking != nil, with: scroller, reduceMotion: reduceMotion)
             }
         }
-        // Pinned below what scrolls rather than in it, so the button is on screen at every text size
-        // without scrolling. The words stay in what scrolls, at its top: at the largest text sizes
-        // they run to more lines than a pinned bar could hold and leave room for the pressure, and
-        // at the end of what scrolls they would start below what shows. Undo goes with the words it
-        // takes back, which leave room for it above the pinned button at every text size.
-        // At the accessibility sizes the two pinned buttons took two fifths of the screen and hid
-        // Undo at the scroll's edge, so there the rarer "Log another kind of pain" goes to the end
-        // of what scrolls, and one-tap logging stays pinned.
+        // Pinned, so the button is on screen at every text size. The words are at the top of what
+        // scrolls, as at the largest sizes a pinned bar couldn't hold them, and Undo with them; but at
+        // the accessibility sizes the words fill what shows, so there Undo is pinned (PinnedCompanion).
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PinnedActions(mainButton: mainButton, otherKindButton: otherKindButton)
+            PinnedActions(companion: companion, isBusy: isBusy, mainButton: mainButton, otherKindButton: otherKindButton, undo: undo)
                 .padding(.horizontal, Spacing.margin)
-            .padding(.vertical, .betweenItems)
-            .background(Color.surface)
+                .padding(.vertical, .betweenItems)
+                .background(Color.surface)
         }
         .background(Color.surface)
         // What became of a tap is felt as well as seen; Undo's time running out isn't a tap's answer.
@@ -275,12 +272,14 @@ public struct HomeView: View {
 
     @ViewBuilder private var migraineLogAnswer: some View {
         if let words = logState.homeWords(timeOfDay) {
-            LogAnswerCard(words: words, isLogged: logState.isLogged, undoable: logState.undoable, isBusy: isBusy) { entry in
-                // A tap can come before Undo turns off, and the save to come would take the removal's place.
-                guard !isBusy else { return }
-                logState = .removing(entry)
-            }
+            LogAnswerCard(words: words, logState: logState, companion: companion, isBusy: isBusy, undo: undo)
         }
+    }
+
+    private func undo(_ entry: MigraineEntry) {
+        // A tap can come before Undo turns off, and the save to come would take the removal's place.
+        guard !isBusy else { return }
+        logState = .removing(entry)
     }
 
     @ViewBuilder private var painKindPicker: some View {
@@ -297,10 +296,13 @@ public struct HomeView: View {
         }
     }
 
+    /// What is pinned with the main button, which says where Undo and the button for another kind are.
+    private var companion: PinnedCompanion {
+        PinnedCompanion(textSize: dynamicTypeSize, height: verticalSizeClass, undoable: logState.undoable)
+    }
+
     private var otherKindButton: some View {
-        OtherKindButton(isBusy: isBusy) {
-            picking = PainKindPicker.Choice()
-        }
+        OtherKindButton(isOnOneLine: companion == .otherKindOnOneLine, isBusy: isBusy) { picking = PainKindPicker.Choice() }
     }
 
     // LiveReadings reads the history and keeps each reading in it; the screen shows what it says.

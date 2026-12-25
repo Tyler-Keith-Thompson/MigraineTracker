@@ -1,18 +1,20 @@
 import DesignSystem
 import MigraineLog
+import MigraineLogging
 import SwiftUI
 
 /// What the home screen says after a tap that logs or takes back an entry, in a card at the top of
-/// what scrolls: the words, with a check mark once an entry is logged (beside them, or over them at
-/// the accessibility text sizes, where they need the card's whole width), and Undo under them while
-/// it can take the entry back.
+/// what scrolls: the words, a check mark once an entry is logged, and Undo under them while it can
+/// take the entry back. Where Undo is pinned at the accessibility text sizes (`PinnedCompanion`), the
+/// card holds the words alone; at those sizes in a compact height the mark is over them, and at the
+/// standard sizes beside them.
 struct LogAnswerCard: View {
     /// What the screen says: "Migraine logged at 3:44 PM".
     let words: String
-    /// Whether the words say an entry was logged, which the check mark marks.
-    let isLogged: Bool
-    /// The entry Undo takes back, or `nil` while there is none to.
-    let undoable: MigraineEntry?
+    /// Where logging stands, which the words say.
+    let logState: MigraineLogState
+    /// What is pinned with the main button, which leaves the check mark and Undo here or doesn't.
+    let companion: PinnedCompanion
     /// Whether an entry is being saved or removed, which holds Undo off.
     let isBusy: Bool
     /// Takes `entry` back.
@@ -28,7 +30,7 @@ struct LogAnswerCard: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: lineSpacing))
                     : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: lineSpacing))
                 layout {
-                    if isLogged {
+                    if logState.isLogged, companion.leavesRoomForCheckMark {
                         LoggedCheckMark()
                     }
                     Text(words)
@@ -38,7 +40,7 @@ struct LogAnswerCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("migraineLog")
                 }
-                if let undoable {
+                if !companion.isUndo, let undoable = logState.undoable {
                     UndoButton(kind: undoable.kind) { undo(undoable) }
                         .disabled(isBusy)
                 }

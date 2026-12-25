@@ -25,7 +25,7 @@ extension View {
         reduceMotion: Bool
     ) -> some View {
         // The words appear at the top of what scrolls; a person who had scrolled down to the time of
-        // the reading is brought back up to them, margin and all, and to Undo below them, and a screen
+        // the reading is brought back up to them, margin and all, and to Undo where it is below them, and a screen
         // already at its top stays put. Not when Undo's time runs out, which changes nothing the
         // person reads.
         onChange(of: logState) {

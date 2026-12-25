@@ -5,8 +5,8 @@ import PressureUnits
 import SwiftUI
 
 // Apart from HomeView, which holds the screen's state and its work, so each stays a size a reader
-// takes in: this is what scrolls, laid out from the state it is given. The size class and the text
-// size are given too rather than read here: ViewInspector builds a child view outside SwiftUI, where
+// takes in: this is what scrolls, laid out from the state it is given. The size class is
+// given too rather than read here: ViewInspector builds a child view outside SwiftUI, where
 // an @Environment property may read the simulator's own values (see PressureSection).
 /// What scrolls on the home screen: the panels, the pressure, the risk and the details, one column
 /// in a compact width, or in a regular one the pressure over the day's curve and the risk and the
@@ -40,13 +40,13 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
     let dismissal: NotificationOfferDismissal
     /// Whether the width is regular.
     let isRegular: Bool
-    /// Whether the text is at an accessibility size.
-    let isAccessibilitySize: Bool
+    /// Whether the button that logs another kind is here rather than pinned.
+    let showsOtherKindButton: Bool
     /// The height the screen shows above its pinned buttons, inside its margins.
     let height: CGFloat
     /// The panels over the pressure.
     @ViewBuilder let panels: Panels
-    /// The button that logs another kind, at the end of what scrolls at the accessibility sizes.
+    /// The button that logs another kind, at the end of what scrolls while it isn't pinned (`PinnedCompanion`).
     @ViewBuilder let otherKindButton: OtherKindButton
     // The gaps between sections grow with the text; the side margin stays fixed (Spacing.margin).
     @ScaledSpacing(.betweenSections) private var sectionSpacing
@@ -65,7 +65,7 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
                         details(.disclosure)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if isAccessibilitySize {
+                    if showsOtherKindButton {
                         otherKindButton
                     }
                 }
@@ -86,7 +86,7 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
         } details: {
             details(.open)
         } footer: {
-            if isAccessibilitySize {
+            if showsOtherKindButton {
                 otherKindButton
             }
         }
