@@ -128,6 +128,20 @@ class InfoPlistTest(unittest.TestCase):
         self.assertIsInstance(actual, str)
         self.assertNotEqual(actual.strip(), "")
 
+    # The watch app starts the watch's barometer as it opens, and Core Motion ends an app that asks for
+    # motion data without a reason in its own Info.plist; the watch simulator has no barometer, so
+    # nothing else shows it.
+    def test_the_iphone_app_and_the_watch_app_each_give_a_motion_reason(self):
+        def reason(path):
+            with open(path, "rb") as file:
+                return plistlib.load(file).get("NSMotionUsageDescription", "")
+
+        plists = [INFO_PLIST, "Apps/MigraineTrackerWatch/Info.plist"]
+
+        actual = {path: reason(path).strip() != "" for path in plists}
+
+        self.assertEqual(actual, {path: True for path in plists})
+
     def test_the_calendar_reason_for_reading_is_there_and_not_blank(self):
         with open(INFO_PLIST, "rb") as file:
             info = plistlib.load(file)

@@ -12,6 +12,8 @@
 	<string>APPL</string>
 	<key>CFBundleDisplayName</key>
 	<string>Headfront</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Headfront reads the air pressure from the watch's barometer to track the changes that can trigger migraines.</string>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>io.github.tyler-keith-thompson.migrainetracker</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
