@@ -1,6 +1,7 @@
 import Afluent
 import DependencyInjection
 import Foundation
+import LocalNotificationsModule
 import Mockable
 
 // In this module rather than beside the other preferences: the risk service reads it at every risk,
@@ -30,7 +31,7 @@ struct _MatchNotificationPreference: MatchNotificationPreference {
     // as thread-safe, though Foundation doesn't mark it Sendable. The compiler accepts it because
     // the macro's resolver is @unchecked Sendable.
     @ConstructorInjected(Container.matchNotificationDefaults) var defaults: UserDefaults
-    @ConstructorInjected(Container.migraineRiskNotifications) private var notifications: LocalNotifications
+    @ConstructorInjected(Container.localNotifications) private var notifications: LocalNotifications
 
     var isOn: Bool {
         defaults.bool(forKey: Self.key)

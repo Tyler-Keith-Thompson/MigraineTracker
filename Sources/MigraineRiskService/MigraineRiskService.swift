@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -153,7 +154,7 @@ struct _MigraineRiskService: MigraineRiskService {
     @ConstructorInjected(Container.migraineLogStore) var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) var clock: WallClock
     @ConstructorInjected(Container.migraineModelStore) var modelStore: MigraineModelStore
-    @ConstructorInjected(Container.migraineRiskNotifications) var notifications: LocalNotifications
+    @ConstructorInjected(Container.localNotifications) var notifications: LocalNotifications
     @ConstructorInjected(Container.calendarService) var calendarService: CalendarService
     @ConstructorInjected(Container.healthService) var healthService: HealthService
     @ConstructorInjected(Container.movementHourStore) var movementStore: MovementHourStore

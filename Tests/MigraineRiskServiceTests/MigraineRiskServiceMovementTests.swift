@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -117,7 +118,7 @@ struct MigraineRiskServiceMovementTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let movementStore = MockMovementHourStore()
             given(movementStore).revision.willReturn(0)
             given(movementStore).hours(in: .any).willProduce { span in
@@ -255,7 +256,7 @@ struct MigraineRiskServiceMovementTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let entries = readings.map(PressureHistoryEntry.reading)
             let trainingSet = try TrainingSet(
                 entries: entries,

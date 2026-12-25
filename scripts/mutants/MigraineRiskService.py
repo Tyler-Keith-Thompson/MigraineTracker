@@ -12,10 +12,6 @@
 # already, and MigraineMatch leaves out every window before the logging's start itself, so either
 # mutant changes how much work a risk does and nothing a caller can see.
 #
-# Not planted: _LocalNotifications, over UNUserNotificationCenter. Asking for permission shows the
-# system's sheet and the answer comes from the person, so no test reaches it; the service's tests
-# mock the seam above it.
-#
 # Not planted: the kinds worked out, or the file's pairs written, in the dictionary's own order
 # rather than sorted. A dictionary's order changes from one process to the next, so such a mutant
 # would be caught in some runs and not others.
@@ -404,6 +400,10 @@ MUTANTS = [
     Mutant("yesrandomidentifier", AH, "answer.question.entryIdentifier", "UUID()"),
     Mutant("duplicateleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=0),
     Mutant("failureleftunkept", AH, "unkept.remove(entry)", "", mode="stmt", nth=1),
+    # A Yes that fails, and wasn't cancelled, tells the person where to log it.
+    Mutant("unsavednottold", AH, "await Self.tellUnsaved(answer.question, through: notifications)", "", mode="stmt"),
+    Mutant("cancelledyestold", AH, "!(error is CancellationError)", "true"),
+    Mutant("unsavedaswatch", AH, ".iPhone", ".watch"),
     Mutant("yesasmigraine", AH, "answer.question.kind.kind", "PainKind.migraine"),
     Mutant("noasmigraine", AH, "answer.question.kind", "PainKind.migraine.category", nth=1),
     Mutant("negativesoverwritten", M, "(answers[kind] ?? []) + [hour]", "[hour]"),

@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -126,7 +127,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected: [RiskLevel?] = [.high, .high]
 
             let sut = Container.migraineRiskService()
@@ -229,7 +230,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = RiskLevel.high
 
             let sut = Container.migraineRiskService()
@@ -325,7 +326,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval((24 * 24 + 4) * 3_600 + 20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .noRecentWeather])
 
             let sut = Container.migraineRiskService()
@@ -406,7 +407,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_379_200))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraineHours)])
 
             let sut = Container.migraineRiskService()
@@ -527,7 +528,7 @@ struct MigraineRiskServiceAlertRecordTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected: [RiskLevel?] = [.high, .high]
             let sut = Container.migraineRiskService()
 
@@ -634,7 +635,7 @@ struct MigraineRiskServiceAlertRecordTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .insufficientData(.migraineHours)])
             let sut = Container.migraineRiskService()
             let queued = Task { try await sut.assessment().execute() }
@@ -715,7 +716,7 @@ struct MigraineRiskServiceAlertRecordTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             // No entries, so no kind is assessed.
             let expected = RiskAssessments<PainKind.Category>.assessed([:])
             let sut = Container.migraineRiskService()

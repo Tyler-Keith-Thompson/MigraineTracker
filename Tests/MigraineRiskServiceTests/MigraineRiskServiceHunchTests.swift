@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -111,7 +112,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = LocalNotification(
                 identifier: "hunchHolds:" + hunch.id.uuidString,
                 title: "Your hunch holds now",
@@ -217,7 +218,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = LocalNotification(
                 identifier: "hunchHolds:" + hunch.id.uuidString,
                 title: "Your hunch holds now",
@@ -323,7 +324,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let changed = try Hunch(id: hunch.id, kinds: hunch.kinds, conditions: [
                 HunchCondition(
                     series: .weatherPressure,
@@ -431,7 +432,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var first = sut.risks().makeAsyncIterator()
@@ -530,7 +531,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var first = sut.risks().makeAsyncIterator()
@@ -629,7 +630,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var first = sut.risks().makeAsyncIterator()
@@ -735,7 +736,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -833,7 +834,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()
@@ -942,7 +943,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = LocalNotification(
                 identifier: "hunchHolds:" + hunch.id.uuidString,
                 title: "Your hunch holds in the forecast",
@@ -1049,7 +1050,7 @@ struct MigraineRiskServiceHunchTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()

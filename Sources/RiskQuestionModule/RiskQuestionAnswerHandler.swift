@@ -21,6 +21,8 @@ public protocol RiskQuestionAnswerHandler: Sendable {
     /// ``RiskQuestionAnswer/duplicateWindow`` of that start, either side, as when the person logged it
     /// themselves before answering, or when the same answer arrives again: each question names its
     /// entry, so two of the same answer at once log it once.
+    /// When a Yes fails, a notification tells the person it wasn't saved and how to log it, as they
+    /// answered without opening the app; a cancelled one shows none.
     /// A migraine or headache goes to Health once the log has it, unless the person was never asked
     /// for access there, when the next copy the app makes in front takes it.
     ///

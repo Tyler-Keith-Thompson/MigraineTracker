@@ -12,6 +12,7 @@ import HealthService
 import Hunches
 import InsightsFeature
 import KeySharing
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigraineLogging

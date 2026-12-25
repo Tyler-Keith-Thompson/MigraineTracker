@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -132,7 +133,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = midnight.addingTimeInterval(-3 * 3_600 + 20 * 60) ..< now.addingTimeInterval(1)
             let entries = readings.map(PressureHistoryEntry.reading)
             let features = try #require(
@@ -252,7 +253,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = midnight.addingTimeInterval(-3 * 3_600 + 20 * 60) ..< now.addingTimeInterval(1)
             let features = try #require(try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: [], hours: hours)
                 .examples.last?.features)
@@ -371,7 +372,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = midnight.addingTimeInterval(-3 * 3_600 + 20 * 60) ..< now.addingTimeInterval(1)
             let features = try #require(try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: [], hours: hours)
                 .examples.last?.features)
@@ -480,7 +481,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = midnight.addingTimeInterval(-3 * 3_600 + 20 * 60) ..< now.addingTimeInterval(1)
             let features = try #require(try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: [], hours: hours)
                 .examples.last?.features)
@@ -593,7 +594,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = RiskAssessment.unavailable
 
             let sut = Container.migraineRiskService()
@@ -693,7 +694,7 @@ struct MigraineRiskServiceForecastTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()

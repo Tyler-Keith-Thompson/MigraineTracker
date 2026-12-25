@@ -1,5 +1,6 @@
 import Afluent
 import Foundation
+import LocalNotificationsModule
 import MigraineLog
 import MigrainePrediction
 import os

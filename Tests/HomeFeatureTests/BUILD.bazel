@@ -15,6 +15,7 @@ swift_library(
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
+        "//Sources/LocalNotificationsModule",
         "//Sources/Announcements",
         "//Sources/HomeFeature",
         "//Sources/Hunches",

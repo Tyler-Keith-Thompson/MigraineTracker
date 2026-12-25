@@ -1273,6 +1273,26 @@
       "RiskQuestionAnswerHandlerTests/aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept()"
     ]
   },
+  "unsavednottold": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesTheLogCannotKeepThrowsAndLeavesNothingUnkept()",
+      "RiskQuestionAnswerHandlerTests/aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept()",
+      "RiskQuestionAnswerUnsavedTests/aNotificationThatCannotBeShownLeavesTheYessOwnErrorThrown()",
+      "RiskQuestionAnswerUnsavedTests/aYesAboutTheNightTheLogCannotKeepSendsThePersonToHistory()"
+    ]
+  },
+  "cancelledyestold": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerUnsavedTests/aCancelledYesPostsNothing()"
+    ]
+  },
+  "unsavedaswatch": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "RiskQuestionAnswerHandlerTests/aYesTheLogCannotKeepThrowsAndLeavesNothingUnkept()",
+      "RiskQuestionAnswerHandlerTests/aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept()",
+      "RiskQuestionAnswerUnsavedTests/aYesAboutTheNightTheLogCannotKeepSendsThePersonToHistory()"
+    ]
+  },
   "noasmigraine": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "RiskQuestionAnswerHandlerTests/aNoToTheMorningQuestionIsKeptAtTheHourItNamed()"

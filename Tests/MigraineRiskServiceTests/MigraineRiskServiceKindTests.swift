@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -101,7 +102,7 @@ struct MigraineRiskServiceKindTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
                 PainKind.migraine.category: .insufficientData(.migraineHours),
                 PainKind.headache.category: .insufficientData(.migraineHours),
@@ -200,7 +201,7 @@ struct MigraineRiskServiceKindTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.jointPain(.hips).category: .insufficientData(.migraineHours)])
 
             let sut = Container.migraineRiskService()
@@ -280,7 +281,7 @@ struct MigraineRiskServiceKindTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
                 PainKind.other(name: try PainName("sinus pain")).category: .insufficientData(.migraineHours)
             ])
@@ -386,7 +387,7 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let trainedThrough = midnight.addingTimeInterval((22 * 24 + 9) * 3_600)
             let entries = readings.map(PressureHistoryEntry.reading)
             let trainingSet = try TrainingSet(
@@ -528,7 +529,7 @@ struct MigraineRiskServiceKindTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expectedHeadache = MigrainePredictor(
                 examples: try TrainingSet(entries: entries, migraineStarts: headaches, hours: hours).examples,
                 migrainesLogged: 30,
@@ -665,7 +666,7 @@ struct MigraineRiskServiceKindTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expectedQuestion = RiskQuestion(kind: PainKind.jointPain(nil).category, moment: .now(askedAt: now))
             let expectedTitle = "Is your joint pain flaring?"
             let expectedLevels: [PainKind.Category: RiskLevel?] = [PainKind.migraine.category: .high, PainKind.jointPain(nil).category: .high]
@@ -764,7 +765,7 @@ struct MigraineRiskServiceKindTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight)
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([
                 PainKind.migraine.category: .insufficientData(.migraineHours),
                 PainKind.jointPain(nil).category: .insufficientData(.migraineHours)
@@ -851,7 +852,7 @@ struct MigraineRiskServiceKindTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight)
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected: Set<PainKind.Category> = [PainKind.migraine.category]
 
             let sut = Container.migraineRiskService()

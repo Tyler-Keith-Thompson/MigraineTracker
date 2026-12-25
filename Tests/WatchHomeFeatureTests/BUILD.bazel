@@ -18,6 +18,7 @@ swift_library(
     module_name = "WatchHomeFeatureTests",
     tags = ["debug-only"],
     deps = [
+        "//Sources/LocalNotificationsModule",
         "//Sources/Announcements",
         "//Sources/WatchHomeFeature",
         "//Sources/WatchTransfer",
@@ -77,6 +78,7 @@ swift_library(
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:watchos"],
     deps = [
+        "//Sources/LocalNotificationsModule",
         "//Sources/Announcements",
         "//Sources/WatchHomeFeature",
         "//Sources/WatchTransfer",

@@ -7,6 +7,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -145,7 +146,7 @@ struct MigraineRiskServiceForecastGapTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = now.addingTimeInterval(-3 * 3_600) ..< now.addingTimeInterval(1)
             let entries = readings.map(PressureHistoryEntry.reading)
             let withinADay = forecast.filter { $0.timestamp <= now.addingTimeInterval(24 * 3_600) }
@@ -291,7 +292,7 @@ struct MigraineRiskServiceForecastGapTests {
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
 
             let sut = Container.migraineRiskService()
             var risks = sut.risks().makeAsyncIterator()

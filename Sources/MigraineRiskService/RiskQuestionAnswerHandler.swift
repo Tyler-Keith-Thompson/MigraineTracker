@@ -2,6 +2,7 @@ import Afluent
 import DependencyInjection
 import Foundation
 import HealthService
+import LocalNotificationsModule
 import MigraineLog
 import MigraineLogging
 import os
@@ -14,6 +15,8 @@ import RiskQuestionModule
 // the first while the first is still logging it; the log, read before the append, tells it once the
 // first is kept, and an entry the person logged themselves too. Rejected: a queue of the handler's
 // own for the read and the append, which the record already orders for the one case it would.
+// A Yes that fails is told of by a notification, as it is answered without opening the app, so no
+// screen could say it. A No that fails isn't: the person has nothing to log again.
 struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
     private static let logger = Logger(subsystem: "MigraineRiskService", category: "RiskQuestionAnswerHandler")
     // RemoteLogging never sends the category "OnDevice", at any level: these say how the person
@@ -24,6 +27,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.migraineModelStore) private var modelStore: MigraineModelStore
+    @ConstructorInjected(Container.localNotifications) private var notifications: LocalNotifications
 
     func handle(_ answer: RiskQuestionAnswer) -> any AsynchronousUnitOfWork<Void> {
         switch answer.answer {
@@ -33,6 +37,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
             let health = health
             let unkept = unkept
             let healthQueue = healthQueue
+            let notifications = notifications
             return DeferredTask {
                 guard unkept.insert(entry) else {
                     Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes already being logged was passed over")
@@ -52,6 +57,9 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
                     try await migraineLog.append(entry).execute()
                 } catch {
                     unkept.remove(entry)
+                    if !(error is CancellationError) {
+                        await Self.tellUnsaved(answer.question, through: notifications)
+                    }
                     throw error
                 }
                 Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes logged an entry")
@@ -59,6 +67,21 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
             }
         case .no:
             return modelStore.keepNegativeAnswer(at: answer.askedHour, of: answer.question.kind)
+        }
+    }
+
+    // Throws nothing, so the handler's caller hears why the Yes failed, not why this did.
+    /// Shows the person that their Yes to `question` wasn't saved, or logs that it couldn't be shown.
+    private static func tellUnsaved(_ question: RiskQuestion, through notifications: LocalNotifications) async {
+        do {
+            try await notifications.post(.unsavedYes(to: question, answeredOn: .iPhone)).execute()
+        } catch is CancellationError {
+            return
+        } catch {
+            // LocalNotificationsError alone, payload-free.
+            onDeviceLogger.error(
+                "RiskQuestionAnswerHandler: that a Yes wasn't saved couldn't be shown: \(String(describing: error), privacy: .public)"
+            )
         }
     }
 }

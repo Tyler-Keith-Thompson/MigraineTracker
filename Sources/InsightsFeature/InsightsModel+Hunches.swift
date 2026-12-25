@@ -1,6 +1,7 @@
 import Afluent
 import Foundation
 import Hunches
+import LocalNotificationsModule
 import MigraineRiskService
 
 // Apart from the model's main file, to keep it under the length limit: what the hunches' section

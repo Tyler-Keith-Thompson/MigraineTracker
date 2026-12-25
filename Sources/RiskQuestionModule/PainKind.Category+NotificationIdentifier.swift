@@ -1,7 +1,7 @@
 import MigraineLog
 
 // Beside the question, as the identifier of the entry a Yes logs is made from it; the iPhone's
-// notifications are identified by it too (MigraineRiskService's LocalNotification).
+// notifications are identified by it too (LocalNotification).
 extension PainKind.Category {
     /// What tells this kind's notification from the others'.
     package var notificationIdentifier: String {

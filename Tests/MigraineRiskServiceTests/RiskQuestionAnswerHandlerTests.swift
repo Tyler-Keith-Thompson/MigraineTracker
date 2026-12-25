@@ -2,6 +2,7 @@ import Afluent
 import DependencyInjection
 import Foundation
 import HealthService
+import LocalNotificationsModule
 import MigraineLog
 import MigraineLogging
 import Mockable
@@ -17,6 +18,8 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesWithinAnHourLogsTheKindAtTheQuestionsTimeAndCopiesItToHealth() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -40,6 +43,7 @@ struct RiskQuestionAnswerHandlerTests {
 
             #expect(actual == expected)
             #expect(entries.map(\.kind) == [.migraine])
+            verify(notifications).post(.any).called(.never)
             verify(health).save(.matching { $0.start == askedAt && $0.kind == .migraine }).called(.once)
             #expect(!Container.unkeptMigraines().contains(try #require(entries.first).id))
         }
@@ -48,6 +52,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesMoreThanAnHourLaterLogsItAtTheAnswersTime() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -79,6 +84,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesToTheMorningQuestionLogsItAtTheHourItNamed() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -111,6 +117,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesAboutJointPainLogsItAndCopiesNothing() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -141,6 +148,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesWithHealthNotAskedYetLogsItAndSavesNothing() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -168,6 +176,9 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesTheLogCannotKeepThrowsAndLeavesNothingUnkept() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             let log = MockMigraineLogStore()
@@ -183,12 +194,18 @@ struct RiskQuestionAnswerHandlerTests {
                 answer: .yes,
                 answeredAt: askedAt
             )
+            let expected = LocalNotification(
+                identifier: "unsavedYes:highMigraineRisk",
+                title: "Your migraine wasn't saved",
+                body: "Open Headfront to log it."
+            )
 
             await #expect(throws: MigraineLogError.missingDataKey) {
                 try await Container.riskQuestionAnswerHandler().handle(answer).execute()
             }
             try await Container.healthWriteQueue().enqueue { }
 
+            verify(notifications).post(.value(expected)).called(.once)
             verify(health).save(.any).called(.never)
         }
     }
@@ -197,6 +214,8 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesAfterTheKindWasLoggedNearItLogsNothingMore() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -218,6 +237,7 @@ struct RiskQuestionAnswerHandlerTests {
             let actual = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
 
             #expect(actual == expected)
+            verify(notifications).post(.any).called(.never)
             verify(health).save(.any).called(.never)
             #expect(!Container.unkeptMigraines().contains(answer.question.entryIdentifier))
         }
@@ -226,6 +246,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func theSameYesHandledTwiceLogsOneEntry() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -260,6 +281,8 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesWhoseEntryIsStillBeingLoggedLogsNothing() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -273,6 +296,7 @@ struct RiskQuestionAnswerHandlerTests {
             try await Container.riskQuestionAnswerHandler().handle(answer).execute()
             let actual = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
 
+            verify(notifications).post(.any).called(.never)
             #expect(actual.isEmpty)
             #expect(Container.unkeptMigraines().contains(question.entryIdentifier))
         }
@@ -282,6 +306,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesToTheMorningQuestionAfterTheKindWasLoggedNearItLogsNothingMore() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -312,6 +337,7 @@ struct RiskQuestionAnswerHandlerTests {
     func anEntryTwoHoursFromTheStartHoldsTheYesBackAndOneASecondFurtherDoesNot(offset: TimeInterval, expected: Int) async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -335,6 +361,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func anEntryOfAnotherKindNearItDoesNotHoldTheYesBack() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -362,6 +389,9 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aYesWhenTheLogCannotBeReadThrowsAndLeavesNothingUnkept() async {
         await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             let log = MockMigraineLogStore()
@@ -372,11 +402,17 @@ struct RiskQuestionAnswerHandlerTests {
             let askedAt = Date(timeIntervalSince1970: 1_797_379_200 + 14 * 3_600)
             let question = RiskQuestion(kind: PainKind.migraine.category, moment: .now(askedAt: askedAt))
             let answer = RiskQuestionAnswer(question: question, answer: .yes, answeredAt: askedAt)
+            let expected = LocalNotification(
+                identifier: "unsavedYes:highMigraineRisk",
+                title: "Your migraine wasn't saved",
+                body: "Open Headfront to log it."
+            )
 
             await #expect(throws: MigraineLogError.cannotFetch) {
                 try await Container.riskQuestionAnswerHandler().handle(answer).execute()
             }
 
+            verify(notifications).post(.value(expected)).called(.once)
             verify(log).append(.any).called(.never)
             #expect(!Container.unkeptMigraines().contains(question.entryIdentifier))
         }
@@ -385,6 +421,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aNoIsKeptSealedAtTheWholeHourOfTheQuestion() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -410,6 +447,7 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aNoToTheMorningQuestionIsKeptAtTheHourItNamed() async throws {
         try await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -433,6 +471,8 @@ struct RiskQuestionAnswerHandlerTests {
     @Test func aNoTheStoreCannotKeepThrowsItsError() async throws {
         await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
+            let notifications = MockLocalNotifications()
+            Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
@@ -452,6 +492,8 @@ struct RiskQuestionAnswerHandlerTests {
             await #expect(throws: MigraineModelStoreError.cannotRead) {
                 try await Container.riskQuestionAnswerHandler().handle(answer).execute()
             }
+
+            verify(notifications).post(.any).called(.never)
         }
     }
 }

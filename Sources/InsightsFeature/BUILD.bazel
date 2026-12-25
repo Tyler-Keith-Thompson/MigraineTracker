@@ -13,6 +13,7 @@ swift_library(
         "//Sources/InsightsModule",
         "//Sources/Hunches",
         "//Sources/MigraineRiskService",
+        "//Sources/LocalNotificationsModule",
         "//Sources/WeatherHistory",
         "//Sources/MigraineLog",
         "//Sources/PressureHistory",

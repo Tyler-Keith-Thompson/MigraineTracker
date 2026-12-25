@@ -1,6 +1,7 @@
 import Foundation
 import Hunches
 import InsightsModule
+import LocalNotificationsModule
 import PressureUnits
 
 // Apart from the service's main file, to keep it under the length limit: telling the person when

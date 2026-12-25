@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -116,7 +117,7 @@ struct MigraineRiskServiceDataUseTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let health = Container.healthUsePreference()
             let expectedOff = DataUse(calendar: true, health: false, medications: true)
 
@@ -208,7 +209,7 @@ struct MigraineRiskServiceDataUseTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             func flip() {
                 switch switchName {
                 case "calendar": Container.calendarUsePreference().turnOff()
@@ -308,7 +309,7 @@ struct MigraineRiskServiceDataUseTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = DataUse(calendar: false, health: false, medications: false)
 
             let sut = Container.migraineRiskService()

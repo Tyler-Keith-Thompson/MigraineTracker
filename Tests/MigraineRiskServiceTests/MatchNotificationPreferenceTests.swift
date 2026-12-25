@@ -1,6 +1,7 @@
 import Afluent
 import DependencyInjection
 import Foundation
+import LocalNotificationsModule
 import Mockable
 import Testing
 @testable import MigraineRiskService
@@ -16,7 +17,7 @@ struct MatchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
 
@@ -36,7 +37,7 @@ struct MatchNotificationPreferenceTests {
         try await withTestContainer {
             let notifications = MockLocalNotifications()
             given(notifications).requestPermission().willProduce { DeferredTask { permission }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
             let sut = Container.matchNotificationPreference()
@@ -61,7 +62,7 @@ struct MatchNotificationPreferenceTests {
             given(notifications).requestPermission().willProduce {
                 DeferredTask<NotificationPermission> { throw CancellationError() }.eraseToAnyUnitOfWork()
             }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
             let sut = Container.matchNotificationPreference()
@@ -81,7 +82,7 @@ struct MatchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
             let sut = Container.matchNotificationPreference()
@@ -102,7 +103,7 @@ struct MatchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         await withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
             let sut = Container.matchNotificationPreference()
@@ -125,7 +126,7 @@ struct MatchNotificationPreferenceTests {
         defaults.set(true, forKey: "forecastMatchNotification")
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.matchNotificationDefaults.register { defaults }
             Container.matchNotificationPreference.useProduction()
             let sut = Container.matchNotificationPreference()

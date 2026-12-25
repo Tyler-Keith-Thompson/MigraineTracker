@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The question a notification asks when the risk of a kind of pain turns high, whether it is here now or came around an hour of the night just past, carried in the notification and read back when the person answers; its Yes and No, answered from the lock screen without opening the app, the same on the iPhone and the Apple Watch; the entry a Yes logs, named by the question so one answer given twice, or on both devices, logs it once; and the seam that acts on an answer.
+# The question a notification asks when the risk of a kind of pain turns high, whether it is here now or came around an hour of the night just past, carried in the notification and read back when the person answers; its Yes and No, answered from the lock screen without opening the app, the same on the iPhone and the Apple Watch; the entry a Yes logs, named by the question so one answer given twice, or on both devices, logs it once; the notification that says a Yes wasn't saved, in the words of the device it was given on; and the seam that acts on an answer.
 swift_library(
     name = "RiskQuestionModule",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -11,6 +11,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "//Sources/LocalNotificationsModule",
         "//Sources/MigraineLog",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_mockable//:Mockable",
@@ -24,6 +25,7 @@ docc_archive(
     module = ":RiskQuestionModule",
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
+        "//Sources/LocalNotificationsModule:LocalNotificationsModuleDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
     ],
     tags = ["manual"],

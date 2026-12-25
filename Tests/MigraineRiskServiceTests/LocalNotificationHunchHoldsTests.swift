@@ -1,5 +1,6 @@
 import Foundation
 import Hunches
+import LocalNotificationsModule
 import PressureUnits
 import Testing
 @testable import MigraineRiskService

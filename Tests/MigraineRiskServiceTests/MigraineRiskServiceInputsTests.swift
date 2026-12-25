@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -97,7 +98,7 @@ struct MigraineRiskServiceInputsTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
 
             let sut = Container.migraineRiskService()
             let expected = try await sut.assessment().execute()
@@ -192,7 +193,7 @@ struct MigraineRiskServiceInputsTests {
             let clock = MockWallClock()
             given(clock).now.willProduce { now.withLock { $0 } }
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
 
             let sut = Container.migraineRiskService()
             _ = try await sut.assessment().execute()
@@ -299,7 +300,7 @@ struct MigraineRiskServiceInputsTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(midnight.addingTimeInterval(20 * 60))
             Container.migraineLogClock.register { clock }
-            Container.migraineRiskNotifications.register { MockLocalNotifications() }
+            Container.localNotifications.register { MockLocalNotifications() }
             let expected = RiskAssessments<PainKind.Category>.assessed([PainKind.migraine.category: .unavailable])
 
             let sut = Container.migraineRiskService()

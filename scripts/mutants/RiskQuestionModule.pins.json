@@ -85,5 +85,43 @@
     "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
       "NotificationIdentifierTests/anotherKindIsNamedByItsFoldedName()"
     ]
+  },
+  "unsavedreplacesquestion": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/anotherKindIsNamedAsThePersonWroteIt()",
+      "UnsavedYesTests/eachKindHasAnIdentifierOfItsOwn(kind:expected:)",
+      "UnsavedYesTests/onTheIPhoneTheBodySaysWhereToLogIt(moment:body:)",
+      "UnsavedYesTests/onTheWatchTheBodySendsThePersonToTheIPhone(moment:body:)"
+    ]
+  },
+  "unsavedidentifieranykind": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/anotherKindIsNamedAsThePersonWroteIt()",
+      "UnsavedYesTests/eachKindHasAnIdentifierOfItsOwn(kind:expected:)"
+    ]
+  },
+  "unsavedasmigraine": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/anotherKindIsNamedAsThePersonWroteIt()",
+      "UnsavedYesTests/theTitleNamesTheKindAskedAbout(kind:expected:)"
+    ]
+  },
+  "unsavedwatchasiphone": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/onTheWatchTheBodySendsThePersonToTheIPhone(moment:body:)"
+    ]
+  },
+  "unsavednightasnow": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/onTheIPhoneTheBodySaysWhereToLogIt(moment:body:)",
+      "UnsavedYesTests/onTheWatchTheBodySendsThePersonToTheIPhone(moment:body:)"
+    ]
+  },
+  "unsavednowasnight": {
+    "//Tests/RiskQuestionModuleTests:RiskQuestionModuleTests": [
+      "UnsavedYesTests/anotherKindIsNamedAsThePersonWroteIt()",
+      "UnsavedYesTests/onTheIPhoneTheBodySaysWhereToLogIt(moment:body:)",
+      "UnsavedYesTests/onTheWatchTheBodySendsThePersonToTheIPhone(moment:body:)"
+    ]
   }
 }

@@ -3,6 +3,7 @@ import BarometerService
 import ConcurrencyExtras
 import DependencyInjection
 import Foundation
+import LocalNotificationsModule
 import LocationService
 import CalendarService
 import CloudSync

@@ -8,6 +8,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import MigraineLog
 import MigraineRiskService
 import Mockable

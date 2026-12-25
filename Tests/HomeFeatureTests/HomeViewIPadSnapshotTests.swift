@@ -11,6 +11,7 @@ import HealthService
 import HistoryBackfill
 import Hunches
 import KeySharing
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigraineLogging

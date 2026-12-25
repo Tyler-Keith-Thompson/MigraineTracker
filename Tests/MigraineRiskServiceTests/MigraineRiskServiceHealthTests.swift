@@ -6,6 +6,7 @@ import DependencyInjection
 import Foundation
 import HealthService
 import Hunches
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigrainePrediction
@@ -120,7 +121,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let entries = readings.map(PressureHistoryEntry.reading)
             let withHealth = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, health: samples)
             let withoutHealth = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours)
@@ -239,7 +240,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expectedKinds = 2
 
             let sut = Container.migraineRiskService()
@@ -337,7 +338,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let entries = readings.map(PressureHistoryEntry.reading)
             let trainingSet = try TrainingSet(
                 entries: entries,
@@ -461,7 +462,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             let trainingSet = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
             let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
@@ -567,7 +568,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             let trainingSet = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
             let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
@@ -678,7 +679,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             let trainingSet = try TrainingSet(entries: readings.map(PressureHistoryEntry.reading), migraineStarts: starts, hours: hours)
             let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
@@ -777,7 +778,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let expected = RiskAssessment.unavailable
 
             let sut = Container.migraineRiskService()
@@ -877,7 +878,7 @@ struct MigraineRiskServiceHealthTests {
             Container.migraineLogClock.register { clock }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .denied }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             let trainingSet = try TrainingSet(
                 entries: readings.map(PressureHistoryEntry.reading),
                 migraineStarts: starts,

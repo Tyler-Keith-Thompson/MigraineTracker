@@ -5,6 +5,7 @@ import CalendarService
 import CloudSync
 import DependencyInjection
 import HealthService
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigraineRiskService

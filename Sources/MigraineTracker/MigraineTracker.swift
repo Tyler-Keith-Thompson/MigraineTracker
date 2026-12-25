@@ -20,6 +20,7 @@
 @_exported import Hunches
 @_exported import InsightsModule
 @_exported import CloudSync
+@_exported import LocalNotificationsModule
 @_exported import RiskQuestionModule
 @_exported import MigraineRiskService
 @_exported import HealthService

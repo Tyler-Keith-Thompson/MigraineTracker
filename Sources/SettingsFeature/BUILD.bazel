@@ -15,6 +15,7 @@ swift_library(
         "//Sources/CalendarService",
         "//Sources/HealthService",
         "//Sources/MigraineRiskService",
+        "//Sources/LocalNotificationsModule",
         "//Sources/MigrainePrediction",
         "@swiftpkg_afluent//:Afluent",
         "//Sources/PressureUnits",

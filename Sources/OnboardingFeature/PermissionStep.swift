@@ -2,6 +2,7 @@ import BarometerService
 import CalendarService
 import CloudSync
 import HealthService
+import LocalNotificationsModule
 import LocationService
 import MigraineRiskService
 

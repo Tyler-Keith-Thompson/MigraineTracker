@@ -24,6 +24,7 @@ Q = "RiskQuestion.swift"
 QA = "RiskQuestionAnswer.swift"
 QC = "RiskQuestionCategory.swift"
 QE = "RiskQuestion+EntryIdentifier.swift"
+NU = "LocalNotification+UnsavedYes.swift"
 NI = "PainKind.Category+NotificationIdentifier.swift"
 
 MUTANTS = [
@@ -55,4 +56,11 @@ MUTANTS = [
     Mutant("headacheasmigraine", NI, "\"highHeadacheRisk\"", "\"highMigraineRisk\""),
     Mutant("otheridentifiercased", NI, "name.folded", "name.description"),
     Mutant("otheridentifierlowercased", NI, "name.folded", "name.description.lowercased().filter { !$0.isWhitespace }"),
+    # A Yes that wasn't saved: which kind, under an identifier no question has, and where to log it.
+    Mutant("unsavedreplacesquestion", NU, "\"unsavedYes:\"", "\"riskQuestion:\""),
+    Mutant("unsavedidentifieranykind", NU, "question.kind.notificationIdentifier", "PainKind.migraine.category.notificationIdentifier"),
+    Mutant("unsavedasmigraine", NU, "question.kind.kind.name", "PainKind.migraine.name"),
+    Mutant("unsavedwatchasiphone", NU, "\"Headfront on your iPhone\"", "\"Headfront\""),
+    Mutant("unsavednightasnow", NU, "\"Open \\(app) and add it in History.\"", "\"Open \\(app).\""),
+    Mutant("unsavednowasnight", NU, "\"Open \\(app) to log it.\"", "\"Open \\(app) and add it in History.\""),
 ]

@@ -1,3 +1,4 @@
+import LocalNotificationsModule
 import MigraineLog
 import RiskQuestionModule
 

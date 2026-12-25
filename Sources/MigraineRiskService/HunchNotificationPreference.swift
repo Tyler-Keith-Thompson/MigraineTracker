@@ -1,6 +1,7 @@
 import Afluent
 import DependencyInjection
 import Foundation
+import LocalNotificationsModule
 import Mockable
 
 // The match notification preference's shape, written again rather than shared through a generic
@@ -32,7 +33,7 @@ struct _HunchNotificationPreference: HunchNotificationPreference {
     // as thread-safe, though Foundation doesn't mark it Sendable. The compiler accepts it because
     // the macro's resolver is @unchecked Sendable.
     @ConstructorInjected(Container.hunchNotificationDefaults) var defaults: UserDefaults
-    @ConstructorInjected(Container.migraineRiskNotifications) private var notifications: LocalNotifications
+    @ConstructorInjected(Container.localNotifications) private var notifications: LocalNotifications
 
     var isOn: Bool {
         defaults.bool(forKey: Self.key)

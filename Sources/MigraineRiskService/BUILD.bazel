@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history, the calendar's load and the Health data when the person lets the app read them (read as each model is fitted, never kept), and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and, when a kind's risk turns high and is at least an early sign, a local notification asking whether that pain is here, with Yes and No answered from the lock screen (Yes logs it and copies it to Apple Health, No is kept sealed), at most once a day for each kind, never in the 12 hours after an entry of it nor in the person's quiet hours (22:00 to 08:00 until they pick others), a high risk inside them asked about once they end, and a warning ahead instead only once that kind's day-ahead predictions, scored silently, are right 9 times in 10 over 20 on 10 days, never reading the forecast more than a day ahead, once the person allows it; each risk carries how the weather of the day before and the forecast of the day after compare with the weather around that kind's episodes, and a person who turns it on is told, once a day at most for each kind, when they come to match; and a person who turns it on is told, once a day at most for each hunch they wrote, when it holds now or within the next 12 hours of the forecast.
+# The risk of each kind of pain in the log for the next 24 hours, worked out on the device from the pressure history, the calendar's load and the Health data when the person lets the app read them (read as each model is fitted, never kept), and that kind's entries alone, one model a kind: each refitted each hour, each time its own count changes and when the one kept was fitted to other features, all kept sealed under the data key in one file (one model from an earlier version reads as the migraine's), the risks after each fill and each time a screen asks, none for a kind before its model can be fitted, and, when a kind's risk turns high and is at least an early sign, a local notification asking whether that pain is here, with Yes and No answered from the lock screen (Yes logs it and copies it to Apple Health, or, when it can't be saved, a notification says so; No is kept sealed), at most once a day for each kind, never in the 12 hours after an entry of it nor in the person's quiet hours (22:00 to 08:00 until they pick others), a high risk inside them asked about once they end, and a warning ahead instead only once that kind's day-ahead predictions, scored silently, are right 9 times in 10 over 20 on 10 days, never reading the forecast more than a day ahead, once the person allows it; each risk carries how the weather of the day before and the forecast of the day after compare with the weather around that kind's episodes, and a person who turns it on is told, once a day at most for each kind, when they come to match; and a person who turns it on is told, once a day at most for each hunch they wrote, when it holds now or within the next 12 hours of the forecast.
 swift_library(
     name = "MigraineRiskService",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
@@ -21,6 +21,7 @@ swift_library(
         "//Sources/BarometerService",
         "//Sources/MigraineLog",
         "//Sources/RiskQuestionModule",
+        "//Sources/LocalNotificationsModule",
         "//Sources/EnvelopeEncryption",
         "//Sources/HealthService",
         "//Sources/MigraineLogging",
@@ -52,6 +53,7 @@ docc_archive(
         "//Sources/BarometerService:BarometerServiceDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/RiskQuestionModule:RiskQuestionModuleDocumentation",
+        "//Sources/LocalNotificationsModule:LocalNotificationsModuleDocumentation",
         "//Sources/EnvelopeEncryption:EnvelopeEncryptionDocumentation",
         "//Sources/HealthService:HealthServiceDocumentation",
         "//Sources/MigraineLogging:MigraineLoggingDocumentation",

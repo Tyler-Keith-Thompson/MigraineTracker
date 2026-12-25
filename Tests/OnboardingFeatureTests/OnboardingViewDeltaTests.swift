@@ -6,6 +6,7 @@ import ConcurrencyExtras
 import DependencyInjection
 import Foundation
 import HealthService
+import LocalNotificationsModule
 import LocationService
 import MigraineLog
 import MigraineRiskService

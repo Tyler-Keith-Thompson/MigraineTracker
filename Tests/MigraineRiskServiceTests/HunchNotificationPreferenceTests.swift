@@ -1,6 +1,7 @@
 import Afluent
 import DependencyInjection
 import Foundation
+import LocalNotificationsModule
 import Mockable
 import Testing
 @testable import MigraineRiskService
@@ -16,7 +17,7 @@ struct HunchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
 
@@ -36,7 +37,7 @@ struct HunchNotificationPreferenceTests {
         try await withTestContainer {
             let notifications = MockLocalNotifications()
             given(notifications).requestPermission().willProduce { DeferredTask { permission }.eraseToAnyUnitOfWork() }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
             let sut = Container.hunchNotificationPreference()
@@ -61,7 +62,7 @@ struct HunchNotificationPreferenceTests {
             given(notifications).requestPermission().willProduce {
                 DeferredTask<NotificationPermission> { throw CancellationError() }.eraseToAnyUnitOfWork()
             }
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
             let sut = Container.hunchNotificationPreference()
@@ -81,7 +82,7 @@ struct HunchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
             let sut = Container.hunchNotificationPreference()
@@ -102,7 +103,7 @@ struct HunchNotificationPreferenceTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         await withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
             let sut = Container.hunchNotificationPreference()
@@ -125,7 +126,7 @@ struct HunchNotificationPreferenceTests {
         defaults.set(true, forKey: "hunchNotification")
         withTestContainer {
             let notifications = MockLocalNotifications()
-            Container.migraineRiskNotifications.register { notifications }
+            Container.localNotifications.register { notifications }
             Container.hunchNotificationDefaults.register { defaults }
             Container.hunchNotificationPreference.useProduction()
             let sut = Container.hunchNotificationPreference()

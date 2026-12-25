@@ -1,0 +1,17 @@
+{
+  "deniedasundecided": {
+    "//Tests/LocalNotificationsModuleTests:LocalNotificationsModuleTests": [
+      "NotificationPermissionTests/eachStatusIsThePermissionItAmountsTo(status:expected:)"
+    ]
+  },
+  "undecidedasdenied": {
+    "//Tests/LocalNotificationsModuleTests:LocalNotificationsModuleTests": [
+      "NotificationPermissionTests/eachStatusIsThePermissionItAmountsTo(status:expected:)"
+    ]
+  },
+  "allowedasundecided": {
+    "//Tests/LocalNotificationsModuleTests:LocalNotificationsModuleTests": [
+      "NotificationPermissionTests/eachStatusIsThePermissionItAmountsTo(status:expected:)"
+    ]
+  }
+}

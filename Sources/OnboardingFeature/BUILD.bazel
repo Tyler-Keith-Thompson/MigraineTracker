@@ -13,6 +13,7 @@ swift_library(
         "//Sources/BarometerService",
         "//Sources/LocationService",
         "//Sources/MigraineRiskService",
+        "//Sources/LocalNotificationsModule",
         "//Sources/HealthService",
         "//Sources/CalendarService",
         "//Sources/CloudSync",

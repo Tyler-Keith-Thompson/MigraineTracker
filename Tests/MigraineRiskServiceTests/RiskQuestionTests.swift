@@ -1,4 +1,5 @@
 import Foundation
+import LocalNotificationsModule
 import MigraineLog
 import Testing
 @testable import MigraineRiskService

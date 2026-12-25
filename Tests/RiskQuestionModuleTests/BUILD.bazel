@@ -19,6 +19,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/RiskQuestionModule",
+        "//Sources/LocalNotificationsModule",
         "//Sources/MigraineLog",
     ],
 )
@@ -60,6 +61,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:watchos"],
     deps = [
         "//Sources/RiskQuestionModule",
+        "//Sources/LocalNotificationsModule",
         "//Sources/MigraineLog",
     ],
 )
