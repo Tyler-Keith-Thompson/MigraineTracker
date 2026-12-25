@@ -7,8 +7,8 @@ import Mockable
 /// Sends how long the app's own work takes and how often it fails to Axiom while the person shares
 /// how they use the app.
 ///
-/// The app bootstraps `InstrumentationSystem` with ``Dependencies/Container/telemetryTracer`` and
-/// `MetricsSystem` with ``Dependencies/Container/telemetryMetricsFactory``; they record spans,
+/// The app bootstraps `InstrumentationSystem` with `Container.telemetryTracer` and
+/// `MetricsSystem` with `Container.telemetryMetricsFactory`; they record spans,
 /// counters and timers only while the exporter runs and the person shares, with only the attribute
 /// keys `TelemetryAttribute` lists. Once a minute what they recorded goes to Axiom as OTLP over
 /// HTTP, the spans to one dataset and the metrics to another, with the app's version, the system's

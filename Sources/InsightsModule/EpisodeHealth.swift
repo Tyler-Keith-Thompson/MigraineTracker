@@ -19,7 +19,7 @@ public struct EpisodeHealth: Hashable, Sendable {
     /// What the person noted that the figures bear on: stress or poor sleep, or both, in the order of
     /// `Trigger.allCases`.
     public let noted: [Trigger]
-    /// The figures, each once, in the order of ``HealthFigure/Measure/allCases``.
+    /// The figures, each once, in the order of `HealthFigure.Measure.allCases`.
     public let figures: [HealthFigure]
 
     /// The figures as given.
