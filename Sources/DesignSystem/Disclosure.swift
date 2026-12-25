@@ -67,6 +67,9 @@ public struct Disclosure<Label: View, Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(DisclosureButtonStyle())
+            // A stack short of height takes it from its children that can shrink, and a button's
+            // frame can, drawing its wrapped lines over the content under it. Its own height, always.
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityValue(isExpanded ? "Shown" : "Hidden")
             .accessibilityHint(hint ?? "")
             .accessibilityIdentifier(identifier)
