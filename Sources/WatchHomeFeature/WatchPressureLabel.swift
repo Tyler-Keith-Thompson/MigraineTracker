@@ -5,19 +5,23 @@ import PressureUnits
 import WatchTransfer
 
 /// The words the watch's screen shows and speaks for the pressure: the figure, where it came from and
-/// when, the trend, and the watch barometer's reading under it.
+/// when, the trend, when the iPhone sent it, and the watch barometer's reading under it.
 struct WatchPressureLabel: Equatable {
     /// The figure: the pressure's digits rounded for its unit, "30.06", or "--" before any pressure.
     let figure: String
     /// The unit's symbol, "inHg", or nil before any pressure.
     let unit: String?
-    /// Where the figure came from, and when: "Sea level at 3:00 PM", "Sea level, 4 hours ago",
+    /// Where the figure came from, and when: "Sea level at 3:00 PM", "Weather from 4 hours ago",
     /// "By your watch's barometer", "Not read yet".
     let caption: String
     /// The figure, its source and its time as one sentence for VoiceOver.
     let accessibilityLabel: String
     /// The trend, or nil when the screen shows none.
     let trend: Trend?
+    /// When the iPhone sent the figure, apart from when its weather was: "Sent by your iPhone at 6:58
+    /// PM", "Sent by your iPhone 2 hours ago", or nil when there is no report or it doesn't say. It is
+    /// VoiceOver's sentence as it is.
+    let sent: String?
     /// The line under it: the watch barometer's reading under the iPhone's, or what the figure waits
     /// for; nil when there is nothing to say.
     let note: Note?
@@ -48,7 +52,11 @@ extension WatchPressureLabel {
     // so a report up to three hours old is the weather as the iPhone last saw it; older, the screen
     // says how old, as a front can arrive within that time.
     /// How old a report may be before the screen says how old it is: three hours.
-    static let staleAge: TimeInterval = 3 * 60 * 60
+    static let staleAge = PressureReport.staleAge
+
+    /// How long ago the iPhone may have sent a report before the screen says how long rather than when:
+    /// an hour.
+    static let sentTimeAge: TimeInterval = 60 * 60
 
     /// The label for the screen in `state`, its numbers and times written for `locale`, `calendar`
     /// and `timeZone`.
@@ -66,6 +74,7 @@ extension WatchPressureLabel {
             caption = "Not read yet"
             accessibilityLabel = "Pressure not read yet"
             trend = nil
+            sent = nil
             note = nil
         case .barometer(let reading):
             // Until the iPhone sends its first report, the unit is the one the iPhone shows until the
@@ -76,18 +85,27 @@ extension WatchPressureLabel {
             caption = "By your watch's barometer"
             accessibilityLabel = "Air pressure \(pressure.spoken), by your watch's barometer"
             trend = nil
+            sent = nil
             note = Note(
                 text: "Sea-level pressure shows once your iPhone sends it.",
                 accessibilityLabel: "Sea-level pressure shows once your iPhone sends it."
             )
         case .report(let report, let barometer, let now):
             let pressure = report.pressure.formatted(.pressure(in: report.unit).locale(locale))
-            let when = Self.when(report.timestamp, now: now, locale: locale, calendar: calendar, timeZone: timeZone)
+            let words = TimeWords(now: now, locale: locale, calendar: calendar, timeZone: timeZone)
+            // The age is the weather's, and says so, as the line under it says when the iPhone sent it.
+            let isStale = now.timeIntervalSince(report.timestamp) > Self.staleAge
+            let weatherAge = "from \(words.age(of: report.timestamp))"
+            let weatherTime = "at \(words.time(of: report.timestamp))"
             figure = pressure.digits
             unit = pressure.symbol
-            caption = "Sea level\(when.written)"
-            accessibilityLabel = "Sea-level pressure \(pressure.spoken)\(when.spoken)"
+            caption = isStale ? "Weather \(weatherAge)" : "Sea level \(weatherTime)"
+            accessibilityLabel = "Sea-level pressure \(pressure.spoken), \(isStale ? "weather \(weatherAge)" : weatherTime)"
             trend = Trend(report, locale: locale)
+            sent = report.sentAt.map { sentAt in
+                let isOld = now.timeIntervalSince(sentAt) > Self.sentTimeAge
+                return "Sent by your iPhone \(isOld ? words.age(of: sentAt) : "at \(words.time(of: sentAt))")"
+            }
             note = barometer.map { reading in
                 let local = reading.pressure.formatted(.pressure(in: report.unit).locale(locale))
                 return Note(
@@ -97,27 +115,29 @@ extension WatchPressureLabel {
             }
         }
     }
+}
 
-    /// When a report was for, as the caption writes it after "Sea level" and VoiceOver says it: the
-    /// time of day, or how long ago once it is older than ``staleAge``.
-    private static func when(
-        _ timestamp: Date,
-        now: Date,
-        locale: Locale,
-        calendar: Calendar,
-        timeZone: TimeZone
-    ) -> (written: String, spoken: String) {
-        guard now.timeIntervalSince(timestamp) > staleAge else {
-            let time = timestamp.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone))
-            return (" at \(time)", ", at \(time)")
-        }
+/// Moments written as the screen shows them, in the person's locale, calendar and time zone.
+private struct TimeWords {
+    /// The time ages are counted to.
+    let now: Date
+    let locale: Locale
+    let calendar: Calendar
+    let timeZone: TimeZone
+
+    /// The time of day of `date`: "3:00 PM".
+    func time(of date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone))
+    }
+
+    /// How long before ``now`` `date` was: "4 hours ago".
+    func age(of date: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.unitsStyle = .full
         formatter.dateTimeStyle = .numeric
-        let age = formatter.localizedString(for: timestamp, relativeTo: now)
-        return (", \(age)", ", from \(age)")
+        return formatter.localizedString(for: date, relativeTo: now)
     }
 }
 

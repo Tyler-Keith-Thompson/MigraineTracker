@@ -82,5 +82,77 @@ struct WatchSessionStandInTests {
             #expect(actualFailed == expected)
         }
     }
+
+    @Test func readingTheLastContextThrowsUnsupported() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            sut.activate()
+
+            await #expect(throws: WatchSessionError.unsupported) {
+                _ = try await sut.sentApplicationContext().execute()
+            }
+        }
+    }
+
+    @Test func readingTheComplicationBudgetThrowsUnsupported() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            sut.activate()
+
+            await #expect(throws: WatchSessionError.unsupported) {
+                _ = try await sut.remainingComplicationTransfers().execute()
+            }
+        }
+    }
+
+    @Test func pushingToTheWatchFaceThrowsUnsupported() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            sut.activate()
+
+            await #expect(throws: WatchSessionError.unsupported) {
+                try await sut.transferCurrentComplicationUserInfo(["pressure": Data()]).execute()
+            }
+        }
+    }
+
+    @Test func sendingAMessageThrowsUnsupported() async {
+        await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            sut.activate()
+
+            await #expect(throws: WatchSessionError.unsupported) {
+                _ = try await sut.sendMessage(["request": Data()]).execute()
+            }
+        }
+    }
+
+    @Test func nothingIsPendingAndNoMessageArrives() async throws {
+        try await withTestContainer {
+            Container.watchSession.useProduction()
+
+            let sut = Container.watchSession()
+            var actualPending: [Bool] = []
+            for await isPending in sut.contentPending() {
+                actualPending.append(isPending)
+            }
+            var actualMessages = 0
+            for await _ in sut.receivedMessages {
+                actualMessages += 1
+            }
+            try await sut.deliveriesHandled().execute()
+
+            #expect(actualPending.isEmpty)
+            #expect(actualMessages == 0)
+        }
+    }
 }
 #endif

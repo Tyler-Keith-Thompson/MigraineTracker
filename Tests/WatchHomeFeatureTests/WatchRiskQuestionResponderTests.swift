@@ -144,6 +144,7 @@ struct WatchRiskQuestionResponderTests {
         try await withTestContainer {
             Container.riskQuestionAnswerSender.useProduction()
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let notifications = MockLocalNotifications()
             given(notifications).permission().willProduce { DeferredTask { .allowed }.eraseToAnyUnitOfWork() }
@@ -264,6 +265,7 @@ struct WatchRiskQuestionResponderTests {
         try await withTestContainer {
             Container.riskQuestionAnswerSender.useProduction()
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let notifications = MockLocalNotifications()

@@ -133,10 +133,8 @@ struct MigraineTrackerApp: App {
 
         // The weather's newest sea-level pressure, its trend and the migraine risk, sent to the watch
         // now, after each fill, each time the person picks a unit and each time the risk is worked
-        // out. It runs apart from the background refresh task, so the report after a background fill
-        // leaves only if the app is still running once the fill has stored; otherwise it leaves the
-        // next time the app runs. Subscribed here, before the sender reads the history, so a fill
-        // that lands meanwhile isn't missed.
+        // out. The background refresh below sends its own as well, which it waits for. Subscribed here,
+        // before the sender reads the history, so a fill that lands meanwhile isn't missed.
         //
         // The migraine risk works itself out again at once and after each fill, notifying the person
         // when it turns high, and the report carries each risk's level. Both subscribe here, before
@@ -149,17 +147,27 @@ struct MigraineTrackerApp: App {
         Task { await riskService.run(after: fillsForRisk) }
         Task { await reportSender.run(after: storedReadings, risks: risks) }
 
+        // The watch asks for the report as its app opens, and the system launches this one in the
+        // background to answer: with the newest at once, or after a fill when it holds no weather of this hour. The
+        // inbox above activates the session it reads.
+        let reportResponder = Container.pressureReportResponder()
+        let weatherFill = Container.weatherFill()
+        Task {
+            await reportResponder.run(filling: { weatherFill.fill(until: Date()).eraseToAnyUnitOfWork().map { _ in } })
+        }
+
         // The system calls a background task's handler only when it was registered before the app
         // finished launching. Each background refresh works the risk out after its fill and waits
         // for it, so a notification of a high risk goes out before the system suspends the app,
-        // rather than at the next launch.
+        // rather than at the next launch. The report with that risk goes to the watch after it, for the
+        // same reason.
         // Before each background fill, a pass when this device holds no data key yet, so what the
         // fill stores has a key to be sealed under; with a key, the launch's pass above runs beside
         // the fill instead.
         weatherFillSchedule.registerBackgroundFill(
             identifier: Self.weatherFillTask,
             beforeFill: { DeferredTask { await keySharing.shareUnlessHoldingDataKey() }.eraseToAnyUnitOfWork() },
-            afterFill: { riskService.assessment().eraseToAnyUnitOfWork().map { _ in } }
+            afterFill: { reportSender.send(after: riskService.assessment()) }
         )
 
         // Debug builds only: release builds have no install calls, and DebugDrawer's own API

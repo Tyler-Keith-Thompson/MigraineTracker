@@ -216,11 +216,12 @@ struct WatchHomeViewTests {
                 Container.announcementService.useProduction()
                 let receiver = Container.pressureReportReceiver()
                 let receiving = Task { await receiver.run() }
-                let expectedCaption = "Sea level, 5 hours ago"
-                let expectedLabel = "Sea-level pressure 30.06 inches of mercury, from 5 hours ago"
+                let expectedCaption = "Weather from 5 hours ago"
+                let expectedLabel = "Sea-level pressure 30.06 inches of mercury, weather from 5 hours ago"
                 let sut = WatchHomeView()
                 let inspection = sut.inspection
                 var actualLabel: String?
+                var saysWhenSent: Bool?
 
                 try await ViewHosting.host(sut.environment(\.scenePhase, .active).environment(\.locale, Locale(identifier: "en_US"))) {
                     try await wait(
@@ -229,12 +230,76 @@ struct WatchHomeViewTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
+                        saysWhenSent = (try? view.find(viewWithAccessibilityIdentifier: "reportSent")) != nil
                     }
                 }
                 context.finish()
                 await receiving.value
 
                 #expect(actualLabel == expectedLabel)
+                #expect(saysWhenSent == false)
+            }
+        }
+    }
+
+    @Test func theWeathersAgeAndWhenTheIPhoneSentItAreApart() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let report = PressureReport(
+                    pressure: Measurement(value: 1_018, unit: .hectopascals),
+                    timestamp: hour,
+                    threeHourChange: nil,
+                    unit: .inchesOfMercury,
+                    sentAt: hour.addingTimeInterval(3 * 3_600)
+                )
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { $0.finish(throwing: .unavailable) })
+                Container.barometerService.register { barometerService }
+                let (contexts, context) = AsyncStream<[String: Data]>.makeStream()
+                context.yield(report.applicationContext)
+                let session = MockWatchSession()
+                given(session).receivedApplicationContext.willReturn(contexts)
+                given(session).transferUserInfo(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+                Container.watchSession.register { session }
+                Container.pressureReportReceiver.useProduction()
+                Container.barometerRecorder.useProduction()
+                Container.migraineSender.useProduction()
+                Container.migraineLogStore.useProduction()
+                Container.watchTransferClock.register { AnyClock(TestClock()) }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(hour.addingTimeInterval(5 * 3_600))
+                Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
+                let receiver = Container.pressureReportReceiver()
+                let receiving = Task { await receiver.run() }
+                let expectedCaption = "Weather from 5 hours ago"
+                let expectedLabel = "Sea-level pressure 30.06 inches of mercury, weather from 5 hours ago"
+                let expectedSent = "Sent by your iPhone 2 hours ago"
+                let sut = WatchHomeView()
+                let inspection = sut.inspection
+                var actualLabel: String?
+                var actualSent: String?
+                var actualSentLabel: String?
+
+                try await ViewHosting.host(sut.environment(\.scenePhase, .active).environment(\.locale, Locale(identifier: "en_US"))) {
+                    try await wait(
+                        until: (try? await inspection.inspect { view in _ = try view.find(text: expectedCaption) }) != nil,
+                        timeout: .seconds(5)
+                    )
+                    try await sut.inspection.inspect { view in
+                        actualLabel = try view.find(viewWithAccessibilityIdentifier: "pressure").accessibilityLabel().string()
+                        let sent = try view.find(viewWithAccessibilityIdentifier: "reportSent")
+                        actualSent = try sent.text().string()
+                        actualSentLabel = try sent.accessibilityLabel().string()
+                    }
+                }
+                context.finish()
+                await receiving.value
+
+                #expect(actualLabel == expectedLabel)
+                #expect(actualSent == expectedSent)
+                #expect(actualSentLabel == expectedSent)
             }
         }
     }

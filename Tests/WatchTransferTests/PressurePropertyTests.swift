@@ -70,7 +70,8 @@ struct PressurePropertyTests {
                 timestamp: Date(timeIntervalSinceReferenceDate: number()),
                 threeHourChange: generator.bernoulli(0.5) ? Measurement(value: number(), unit: .hectopascals) : nil,
                 unit: generator.bernoulli(0.5) ? .hectopascals : .inchesOfMercury,
-                risk: generator.element(in: [RiskLevel?.none, .low, .moderate, .high]) ?? nil
+                risk: generator.element(in: [RiskLevel?.none, .low, .moderate, .high]) ?? nil,
+                sentAt: generator.bernoulli(0.5) ? Date(timeIntervalSinceReferenceDate: number()) : nil
             )
 
             let actual = try? PressureReport(applicationContext: expected.applicationContext)

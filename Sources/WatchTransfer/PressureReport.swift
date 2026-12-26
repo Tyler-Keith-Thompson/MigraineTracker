@@ -16,10 +16,11 @@ import PressureUnits
 // JSON PainKind writes, with the report rather than in a setting of the watch's own, since the watch
 // can't read the iPhone's defaults and has no screen for settings; a report without one, from an
 // iPhone app before kinds, or one this version can't read, reads as a migraine, as the preference
-// reads no pick.
+// reads no pick. When the iPhone sent it travels as the time does; a report without it, from an iPhone
+// app before it, has none.
 /// What the iPhone tells the watch to show of the weather: its newest sea-level pressure, when that
-/// was, the change over the three hours before it, the unit the person shows pressure in, and the
-/// migraine risk for the next 24 hours.
+/// was, the change over the three hours before it, the unit the person shows pressure in, the
+/// migraine risk for the next 24 hours, and when the iPhone sent it.
 public struct PressureReport: Sendable, Hashable {
     /// The weather source's newest sea-level pressure, in hectopascals.
     public let pressure: Measurement<UnitPressure>
@@ -35,6 +36,9 @@ public struct PressureReport: Sendable, Hashable {
     /// The kind of pain the person picked on the iPhone as the one they log most, which the watch's
     /// button logs.
     public let mainKind: PainKind
+    /// When the iPhone sent the report, by its clock, or `nil` before it is sent and for one from an
+    /// iPhone app that doesn't say.
+    public let sentAt: Date?
 
     /// Whether the pressure is rising, steady or falling, from ``threeHourChange``.
     public var trend: PressureTendency.Trend {
@@ -53,13 +57,15 @@ public struct PressureReport: Sendable, Hashable {
     ///   - unit: The unit the person shows pressure in.
     ///   - risk: The migraine risk for the next 24 hours; none unless given.
     ///   - mainKind: The kind of pain the watch's button logs; a migraine unless given.
+    ///   - sentAt: When the iPhone sent the report; none unless given.
     public init(
         pressure: Measurement<UnitPressure>,
         timestamp: Date,
         threeHourChange: Measurement<UnitPressure>?,
         unit: PressureUnit,
         risk: RiskLevel? = nil,
-        mainKind: PainKind = .migraine
+        mainKind: PainKind = .migraine,
+        sentAt: Date? = nil
     ) {
         self.pressure = pressure.converted(to: .hectopascals)
         self.timestamp = timestamp
@@ -67,6 +73,23 @@ public struct PressureReport: Sendable, Hashable {
         self.unit = unit
         self.risk = risk
         self.mainKind = mainKind
+        self.sentAt = sentAt
+    }
+
+    /// The same report, sent at `date`.
+    ///
+    /// - Parameter date: When the iPhone sends it.
+    /// - Returns: The report with `date` as its ``sentAt``.
+    public func sent(at date: Date) -> PressureReport {
+        PressureReport(
+            pressure: pressure,
+            timestamp: timestamp,
+            threeHourChange: threeHourChange,
+            unit: unit,
+            risk: risk,
+            mainKind: mainKind,
+            sentAt: date
+        )
     }
 
     // Of several readings at the newest moment, the one no other supersedes, then the lowest, as
@@ -99,8 +122,8 @@ public struct PressureReport: Sendable, Hashable {
     /// The report `context` holds, as ``applicationContext`` wrote it.
     ///
     /// A unit this version doesn't know, or none, reads as inches of mercury, a risk this version
-    /// doesn't know, or none, as no risk, a main kind it can't read, or none, as a migraine, and keys
-    /// it doesn't know are ignored.
+    /// doesn't know, or none, as no risk, a main kind it can't read, or none, as a migraine, a report
+    /// without a time of sending as one that doesn't say, and keys it doesn't know are ignored.
     ///
     /// - Parameter context: The context a watch session received.
     /// - Throws: ``MalformedUserInfo`` when `context` lacks the pressure or the time, or holds a
@@ -116,18 +139,26 @@ public struct PressureReport: Sendable, Hashable {
         } else {
             change = nil
         }
+        let sentAt: Date?
+        if let bytes = context[Key.sentAt] {
+            guard let seconds = Double(bigEndianBytes: bytes) else { throw MalformedUserInfo() }
+            sentAt = Date(timeIntervalSinceReferenceDate: seconds)
+        } else {
+            sentAt = nil
+        }
         self.init(
             pressure: Measurement(value: hectopascals, unit: .hectopascals),
             timestamp: Date(timeIntervalSinceReferenceDate: seconds),
             threeHourChange: change,
             unit: context[Key.unit].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(PressureUnit.init(rawValue:)) ?? .inchesOfMercury,
             risk: context[Key.risk].flatMap { String(bytes: $0, encoding: .utf8) }.flatMap(RiskLevel.init(rawValue:)),
-            mainKind: context[Key.mainKind].flatMap { try? JSONDecoder().decode(PainKind.self, from: $0) } ?? .migraine
+            mainKind: context[Key.mainKind].flatMap { try? JSONDecoder().decode(PainKind.self, from: $0) } ?? .migraine,
+            sentAt: sentAt
         )
     }
 
     /// The context that carries this report to the watch: the pressure, the time, the unit, the main
-    /// kind, and the change and the risk when they are known.
+    /// kind, and the change, the risk and when it was sent when they are known.
     public var applicationContext: [String: Data] {
         var context = [
             Key.pressure: pressure.value.bigEndianBytes,
@@ -141,7 +172,16 @@ public struct PressureReport: Sendable, Hashable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         context[Key.mainKind] = try? encoder.encode(mainKind)
+        context[Key.sentAt] = sentAt?.timeIntervalSinceReferenceDate.bigEndianBytes
         return context
+    }
+
+    /// Whether `userInfo` is meant to hold a report, whether or not it holds one that reads.
+    ///
+    /// - Parameter userInfo: User info a watch session received.
+    /// - Returns: `true` when it has a report's pressure.
+    package static func isReport(_ userInfo: [String: Data]) -> Bool {
+        userInfo[Key.pressure] != nil
     }
 
     /// The keys a report's context holds each field under.
@@ -152,5 +192,6 @@ public struct PressureReport: Sendable, Hashable {
         static let unit = "unit"
         static let risk = "risk"
         static let mainKind = "mainKind"
+        static let sentAt = "sentAt"
     }
 }

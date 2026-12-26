@@ -5,6 +5,7 @@ import DependencyInjection
 import Foundation
 import MigraineLog
 import Mockable
+import PressureUnits
 import Testing
 import WatchTransfer
 
@@ -16,6 +17,7 @@ struct MigraineSenderTests {
     @Test func aTapLogsAMigraineStartingNow() {
         withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let now = Date(timeIntervalSince1970: 1_700_000_000)
@@ -40,6 +42,7 @@ struct MigraineSenderTests {
     @Test func aTapLogsTheKindTheButtonLogs() {
         withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let wallClock = MockWallClock()
@@ -67,6 +70,7 @@ struct MigraineSenderTests {
     func aTapWhileAMigraineIsBeingSavedOrRemovedDoesNothing(_ state: WatchLogState) {
         withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
@@ -83,6 +87,7 @@ struct MigraineSenderTests {
     @Test func aSavedMigraineIsLoggedOnTheWatchAndNotSent() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.migraineLogStore.useProduction()
@@ -105,6 +110,7 @@ struct MigraineSenderTests {
     @Test func aMigraineTheWatchCouldNotSaveFails() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             let migraineLog = MockMigraineLogStore()
@@ -132,6 +138,7 @@ struct MigraineSenderTests {
     @Test func aLoggedMigraineIsKeptOnceExactlyTenSecondsHavePassed() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             let clock = TestClock()
@@ -155,6 +162,7 @@ struct MigraineSenderTests {
     @Test func aLoggedMigraineIsStillUndoableAMillisecondBeforeTenSeconds() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineLogClock.register { MockWallClock() }
             let clock = TestClock()
@@ -178,6 +186,7 @@ struct MigraineSenderTests {
     @Test func undoWithinTenSecondsKeepsTheMigraineOffThePhone() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             let clock = TestClock()
             Container.watchTransferClock.register { AnyClock(clock) }
@@ -215,6 +224,7 @@ struct MigraineSenderTests {
     @Test func aKeptMigraineIsSentToThePhone() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
@@ -234,6 +244,7 @@ struct MigraineSenderTests {
     @Test func aKeptMigraineThatCouldNotBeSentStaysInTheWatchsLog() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.migraineLogStore.useProduction()
@@ -258,6 +269,7 @@ struct MigraineSenderTests {
     @Test func aSecondTapWhileUndoShowsSendsTheFirstMigraine() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let wallClock = MockWallClock()
@@ -285,6 +297,7 @@ struct MigraineSenderTests {
     @Test func undoRemovesTheMigraineFromTheWatchsLog() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.migraineLogStore.useProduction()
@@ -306,6 +319,7 @@ struct MigraineSenderTests {
     @Test func undoOfAMigraineTheWatchsLogNoLongerHoldsCountsAsRemoved() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.migraineLogStore.useProduction()
@@ -323,6 +337,7 @@ struct MigraineSenderTests {
     @Test func undoThatCouldNotRemoveTheMigraineSaysSo() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             let migraineLog = MockMigraineLogStore()
@@ -348,6 +363,7 @@ struct MigraineSenderTests {
     func statesWithNoWorkEndInNone(_ state: WatchLogState) async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             let session = MockWatchSession()
@@ -365,6 +381,7 @@ struct MigraineSenderTests {
     @Test func runningActivatesTheSessionAndSendsEveryMigraineLoggedBeforeLaunch() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogStore.useProduction()
             let launch = Date(timeIntervalSince1970: 1_000)
@@ -401,6 +418,7 @@ struct MigraineSenderTests {
     @Test func aMigraineWhoseTransferIsStillOutstandingIsNotSentAgainAtLaunch() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogStore.useProduction()
             let wallClock = MockWallClock()
@@ -434,6 +452,7 @@ struct MigraineSenderTests {
     @Test func everyMigraineIsSentAtLaunchWhenTheOutstandingTransfersCannotBeRead() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogStore.useProduction()
             let wallClock = MockWallClock()
@@ -465,6 +484,7 @@ struct MigraineSenderTests {
     @Test func aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogStore.useProduction()
             let wallClock = MockWallClock()
@@ -506,6 +526,7 @@ struct MigraineSenderTests {
     @Test func aMigraineSentWithoutAReceiptBackStaysInTheWatchsLog() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogStore.useProduction()
             let wallClock = MockWallClock()
@@ -538,6 +559,7 @@ struct MigraineSenderTests {
     @Test func receiptsAreStillReadWhenTheWatchsLogCannotBeReadAtLaunch() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let launch = Date(timeIntervalSince1970: 1_000)
             let wallClock = MockWallClock()
@@ -577,6 +599,7 @@ struct MigraineSenderTests {
     @Test func aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             let clock = TestClock()
             Container.watchTransferClock.register { AnyClock(clock) }
@@ -614,6 +637,7 @@ struct MigraineSenderTests {
     @Test func eachFailureOfTheSameTransferWaitsTwiceAsLong() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             let clock = TestClock()
             Container.watchTransferClock.register { AnyClock(clock) }
@@ -657,6 +681,7 @@ struct MigraineSenderTests {
     @Test func aTransferIsSentAgainFiveTimesALaunchAtMost() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             let clock = TestClock()
             Container.watchTransferClock.register { AnyClock(clock) }
@@ -703,6 +728,7 @@ struct MigraineSenderTests {
     @Test func aTapJustAfterUndosTimeRanOutSendsTheKeptMigraine() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             let wallClock = MockWallClock()
@@ -730,6 +756,7 @@ struct MigraineSenderTests {
     @Test func aSaveRunsToTheEndWhenTheScreenStopsWaitingForIt() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.watchSession.register { MockWatchSession() }
@@ -761,6 +788,7 @@ struct MigraineSenderTests {
     @Test func aRemovalRunsToTheEndWhenTheScreenStopsWaitingForIt() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             Container.watchSession.register { MockWatchSession() }
@@ -786,6 +814,43 @@ struct MigraineSenderTests {
 
             #expect(actual == expected)
             verify(migraineLog).remove(.value(entry)).called(.once)
+        }
+    }
+
+    // The system hands the app what the iPhone sent for the watch face among the receipts.
+    @Test func aReportForTheWatchFaceGoesToTheReportReceiver() async throws {
+        await withTestContainer {
+            Container.migraineSender.useProduction()
+            Container.watchTransferClock.register { AnyClock(TestClock()) }
+            Container.migraineLogStore.useProduction()
+            let wallClock = MockWallClock()
+            given(wallClock).now.willReturn(Date(timeIntervalSince1970: 1_000))
+            Container.migraineLogClock.register { wallClock }
+            let report = PressureReport(
+                pressure: Measurement(value: 1_018, unit: .hectopascals),
+                timestamp: Date(timeIntervalSince1970: 1_797_346_800),
+                threeHourChange: nil,
+                unit: .hectopascals
+            )
+            let (deliveries, delivery) = AsyncStream<[String: Data]>.makeStream()
+            delivery.yield(report.applicationContext)
+            delivery.yield(MigraineReceipt(id: UUID()).userInfo)
+            delivery.finish()
+            let session = MockWatchSession()
+            given(session).activate().willReturn()
+            given(session).receivedUserInfo.willReturn(deliveries)
+            given(session).failedUserInfo.willProduce { AsyncStream { $0.finish() } }
+            given(session).outstandingUserInfo().willProduce { DeferredTask { [] }.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+            let receiver = MockPressureReportReceiver()
+            given(receiver).receive(.any).willReturn()
+            Container.pressureReportReceiver.register { receiver }
+
+            let sut = Container.migraineSender()
+            await sut.run()
+
+            verify(receiver).receive(.value(report.applicationContext)).called(.once)
+            verify(receiver).receive(.any).called(.once)
         }
     }
 }

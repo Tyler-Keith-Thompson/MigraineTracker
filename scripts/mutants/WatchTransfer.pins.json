@@ -688,6 +688,39 @@
       "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()"
     ]
   },
+  "senderunstamped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskThatCannotBeWorkedOutKeepsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/aFirstRiskWithNoneToTellClearsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/aSessionThatCannotSayWhatItSentLastStillGivesAReport(failure:)",
+      "PressureReportLastLaunchTests/beforeTheFirstRiskTheReportCarriesTheLevelSentLast()",
+      "PressureReportLastLaunchTests/theLevelSentLastForAnotherMainKindIsNotCarried()",
+      "PressureReportLastLaunchTests/whatWasSentLastIsReadAgainAfterItCouldNotBe()",
+      "PressureReportNewestTests/aReportThatDiffersOnlyInWhenItIsSentIsNotSentAgain()",
+      "PressureReportNewestTests/aReportTheSessionRefusesStillAnswers()",
+      "PressureReportNewestTests/aReportWaitsForTheOneBeforeItToBeSent()",
+      "PressureReportNewestTests/theBackgroundReportCarriesTheRiskJustWorkedOut()",
+      "PressureReportPriorityTests/aReportThatChangesWhatTheFaceShowsGoesWithPriorityAndAsTheContext()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()",
+      "PressureReportSenderTests/aKindTheRisksNoLongerHoldSendsNoLevel()",
+      "PressureReportSenderTests/aNewUnitSendsTheReportAgainInIt()",
+      "PressureReportSenderTests/aReadThatFailsIsTriedAgainAtTheNextFill()",
+      "PressureReportSenderTests/aReportNotSentForLackOfAWatchIsSentAtTheNextFill(noWatch:)",
+      "PressureReportSenderTests/aReportNotSentForLackOfAWatchIsSentAtTheNextPick()",
+      "PressureReportSenderTests/aReportNotSentForLackOfAWatchIsSentAtTheNextRisk()",
+      "PressureReportSenderTests/aRiskOfTheLevelSentAlreadySendsNothingMore()",
+      "PressureReportSenderTests/aRiskThatCouldNotBeWorkedOutLeavesTheLastLevel()",
+      "PressureReportSenderTests/eachFillThatChangesTheReportSendsTheNewOne()",
+      "PressureReportSenderTests/eachRiskWorkedOutSendsTheReportWithItsLevel()",
+      "PressureReportSenderTests/noModelYetSendsTheReportWithNoLevel()",
+      "PressureReportSenderTests/pickingAMainKindSendsTheReportWithItAtOnce()",
+      "PressureReportSenderTests/pickingAUnitSendsTheReportInItAtOnce()",
+      "PressureReportSenderTests/pickingAnotherMainKindSendsThatKindsLevel()",
+      "PressureReportSenderTests/pickingAnotherMainKindWhileTheRisksCannotBeWorkedOutSendsThatKindsLastLevel()",
+      "PressureReportSenderTests/pickingTheUnitAlreadyPickedSendsNoReport()",
+      "PressureReportSenderTests/theReportTheHistoryHoldsGoesToTheWatchAtOnce()"
+    ]
+  },
   "sendernopicks": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "PressureReportSenderTests/aRunWaitingForTheNextFillEndsWhenCancelled()",
@@ -1349,6 +1382,421 @@
   "passestogether": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "MovementRecorderTests/callsAtOnceRunOneAfterTheOther()"
+    ]
+  },
+  "sentatnotwritten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressureReportReceiverTests/aReportNotKnownToBeOlderIsTakenAsItArrives(held:arriving:)",
+      "PressureReportReceiverTests/aReportSentBeforeTheOneHeldIsPassedOver()",
+      "PressureReportReceiverTests/aReportThatArrivesTwiceReachesTheScreenOnce()",
+      "PressureReportRequesterTests/anEmptyOrMalformedAnswerLeavesTheReportHeld(answer:)",
+      "PressureReportRequesterTests/anIPhoneThatDoesNotAnswerLeavesTheReportHeld(error:)",
+      "PressureReportRequesterTests/noAnswerWithinFifteenSecondsLeavesTheReportHeld()",
+      "PressureReportRequesterTests/theIPhonesAnswerBecomesTheNewestReport()",
+      "PressureReportTests/aReportTellsWhenItWasSent()"
+    ]
+  },
+  "sentatnotread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressurePropertyTests/anyReportTravelsThroughItsContextUnchanged()",
+      "PressureReportReceiverTests/aReportNotKnownToBeOlderIsTakenAsItArrives(held:arriving:)",
+      "PressureReportReceiverTests/aReportSentBeforeTheOneHeldIsPassedOver()",
+      "PressureReportReceiverTests/aReportThatArrivesTwiceReachesTheScreenOnce()",
+      "PressureReportRequesterTests/anEmptyOrMalformedAnswerLeavesTheReportHeld(answer:)",
+      "PressureReportRequesterTests/anIPhoneThatDoesNotAnswerLeavesTheReportHeld(error:)",
+      "PressureReportRequesterTests/noAnswerWithinFifteenSecondsLeavesTheReportHeld()",
+      "PressureReportRequesterTests/theIPhonesAnswerBecomesTheNewestReport()",
+      "PressureReportTests/aReportTellsWhenItWasSent()"
+    ]
+  },
+  "sentatbadignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportTests/aContextWhoseTimeOfSendingIsNoTimeThrowsMalformedUserInfo()"
+    ]
+  },
+  "isreportalways": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aMigraineThePhonesReceiptNamesIsRemovedFromTheWatchsLog()",
+      "MigraineSenderTests/aReportForTheWatchFaceGoesToTheReportReceiver()",
+      "MigraineSenderTests/receiptsAreStillReadWhenTheWatchsLogCannotBeReadAtLaunch()",
+      "PressureReportTests/aReportIsToldFromAReceipt()"
+    ]
+  },
+  "olderreporttaken": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/aReportSentBeforeTheOneHeldIsPassedOver()"
+    ]
+  },
+  "sametimedropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/aReportNotKnownToBeOlderIsTakenAsItArrives(held:arriving:)"
+    ]
+  },
+  "samereporttwice": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportReceiverTests/aReportThatArrivesTwiceReachesTheScreenOnce()"
+    ]
+  },
+  "reporttofacedropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aReportForTheWatchFaceGoesToTheReportReceiver()"
+    ]
+  },
+  "allreceipts": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderTests/aReportForTheWatchFaceGoesToTheReportReceiver()"
+    ]
+  },
+  "nofaceunchanged": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/anyReportChangesAFaceThatShowsNone()",
+      "PressureReportPriorityTests/aLastContextThatHoldsNoReportCountsAsNoneShown()",
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatChangesWhatTheFaceShowsGoesWithPriorityAndAsTheContext()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)",
+      "PressureReportPriorityTests/withNoBudgetLeftTheReportGoesAsTheContextAloneAndToTheFaceOnceThereIsSome()"
+    ]
+  },
+  "facetrendignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/anotherTrendOverTheSameRoundedChangeChangesThem()"
+    ]
+  },
+  "faceriskignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/anotherRiskChangesThem()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()"
+    ]
+  },
+  "facechangeignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/aChangeThatRoundsApartChangesThem()"
+    ]
+  },
+  "faceunitignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/anotherUnitWithNoChangeInItChangesTheUnitAlone()"
+    ]
+  },
+  "facechangeunrounded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/aChangeThatRoundsTheSameChangesNothing()",
+      "PressureReportComplicationsTests/anotherUnitChangesThem()",
+      "PressureReportComplicationsTests/anotherUnitWithNoChangeInItChangesTheUnitAlone()"
+    ]
+  },
+  "facestaleatthree": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/newerWeatherAtThreeHoursChangesNothing()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)"
+    ]
+  },
+  "facestalesameweather": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/theSameWeatherOverThreeHoursOnChangesNothing()"
+    ]
+  },
+  "facestalesooner": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/newerWeatherAtThreeHoursChangesNothing()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)"
+    ]
+  },
+  "facepushedalways": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/aReportTheLastLaunchSentIsNotPushedToTheFaceAgain()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)"
+    ]
+  },
+  "facenotpushed": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportPriorityTests/aLastContextThatHoldsNoReportCountsAsNoneShown()",
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatChangesWhatTheFaceShowsGoesWithPriorityAndAsTheContext()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)",
+      "PressureReportPriorityTests/withNoBudgetLeftTheReportGoesAsTheContextAloneAndToTheFaceOnceThereIsSome()"
+    ]
+  },
+  "facenotremembered": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)"
+    ]
+  },
+  "facenotseeded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportPriorityTests/aReportTheLastLaunchSentIsNotPushedToTheFaceAgain()"
+    ]
+  },
+  "reportsovertake": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportCancellationTests/aReportCancelledBeforeItsTurnEndsAtOnceAndIsNeverSent()",
+      "PressureReportNewestTests/aReportWaitsForTheOneBeforeItToBeSent()"
+    ]
+  },
+  "cancelledwaitsitsturn": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportCancellationTests/aReportCancelledBeforeItsTurnEndsAtOnceAndIsNeverSent()"
+    ]
+  },
+  "sendercancelunheard": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportCancellationTests/aReportCancelledBeforeItsTurnEndsAtOnceAndIsNeverSent()"
+    ]
+  },
+  "backgroundrisksdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskWithNoneToTellClearsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/aRiskWithNoneToTellStaysClearedOnceALaterOneCannotBeWorkedOut()",
+      "PressureReportNewestTests/risksThatCannotBeWorkedOutLeaveTheLevelSentLast()",
+      "PressureReportNewestTests/theBackgroundReportCarriesTheRiskJustWorkedOut()",
+      "PressureReportPriorityTests/aLastContextThatHoldsNoReportCountsAsNoneShown()",
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatChangesWhatTheFaceShowsGoesWithPriorityAndAsTheContext()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)",
+      "PressureReportPriorityTests/withNoBudgetLeftTheReportGoesAsTheContextAloneAndToTheFaceOnceThereIsSome()"
+    ]
+  },
+  "backgroundnotsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskThatCannotBeWorkedOutKeepsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/aFirstRiskWithNoneToTellClearsTheLevelSentLast(risks:)",
+      "PressureReportNewestTests/aSendTheSessionNeverTakesEndsWhenCancelled()",
+      "PressureReportNewestTests/theBackgroundReportCarriesTheRiskJustWorkedOut()",
+      "PressureReportPriorityTests/aBudgetThatCannotBeReadLeavesTheContextSent()",
+      "PressureReportPriorityTests/aLastContextThatHoldsNoReportCountsAsNoneShown()",
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatChangesWhatTheFaceShowsGoesWithPriorityAndAsTheContext()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/aReportTheLastLaunchSentIsNotPushedToTheFaceAgain()",
+      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)",
+      "PressureReportPriorityTests/withNoBudgetLeftTheReportGoesAsTheContextAloneAndToTheFaceOnceThereIsSome()"
+    ]
+  },
+  "reportsendernotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportNewestTests/everyCallerSendsThroughOneSender()"
+    ]
+  },
+  "lastlaunchlevelforgotten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskThatCannotBeWorkedOutKeepsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/beforeTheFirstRiskTheReportCarriesTheLevelSentLast()",
+      "PressureReportLastLaunchTests/whatWasSentLastIsReadAgainAfterItCouldNotBe()"
+    ]
+  },
+  "lastlaunchanykind": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/theLevelSentLastForAnotherMainKindIsNotCarried()"
+    ]
+  },
+  "lastlaunchovernone": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskWithNoneToTellClearsTheLevelSentLast(risks:)",
+      "PressureReportLastLaunchTests/aRiskWithNoneToTellStaysClearedOnceALaterOneCannotBeWorkedOut()"
+    ]
+  },
+  "lastlaunchoverabsent": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportLastLaunchTests/aFirstRiskWithNoneToTellClearsTheLevelSentLast(risks:)"
+    ]
+  },
+  "lastlaunchalwaysread": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportPriorityTests/aPriorityTransferThatFailsIsTriedAgain()",
+      "PressureReportPriorityTests/aReportThatLeavesTheFaceAsItWasGoesAsTheContextAlone()",
+      "PressureReportPriorityTests/newerWeatherGoesWithPriorityOnceTheFacesIsOverThreeHoursOld(seconds:transfers:)"
+    ]
+  },
+  "requestalways": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/aMessageThatIsNoRequestIsAnsweredWithNothingAndFillsNothing()",
+      "PressureReportResponderTests/aRequestWaitingForItsFillHoldsUpNoOther()",
+      "WatchMessageTests/aRequestIsToldByItsKey()"
+    ]
+  },
+  "requestlimitshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportRequesterTests/noAnswerWithinFifteenSecondsLeavesTheReportHeld()"
+    ]
+  },
+  "answerdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportRequesterTests/theIPhonesAnswerBecomesTheNewestReport()"
+    ]
+  },
+  "answeranything": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/aMessageThatIsNoRequestIsAnsweredWithNothingAndFillsNothing()",
+      "PressureReportResponderTests/aRequestWaitingForItsFillHoldsUpNoOther()"
+    ]
+  },
+  "answernofill": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/onceTheSystemsTimeRunsOutTheFillIsWaitedForNoLonger()",
+      "PressureReportResponderExpiryTests/theSystemsTimeIsHeldUntilTheAnswer()",
+      "PressureReportResponderTests/aFillThatTakesOverTenSecondsIsAnsweredWithoutAndRunsOn()",
+      "PressureReportResponderTests/aHistoryThatCannotBeReadIsFilledBeforeTheAnswer()",
+      "PressureReportResponderTests/anHourWithoutWeatherIsFilledBeforeTheAnswer(readings:)",
+      "PressureReportResponderTests/theHistoryIsReadFromTheHourHoldingNow()"
+    ]
+  },
+  "answeralwaysfills": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/theHistoryIsReadFromTheHourHoldingNow()",
+      "PressureReportResponderTests/weatherOfTheCurrentHourIsAnsweredWithoutAFill(retrieved:)"
+    ]
+  },
+  "freshanysource": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/anHourWithoutWeatherIsFilledBeforeTheAnswer(readings:)"
+    ]
+  },
+  "freshonlyretrieved": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/weatherOfTheCurrentHourIsAnsweredWithoutAFill(retrieved:)"
+    ]
+  },
+  "freshanyhour": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/theHistoryIsReadFromTheHourHoldingNow()"
+    ]
+  },
+  "filllimitshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderTests/aFillThatTakesOverTenSecondsIsAnsweredWithoutAndRunsOn()"
+    ]
+  },
+  "answertimenotheld": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/aReportThatCannotBeMadeOnceTheTimeRanOutIsAnsweredWithNothing()",
+      "PressureReportResponderExpiryTests/theSystemsTimeIsHeldUntilTheAnswer()"
+    ]
+  },
+  "expiryfillwaited": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/onceTheSystemsTimeRunsOutTheFillIsWaitedForNoLonger()"
+    ]
+  },
+  "expiryunanswered": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/aReportThatCannotBeMadeOnceTheTimeRanOutIsAnsweredWithNothing()"
+    ]
+  },
+  "expiredlimitshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/aReportThatCannotBeMadeOnceTheTimeRanOutIsAnsweredWithNothing()"
+    ]
+  },
+  "answerempty": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/onceTheSystemsTimeRunsOutTheFillIsWaitedForNoLonger()",
+      "PressureReportResponderTests/aFillThatFailsIsStillAnswered()",
+      "PressureReportResponderTests/aFillThatTakesOverTenSecondsIsAnsweredWithoutAndRunsOn()",
+      "PressureReportResponderTests/aHistoryThatCannotBeReadIsFilledBeforeTheAnswer()",
+      "PressureReportResponderTests/aRequestWaitingForItsFillHoldsUpNoOther()",
+      "PressureReportResponderTests/anHourWithoutWeatherIsFilledBeforeTheAnswer(readings:)",
+      "PressureReportResponderTests/weatherOfTheCurrentHourIsAnsweredWithoutAFill(retrieved:)"
+    ]
+  },
+  "answertwice": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportResponderExpiryTests/aReportThatCannotBeMadeOnceTheTimeRanOutIsAnsweredWithNothing()",
+      "PressureReportResponderExpiryTests/onceTheSystemsTimeRunsOutTheFillIsWaitedForNoLonger()",
+      "PressureReportResponderExpiryTests/theSystemsTimeIsHeldUntilTheAnswer()",
+      "PressureReportResponderTests/aFillThatFailsIsStillAnswered()",
+      "PressureReportResponderTests/aFillThatTakesOverTenSecondsIsAnsweredWithoutAndRunsOn()",
+      "PressureReportResponderTests/aHistoryThatCannotBeReadIsFilledBeforeTheAnswer()",
+      "PressureReportResponderTests/aMessageThatIsNoRequestIsAnsweredWithNothingAndFillsNothing()",
+      "PressureReportResponderTests/aRequestWaitingForItsFillHoldsUpNoOther()",
+      "PressureReportResponderTests/anHourWithoutWeatherIsFilledBeforeTheAnswer(readings:)",
+      "PressureReportResponderTests/weatherOfTheCurrentHourIsAnsweredWithoutAFill(retrieved:)",
+      "PressureReportResponderTests/withNoReportTheAnswerIsEmpty()",
+      "WatchMessageTests/theFirstReplyAloneIsSent()"
+    ]
+  },
+  "releasedunanswered": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchMessageTests/aMessageReleasedUnansweredIsAnsweredWithNothing()"
+    ]
+  },
+  "backgroundnotpending": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchBackgroundDeliveryTests/theTaskWaitsWhileTheSessionHasDeliveriesPending()"
+    ]
+  },
+  "backgroundnothandled": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchBackgroundDeliveryTests/theTaskWaitsUntilEveryDeliveryWasDealtWith()"
+    ]
+  },
+  "backgroundnotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchBackgroundDeliveryTests/aReportDeliveredInTheBackgroundIsKeptAndDrawnBeforeTheTaskEnds()",
+      "WatchBackgroundDeliveryTests/theTaskWaitsUntilEveryDeliveryWasDealtWith()"
+    ]
+  },
+  "keepernewestany": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchBackgroundDeliveryTests/aReportDeliveredInTheBackgroundIsKeptAndDrawnBeforeTheTaskEnds()"
+    ]
+  },
+  "deliveriesnewestonly": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "DeliveryQueueTests/everyDeliveryWaitsInOrder()"
+    ]
+  },
+  "deliveriesallkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "DeliveryQueueTests/theNewestDeliveryWaitsAloneAndStandsForThoseBeforeIt()"
+    ]
+  },
+  "deliveryhandledatonce": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "DeliveryQueueTests/aDeliveryIsHandledOnlyOnceItsReaderAsksForTheNext()",
+      "DeliveryQueueTests/aWaitThatIsCancelledThrows()"
+    ]
+  },
+  "notreachablecode": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorMessageFailureTests/aDeviceOutOfReachIsUnreachable()",
+      "WatchSessionErrorMessageFailureTests/anyOtherWatchConnectivityCodeIsMessageNotAnswered(code:)"
+    ]
+  },
+  "failureanydomain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionErrorMessageFailureTests/theCodeInAnotherDomainIsMessageNotAnswered()"
+    ]
+  },
+  "standincontext": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/readingTheLastContextThrowsUnsupported()"
+    ]
+  },
+  "standinbudget": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/readingTheComplicationBudgetThrowsUnsupported()"
+    ]
+  },
+  "standinpushes": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/pushingToTheWatchFaceThrowsUnsupported()"
+    ]
+  },
+  "standinmessages": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "WatchSessionStandInTests/sendingAMessageThrowsUnsupported()"
     ]
   }
 }

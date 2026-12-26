@@ -15,6 +15,8 @@ struct MigraineTrackerWatchApp: App {
     /// The wearer's movement, recorded while the app is closed and sent by the hour as the app comes to
     /// the front.
     @ConstructorInjected(Container.movementRecorder) private var movementRecorder: MovementRecorder
+    // Made in init() after the report's Keychain store is registered, which it resolves as it is made.
+    private let reports: ReportDelivery
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -28,6 +30,8 @@ struct MigraineTrackerWatchApp: App {
         // The report the complications show, kept in the Keychain group the widget extension shares.
         Container.pressureReportStore.register { Container.pressureReportKeychainStore() }
 
+        reports = ReportDelivery()
+
         // Made after the stores are registered: the sender resolves the log as it is made. It runs
         // for as long as the app does, so nothing cancels it; it activates the session, sends what
         // the last launch didn't or the iPhone hasn't confirmed, sends again what fails, and empties
@@ -39,8 +43,8 @@ struct MigraineTrackerWatchApp: App {
         // Started before the session activates (the sender above activates it), as WatchConnectivity
         // hands over the context waiting for the watch as soon as it does. It runs for as long as the
         // app does, so nothing cancels it.
-        let reports = Container.pressureReportReceiver()
-        Task { await reports.run() }
+        let receiver = Container.pressureReportReceiver()
+        Task { await receiver.run() }
 
         // The keeper keeps each report the receiver above holds for the complications, and asks them to
         // draw it, for as long as the app runs, so nothing cancels it.
@@ -57,6 +61,14 @@ struct MigraineTrackerWatchApp: App {
         riskQuestionResponder.register(on: .current())
     }
 
+    /// What brings the iPhone's newest report to the screen and the complications.
+    private struct ReportDelivery {
+        /// Asks for the report as the app comes to the front.
+        @ConstructorInjected(Container.pressureReportRequester) var requester: PressureReportRequester
+        /// Takes in what the iPhone sent while the app is in the background.
+        @ConstructorInjected(Container.watchBackgroundDelivery) var background: WatchBackgroundDelivery
+    }
+
     var body: some Scene {
         WindowGroup {
             WatchHomeView()
@@ -66,7 +78,18 @@ struct MigraineTrackerWatchApp: App {
                     guard scenePhase == .active else { return }
                     let movementRecorder = movementRecorder
                     Task { await movementRecorder.run() }
+                    // The iPhone fills first when its weather is old, so the answer can take some
+                    // seconds; the screen shows the report it holds meanwhile.
+                    let requester = reports.requester
+                    Task { await requester.request() }
                 }
+        }
+        // The system launches or wakes the app in the background for what the iPhone sent, a report
+        // for the watch face above all, and may suspend it as soon as this returns: only once the
+        // report is kept and the complications were asked to draw it. The loops init() started do the
+        // work.
+        .backgroundTask(.watchConnectivity) { [background = reports.background] in
+            await background.complete()
         }
     }
 }

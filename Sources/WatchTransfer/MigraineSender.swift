@@ -55,7 +55,8 @@ public protocol MigraineSender: Sendable {
 
     /// Activates the watch session, sends every migraine in the watch's log that started before now
     /// and isn't on its way already, then removes each one from the watch's log as the iPhone's
-    /// receipt for it arrives, until the session's deliveries end.
+    /// receipt for it arrives, until the session's deliveries end. A ``PressureReport`` the iPhone
+    /// sent for the watch face arrives the same way, and goes to ``PressureReportReceiver``.
     ///
     /// A transfer that fails is sent again 30 seconds later, then after a wait that doubles each time
     /// it fails again, up to five times a launch; after that it waits in the watch's log for the next
@@ -72,6 +73,7 @@ struct _MigraineSender: MigraineSender {
     private static let onDeviceLogger = Logger(subsystem: "WatchTransfer", category: "OnDevice")
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.watchSession) private var session: WatchSession
+    @ConstructorInjected(Container.pressureReportReceiver) private var reports: PressureReportReceiver
     @ConstructorInjected(Container.migraineLogClock) private var wallClock: WallClock
     @ConstructorInjected(Container.watchTransferClock) private var clock: AnyClock<Duration>
 
@@ -126,7 +128,8 @@ struct _MigraineSender: MigraineSender {
 
     // The cutoff is read before anything is awaited, so a migraine logged after the app launched,
     // whose Undo may still show, isn't sent early; one already sent and sent again is kept once
-    // (MigraineReceiver).
+    // (MigraineReceiver). The session's deliveries can have only one reader, so the reports that come
+    // among the receipts are handed on from here.
     func run() async {
         let cutoff = wallClock.now
         session.activate()
@@ -134,7 +137,11 @@ struct _MigraineSender: MigraineSender {
             group.addTask { await resendFailed() }
             await sendUnsent(startedBefore: cutoff)
             for await userInfo in session.receivedUserInfo {
-                await removeReceived(userInfo)
+                if PressureReport.isReport(userInfo) {
+                    reports.receive(userInfo)
+                } else {
+                    await removeReceived(userInfo)
+                }
             }
         }
     }

@@ -50,10 +50,10 @@ struct PressureWidgetLabel: Equatable {
 }
 
 extension PressureWidgetLabel {
-    // The watch screen's threshold (WatchHomeFeature's WatchPressureLabel), repeated: the person reads
-    // the same age on both, and a constant costs less than a module both import for it.
+    // The watch screen's threshold too, and the one the iPhone decides by when a face needs a newer
+    // report.
     /// How old a report may be before the complications say how old it is: three hours.
-    static let staleAge: TimeInterval = 3 * 60 * 60
+    static let staleAge = PressureReport.staleAge
 
     /// The label for `entry`, its age written for `locale` in `calendar`.
     ///

@@ -2,7 +2,8 @@ import DependencyInjection
 import Foundation
 import Mockable
 
-/// Time the system gives the app to finish what it started once it leaves the front: the seam over
+/// Time the system gives the app to finish what it started once it leaves the front, or while it runs
+/// in the background: the seam over
 /// `ProcessInfo.performExpiringActivity(withReason:using:)`.
 @Mockable
 package protocol ExpiringActivity: Sendable {
@@ -10,7 +11,7 @@ package protocol ExpiringActivity: Sendable {
     /// until it returns; calls it again with `true` when the time runs out first, or once, with `true`
     /// alone, when there is no time to give.
     ///
-    /// Where nothing suspends the app soon after it leaves the front, `block` is never called.
+    /// On the Mac, where nothing suspends the app, `block` is never called.
     ///
     /// - Parameters:
     ///   - reason: What the time is for, for debugging.
@@ -20,8 +21,8 @@ package protocol ExpiringActivity: Sendable {
 
 struct _ExpiringActivity: ExpiringActivity {
     func perform(reason: String, _ block: @escaping @Sendable (_ isExpired: Bool) -> Void) {
-        // The watch's alone: the recorder runs nowhere else, and the Mac has no such call.
-        #if os(watchOS)
+        // The Mac has no such call.
+        #if os(iOS) || os(watchOS)
         ProcessInfo.processInfo.performExpiringActivity(withReason: reason, using: block)
         #endif
     }
@@ -29,6 +30,6 @@ struct _ExpiringActivity: ExpiringActivity {
 
 extension Container {
     // Unique: the conformer holds nothing.
-    /// The time the system gives the app to finish once it leaves the front.
+    /// The time the system gives the app to finish in the background.
     package static let expiringActivity = Factory { _ExpiringActivity() as ExpiringActivity }
 }

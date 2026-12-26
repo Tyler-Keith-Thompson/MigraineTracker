@@ -1,3 +1,4 @@
+import Afluent
 import DependencyInjection
 import Mockable
 import os
@@ -15,6 +16,11 @@ public protocol PressureReportKeeper: Sendable {
     ///
     /// Call it once, as the app launches.
     func run() async
+
+    /// Waits until ``run()`` is done with the newest report the receiver holds: kept, with the
+    /// complications asked for a new timeline, or found that it couldn't be kept. It returns at once
+    /// when that is so already or no report has arrived, and when the task calling it is cancelled.
+    func waitUntilNewestKept() async
 }
 
 // Apart from the receiver: the receiver serves the screen, which reads only while it is in front, and
@@ -25,9 +31,12 @@ struct _PressureReportKeeper: PressureReportKeeper {
     @ConstructorInjected(Container.pressureReportReceiver) private var receiver: PressureReportReceiver
     @ConstructorInjected(Container.pressureReportStore) private var store: PressureReportStore
     @ConstructorInjected(Container.watchTransferTimelineReloader) private var timelines: TimelineReloader
+    /// The last report `run()` was done with, or `nil` before the first.
+    private let done = CurrentValueSubject<PressureReport?>(nil)
 
     func run() async {
         for await report in receiver.reports() {
+            defer { done.send(report) }
             do {
                 try await store.keep(report).execute()
             } catch is CancellationError {
@@ -42,10 +51,23 @@ struct _PressureReportKeeper: PressureReportKeeper {
             timelines.reloadAllTimelines()
         }
     }
+
+    // The receiver's newest is read again at each turn: a report that arrives meanwhile takes the
+    // place of the one waited for, and the loop above comes to it in its order.
+    func waitUntilNewestKept() async {
+        do {
+            for try await report in done where report == receiver.newestReport {
+                return
+            }
+        } catch {
+            // The subject never fails; a cancelled wait ends the loop.
+            Self.logger.debug("Waiting for the newest report to be kept ended")
+        }
+    }
 }
 
 extension Container {
-    // Unique: the keeper holds nothing of its own, and the app runs one for as long as it runs.
+    // Cached: the app runs one for as long as it runs, and what waits for it must wait for that one.
     /// What keeps each report the iPhone sends for the watch's complications.
-    public static let pressureReportKeeper = Factory { _PressureReportKeeper() as PressureReportKeeper }
+    public static let pressureReportKeeper = Factory(scope: .cached) { _PressureReportKeeper() as PressureReportKeeper }
 }

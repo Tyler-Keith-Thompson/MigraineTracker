@@ -50,7 +50,8 @@ public protocol WatchSession: Sendable {
     func outstandingUserInfo() -> any AsynchronousUnitOfWork<[[String: Data]]>
 
     /// Every user info dictionary the other device sent, in the order it arrived, from the session's
-    /// activation on.
+    /// activation on, whether by ``transferUserInfo(_:)`` or
+    /// ``transferCurrentComplicationUserInfo(_:)``.
     ///
     /// One reader for as long as the app runs: cancelling the task that reads it ends it for good.
     var receivedUserInfo: AsyncStream<[String: Data]> { get }
@@ -84,6 +85,67 @@ public protocol WatchSession: Sendable {
     ///
     /// One reader for as long as the app runs: cancelling the task that reads it ends it for good.
     var failedUserInfo: AsyncStream<[String: Data]> { get }
+
+    /// The context this device last handed over with ``updateApplicationContext(_:)``, on this launch
+    /// or an earlier one, as work that runs when it is executed.
+    ///
+    /// - Returns: Work that waits for the session to activate and yields the context, empty when none
+    ///   was handed over, and throws as ``transferUserInfo(_:)`` does.
+    func sentApplicationContext() -> any AsynchronousUnitOfWork<[String: Data]>
+
+    /// How many more times today ``transferCurrentComplicationUserInfo(_:)`` goes with priority, as
+    /// work that runs when it is executed; for the iPhone alone.
+    ///
+    /// - Returns: Work that waits for the session to activate and yields the number, 0 when the
+    ///   watch face shows none of the app's complications, and throws as ``transferUserInfo(_:)``
+    ///   does, ``WatchSessionError/unsupported`` on the watch.
+    func remainingComplicationTransfers() -> any AsynchronousUnitOfWork<Int>
+
+    /// Sends `userInfo` for the watch face with priority, as work that runs when it is executed; for
+    /// the iPhone alone.
+    ///
+    /// The system wakes the watch app in the background to receive it, on ``receivedUserInfo``. Once
+    /// ``remainingComplicationTransfers()`` is 0, it goes as ``transferUserInfo(_:)`` sends it.
+    ///
+    /// - Parameter userInfo: What to send.
+    /// - Returns: Work that hands the dictionary over, and throws as ``transferUserInfo(_:)`` does,
+    ///   ``WatchSessionError/unsupported`` on the watch.
+    func transferCurrentComplicationUserInfo(_ userInfo: [String: Data]) -> any AsynchronousUnitOfWork<Void>
+
+    /// Sends `message` to the other device's app and waits for its answer, as work that runs when it
+    /// is executed.
+    ///
+    /// The work waits for the session to activate, then for the other device to come within reach,
+    /// for as long as that takes: give it a time limit. A message from the watch launches the iPhone
+    /// app in the background when it isn't running.
+    ///
+    /// - Parameter message: What to ask.
+    /// - Returns: Work that yields the answer, and throws ``WatchSessionError/unreachable`` when the
+    ///   other device went out of reach before it got the message,
+    ///   ``WatchSessionError/messageNotAnswered`` when it failed in any other way, as
+    ///   ``transferUserInfo(_:)`` does when the session isn't active, or `CancellationError` when it
+    ///   was cancelled.
+    func sendMessage(_ message: [String: Data]) -> any AsynchronousUnitOfWork<[String: Data]>
+
+    /// Every message the other device sent that waits for an answer, in the order it arrived.
+    ///
+    /// One reader for as long as the app runs: cancelling the task that reads it ends it for good.
+    var receivedMessages: AsyncStream<WatchMessage> { get }
+
+    /// Whether the session still has deliveries to hand over: how it stands once the session is
+    /// active, then each change, until the task reading it is cancelled; for the watch alone.
+    ///
+    /// - Returns: `true` while deliveries wait and `false` once none does. It ends at once when the
+    ///   session's activation fails or the device can't connect to another.
+    func contentPending() -> AsyncStream<Bool>
+
+    /// Waits until everything handed over so far on ``receivedApplicationContext`` and
+    /// ``receivedUserInfo`` has been dealt with, as work that runs when it is executed.
+    ///
+    /// A delivery has been dealt with once its stream's reader asks for the next one.
+    ///
+    /// - Returns: Work that ends then, and throws `CancellationError` when it was cancelled.
+    func deliveriesHandled() -> any AsynchronousUnitOfWork<Void>
 }
 
 extension Container {

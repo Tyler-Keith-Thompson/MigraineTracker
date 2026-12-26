@@ -14,6 +14,7 @@ struct MigraineSenderKeepTests {
     @Test func aMigraineKeptIsInTheWatchsLogAndSentToThePhone() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
@@ -37,6 +38,7 @@ struct MigraineSenderKeepTests {
     @Test func aMigraineTheWatchsLogHoldsAlreadyIsSentAgainButNotKeptTwice() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
@@ -59,6 +61,7 @@ struct MigraineSenderKeepTests {
     @Test func anotherMigraineAtTheSameStartDoesntStopItBeingKept() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
@@ -82,6 +85,7 @@ struct MigraineSenderKeepTests {
     @Test func aMigraineTheWatchsLogCouldntKeepIsNotSent() async {
         await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }
             let migraineLog = MockMigraineLogStore()
@@ -106,6 +110,7 @@ struct MigraineSenderKeepTests {
     @Test func aMigraineKeptThatCouldntBeSentStaysInTheWatchsLog() async throws {
         try await withTestContainer {
             Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
             Container.migraineLogStore.useProduction()
             Container.watchTransferClock.register { AnyClock(TestClock()) }
             Container.migraineLogClock.register { MockWallClock() }

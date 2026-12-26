@@ -73,4 +73,40 @@ struct PressureWidgetPropertyTests {
             #expect(actual.entries.last?.isStale == true || expectedDates.count == 1, "seed \(seed)")
         }
     }
+
+    // The iPhone pushes a report to the face only when it changes what the face draws
+    // (WatchTransfer's PressureReport.changesComplications(showing:at:)); the reference is the label
+    // itself. Changes are drawn in hundredths near zero and near the trend's bands, so two often round
+    // alike. Same seeding as above.
+    @Test("A report changes the face exactly when its label differs", .tags(.randomized))
+    func aReportChangesTheFaceExactlyWhenItsLabelDiffers() async {
+        let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
+        await propertyCheck(count: 400, input: seeds) { seed in
+            var generator = Xoshiro256StarStar(seed: seed)
+            let now = Date(timeIntervalSince1970: 1_797_346_800)
+            let middle = Double(generator.integer(in: -2 ... 1))
+            func report() -> PressureReport {
+                PressureReport(
+                    pressure: Measurement(value: generator.uniform(in: 950 ..< 1_050), unit: .hectopascals),
+                    timestamp: now.addingTimeInterval(-generator.uniform(in: 0 ..< 3 * 3_600)),
+                    threeHourChange: generator.bernoulli(0.8)
+                        ? Measurement(value: middle + Double(generator.integer(in: -8 ... 8)) / 100, unit: .hectopascals) : nil,
+                    unit: generator.bernoulli(0.7) ? .hectopascals : .inchesOfMercury,
+                    risk: generator.bernoulli(0.7) ? .low : .high
+                )
+            }
+            let shown = report()
+            let sut = report()
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let labels = [shown, sut].map { report in
+                PressureWidgetLabel(PressureWidgetEntry(date: now, report: report), locale: Locale(identifier: "en_US"), calendar: calendar)
+            }
+            let expected = labels[0] != labels[1]
+
+            let actual = sut.changesComplications(showing: shown, at: now)
+
+            #expect(actual == expected, "seed \(seed)")
+        }
+    }
 }

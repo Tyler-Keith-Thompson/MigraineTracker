@@ -14,14 +14,16 @@ import WatchTransfer
 /// The watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the
 /// person's unit, beside its trend's arrow and over its change, the risk of the person's main kind of
 /// pain as a badge, and the button that logs that kind, with Undo for ten seconds after; a turn of
-/// the Digital Crown below, where the figure came from and when, and the watch barometer's reading.
+/// the Digital Crown below, where the figure came from and when, when the iPhone sent it, and the watch
+/// barometer's reading.
 ///
 /// The figure is the newest report the iPhone sent: the weather source's sea-level pressure, the
 /// time it was for, and whether it is rising, steady or falling over three hours, in the unit the
-/// person picked on the iPhone, and the risk the iPhone worked out. Once the report is more than three
-/// hours old, the screen says how old instead of the time. Below is the watch barometer's newest
-/// reading of the pressure right where the person is. Until a report arrives, the barometer's reading is the figure, in inches of
-/// mercury, and before that the figure is "--".
+/// person picked on the iPhone, and the risk the iPhone worked out. Once the weather is more than three
+/// hours old, the screen says how old the weather is instead of its time. Below, apart from it, is when
+/// the iPhone sent the report, and the watch barometer's newest reading of the pressure right where the
+/// person is. Until a report arrives, the barometer's reading is the figure, in inches of mercury, and
+/// before that the figure is "--".
 ///
 /// While the app is in front, the screen reads the watch's barometer, and the first reading of each
 /// minute goes to the iPhone's pressure history.
@@ -184,8 +186,9 @@ public struct WatchHomeView: View {
         .accessibilityIdentifier("migraineRisk")
     }
 
-    // Below the button, a turn of the Digital Crown away: where the figure came from and when (its
-    // age once it is old), and the watch barometer's own reading.
+    // Below the button, a turn of the Digital Crown away: where the figure came from and when (the
+    // weather's age once it is old), when the iPhone sent it, and the watch barometer's own reading.
+    // The first is spoken with the figure.
     private func source(_ label: WatchPressureLabel) -> some View {
         VStack(spacing: WatchSpacing.withinItem) {
             Text(label.caption)
@@ -193,6 +196,14 @@ public struct WatchHomeView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
+            if let sent = label.sent {
+                Text(sent)
+                    .font(.watchNote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(sent)
+                    .accessibilityIdentifier("reportSent")
+            }
             if let note = label.note {
                 Text(note.text)
                     .font(.watchNote)

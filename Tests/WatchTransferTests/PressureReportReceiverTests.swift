@@ -2,6 +2,7 @@ import Afluent
 import DependencyInjection
 import Foundation
 import Mockable
+import PressureUnits
 import Testing
 import WatchTransfer
 
@@ -172,6 +173,105 @@ struct PressureReportReceiverTests {
             await running.value
 
             #expect(actual == expected)
+        }
+    }
+
+    // A context and a transfer to the watch face can arrive in either order.
+    @Test func aReportSentBeforeTheOneHeldIsPassedOver() {
+        withTestContainer {
+            Container.pressureReportReceiver.useProduction()
+            Container.watchSession.register { MockWatchSession() }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let older = PressureReport(
+                pressure: Measurement(value: 1_018, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .hectopascals,
+                sentAt: hour.addingTimeInterval(60)
+            )
+            let newer = PressureReport(
+                pressure: Measurement(value: 1_016, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .hectopascals,
+                sentAt: hour.addingTimeInterval(61)
+            )
+
+            let sut = Container.pressureReportReceiver()
+            sut.receive(newer.applicationContext)
+            sut.receive(older.applicationContext)
+
+            #expect(sut.newestReport == newer)
+        }
+    }
+
+    // Two sent at one moment, and one either side that doesn't say, as from an earlier iPhone app.
+    @Test(arguments: [(TimeInterval?.some(60), TimeInterval?.some(60)), (60, nil), (nil, 60), (nil, nil)])
+    func aReportNotKnownToBeOlderIsTakenAsItArrives(held: TimeInterval?, arriving: TimeInterval?) {
+        withTestContainer {
+            Container.pressureReportReceiver.useProduction()
+            Container.watchSession.register { MockWatchSession() }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let first = PressureReport(
+                pressure: Measurement(value: 1_018, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .hectopascals,
+                sentAt: held.map(hour.addingTimeInterval)
+            )
+            let second = PressureReport(
+                pressure: Measurement(value: 1_016, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .hectopascals,
+                sentAt: arriving.map(hour.addingTimeInterval)
+            )
+
+            let sut = Container.pressureReportReceiver()
+            sut.receive(first.applicationContext)
+            sut.receive(second.applicationContext)
+
+            #expect(sut.newestReport == second)
+        }
+    }
+
+    // The context and the transfer to the watch face hold the same report.
+    @Test func aReportThatArrivesTwiceReachesTheScreenOnce() async {
+        await withTestContainer {
+            Container.pressureReportReceiver.useProduction()
+            Container.watchSession.register { MockWatchSession() }
+            let hour = Date(timeIntervalSince1970: 1_797_346_800)
+            let first = PressureReport(
+                pressure: Measurement(value: 1_018, unit: .hectopascals),
+                timestamp: hour,
+                threeHourChange: nil,
+                unit: .hectopascals,
+                sentAt: hour
+            )
+            let second = first.sent(at: hour.addingTimeInterval(1))
+            let expected = [first, second]
+
+            let sut = Container.pressureReportReceiver()
+            sut.receive(first.applicationContext)
+            var reports = sut.reports().makeAsyncIterator()
+            let actualFirst = await reports.next()
+            sut.receive(first.applicationContext)
+            sut.receive(second.applicationContext)
+            let actualSecond = await reports.next()
+
+            #expect([actualFirst, actualSecond] == expected)
+        }
+    }
+
+    @Test func beforeAReportThereIsNoNewest() {
+        withTestContainer {
+            Container.pressureReportReceiver.useProduction()
+            Container.watchSession.register { MockWatchSession() }
+
+            let sut = Container.pressureReportReceiver()
+            sut.receive(["pressure": Data([1])])
+
+            #expect(sut.newestReport == nil)
         }
     }
 }

@@ -383,4 +383,63 @@ struct PressureReportTests {
 
         #expect(actual == expected)
     }
+
+    @Test func aReportTellsWhenItWasSent() throws {
+        let hour = Date(timeIntervalSinceReferenceDate: 1)
+        let report = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high,
+            mainKind: .headache
+        )
+        let expected = PressureReport(
+            pressure: Measurement(value: 1_000, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high,
+            mainKind: .headache,
+            sentAt: Date(timeIntervalSinceReferenceDate: 1)
+        )
+
+        let sent = report.sent(at: Date(timeIntervalSinceReferenceDate: 1))
+        let actual = try PressureReport(applicationContext: sent.applicationContext)
+
+        #expect(sent == expected)
+        #expect(actual == expected)
+        #expect(sent.applicationContext["sentAt"] == Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]))
+    }
+
+    // As an iPhone app from before reports said when they were sent writes it.
+    @Test func aContextThatDoesNotSayWhenItWasSentReadsWithoutIt() throws {
+        let context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8)
+        ]
+
+        let actual = try PressureReport(applicationContext: context)
+
+        #expect(actual.sentAt == nil)
+    }
+
+    @Test func aContextWhoseTimeOfSendingIsNoTimeThrowsMalformedUserInfo() {
+        let context: [String: Data] = [
+            "pressure": Data([0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+            "time": Data([0x3F, 0xF0, 0, 0, 0, 0, 0, 0]),
+            "unit": Data("hectopascals".utf8),
+            "sentAt": Data([1])
+        ]
+
+        #expect(throws: MalformedUserInfo.self) {
+            try PressureReport(applicationContext: context)
+        }
+    }
+
+    @Test func aReportIsToldFromAReceipt() {
+        #expect(PressureReport.isReport(["pressure": Data()]))
+        #expect(!PressureReport.isReport(MigraineReceipt(id: UUID()).userInfo))
+    }
 }

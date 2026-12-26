@@ -17,6 +17,7 @@ struct WatchPressureLabelTests {
             caption: "Not read yet",
             accessibilityLabel: "Pressure not read yet",
             trend: nil,
+            sent: nil,
             note: nil
         )
 
@@ -42,6 +43,7 @@ struct WatchPressureLabelTests {
             caption: "By your watch's barometer",
             accessibilityLabel: "Air pressure 24.91 inches of mercury, by your watch's barometer",
             trend: nil,
+            sent: nil,
             note: WatchPressureLabel.Note(
                 text: "Sea-level pressure shows once your iPhone sends it.",
                 accessibilityLabel: "Sea-level pressure shows once your iPhone sends it."
@@ -82,6 +84,7 @@ struct WatchPressureLabelTests {
                 change: "-0.07 inHg in 3 hours",
                 accessibilityLabel: "Pressure falling fast, -0.07 inches of mercury in 3 hours"
             ),
+            sent: nil,
             note: WatchPressureLabel.Note(
                 text: "Here, by your watch: 24.91 inHg",
                 accessibilityLabel: "Here, by your watch's barometer, 24.91 inches of mercury"
@@ -117,6 +120,7 @@ struct WatchPressureLabelTests {
                 change: "+1.2 hPa in 3 hours",
                 accessibilityLabel: "Pressure rising, +1.2 hectopascals in 3 hours"
             ),
+            sent: nil,
             note: nil
         )
 
@@ -183,8 +187,8 @@ struct WatchPressureLabelTests {
             threeHourChange: nil,
             unit: .hectopascals
         )
-        let expectedCaption = "Sea level, 4 hours ago"
-        let expectedLabel = "Sea-level pressure 1018 hectopascals, from 4 hours ago"
+        let expectedCaption = "Weather from 4 hours ago"
+        let expectedLabel = "Sea-level pressure 1018 hectopascals, weather from 4 hours ago"
 
         let actual = WatchPressureLabel(
             .report(report, barometer: nil, now: hour.addingTimeInterval(4 * 3_600)),
@@ -205,7 +209,7 @@ struct WatchPressureLabelTests {
             threeHourChange: nil,
             unit: .hectopascals
         )
-        let expected = "Sea level, 2 days ago"
+        let expected = "Weather from 2 days ago"
 
         let actual = WatchPressureLabel(
             .report(report, barometer: nil, now: hour.addingTimeInterval(2 * 24 * 3_600)),
@@ -240,5 +244,55 @@ struct WatchPressureLabelTests {
         ).note
 
         #expect(actual == expected)
+    }
+
+    // Weather of 3:00 PM, looked at five hours on, sent by the iPhone some time before that. An hour
+    // to the second still gives the time.
+    @Test(arguments: [
+        (0.0, "Sent by your iPhone at 8:00\u{202F}PM"),
+        (3_600.0, "Sent by your iPhone at 7:00\u{202F}PM"),
+        (3_601.0, "Sent by your iPhone 1 hour ago"),
+        (7_200.0, "Sent by your iPhone 2 hours ago")
+    ])
+    func aReportSaysWhenTheIPhoneSentItApartFromTheWeathersAge(secondsAgo: TimeInterval, expected: String) throws {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let now = hour.addingTimeInterval(5 * 3_600)
+        let report = PressureReport(
+            pressure: Measurement(value: 1_018, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: nil,
+            unit: .hectopascals,
+            sentAt: now.addingTimeInterval(-secondsAgo)
+        )
+
+        let actual = WatchPressureLabel(
+            .report(report, barometer: nil, now: now),
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.sent == expected)
+        #expect(actual.caption == "Weather from 5 hours ago")
+        #expect(actual.accessibilityLabel == "Sea-level pressure 1018 hectopascals, weather from 5 hours ago")
+    }
+
+    @Test func aReportThatDoesNotSayWhenItWasSentHasNoLineForIt() throws {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let report = PressureReport(
+            pressure: Measurement(value: 1_018, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: nil,
+            unit: .hectopascals
+        )
+
+        let actual = WatchPressureLabel(
+            .report(report, barometer: nil, now: hour),
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: try #require(TimeZone(identifier: "UTC"))
+        )
+
+        #expect(actual.sent == nil)
     }
 }

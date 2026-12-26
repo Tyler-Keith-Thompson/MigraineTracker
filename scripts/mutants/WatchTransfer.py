@@ -7,10 +7,14 @@
 #
 # Known equivalent mutants (they survive by design): none planted.
 #
-# Not planted: the WatchConnectivity branch of _WatchSession.swift (activation, the delegate's
-# callbacks, the transfer itself, the failed transfers it passes on). Only a paired iPhone and watch
+# Not planted: the WatchConnectivity branch of _WatchSession.swift (activation, reachability, the
+# delegate's callbacks, the transfers and messages themselves, the observation of pending content). Only a paired iPhone and watch
 # reach it, and no test runs on them; the stand-in the Mac builds is planted below, and the gate the
-# branch waits on (ActivationGate.swift), which is apart from it so the Mac reaches it.
+# branch waits on (ActivationGate.swift) and the queue its deliveries pass through (DeliveryQueue.swift),
+# which are apart from it so the Mac reaches them.
+#
+# Not planted: the locks around DeliveryQueue's yield and NewestReport's send, which order calls that
+# land at once; no test can make two land so.
 #
 # Not planted: the catch around the resend schedule's initializer in MigraineSender.swift. Its
 # literals pass every check the initializer makes, so no input reaches it.
@@ -88,6 +92,14 @@ MV = "MovementHourReceiver.swift"
 BM = "MovementBookmark.swift"
 MR = "MovementRecorder.swift"
 RE = "MovementHourReader.swift"
+PC = "PressureReport+Complications.swift"
+PR = "PressureReportRequest.swift"
+RQ = "PressureReportRequester.swift"
+RS = "PressureReportResponder.swift"
+WB = "WatchBackgroundDelivery.swift"
+WM = "WatchMessage.swift"
+DQ = "DeliveryQueue.swift"
+MF = "WatchSessionError+MessageFailure.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -175,10 +187,11 @@ MUTANTS = [
     Mutant("gateignoresfailure", G, "throw error", "return", mode="stmt"),
     Mutant("gatenotmoved", G, "states.send(state)", "", mode="stmt"),
 
-    # The stand-in session where WatchConnectivity doesn't exist.
-    Mutant("standinupdates", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=0),
-    Mutant("standinsends", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=1),
-    Mutant("standinoutstanding", X, "throw WatchSessionError.unsupported", "return []", mode="stmt", nth=2),
+    # The stand-in session where WatchConnectivity doesn't exist. The first two throws in the file are
+    # the watch's, in the WatchConnectivity branch.
+    Mutant("standinupdates", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=2),
+    Mutant("standinsends", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=3),
+    Mutant("standinoutstanding", X, "throw WatchSessionError.unsupported", "return []", mode="stmt", nth=4),
 
     # The bytes a number travels as.
     Mutant("doublelittleendian", D, "bitPattern.bigEndian", "bitPattern.littleEndian"),
@@ -201,7 +214,7 @@ MUTANTS = [
     Mutant("reportnochange", T, "PressureTendency(readings: weather, at: newest.timestamp).threeHourChange", "nil"),
     Mutant("reportkeepsunit", T, "self.pressure = pressure.converted(to: .hectopascals)", "self.pressure = pressure", mode="stmt"),
     Mutant("reportchangekeepsunit", T, "self.threeHourChange = threeHourChange?.converted(to: .hectopascals)", "self.threeHourChange = threeHourChange", mode="stmt"),
-    Mutant("reportbadchangeignored", T, "Double(bigEndianBytes: bytes)", "Optional(Double(bigEndianBytes: bytes) ?? 0)"),
+    Mutant("reportbadchangeignored", T, "Double(bigEndianBytes: bytes)", "Optional(Double(bigEndianBytes: bytes) ?? 0)", nth=0),
     Mutant("reportunitdefault", T, ".inchesOfMercury", "PressureUnit.hectopascals"),
     Mutant("reportchangenotsent", T, "context[Key.threeHourChange] = threeHourChange?.value.bigEndianBytes", "", mode="stmt"),
     Mutant("reporttrendless", T, "PressureTendency.Trend(threeHourChange: threeHourChange?.value)", "PressureTendency.Trend(threeHourChange: nil)"),
@@ -232,18 +245,19 @@ MUTANTS = [
            "let batch = try PressureReadingBatch(userInfo: userInfo)\n                Task { await readings.receive(batch) }", mode="stmt"),
 
     # The iPhone's sending of the report.
-    Mutant("sendernotfirst", O, "sent = await sendIfNew(after: sent, risk: risk)", "", mode="stmt", nth=0),
-    Mutant("sendernotafterfill", O, "sent = await sendIfNew(after: sent, risk: risk)", "", mode="stmt", nth=1),
-    Mutant("senderresendssame", O, "report != sent", "true"),
-    Mutant("sendernotremembering", O, "return report", "return sent", mode="stmt"),
+    Mutant("sendernotfirst", O, "_ = try await newestReport().execute()", "", mode="stmt", nth=0),
+    Mutant("sendernotafterfill", O, "_ = try await newestReport().execute()", "", mode="stmt", nth=1),
+    Mutant("senderresendssame", O, "report != sent.last", "true"),
+    Mutant("sendernotremembering", O, "sent.record(report)", "", mode="stmt"),
     Mutant("sendershortspan", O, "25 * 60 * 60", "24 * 60 * 60"),
     Mutant("senderfuturespan", O, "DateInterval(start: now.addingTimeInterval(-Self.span), end: now)", "DateInterval(start: now, end: now.addingTimeInterval(Self.span))"),
-    Mutant("sendernotsending", O, "try await session.updateApplicationContext(report.applicationContext).execute()", "", mode="stmt"),
+    Mutant("sendernotsending", O, "try await session.updateApplicationContext(stamped.applicationContext).execute()", "", mode="stmt"),
+    Mutant("senderunstamped", O, "report.sent(at: now)", "report"),
     Mutant("sendernopicks", O, "unitPreference.unitUpdates()", "AsyncStream<PressureUnit> { $0.finish() }"),
 
     # The watch's keeping of the newest report.
-    Mutant("reportsnotkept", Q, "newest.send(try PressureReport(applicationContext: context))", "_ = try PressureReport(applicationContext: context)", mode="stmt"),
-    Mutant("reportsneverend", Q, "newest.send(completion: .finished)", "", mode="stmt"),
+    Mutant("reportsnotkept", Q, "newest.take(try PressureReport(applicationContext: contents))", "_ = try PressureReport(applicationContext: contents)", mode="stmt"),
+    Mutant("reportsneverend", Q, "reports.send(completion: .finished)", "", mode="stmt"),
     Mutant("reportsnil", Q, "return report", "", mode="stmt"),
     Mutant("reportreceivernotcached", Q, ".cached", "Scope.unique as Scope"),
     # The migraine risk the report carries.
@@ -255,12 +269,12 @@ MUTANTS = [
     ),
     Mutant("risknotwritten", T, "context[Key.risk] = risk.map { Data($0.rawValue.utf8) }", "", mode="stmt"),
     Mutant("riskkey", T, "\"risk\"", "\"level\""),
-    Mutant("risknotkept", O, "risk.record(assessments)", "", mode="stmt"),
+    Mutant("risknotkept", O, "state.withLock { $0.risk.record(assessments) }", "", mode="stmt"),
     Mutant("absentkindkept", O, "Set(last.keys).union(assessments.byKind.keys)", "Set(assessments.byKind.keys)"),
     Mutant("onlymigrainerecorded", O, "Set(last.keys).union(assessments.byKind.keys)", "Set(last.keys).union([PainKind.migraine.category])"),
     Mutant("unavailableclears", O, "assessment != .unavailable", "true"),
     Mutant("lastlevelforgotten", O, "last[kind] = assessment.level", "", mode="stmt"),
-    Mutant("mainkindignored", O, "risk.level(of: mainKind.category)", "risk.level(of: PainKind.migraine.category)"),
+    Mutant("mainkindignored", O, "sent.level(of: mainKind.category)", "sent.level(of: PainKind.migraine.category)"),
     # The report kept for the complications: in memory.
     Mutant("reportnotheld", E, "kept = report", "", mode="stmt"),
     Mutant("reportreadnone", E, "await self.kept", "PressureReport?.none"),
@@ -304,9 +318,10 @@ MUTANTS = [
            "try await store.keep(report).execute()",
            "timelines.reloadAllTimelines()\n                try await store.keep(report).execute()",
            mode="stmt"),
-    Mutant("reloadaftercancel", F, "return", "", mode="stmt"),
+    # The first "return" is in a doc comment.
+    Mutant("reloadaftercancel", F, "return", "", mode="stmt", nth=1),
     Mutant("reloadafterfailure", F, "continue", "", mode="stmt"),
-    Mutant("riskssentwithout", O, "risk.level(of: mainKind.category)", "RiskLevel?.none"),
+    Mutant("riskssentwithout", O, "sent.level(of: mainKind.category)", "RiskLevel?.none"),
 
     # The kind travels with each migraine; one without reads as a migraine. Sorting the kind's keys
     # isn't planted: without it the bytes may still come out sorted, so no test pins it reliably.
@@ -365,7 +380,7 @@ MUTANTS = [
     Mutant("nowatchasrefusal", J, "self = .counterpartUnavailable", "self = .contextNotUpdated", mode="stmt"),
     # The second: nowatchasrefusal, before it, writes the same statement into its if.
     Mutant("refusalasnowatch", J, "self = .contextNotUpdated", "self = .counterpartUnavailable", mode="stmt", nth=1),
-    Mutant("nowatchsentrecorded", O, "try await session.updateApplicationContext(report.applicationContext).execute()", "try? await session.updateApplicationContext(report.applicationContext).execute()"),
+    Mutant("nowatchsentrecorded", O, "try await session.updateApplicationContext(stamped.applicationContext).execute()", "try? await session.updateApplicationContext(stamped.applicationContext).execute()"),
     # The hours of movement as they travel, and their way in.
     Mutant("hourskeyasreadings", MB, "\"movementHours\"", "\"barometerReadings\""),
     Mutant("hourshortaccepted", MB, "data.count.isMultiple(of: Self.hourByteCount)", "true"),
@@ -406,4 +421,88 @@ MUTANTS = [
     Mutant("failedtransferpassedover", MR, "try await session.transferUserInfo(MovementHourBatch(hours: [movement]).userInfo).execute()", "try? await session.transferUserInfo(MovementHourBatch(hours: [movement]).userInfo).execute()", mode="stmt"),
     Mutant("bookmarkstays", MR, "bookmark.move(to: hour)", "", mode="stmt", nth=0),
     Mutant("passestogether", MR, "try await passes.enqueue { try await work.execute() }", "try await work.execute()", mode="stmt"),
+
+    # When the report was sent, which the watch tells reports apart by (MT-159).
+    Mutant("sentatnotwritten", T, "context[Key.sentAt] = sentAt?.timeIntervalSinceReferenceDate.bigEndianBytes", "", mode="stmt"),
+    Mutant("sentatnotread", T, "sentAt = Date(timeIntervalSinceReferenceDate: seconds)", "sentAt = nil", mode="stmt"),
+    # The third: reportbadchangeignored writes a second ahead of it.
+    Mutant("sentatbadignored", T, "Double(bigEndianBytes: bytes)", "Optional(Double(bigEndianBytes: bytes) ?? 0)", nth=2),
+    Mutant("isreportalways", T, "userInfo[Key.pressure] != nil", "true"),
+    Mutant("olderreporttaken", Q, "sent < last", "false"),
+    Mutant("sametimedropped", Q, "sent < last", "(sent <= last)", nth=0),
+    Mutant("samereporttwice", Q, "guard report != held else { return }", "", mode="stmt"),
+    Mutant("reporttofacedropped", S, "reports.receive(userInfo)", "", mode="stmt"),
+    Mutant("allreceipts", S, "PressureReport.isReport(userInfo)", "false"),
+
+    # What changes the complications.
+    Mutant("nofaceunchanged", PC, "return true", "return false", mode="stmt", nth=0),
+    Mutant("facetrendignored", PC, "first.trend == second.trend", "true"),
+    Mutant("faceriskignored", PC, "first.risk == second.risk", "true"),
+    Mutant("facechangeignored", PC, "first.change?.value == second.change?.value", "true"),
+    Mutant("faceunitignored", PC, "first.change?.unit == second.change?.unit", "true"),
+    Mutant("facechangeunrounded", PC, "report.threeHourChange.map(report.unit.roundedChange)", "report.threeHourChange"),
+    Mutant("facestaleatthree", PC, "now.timeIntervalSince(shown.timestamp) > Self.staleAge", "now.timeIntervalSince(shown.timestamp) >= Self.staleAge"),
+    Mutant("facestalesameweather", PC, "timestamp > shown.timestamp", "true"),
+    Mutant("facestalesooner", PC, "3 * 60 * 60", "2 * 60 * 60"),
+
+    # What the iPhone pushes to the face, and one report at a time.
+    Mutant("facepushedbeforerisks", O, "sent.hasRisks", "true"),
+    Mutant("facepushedalways", O, "stamped.changesComplications(showing: sent.face, at: now)", "true"),
+    Mutant("facenobudget", O, "try await session.remainingComplicationTransfers().execute() > 0", "true"),
+    Mutant("facenotpushed", O, "try await session.transferCurrentComplicationUserInfo(stamped.applicationContext).execute()", "", mode="stmt"),
+    Mutant("facenotremembered", O, "sent.recordFace(report)", "", mode="stmt"),
+    Mutant("facenotseeded", O, "$0.face = .shows(report)", "$0.face = .shows(nil)", mode="stmt", nth=0),
+    Mutant("reportsovertake", O, "sender.reports.enqueueWithoutWaiting { await work.finish(result) }", "Task { await work.finish(result) }", mode="stmt"),
+    # A caller cancelled before its report's turn waits for it all the same.
+    Mutant("cancelledwaitsitsturn", O, "try await result.execute()", "try await Task { try await result.execute() }.value"),
+    Mutant("sendercancelunheard", O, "work.cancel()", "", mode="stmt"),
+    Mutant("backgroundrisksdropped", O, "sender.sent.record(try await assessment.execute())", "_ = try await assessment.execute()", mode="stmt"),
+    Mutant("backgroundnotsent", O, "_ = try await sender.newestReport().execute()", "", mode="stmt"),
+    Mutant("reportsendernotcached", O, ".cached", "Scope.unique as Scope"),
+    # The level the last launch sent, until this one has the kind's risk.
+    Mutant("lastlaunchlevelforgotten", O, "$0.risk.lastLaunch = report", "", mode="stmt"),
+    Mutant("lastlaunchanykind", O, "lastLaunch?.mainKind.category == kind", "true"),
+    Mutant("lastlaunchovernone", O, "return recorded", "if recorded != nil { return recorded }", mode="stmt"),
+    Mutant("lastlaunchoverabsent", O, "!assessed.contains(kind)", "false"),
+    Mutant("lastlaunchunreadsends", O, "guard knowsLastLaunch else { return stamped }", "", mode="stmt"),
+    Mutant("lastlaunchalwaysread", O, "guard !sent.knowsLastLaunch else { return }", "", mode="stmt"),
+
+    # The watch's asking and the iPhone's answer.
+    Mutant("requestalways", PR, "message[key] != nil", "true"),
+    Mutant("requestlimitshort", RQ, "Duration.seconds(15)", "Duration.seconds(14)"),
+    Mutant("answerdropped", RQ, "receiver.receive(answer)", "", mode="stmt"),
+    Mutant("answeranything", RS, "PressureReportRequest.isRequest(message.contents)", "true"),
+    Mutant("answernofill", RS, "await run(fill(), until: fillWait)", "", mode="stmt"),
+    Mutant("answeralwaysfills", RS, "await !holdsNewestWeather()", "true"),
+    Mutant("freshanysource", RS, "$0.source == .weather", "true"),
+    Mutant("freshonlyretrieved", RS, "$0.source == .weather", "($0.source == .weather && $0.retrievedAt != nil)"),
+    Mutant("freshanyhour", RS, "DateInterval(start: hour, end: now)", "DateInterval(start: hour.addingTimeInterval(-3_600), end: now)"),
+    Mutant("filllimitshort", RS, "Duration.seconds(10)", "Duration.seconds(9)"),
+    Mutant("answertimenotheld", RS, "answering.wait()", "", mode="stmt"),
+    Mutant("answertimeneverleft", RS, "answering.leave()", "", mode="stmt"),
+    Mutant("expiryfillwaited", RS, "try? fillWait.send()", "", mode="stmt"),
+    Mutant("expiryunanswered", RS, "try? expired.send()", "", mode="stmt"),
+    Mutant("expiredlimitshort", RS, "Duration.seconds(1)", "Duration.milliseconds(999)"),
+    Mutant("answerempty", RS, "report?.applicationContext ?? [:]", "[String: Data]()"),
+    Mutant("answertwice", WM, "answer = nil", "", mode="stmt"),
+    Mutant("releasedunanswered", WM, "reply([:])", "", mode="stmt"),
+
+    # The watch's time in the background.
+    Mutant("backgroundnotpending", WB, "!isPending", "true"),
+    Mutant("backgroundnothandled", WB, "try await session.deliveriesHandled().execute()", "", mode="stmt"),
+    Mutant("backgroundnotkept", WB, "await keeper.waitUntilNewestKept()", "", mode="stmt"),
+    Mutant("keepernewestany", F, "report == receiver.newestReport", "true"),
+    Mutant("reportkeepernotcached", F, ".cached", "Scope.unique as Scope"),
+    Mutant("deliveriesnewestonly", DQ, ".unbounded", "AsyncStream<Delivery>.Continuation.BufferingPolicy.bufferingNewest(1)"),
+    Mutant("deliveriesallkept", DQ, ".bufferingNewest(1)", "AsyncStream<Delivery>.Continuation.BufferingPolicy.unbounded", nth=1),
+    Mutant("deliveryhandledatonce", DQ, "number >= newest", "true"),
+    Mutant("deliveryneverhandled", DQ, "handledNumber.send(given.load(ordering: .relaxed))", "", mode="stmt"),
+    Mutant("notreachablecode", MF, "7007", "7008"),
+    Mutant("failureanydomain", MF, "error.domain == Self.watchConnectivityDomain", "true"),
+
+    # The stand-in's later calls, in the order they stand in the file, after the three above.
+    Mutant("standincontext", X, "throw WatchSessionError.unsupported", "return [:]", mode="stmt", nth=5),
+    Mutant("standinbudget", X, "throw WatchSessionError.unsupported", "return 0", mode="stmt", nth=6),
+    Mutant("standinpushes", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=7),
+    Mutant("standinmessages", X, "throw WatchSessionError.unsupported", "return [:]", mode="stmt", nth=8),
 ]

@@ -1,4 +1,4 @@
-/// Why user info couldn't be sent to the other device.
+/// Why something couldn't be sent to the other device.
 public enum WatchSessionError: Error, Sendable, Hashable {
     /// This device can't connect to another: a Mac, or an iPad.
     case unsupported
@@ -10,4 +10,9 @@ public enum WatchSessionError: Error, Sendable, Hashable {
     case counterpartUnavailable
     /// WatchConnectivity refused a context for any other reason, such as being unable to keep it.
     case contextNotUpdated
+    /// The other device was out of reach, so a message couldn't be sent to it.
+    case unreachable
+    /// A message was sent and no answer came back, or it couldn't be sent for any other reason than
+    /// ``unreachable``.
+    case messageNotAnswered
 }

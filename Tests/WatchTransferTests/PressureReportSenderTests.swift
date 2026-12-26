@@ -32,6 +32,8 @@ struct PressureReportSenderTests {
                 PressureReading(pressure: Measurement(value: 1_017.5, unit: .hectopascals), timestamp: hour, source: .weather)
             ]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
@@ -53,7 +55,7 @@ struct PressureReportSenderTests {
                 timestamp: hour,
                 threeHourChange: Measurement(value: -2.5, unit: .hectopascals),
                 unit: .hectopascals
-            ).applicationContext
+            ).sent(at: hour.addingTimeInterval(20 * 60)).applicationContext
 
             let sut = Container.pressureReportSender()
             await sut.run(after: stored, risks: AsyncStream { $0.finish() })
@@ -77,6 +79,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([first]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -95,13 +99,14 @@ struct PressureReportSenderTests {
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
             let expected = [
-                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
                 PressureReport(
                     pressure: second.pressure,
                     timestamp: second.timestamp,
                     threeHourChange: nil,
                     unit: .inchesOfMercury
-                ).applicationContext
+                ).sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -126,6 +131,8 @@ struct PressureReportSenderTests {
             let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
             try await Container.pressureHistoryStore().append([reading]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
@@ -160,6 +167,8 @@ struct PressureReportSenderTests {
             let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
             try await Container.pressureHistoryStore().append([reading]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
@@ -177,7 +186,8 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             fills.send([reading])
             fills.send(completion: .finished)
-            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                .sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             await sut.run(after: stored, risks: AsyncStream { $0.finish() })
@@ -196,6 +206,8 @@ struct PressureReportSenderTests {
                 PressureReading(pressure: Measurement(value: 843, unit: .hectopascals), timestamp: hour, source: .barometer)
             ]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
             given(unit).unit.willReturn(.inchesOfMercury)
@@ -226,7 +238,9 @@ struct PressureReportSenderTests {
             let history = MockPressureHistoryStore()
             given(history).readings(in: .any).willProduce { _ in DeferredTask { [] }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
-            Container.watchSession.register { MockWatchSession() }
+            let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
             given(unit).unit.willReturn(.inchesOfMercury)
             given(unit).unitUpdates().willProduce { AsyncStream { $0.finish() } }
@@ -264,6 +278,8 @@ struct PressureReportSenderTests {
                 )
             ]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
             given(unit).unit.willReturn(.inchesOfMercury)
@@ -299,6 +315,8 @@ struct PressureReportSenderTests {
                 .willProduce { _ in DeferredTask { [reading] }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
@@ -321,7 +339,7 @@ struct PressureReportSenderTests {
                 timestamp: hour,
                 threeHourChange: nil,
                 unit: .inchesOfMercury
-            ).applicationContext
+            ).sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             await sut.run(after: stored, risks: AsyncStream { $0.finish() })
@@ -338,6 +356,8 @@ struct PressureReportSenderTests {
             let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
             try await Container.pressureHistoryStore().append([reading]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any)
                 .willProduce { _ in DeferredTask { throw WatchSessionError.contextNotUpdated }.eraseToAnyUnitOfWork() }
                 .updateApplicationContext(.any)
@@ -378,6 +398,8 @@ struct PressureReportSenderTests {
             let reading = PressureReading(pressure: Measurement(value: 1_018, unit: .hectopascals), timestamp: hour, source: .weather)
             try await Container.pressureHistoryStore().append([reading]).execute()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any)
                 .willProduce { _ in DeferredTask { throw noWatch }.eraseToAnyUnitOfWork() }
                 .updateApplicationContext(.any)
@@ -398,7 +420,8 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             fills.send([reading])
             fills.send(completion: .finished)
-            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                .sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             await sut.run(after: stored, risks: AsyncStream { $0.finish() })
@@ -418,6 +441,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any)
                 .willProduce { _ in DeferredTask { throw WatchSessionError.counterpartUnavailable }.eraseToAnyUnitOfWork() }
                 .updateApplicationContext(.any)
@@ -437,7 +462,8 @@ struct PressureReportSenderTests {
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
-            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                .sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             let running = Task { await sut.run(after: stored, risks: risks) }
@@ -462,6 +488,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any)
                 .willProduce { _ in DeferredTask { throw WatchSessionError.counterpartUnavailable }.eraseToAnyUnitOfWork() }
                 .updateApplicationContext(.any)
@@ -481,7 +509,8 @@ struct PressureReportSenderTests {
             Container.migraineLogClock.register { clock }
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
-            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+            let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                .sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             let running = Task { await sut.run(after: stored, risks: AsyncStream { $0.finish() }) }
@@ -515,6 +544,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -525,8 +556,10 @@ struct PressureReportSenderTests {
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury)
+                    .sent(at: hour).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -563,6 +596,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -573,8 +608,10 @@ struct PressureReportSenderTests {
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury).applicationContext,
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .inchesOfMercury)
+                    .sent(at: hour).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -604,7 +641,9 @@ struct PressureReportSenderTests {
                 }.eraseToAnyUnitOfWork()
             }
             Container.pressureHistoryStore.register { history }
-            Container.watchSession.register { MockWatchSession() }
+            let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
             let (picks, pick) = AsyncStream<PressureUnit>.makeStream()
             let unit = MockPressureUnitPreference()
             given(unit).unit.willReturn(.inchesOfMercury)
@@ -649,6 +688,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([first]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -668,11 +709,14 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
-                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high).applicationContext,
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
+                PressureReport(pressure: first.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
                 PressureReport(pressure: second.pressure, timestamp: second.timestamp, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
-                PressureReport(pressure: second.pressure, timestamp: second.timestamp, threeHourChange: nil, unit: .hectopascals).applicationContext
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
+                PressureReport(pressure: second.pressure, timestamp: second.timestamp, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -710,6 +754,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -729,10 +775,12 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -768,6 +816,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -787,11 +837,12 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .moderate)
-                    .applicationContext
+                    .sent(at: hour.addingTimeInterval(2 * 3_600)).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -839,6 +890,8 @@ struct PressureReportSenderTests {
             }
             Container.pressureHistoryStore.register { history }
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.watchSession.register { session }
             let unit = MockPressureUnitPreference()
@@ -871,7 +924,7 @@ struct PressureReportSenderTests {
             ))]))
             risk.finish()
             let expected = PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .low)
-                .applicationContext
+                .sent(at: hour).applicationContext
 
             let sut = Container.pressureReportSender()
             let running = Task { await sut.run(after: stored, risks: risks) }
@@ -906,6 +959,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -916,14 +971,15 @@ struct PressureReportSenderTests {
             let fills = PassthroughSubject<[PressureReading]>()
             let stored = fills.makeSubscription()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext,
                 PressureReport(
                     pressure: reading.pressure,
                     timestamp: hour,
                     threeHourChange: nil,
                     unit: .hectopascals,
                     mainKind: .jointPain(.knees)
-                ).applicationContext
+                ).sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -961,6 +1017,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -972,9 +1030,10 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
+                    .sent(at: hour).applicationContext,
                 PressureReport(
                     pressure: reading.pressure,
                     timestamp: hour,
@@ -982,7 +1041,7 @@ struct PressureReportSenderTests {
                     unit: .hectopascals,
                     risk: .low,
                     mainKind: .jointPain(.knees)
-                ).applicationContext
+                ).sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -1022,6 +1081,8 @@ struct PressureReportSenderTests {
             try await Container.pressureHistoryStore().append([reading]).execute()
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -1041,10 +1102,12 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext
+                    .sent(at: hour).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
@@ -1094,6 +1157,8 @@ struct PressureReportSenderTests {
             Container.pressureHistoryStore.register { history }
             let (sent, send) = AsyncStream<[String: Data]>.makeStream()
             let session = MockWatchSession()
+            given(session).sentApplicationContext().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
+            given(session).remainingComplicationTransfers().willProduce { DeferredTask { 0 }.eraseToAnyUnitOfWork() }
             given(session).updateApplicationContext(.any).willProduce { context in
                 DeferredTask { send.yield(context) }.eraseToAnyUnitOfWork()
             }
@@ -1109,11 +1174,12 @@ struct PressureReportSenderTests {
             let stored = fills.makeSubscription()
             let (risks, risk) = AsyncStream<RiskAssessments<PainKind.Category>>.makeStream()
             let expected = [
-                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals).applicationContext,
+                PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals)
+                    .sent(at: hour).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .high)
-                    .applicationContext,
+                    .sent(at: hour).applicationContext,
                 PressureReport(pressure: reading.pressure, timestamp: hour, threeHourChange: nil, unit: .hectopascals, risk: .low)
-                    .applicationContext,
+                    .sent(at: hour).applicationContext,
                 PressureReport(
                     pressure: reading.pressure,
                     timestamp: hour,
@@ -1121,7 +1187,7 @@ struct PressureReportSenderTests {
                     unit: .hectopascals,
                     risk: .low,
                     mainKind: .headache
-                ).applicationContext
+                ).sent(at: hour).applicationContext
             ]
 
             let sut = Container.pressureReportSender()
